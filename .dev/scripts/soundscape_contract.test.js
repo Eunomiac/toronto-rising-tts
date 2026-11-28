@@ -187,7 +187,7 @@ test("soundscape catalog defines generated playlists, channels, and context defa
     "indoorMultiplier",
     "airport",
     "gioCatacombs",
-    "TR_Intro",
+    "channelKey = \"theme\"",
     "TR_Loop",
     "TR_SessionStart",
     "Session Starter",
@@ -347,6 +347,7 @@ test("soundscape GUID registry contains all runtime emitters", () => {
     "SOUNDSCAPE_WEATHER_RAIN",
     "SOUNDSCAPE_WEATHER_WIND",
     "SOUNDSCAPE_WEATHER_THUNDER",
+    "SOUNDSCAPE_MUSIC_THEME",
   ].forEach((needle) => {
     assert.ok(source.includes(needle), `missing ${needle}`);
   });

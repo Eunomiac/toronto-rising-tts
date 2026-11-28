@@ -36,6 +36,7 @@ local TR_EARLY_SOUNDSCAPE_EMITTER_GUIDS = {
   "2f0fc8", -- SOUNDSCAPE_MUSIC_B_2
   "f611cb", -- SOUNDSCAPE_MUSIC_C_1
   "8c9189", -- SOUNDSCAPE_MUSIC_C_2
+  "e7a41c", -- SOUNDSCAPE_MUSIC_THEME (muted at load, then the Intermission fade starts TR_Loop)
   "24ec1c", -- SOUNDSCAPE_SESSIONSTARTERS
   "119c4e", -- SOUNDSCAPE_LOCATION_A_1
   "863493", -- SOUNDSCAPE_LOCATION_A_2
@@ -3775,7 +3776,9 @@ function onLoad(saved_data)
             if sessionStartJoin then syncSessionStartJoinBar() end
             applyGlobalBlindfoldFromPhase()
             local phase = S.getStateVal("currentPhase")
-            if phase == C.Phases.INTERMISSION and not sessionStartJoin then
+            -- The theme emitter stays in the session-start save, so the loop can start
+            -- while the other soundscape bundles are still waiting for Load Bundles.
+            if phase == C.Phases.INTERMISSION then
                 setStartupAction("startup-ready-intermission-theme")
                 local Phases = require("core.phases")
                 Phases.reconcileIntermissionAmbientOnLoad()
@@ -4792,11 +4795,15 @@ function HUD_sessionStartJoinStep(player, button, id)
                 local connection = require("core.player_connection")
                 connection.prepareSessionStartSeats()
                 HUDP.clearTemporaryReferenceHolds()
-                -- Cold Intermission load starts TR_Loop here. Mid-session Prepare Onboarding stays in
-                -- Play/Downtime so the Storyteller can re-Apply the parked scene manually.
-                local intermissionThemeStarted = false
-                if S.getStateVal("currentPhase") == C.Phases.INTERMISSION then
-                    intermissionThemeStarted = require("core.phases").reconcileIntermissionAmbientOnLoad()
+                -- Cold load already started TR_Loop. Seat Players must not stop and restart it.
+                -- Mid-session Prepare Onboarding stays in Play/Downtime, so this still starts
+                -- the loop if that path never played it.
+                local Soundscape = require("core.soundscape")
+                local themeKey = C.IntermissionThemeFeaturedKey or "TR_Loop"
+                local intermissionThemeStarted = type(Soundscape.isFeaturedMusic) == "function"
+                    and Soundscape.isFeaturedMusic(themeKey) == true
+                if S.getStateVal("currentPhase") == C.Phases.INTERMISSION and intermissionThemeStarted ~= true then
+                    intermissionThemeStarted = require("core.phases").reconcileIntermissionAmbientOnLoad() == true
                 end
                 Sync.full({ force = true, reason = "finish_session_start_join", skipSoundscape = intermissionThemeStarted })
                 -- Camera presets are rebuilt by Sync.full's seat layout. Snap only afterward;

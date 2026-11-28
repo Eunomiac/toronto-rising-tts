@@ -135,7 +135,11 @@ local function otherPairedChannel(channelKey, channelA, channelB)
 end
 
 local function resolveActiveFeaturedChannel(state)
-    return state.activeFeaturedChannel == "featuredB" and "featuredB" or "featuredA"
+    local channel = state.activeFeaturedChannel
+    if channel == "theme" or channel == "featuredA" or channel == "featuredB" then
+        return channel
+    end
+    return "featuredA"
 end
 
 local LOCATION_CHANNEL_KEYS = { "locationA", "locationB", "location2A", "location2B" }
@@ -1088,6 +1092,7 @@ local BOOTSTRAP_LOOP_CHANNELS = {
     "musicC",
     "featuredA",
     "featuredB",
+    -- theme is omitted: Load Bundles silences this list, and TR_Loop must keep playing.
     "locationA",
     "locationB",
     "location2A",
@@ -1519,7 +1524,7 @@ local function playFeaturedEntry(feature, targetChannel, crossFadeSeconds, fromV
 end
 
 local function fadeOutFeaturedChannels(generation, fadeSeconds)
-    for _, channelKey in ipairs({ "featuredA", "featuredB" }) do
+    for _, channelKey in ipairs({ "featuredA", "featuredB", "theme" }) do
         local obj = resolveEmitter(channelKey)
         if obj ~= nil then
             local state = ensureState()
@@ -1532,6 +1537,7 @@ local function fadeOutFeaturedChannels(generation, fadeSeconds)
         if generation == featuredGeneration then
             silenceLoopChannel("featuredA")
             silenceLoopChannel("featuredB")
+            silenceLoopChannel("theme")
         end
     end, fadeSeconds)
 end
@@ -1624,18 +1630,36 @@ function playFeaturedTrack(feature, playlist, trackIndex, options)
     end
     local naturalVolume = savedTrackVolume(feature) or tonumber(feature.volume) or 0.65
     local volumeScale = tonumber(opts.volumeScale) or 1
-    local okPlay, message, newChannel = playPairedEmitterEntry(feature, {
-        channelA = "featuredA",
-        channelB = "featuredB",
-        oldChannel = oldChannel,
-        volume = clamp01(naturalVolume * volumeScale),
-        fadeSeconds = crossFadeSeconds,
-        incomingFadeSeconds = incomingFadeSeconds,
-        canSilenceOld = function(channelKey)
-            local latest = ensureState()
-            return thisFeaturedGeneration == featuredGeneration and latest.activeFeaturedChannel ~= channelKey
+    local dedicatedChannel = type(feature.channelKey) == "string" and feature.channelKey or nil
+    local okPlay, message, newChannel
+    if dedicatedChannel ~= nil then
+        -- TR_Loop lives on its own emitter. Silence the Music A pair without
+        -- routing the loop through that crossfade.
+        for _, channelKey in ipairs({ "featuredA", "featuredB" }) do
+            silenceLoopChannel(channelKey)
         end
-    })
+        local volume = clamp01(naturalVolume * volumeScale)
+        local fromVolume = incomingFadeSeconds <= 0 and volume or 0
+        okPlay, message = playCatalogEntry(dedicatedChannel, feature, volume, incomingFadeSeconds, fromVolume)
+        newChannel = dedicatedChannel
+    else
+        if oldChannel ~= "featuredA" and oldChannel ~= "featuredB" then
+            silenceLoopChannel(oldChannel)
+            oldChannel = "featuredA"
+        end
+        okPlay, message, newChannel = playPairedEmitterEntry(feature, {
+            channelA = "featuredA",
+            channelB = "featuredB",
+            oldChannel = oldChannel,
+            volume = clamp01(naturalVolume * volumeScale),
+            fadeSeconds = crossFadeSeconds,
+            incomingFadeSeconds = incomingFadeSeconds,
+            canSilenceOld = function(channelKey)
+                local latest = ensureState()
+                return thisFeaturedGeneration == featuredGeneration and latest.activeFeaturedChannel ~= channelKey
+            end
+        })
+    end
 
     if okPlay then
         state.featuredMusic = feature.key
@@ -3207,7 +3231,7 @@ function Soundscape.stopAll()
         ok = ok and musicOk
         table.insert(messages, musicMessage)
     end
-    for _, channelKey in ipairs({ "musicC", "featuredA", "featuredB", "weatherRain", "weatherWind" }) do
+    for _, channelKey in ipairs({ "musicC", "featuredA", "featuredB", "theme", "weatherRain", "weatherWind" }) do
         local channelOk, message = silenceLoopChannel(channelKey)
         ok = ok and channelOk
         table.insert(messages, message)
@@ -3357,8 +3381,9 @@ function Soundscape.validateEmitterHealth()
     end
     local bundles = U.getKeys(bundleSet)
     table.sort(bundles)
-    if #bundles > 0 and #bundles ~= 3 then
-        warnings[#warnings + 1] = "Expected three distinct soundscape bundle URLs; inspection reported " .. tostring(#bundles)
+    -- music a/b/c, theme, session starters, location a/b, weather, thunder.
+    if #bundles > 0 and #bundles ~= 9 then
+        warnings[#warnings + 1] = "Expected nine distinct soundscape bundle URLs; inspection reported " .. tostring(#bundles)
     end
     return {
         ok = found == expected and usable == expected,
@@ -3383,7 +3408,7 @@ function Soundscape.testLayeredPlayback()
     table.insert(results, { channel = "weather", ok = weatherOk, message = weatherMsg })
     local locationOk, locationMsg = Soundscape.setLocationAudio("industry")
     table.insert(results, { channel = "location", ok = locationOk, message = locationMsg })
-    local featuredOk, featuredMsg = Soundscape.playFeaturedMusic("TR_Intro")
+    local featuredOk, featuredMsg = Soundscape.playFeaturedMusic("TR_Loop")
     table.insert(results, { channel = "featured", ok = featuredOk, message = featuredMsg })
 
     local ok = musicOk and weatherOk and locationOk and featuredOk

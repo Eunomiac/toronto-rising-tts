@@ -89,7 +89,6 @@ export const AMBIENT_TRACKS: readonly TrackOption[] = locationTracks.map((key) =
 
 const FEATURED_NAMES: Readonly<Record<string, string>> = {
   TR_Full: "TR Theme (full)",
-  TR_Intro: "TR Theme (intro)",
   TR_Loop: "TR Loop",
   STB_HouseOfTheRisingSun: "House of the Rising Sun"
 };

@@ -269,6 +269,7 @@ See also [NPC Object Overview](NPC%20Object%20Spawning%20%26%20Spotlighting/NPC%
 
 ## Soundscape
 
+- [x] **Theme loop stays in the session-start save:** TR_Loop plays from its own emitter (`SOUNDSCAPE_MUSIC_THEME`, one step right of Weather Thunder). Onboarding leaves that object in the 9001 save. Load Bundles does not cut the loop, and Seat Players does not restart it if it is already playing. Session starters are 1–15 (Session Starter 9 removed and the rest renamed in order). TR Intro is gone. Pending full build, then Save & Play. _(TOR-824)_
 - [x] **Split soundscape AssetBundles into dual emitters:** 14 new `SOUNDSCAPE_*` objects in save 230 (Music A/B/C pairs, Session Starters, Location A/B pairs, weather); GUID slots + early silence list; catalog channel banks for Main B/C and site Music A; cloud-asset-sync ObjectImage retarget. Pending Save & Play. _(TOR-778)_
 - [x] **Build parks emitters on silent in the save:** `npm run tts-save:silence-emitters` (in `build`, `build:xml`, `build:full`) sets `CustomAssetbundle.LoopingEffectIndex` to 0 (`silent`) on every `SOUNDSCAPE_*` emitter in the live save, so a cold load does not restart the saved track at full volume. Pending Save & Play. _(TOR-706)_
 - [x] **End→Intermission keeps the TR Loop:** `Phases.beginIntermissionThemeHandoff` always pauses Main / location for the featured lane (zero-length when already faded), so the Main playlist's next-track timer can no longer start Main and stop TR_Loop. Pending Save & Play. _(TOR-702)_

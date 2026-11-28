@@ -99,10 +99,13 @@ function loadSoundscapeGuidMap(projectRoot) {
   const text = fs.readFileSync(guidsPath, "utf8");
   /** @type {Map<string, string>} */
   const map = new Map();
+  // The theme loop stays in the session-start save so onboarding can keep playing it.
+  const residentGuidKeys = new Set(["SOUNDSCAPE_MUSIC_THEME"]);
   const re = /SOUNDSCAPE_([A-Z0-9_]+)\s*=\s*"([0-9a-fA-F]+)"/g;
   let match;
   while ((match = re.exec(text)) !== null) {
     const guidKey = `SOUNDSCAPE_${match[1]}`;
+    if (residentGuidKeys.has(guidKey)) continue;
     map.set(match[2].toLowerCase(), guidKey);
   }
   if (map.size === 0) {

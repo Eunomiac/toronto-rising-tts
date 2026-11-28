@@ -2074,9 +2074,9 @@ function DEBUG.soundscapeThunder(mode, hitKey)
 end
 
 --- Quick test: play featured music on the dedicated featured lane.
--- @param featureKey string e.g. "TR_Full", "TR_Intro", "STB_HouseOfTheRisingSun"
+-- @param featureKey string e.g. "TR_Loop", "STB_HouseOfTheRisingSun"
 function DEBUG.soundscapeFeatured(featureKey)
-    local ok, message = Soundscape.playFeaturedMusic(featureKey or "TR_Intro")
+    local ok, message = Soundscape.playFeaturedMusic(featureKey or "TR_Loop")
     printTestResult("Soundscape featured music", ok, message)
     UpdateUIDisplays()
 end
@@ -5992,7 +5992,7 @@ function DEBUG.help()
     print("  soundscapeRain(key)      - Set rain layer: none, lightRain, heavyRain")
     print("  soundscapeWind(key)      - Set wind layer: none, lowWindAmbient, whistlingWind1/2/3, windyLeaves1/2")
     print("  soundscapeThunder(mode, hit?) - Enable/disable scheduled thunder, or mode='hit' to trigger one")
-    print("  soundscapeFeatured(key)  - Play featured music: TR_Full, TR_Intro, STB_HouseOfTheRisingSun")
+    print("  soundscapeFeatured(key)  - Play featured music: TR_Loop, STB_HouseOfTheRisingSun")
     print("  soundscapeSessionIntro(key?) - Play Music C overture (same path as Advance); omit key for the current session's introKey")
     print("  inspectSessionIntro()    - Dump Music C triggers/resolve path without playing")
     print("  soundscapeStopSessionIntro() - Silence Music C")

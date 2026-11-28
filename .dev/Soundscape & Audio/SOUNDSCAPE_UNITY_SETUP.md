@@ -371,7 +371,7 @@ After saving the objects into the mod:
   (`emitters resolved 0/10`), and **`Wait` is often unset**, so the real work runs from
   **`onLoad`**: an immediate pass plus deferred passes at **0 / 0.05 / 0.25 / 0.5** seconds.
   **Keep those GUIDs in sync with** `lib/guids.ttslua`
-  (`SYNC` comment on the NEW EMITTERS block — currently 14 split-pack GUIDs). The file **also** calls
+  (`SYNC` comment on the NEW EMITTERS block — currently 15 split-pack GUIDs). The theme emitter stays in the session-start save and is left out of the Load Bundles silence list. The file **also** calls
   `Soundscape.bootstrapSilenceStrayEmitterLoops()` immediately after
   `require("core.soundscape")` so emitters mute **before** `require("core.debug")`
   (whose tail prints the custom UI manifest — often the first visible Lua line while audio was leaking).

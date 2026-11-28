@@ -60,7 +60,8 @@ The current Lua implementation includes:
 - **Session-start overture (`playSessionIntro` on Music C):** Trigger one-shots with `fadeSeconds` 0 and a non-zero `fromVolume` set emitter gain to the catalog volume **before** `playTriggerEffect` and re-assert it in the same tick. They do **not** use the looping silent-arm delay, which ate the opening drum (TOR-515).
 - **Weather rain/wind on scene switch:** **`setRainLayer`** / **`setWindLayer`** skip clip restart when the channel already plays the same catalog effect; they adjust volume via **`setChannelImmediateVolume`** or **`fadeWeatherHoldToNatural`** during staged transitions (indoor ducking changes without a burst-prone restart). _(TOR-136 / TOR-270.)_
 - **Transition recovery:** staged transitions always close their temporary fade window. If covered world work fails, `Soundscape.recoverAfterTransition({ reconcile = true })` immediately force-reconciles persisted audio intent instead of leaving emitters half-faded or silent.
-- **Emitter health:** `Soundscape.validateEmitterHealth()` checks all twelve configured GUID channels for object/tag identity, AudioSources, effects, and volume control, and reports bundle URLs plus the optional Unity boot component. Cold onboarding runs it once after emitter warm-up and warns without blocking play. `DEBUG.inspectSoundscapeAudio()` and the Storyteller debug action run it on demand. There is no recurring poll.
+- **Emitter health:** `Soundscape.validateEmitterHealth()` checks every configured GUID channel for object/tag identity, AudioSources, effects, and volume control, and reports bundle URLs plus the optional Unity boot component. Cold onboarding runs it once after emitter warm-up and warns without blocking play. `DEBUG.inspectSoundscapeAudio()` and the Storyteller debug action run it on demand. There is no recurring poll.
+- **Theme loop:** `TR_Loop` plays on the single `theme` emitter (`tr_soundscape_music_theme`, `SOUNDSCAPE_MUSIC_THEME`). That object stays in the session-start save. Load Bundles restores the other emitters and does not silence this one. Scarlett stays on the Music A pair.
 - **Outdoor rain particles (TOR-498 / TOR-508):** The table object `G.GUIDS.PARTICLE_EMITTER` is a Custom AssetBundle looping list (author slots 1–13 → TTS indexes **0–12**), **not** a soundscape audio channel. `Soundscape.setRainLayer` / `setWindLayer` / `setThunderEnabled` / `setIndoors` (and silent-site / `stopAll`) apply the matching index in the same tick as weather intent. Indoor, silent site, or no rain → index 0 (None). Thunderstorm rows require live thunder **and** heavy rain. Skip `playLoopingEffect` when `getLoopingEffectIndex` already matches. Load bootstrap may try index 0 before `getObjectFromGUID` works — miss is silent (same cold window as audio emitters). Snow is out of scope (**TOR-463**).
 - `core/debug.ttslua` exposes console helpers such as `inspectSoundscapeAudio()`,
   `soundscapeRain()`, `soundscapeWind()`,
@@ -70,7 +71,7 @@ The current Lua implementation includes:
 
 Use exact effect names from `Audio Tracks.md` in Unity and the Lua catalog. The
 current AssetBundle intentionally includes mixed casing and short names such as
-`pt1`, `TR_Intro`, `STB_HouseOfTheRisingSun`, `gioCatacombs`, and `thunder1`.
+`pt1`, `TR_Loop`, `STB_HouseOfTheRisingSun`, `gioCatacombs`, and `thunder1`.
 
 Do not call `AssetBundle.playLoopingEffect` or trigger effect APIs outside
 `core/soundscape.ttslua`. Other systems should express intent through

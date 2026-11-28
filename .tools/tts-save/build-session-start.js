@@ -239,6 +239,9 @@ async function main() {
     return;
   }
   const plan = planSessionStart(save, decisions, readManifest());
+  if (plan.objects.some(object => object.GMNotes === "SOUNDSCAPE_MUSIC_THEME")) {
+    throw new Error("The theme loop emitter must stay in the session-start save. Leave tr_soundscape_music_theme unmarked, or set its review decision to Keep. Do not mark it Prune.");
+  }
   const { report } = plan;
   const reportData = { source, reviewSource: review.source, reviewFetchedAt: review.fetchedAt,
     ...report, restoredObjects: plan.objects.map(({ GUID, Nickname }) => ({ guid: GUID, name: Nickname })) };

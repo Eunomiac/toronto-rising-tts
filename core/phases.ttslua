@@ -954,7 +954,10 @@ end
 --- Name of the clip actually looping on the featured theme emitter. Nil when the emitter cannot be read.
 local function intermissionThemeLoopName()
     local ss = S.getStateVal("soundscape") or {}
-    local channel = ss.activeFeaturedChannel == "featuredB" and "featuredB" or "featuredA"
+    local channel = ss.activeFeaturedChannel
+    if channel ~= "theme" and channel ~= "featuredA" and channel ~= "featuredB" then
+        channel = "featuredA"
+    end
     local Catalog = require("lib.soundscape_catalog")
     local G = require("lib.guids")
     local def = Catalog.CHANNELS and Catalog.CHANNELS[channel] or nil

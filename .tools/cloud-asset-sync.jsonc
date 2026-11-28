@@ -42,13 +42,15 @@
         "tr_soundscape_music_a": ["9fb097", "e8343e"],
         "tr_soundscape_music_b": ["fc15a8", "2f0fc8"],
         "tr_soundscape_music_c": ["f611cb", "8c9189"],
+        // Stays in save 9001. Do not mark this bundle Prune on the asset review sheet.
+        "tr_soundscape_music_theme": "e7a41c",
         "tr_soundscape_sessionstarters": "24ec1c",
         "tr_soundscape_location_a": ["119c4e", "863493"],
         "tr_soundscape_location_b": ["c2ff9c", "1d253b"],
         "tr_soundscape_weather": ["506469", "d87890"],
         "tr_soundscape_thunder": "9dbbbd"
       },
-      "filenameToNameSearchPattern": "^tr_soundscape_(location_a|location_b|music_a|music_b|music_c|sessionstarters|weather|thunder)\\.unity3d$",
+      "filenameToNameSearchPattern": "^tr_soundscape_(location_a|location_b|music_a|music_b|music_c|music_theme|sessionstarters|weather|thunder)\\.unity3d$",
       "filenameToNameReplacePattern": "tr_soundscape_$1"
     },
     {

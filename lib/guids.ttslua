@@ -391,6 +391,8 @@ G.GUIDS = {
     SOUNDSCAPE_MUSIC_B_2 = "2f0fc8", -- tr_soundscape_music_b.unity3d
     SOUNDSCAPE_MUSIC_C_1 = "f611cb", -- tr_soundscape_music_c.unity3d
     SOUNDSCAPE_MUSIC_C_2 = "8c9189", -- tr_soundscape_music_c.unity3d
+    -- Theme loop stays in the session-start save. Onboarding must not prune this object.
+    SOUNDSCAPE_MUSIC_THEME = "e7a41c", -- tr_soundscape_music_theme.unity3d
     SOUNDSCAPE_SESSIONSTARTERS = "24ec1c", -- tr_soundscape_sessionstarters.unity3d
     SOUNDSCAPE_LOCATION_A_1 = "119c4e", -- tr_soundscape_location_a.unity3d
     SOUNDSCAPE_LOCATION_A_2 = "863493", -- tr_soundscape_location_a.unity3d

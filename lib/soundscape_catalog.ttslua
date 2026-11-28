@@ -880,30 +880,23 @@ Catalog.TRACKS = {
     duration = 380,
     volume = 0.3,
   },
-  TR_Intro = {
-    key = "TR_Intro",
-    type = "featureMusic",
-    subType = "mainThemeLoop",
-    isLooping = false,
-    duration = 32,
-    volume = 1,
-    order = 1,
-  },
   TR_Loop = {
     key = "TR_Loop",
     type = "featureMusic",
     subType = "mainThemeLoop",
+    --- Own emitter. The Music A pair still carries site music and Scarlett.
+    channelKey = "theme",
     isLooping = true,
     duration = 113,
     volume = 0.25,
-    order = 2,
+    order = 1,
   },
   TR_SessionStart1 = {
     key = "TR_SessionStart1",
     type = "sessionIntro",
     effect = "Session Starter 1",
     isLooping = false,
-    duration = 70,
+    duration = 71,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 1,
@@ -913,7 +906,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 2",
     isLooping = false,
-    duration = 49,
+    duration = 50,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 2,
@@ -923,7 +916,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 3",
     isLooping = false,
-    duration = 41,
+    duration = 42,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 3,
@@ -933,7 +926,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 4",
     isLooping = false,
-    duration = 37,
+    duration = 38,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 4,
@@ -953,7 +946,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 6",
     isLooping = false,
-    duration = 43,
+    duration = 44,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 6,
@@ -963,7 +956,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 7",
     isLooping = false,
-    duration = 61,
+    duration = 62,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 7,
@@ -973,7 +966,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 8",
     isLooping = false,
-    duration = 33,
+    duration = 34,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 8,
@@ -983,7 +976,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 9",
     isLooping = false,
-    duration = 75,
+    duration = 62,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 9,
@@ -993,7 +986,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 10",
     isLooping = false,
-    duration = 60,
+    duration = 51,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 10,
@@ -1003,7 +996,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 11",
     isLooping = false,
-    duration = 50,
+    duration = 58,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 11,
@@ -1013,7 +1006,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 12",
     isLooping = false,
-    duration = 56,
+    duration = 47,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 12,
@@ -1023,7 +1016,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 13",
     isLooping = false,
-    duration = 46,
+    duration = 55,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 13,
@@ -1033,7 +1026,7 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 14",
     isLooping = false,
-    duration = 53,
+    duration = 62,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 14,
@@ -1043,20 +1036,10 @@ Catalog.TRACKS = {
     type = "sessionIntro",
     effect = "Session Starter 15",
     isLooping = false,
-    duration = 60,
+    duration = 58,
     volume = 1,
     --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
     effectIndex = 15,
-  },
-  TR_SessionStart16 = {
-    key = "TR_SessionStart16",
-    type = "sessionIntro",
-    effect = "Session Starter 16",
-    isLooping = false,
-    duration = 56,
-    volume = 1,
-    --- TTS `playTriggerEffect` is 0-based. Object UI slot 2 → Lua index 1.
-    effectIndex = 16,
   },
   STB_HouseOfTheRisingSun = {
     key = "STB_HouseOfTheRisingSun",
@@ -1202,6 +1185,7 @@ local function getTracks(trackType, subType, playMode)
         order = track.order,
         effectIndex = track.effectIndex,
         emitterBank = track.emitterBank,
+        channelKey = track.channelKey,
       })
     end
   end
@@ -1300,7 +1284,8 @@ Catalog.SILENT_EFFECT = "silent"
 --   musicA/musicB     = main pack B crossfade pair (default mood bank)
 --   music2A/music2B   = main pack C crossfade pair (emitterBank = "musicC")
 --   musicSiteA/B      = pack A site/location music (casaLoma/gio; emitterBank = "musicA")
---   featuredA/B       = same pack A emitters (theme/featured; cannot overlap site music)
+--   featuredA/B       = same pack A emitters (Scarlett; cannot overlap site music)
+--   theme             = TR_Loop only (tr_soundscape_music_theme). Stays in the session-start save.
 --   musicC            = session starters (single emitter)
 --   locationA/B       = location_a ambience pair
 --   location2A/B      = location_b ambience pair (emitterBank = "location2")
@@ -1353,6 +1338,13 @@ Catalog.CHANNELS = {
     guidKey = "SOUNDSCAPE_SESSIONSTARTERS",
     tag = "soundscape_sessionstarters",
     defaultVolume = 1.0,
+  },
+  theme = {
+    label = "Theme Loop",
+    kind = "featuredMusic",
+    guidKey = "SOUNDSCAPE_MUSIC_THEME",
+    tag = "soundscape_music_theme",
+    defaultVolume = 0.25,
   },
   featuredA = {
     label = "Featured Music A",

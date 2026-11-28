@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-824 — Theme loop stays in the session-start save
+
+> **Agent-assessment note:** The object is in save 230 and the catalog points TR_Loop at it. You still need to hear the loop through onboarding, because the bundle link is empty until the full build uploads it.
+
+**How to verify:** Close Tabletop Simulator. If it asks to save the open table, choose no. Saving the open table would overwrite the theme emitter that was written into save 230 on disk. Run a full build. When the asset review sheet adds a row for the new theme bundle, leave it blank or set Keep. Do not mark it Prune. Load the new session-start save. The theme loop should already be playing on the four onboarding buttons, and it should keep playing through Load Bundles and Seat Players without stopping and starting again. A later session start should play Session Starter 1 through 15. There is no Session Starter 16. The theme bundle needs a looping effect named silent in the first slot, and a looping effect named exactly TR_Loop.
+
 #### 🔴 TOR-823 — Double-click a character sheet to look closer
 
 > **Agent-assessment note:** Whether the second click actually sits closer to the page is something you have to see. The script only asks Tabletop Simulator to use the same sheet camera with a shorter distance.
