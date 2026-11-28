@@ -197,7 +197,8 @@ end
 --- Reapply the page UI later, from the HUD refresh step, after that first paint has settled.
 --- @param obj Object
 --- @param done function
-local function remountSheetUi(obj, done)
+--- @param repaintAfter boolean|nil page 1: paint the stat dots again after the XML is back
+local function remountSheetUi(obj, done, repaintAfter)
     local finished = false
     local function finish()
         if finished then
@@ -238,6 +239,14 @@ local function remountSheetUi(obj, done)
             if xml ~= nil and obj.UI ~= nil and type(obj.UI.setXml) == "function" then
                 obj.UI.setXml(xml)
             end
+            if repaintAfter == true then
+                return 0.1
+            end
+        end,
+        function()
+            if repaintAfter == true and U.isGameObject(obj) and type(obj.call) == "function" then
+                obj.call("refreshFromGameState", { repaint = true })
+            end
         end,
     }, {
         maxWait = 25,
@@ -248,7 +257,8 @@ local function remountSheetUi(obj, done)
 end
 
 --- Reapply page 1 and page 4 for every sheet already out of the bag. Returns a wait test for U.chain.
---- Page 4 was the first page that needed this. Page 1 needs the same reload.
+--- Page 4's pictures live in its XML. Page 1's stat dots are painted after the XML, so that
+--- page is asked to paint them again once the XML is back.
 --- @return function
 function Staged.remountReleasedOnboardingSheets()
     local pending = {}
@@ -270,7 +280,7 @@ function Staged.remountReleasedOnboardingSheets()
                 remountSheetUi(obj, function()
                     pending[guid] = nil
                     print("[StagedObjects] Reapplied page " .. tostring(pageLabel) .. " UI for " .. tostring(seatLabel) .. ".")
-                end)
+                end, pageLabel == 1)
             end
         end
     end
