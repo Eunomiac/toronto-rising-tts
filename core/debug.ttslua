@@ -6446,4 +6446,94 @@ function DEBUG.storeHiddenObjects(indexes)
     return #stored
 end
 
+--- Pin 7: where each seated NPC's two workshop lights are, and whether the scene marks that seat present.
+--- Run with a scene on the table: `lua DEBUG.npcSeatLights()`
+--- Paste the logged table back.
+function DEBUG.npcSeatLights()
+    local C = require("lib.constants")
+    local G = require("lib.guids")
+    local S = require("core.state")
+    local U = require("lib.util")
+    local L = require("core.lighting")
+    local FSL = require("lib.figurine_seat_layout")
+    local Staged = require("core.staged_objects")
+    local O = require("core.objects")
+
+    local function xyz(obj)
+        if not U.isGameObject(obj) or obj.getPosition == nil then
+            return nil
+        end
+        local p = obj.getPosition()
+        return {
+            x = tonumber(p.x) or p.x,
+            y = tonumber(p.y) or p.y,
+            z = tonumber(p.z) or p.z,
+        }
+    end
+
+    local tableKey = S.getStateVal("seatLayout", "currentTableKey")
+    local tableCfg = type(tableKey) == "string" and C.Tables[tableKey] or nil
+    local occupied = S.getStateVal("seatLayout", "occupiedNPCSlots") or {}
+    local slots = S.getStateVal("sessionScene", "seatSlots") or {}
+    local seatPresent = S.getStateVal("sessionScene", "seatPresent") or {}
+    local savedLights = S.getStateVal("lights") or {}
+    local report = { tableKey = tableKey, seats = {} }
+
+    for _, seatKey in ipairs(C.NPCSeats or {}) do
+        local row = type(slots) == "table" and slots[seatKey] or nil
+        local isPresent = nil
+        local characterKey = nil
+        local tableSlot = nil
+        local slotEmpty = false
+        if type(row) == "table" then
+            isPresent = row.isPresent
+            characterKey = row.characterKey
+            tableSlot = row.tableSlot
+            slotEmpty = row.slotEmpty == true
+        end
+        local presentFlag = nil
+        if type(seatPresent) == "table" and seatPresent[seatKey] ~= nil then
+            presentFlag = seatPresent[seatKey]
+        end
+        local chairGuid = G.GUIDS["SEAT_CHAIR_" .. string.upper(seatKey)]
+        local chair = type(chairGuid) == "string" and G.getObject(chairGuid) or nil
+        local seat = {
+            seat = seatKey,
+            occupied = type(occupied) == "table" and occupied[seatKey] or nil,
+            characterKey = characterKey,
+            tableSlot = tableSlot,
+            slotEmpty = slotEmpty,
+            isPresent = isPresent,
+            seatPresent = presentFlag,
+            onThisTable = type(tableCfg) == "table" and FSL.seatIsOnTable(seatKey, tableCfg) == true,
+            countsAsPresentForLights = L.isPlayerPresentInActiveSeatLayout(seatKey) == true,
+            chair = {
+                guid = chairGuid,
+                inWorld = U.isGameObject(chair),
+                position = xyz(chair),
+            },
+            lights = {},
+        }
+        for _, which in ipairs({ "1", "2" }) do
+            local ref = "npcLight" .. which .. seatKey
+            local guid = G.GUIDS["SEAT_LIGHT_" .. which .. "_" .. string.upper(seatKey)]
+            local obj = type(guid) == "string" and G.getObject(guid) or nil
+            seat.lights[#seat.lights + 1] = {
+                ref = ref,
+                guid = guid,
+                savedMode = type(savedLights) == "table" and savedLights[ref] or nil,
+                inWorld = U.isGameObject(obj),
+                contained = type(guid) == "string" and Staged.isContained(guid) == true or false,
+                hidden = U.isGameObject(obj) and O.isHiddenObject(obj) == true or false,
+                position = xyz(obj),
+            }
+        end
+        report.seats[#report.seats + 1] = seat
+    end
+
+    log(report)
+    print("[DEBUG.npcSeatLights] Logged one table. Copy that log from the host console.")
+    return report
+end
+
 return DEBUG
