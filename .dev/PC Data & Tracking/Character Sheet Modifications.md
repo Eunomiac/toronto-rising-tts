@@ -26,7 +26,7 @@ Status: current sheet implementation reference; verify object-script and XML ids
 
 * Each page has a full-height transparent **inner-edge** button (`id="pageInner"`), similar to outer page-turn buttons. Odd pages use `page_inner_right` (spine on the right); even pages use `page_inner_left`.
 * Clicking `pageInner` calls `GlobalSetSheetCamera` → `M.setCamera(clicker, "sheet" .. ownerSeat)` (e.g. Brown viewing Red's sheet → `sheetRed`).
-* A second left-click on the same seat's inner edge within about half a second uses that sheet camera with `distance` 7. The stored sheet distance stays 14. One physical click can hit both the odd page's right edge and the even page's left edge, so a second call in the first twentieth of a second is ignored. Right-click is still that seat's roll camera. _(TOR-823)_
+* A second left-click on the same seat's inner edge within about half a second uses that sheet camera with look-at `position.y` set to `-3`. Distance stays 14. One physical click can hit both the odd page's right edge and the even page's left edge, so a second call in the first twentieth of a second is ignored. Right-click is still that seat's roll camera. _(TOR-823)_
 
 ## Blood Potency Decals
 

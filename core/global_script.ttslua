@@ -3398,8 +3398,8 @@ function GlobalCollectPersonalConditionSheetUpdates(params)
     return require("lib.personal_conditions").sheetUpdates(pageNum, list)
 end
 
---- Closer sheet view. The stored sheet preset stays at distance 14; only this click uses 7.
-local SHEET_ZOOM_DISTANCE = 7
+--- Closer sheet view. Same sheet camera, with the look-at height lowered. Distance stays 14.
+local SHEET_ZOOM_POSITION_Y = -3
 --- Ignore a second call this soon. One physical click can hit both pages of the spread.
 local SHEET_DOUBLE_CLICK_ARM_SECONDS = 0.05
 --- A later left-click inside this window, on the same seat, is the closer view.
@@ -3424,7 +3424,8 @@ end
 --- Switch clicking player to a seat's sheet, roll, or diceTray camera (sheetRed / rollBrown, …).
 --- TOR-483: right-click must use the *clicked* sheet seat, not the clicker's own tray.
 --- TOR-823: a second left-click on that same seat's inner edge, inside a short window, uses the
---- sheet camera at distance 7. The odd-page and even-page edges share this window.
+--- sheet camera with look-at Y at -3. Distance stays on the stored preset. The odd-page and
+--- even-page edges share this window.
 --- @param params table { clickerColor: string, sheetSeatColor: string, modeStem?: "sheet"|"diceTray"|"roll" }
 function GlobalSetSheetCamera(params)
     if type(params) ~= "table" then
@@ -3467,7 +3468,7 @@ function GlobalSetSheetCamera(params)
     if arm ~= nil and arm.seat == canonSeat then
         if arm.ready == true then
             clearSheetClickArm(clickerColor)
-            M.setCamera(clickerColor, modeName, nil, SHEET_ZOOM_DISTANCE)
+            M.setCamera(clickerColor, modeName, nil, SHEET_ZOOM_POSITION_Y)
         end
         return
     end

@@ -938,7 +938,7 @@ function CSHEET.onPageBack()
 end
 
 --- UI: inner spine click — left → that seat's sheet camera; a second left click within
---- about half a second zooms that same camera closer (GlobalSetSheetCamera). Right → roll camera.
+--- about half a second lowers that camera's look-at height (GlobalSetSheetCamera). Right → roll camera.
 --- XmlUI onClick value: "-1" left, "-2" right (TTS UI Attributes).
 --- @param player table TTS player who clicked
 function CSHEET.onPageInnerClick(player, value, id)

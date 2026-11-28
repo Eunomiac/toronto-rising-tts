@@ -425,13 +425,13 @@ end
 --- @param player Player|string|nil
 --- @param cameraMode string|nil
 --- @param lookAtPos Vector|table|nil replaces the preset position when set
---- @param distanceOverride number|nil replaces the preset distance; ignored when `lookAtPos` is set
-function M.setCamera(player, cameraMode, lookAtPos, distanceOverride)
+--- @param positionY number|nil replaces the preset look-at height; X, Z, pitch, yaw, and distance stay
+function M.setCamera(player, cameraMode, lookAtPos, positionY)
 
   -- Handle "ALL" case
   if player == nil or player == "ALL" then
     M.forPlayers(function(p, color)
-      M.setCamera(p, cameraMode, lookAtPos, distanceOverride)
+      M.setCamera(p, cameraMode, lookAtPos, positionY)
     end)
     return
   end
@@ -489,12 +489,12 @@ function M.setCamera(player, cameraMode, lookAtPos, distanceOverride)
     -- Use full camera preset data (position, pitch, yaw, distance)
     cameraData = U.clone(cameraPreset)
     cameraData.cameraMode = nil
-    if type(distanceOverride) == "number" then
-      cameraData.distance = distanceOverride
-    end
     if cameraData.position == nil then
       U.AlertGM("M.setCamera: Camera preset '" .. tostring(cameraMode) .. "' has no position defined")
       return
+    end
+    if type(positionY) == "number" then
+      cameraData.position = Vector(cameraData.position):setAt("y", positionY)
     end
   end
 
