@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-821 — Spotlight phase leaves the first player's light off
+
+> **Agent-assessment note:** The apply path now waits for the lamp's light component, and it writes the on/off state after the lamp moves. You still need to see the beam.
+
+**How to verify:** Save & Play. From Play, advance into Spotlight. The player at the front should be lit as soon as the blindfold lifts, without switching to someone else first. Switch forward and back once. Each player at the front should light, and the others should dim as before.
+
 #### 🟡 TOR-820 — Replaced pictures show on the next full build
 
 > **Agent-assessment note:** The save rewrite is covered by the cloud-asset tests. You still need to look at the cards and the companion tiles after the build, because the picture itself is the check.

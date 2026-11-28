@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 1,
-      "sketch": "scenes",
-      "x": 792,
-      "y": 624,
-      "text": "Starting players light was not turned on at the beginning of the Spotlight phase.",
-      "status": "open",
-      "createdAt": "2026-11-25T19:49:37.714Z",
-      "updatedAt": "2026-11-25T19:49:37.714Z"
-    },
-    {
       "id": 2,
       "sketch": "scenes",
       "x": 1100,
@@ -25,10 +15,20 @@
       "sketch": "scenes",
       "x": 1301,
       "y": 782,
-      "text": "Seated NPCs marked present for the scene are not having their lights turned on.",
+      "text": "Seated NPCs marked present for the scene are not having their lights turned on. **Update:** The issue appears to be that their seat lights are not being spawned into position.",
       "status": "open",
       "createdAt": "2026-11-25T19:56:41.376Z",
-      "updatedAt": "2026-11-25T19:56:41.376Z"
+      "updatedAt": "2026-11-28T10:32:14.086Z"
+    },
+    {
+      "id": 8,
+      "sketch": "scenes",
+      "x": 767,
+      "y": 425,
+      "text": "When the onboard loading buttons are displayed, the global blindfold should be made invisible to the Storyteller (though of course the four onboarding buttons should remain visible), so the Storyteller can monitor asset loading of connected clients (which is otherwsie concealed by the splash screen overlay).  When the HUD is refreshed (i.e. the step 3 button), the screen should naturally refresh to being visible to all players, so no special step to restore visibility to the Storyteller should be needed.",
+      "status": "open",
+      "createdAt": "2026-11-28T11:36:41.671Z",
+      "updatedAt": "2026-11-28T11:36:41.671Z"
     }
   ]
 }

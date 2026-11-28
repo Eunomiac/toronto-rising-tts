@@ -1716,6 +1716,31 @@ local function getAngle(light)
     return comp and comp.get("spotAngle") or 0
 end
 
+--- True when this object is a spotlight whose Unity Light component is not on the object yet.
+--- Registered spawned NPC lights already wait. Carousel stand-ins are applied by raw GUID
+--- (`isSpawned` stays false), so a turn-on in that same moment no-ops and the reconcile
+--- cache treats the mode as applied. Later snaps with the same mode then skip.
+--- @param light Object
+--- @param spawned boolean
+--- @return boolean
+local function lightComponentNotReady(light, spawned)
+    if getLightComponent(light, true) ~= nil then
+        return false
+    end
+    if spawned == true then
+        return true
+    end
+    if light.AssetBundle ~= nil then
+        return true
+    end
+    if type(light.hasTag) == "function" then
+        if light.hasTag("spotlight_light") == true or light.hasTag(L.SPOTLIGHT_OBJECT_TAG) == true then
+            return true
+        end
+    end
+    return false
+end
+
 -- ============================================================================
 -- CORE LIGHTING FUNCTIONS
 -- ============================================================================
@@ -2452,8 +2477,15 @@ function L.SetLightMode(lightRef, mode, player, transitionTime)
                 setIntensity(light, afterVals.intensity)
                 applyAngleAfterDisable()
             else
+                -- Move first, then write the beam, then leave `enabled` as the last
+                -- component write. AssetBundle spotlights can come back from a same-frame
+                -- setPosition still off; the preamble's setEnabled runs before that move.
+                applyRotationPos()
                 if modeDef.range ~= nil then
                     setRange(light, modeDef.range)
+                end
+                if modeDef.color ~= nil then
+                    setColor(light, Color(modeDef.color))
                 end
                 if modeDef.intensity ~= nil then
                     setIntensity(light, modeDef.intensity)
@@ -2461,11 +2493,9 @@ function L.SetLightMode(lightRef, mode, player, transitionTime)
                 if modeDef.angle ~= nil then
                     setAngle(light, modeDef.angle)
                 end
-                if modeDef.color ~= nil then
-                    setColor(light, Color(modeDef.color))
-                end
-                applyRotationPos()
-                if modeDef.enabled == false then
+                if modeDef.enabled == true then
+                    setEnabled(light, true)
+                elseif modeDef.enabled == false then
                     setEnabled(light, false)
                 end
             end
@@ -2601,7 +2631,9 @@ function L.SetLightMode(lightRef, mode, player, transitionTime)
 
     -- Wait for light component if needed (Custom_Assetbundle spotlights: object exists before Unity Light is ready).
     -- Prefer pred `U.await` (Wait.condition) from spawn callbacks over coroutine-backed chain waits.
-    if isSpawned and getLightComponent(light, true) == nil then
+    -- Raw-GUID carousel lights are not `isSpawned`; they still have to wait or the first
+    -- Spotlight-phase beam is recorded as applied while every setter no-ops.
+    if lightComponentNotReady(light, isSpawned) then
         U.await(function()
             activateLight()
         end, function()

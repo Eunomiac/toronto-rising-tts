@@ -516,8 +516,10 @@ local function applyCarouselSnapFromState()
             placeStandIn(color, nil, "OFF")
         end
     end
+    -- Must match the key `reconcileFromState` compares against (`"on"|order|front`).
+    -- A phase-name prefix never matched, so every sync re-placed the carousel.
     lastCarouselFingerprint = table.concat({
-        tostring(S.getStateVal("currentPhase")),
+        "on",
         table.concat(order, ","),
         tostring(front),
     }, "|")
