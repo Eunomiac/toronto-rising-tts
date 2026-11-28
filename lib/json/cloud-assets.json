@@ -22,9 +22,9 @@
         {
           "path": "AssetBundles/tr_soundscape_music_a.unity3d",
           "name": "tr_soundscape_music_a",
-          "sha1": "2636643C3E23753F97F337969E8C0D97A753B171",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/9934436633982862978/2636643C3E23753F97F337969E8C0D97A753B171/",
-          "size": 88497984
+          "sha1": "6876A3EF275D660136DFF539BF7C0BE3620260E5",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/17357600983192013994/6876A3EF275D660136DFF539BF7C0BE3620260E5/",
+          "size": 81381035
         },
         {
           "path": "AssetBundles/tr_soundscape_music_b.unity3d",
@@ -41,11 +41,18 @@
           "size": 91670531
         },
         {
+          "path": "AssetBundles/tr_soundscape_music_theme.unity3d",
+          "name": "tr_soundscape_music_theme",
+          "sha1": "66D578C4CE01B414536A105B7BB8B280DBC1F9C7",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16892536410410664066/66D578C4CE01B414536A105B7BB8B280DBC1F9C7/",
+          "size": 5661677
+        },
+        {
           "path": "AssetBundles/tr_soundscape_sessionstarters.unity3d",
           "name": "tr_soundscape_sessionstarters",
-          "sha1": "F9FBE2FCF214944494C20F552834C43FA898CDFC",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/15535418419740242630/F9FBE2FCF214944494C20F552834C43FA898CDFC/",
-          "size": 42253804
+          "sha1": "3C878E22FE25D56EF814651C700029B396018B28",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16606529808270040948/3C878E22FE25D56EF814651C700029B396018B28/",
+          "size": 38859942
         },
         {
           "path": "AssetBundles/tr_soundscape_thunder.unity3d",
