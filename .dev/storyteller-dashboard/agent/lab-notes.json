@@ -21,16 +21,6 @@
       "reply": "Not fixed yet. With that scene on the table, in the host console run lua DEBUG.npcSeatLights() and paste the logged table. It lists each NPC seat's present flag, whether that seat is on the current table, and where the two seat lights and the chair actually are.",
       "createdAt": "2026-11-25T19:56:41.376Z",
       "updatedAt": "2026-11-28T10:32:14.086Z"
-    },
-    {
-      "id": 8,
-      "sketch": "scenes",
-      "x": 767,
-      "y": 425,
-      "text": "When the onboard loading buttons are displayed, the global blindfold should be made invisible to the Storyteller (though of course the four onboarding buttons should remain visible), so the Storyteller can monitor asset loading of connected clients (which is otherwsie concealed by the splash screen overlay).  When the HUD is refreshed (i.e. the step 3 button), the screen should naturally refresh to being visible to all players, so no special step to restore visibility to the Storyteller should be needed.",
-      "status": "open",
-      "createdAt": "2026-11-28T11:36:41.671Z",
-      "updatedAt": "2026-11-28T11:36:41.671Z"
     }
   ]
 }

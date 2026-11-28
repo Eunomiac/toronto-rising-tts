@@ -563,6 +563,24 @@ local function setTransitionGlobalBlindfoldActive(isActive)
     end
 end
 
+--- While the onboarding buttons are up and step 3 has not reloaded the HUD, the splash
+--- covers every seat except the Storyteller. The buttons stay on their own Host-only bar.
+--- Step 3's UI.setXml reloads the document, which has no visibility filter, so the splash
+--- comes back for the Storyteller without a second write here.
+local function onboardingCoverHidesStoryteller()
+    return S.getStateVal("connectionControls", "sessionStartJoin") == true
+        and S.getStateVal("connectionControls", "sessionStartJoinHudReady") ~= true
+end
+
+function applyOnboardingCoverVisibilityForJoin()
+    if not onboardingCoverHidesStoryteller() then
+        return
+    end
+    local visibility = table.concat(C.HideFromPcSeatsAndSpectators, "|")
+    U.setAttributes(STARTUP_LOADING_OVERLAY_ID, { visibility = visibility })
+    U.setAttributes(GLOBAL_BLINDFOLD_PANEL_ID, { visibility = visibility })
+end
+
 --- After `UI.setXml`, Lua applied state may not match the reset document — re-sync via apply.
 local function invalidateGlobalBlindfoldAppliedState()
     globalBlindfoldAppliedVisible = nil
@@ -706,6 +724,7 @@ local function showStartupLoadingOverlays()
     if not interruptedHide and (globalBlindfoldAppliedVisible == true or globalBlindfoldAppliedVisible == nil) then
         setSessionStartOverlayActive(true)
         globalBlindfoldAppliedVisible = true
+        applyOnboardingCoverVisibilityForJoin()
         return
     end
 
@@ -714,6 +733,7 @@ local function showStartupLoadingOverlays()
         UI.show(STARTUP_LOADING_OVERLAY_ID)
     end
     globalBlindfoldAppliedVisible = true
+    applyOnboardingCoverVisibilityForJoin()
     -- TOR-368: wait until global blindfold is up before camera motion (OFF→ON / interrupted hide only).
     local Main = require("core.main")
     if type(Main.snapDefaultCamerasAfterLayout) == "function" then
@@ -783,6 +803,7 @@ local function showEndGlobalBlindfoldInstant()
     armEndGlobalBlindfoldImage()
     clearGlobalBlindfoldLocationCards()
     transitionGlobalBlindfoldAppliedVisible = true
+    applyOnboardingCoverVisibilityForJoin()
 end
 
 --- Show global blindfold with session-end splash for End → Intermission (TOR-565). Persistent.
@@ -807,6 +828,7 @@ local function showEndGlobalBlindfold()
     if not interruptedHide and transitionGlobalBlindfoldAppliedVisible == true then
         setTransitionGlobalBlindfoldActive(true)
         armEndGlobalBlindfoldImage()
+        applyOnboardingCoverVisibilityForJoin()
         return
     end
 
@@ -824,6 +846,7 @@ local function showEndGlobalBlindfold()
     armEndGlobalBlindfoldImage()
     clearGlobalBlindfoldLocationCards()
     transitionGlobalBlindfoldAppliedVisible = true
+    applyOnboardingCoverVisibilityForJoin()
 end
 
 --- Apply session-number CustomUIAsset names on session-start + end splash Images (TOR-565).
@@ -1390,6 +1413,7 @@ local function syncSessionStartJoinBar(busyLabel, failed)
         U.setAttributes(id, { interactable = not startupCoverHeld and not pendingFullUiRemount and id == nextButton })
     end
     UI.setValue("sessionStartJoinStatus", status)
+    applyOnboardingCoverVisibilityForJoin()
 end
 
 --- Run a short join-restore U.chain under the same guard as a Global remount.

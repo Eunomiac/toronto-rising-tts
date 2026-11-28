@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-822 — Onboarding splash stays off the Storyteller until the HUD refresh
+
+> **Agent-assessment note:** The splash is hidden from the Black seat by a visibility setting, and step 3 reloads the interface from the file that shows it to everyone. You still need to see your own view, and a connected player still needs to confirm the splash stays up for them.
+
+**How to verify:** Save & Play a session-start save that shows the four onboarding buttons. Sit as the Storyteller on Black. The splash should not cover your view, and the four buttons should still be in the middle of the screen. A connected player should still see the splash. Click 3 · Refresh HUD. After that reload finishes, the splash should cover your view again.
+
 #### 🟡 TOR-821 — Spotlight phase leaves the first player's light off
 
 > **Agent-assessment note:** The apply path now waits for the lamp's light component, and it writes the on/off state after the lamp moves. You still need to see the beam.

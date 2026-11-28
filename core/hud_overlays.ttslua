@@ -376,6 +376,12 @@ local function applySharedBlindfold(variant, opts)
       end
     end
     lastVisible[panelId] = true
+    -- Onboarding buttons: hide this cover from the Storyteller. UI.show just restored
+    -- the document default (everyone), so the exclusion has to be written after the show.
+    local excludeStoryteller = rawget(_G, "applyOnboardingCoverVisibilityForJoin")
+    if type(excludeStoryteller) == "function" then
+      excludeStoryteller()
+    end
     return
   end
 
