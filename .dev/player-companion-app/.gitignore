@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.wrangler/
+.dev.vars
+# Copied from the deck app by npm run assets. Map fonts, icons, and images stay.
+public/assets/cards/
+public/assets/overlays/
+public/assets/card-back.webp
+public/assets/playmat.webp
+public/assets/red-particle-loop.webp

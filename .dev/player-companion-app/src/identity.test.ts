@@ -1,0 +1,50 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { identitySearch, isCharacterKey, readIdentity, rememberIdentity } from "./identity";
+
+function installStorage() {
+  const data = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => { data.set(key, value); },
+      removeItem: (key: string) => { data.delete(key); },
+      clear: () => { data.clear(); },
+    },
+  });
+}
+
+beforeEach(installStorage);
+
+afterEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("character entry", () => {
+  it("accepts a named character in the address", () => {
+    expect(readIdentity("?session=tts-tr&user=aishe")).toEqual({
+      user: "aishe",
+      session: "tts-tr",
+    });
+  });
+
+  it("rejects an unknown name", () => {
+    expect(isCharacterKey("someone")).toBe(false);
+    expect(readIdentity("?user=someone").user).toBeNull();
+  });
+
+  it("uses the remembered character when the address does not name one", () => {
+    rememberIdentity("rashid", "tts-tr");
+    expect(readIdentity("").user).toBe("rashid");
+    expect(readIdentity("").session).toBe("tts-tr");
+  });
+
+  it("keeps the session when a character is chosen", () => {
+    window.history.replaceState(null, "", "/?session=tts-tr");
+    expect(identitySearch("lordLucien", "tts-tr")).toBe("?session=tts-tr&user=lordLucien");
+  });
+});

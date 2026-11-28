@@ -27,7 +27,11 @@ export function clearPendingComplications() {
 
 export async function startComplicationsWebGame(
   roll: PcRoll,
+  charKey: string | undefined,
 ): Promise<PendingComplicationsGame> {
+  if (!charKey) {
+    throw new Error("That seat has no character, so the deck cannot start.");
+  }
   if (!roll.rollId || !roll.rollType || typeof roll.result?.margin !== "number") {
     throw new Error("That roll is not ready for the Deck of Complications.");
   }
@@ -35,6 +39,8 @@ export async function startComplicationsWebGame(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      charKey,
+      result: roll.result.resultClass,
       target: {
         color: roll.color,
         rollId: roll.rollId,
@@ -93,10 +99,19 @@ export async function applyComplicationsWebResult(
   });
   const applyBody = (await applyRes.json()) as {
     error?: string;
-    result?: unknown;
+    warning?: string;
+    timedOut?: boolean;
+    returnValue?: { ok?: boolean; error?: string | null };
   };
-  if (!applyRes.ok) {
-    throw new Error(applyBody.error || "Could not apply the Complications total.");
+  if (!applyRes.ok || applyBody.error || applyBody.timedOut || applyBody.returnValue?.ok === false) {
+    throw new Error(
+      applyBody.error
+        || applyBody.returnValue?.error
+        || (applyBody.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the Complications total."),
+    );
   }
   clearPendingComplications();
+  if (applyBody.warning) {
+    throw new Error(applyBody.warning);
+  }
 }

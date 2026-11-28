@@ -32,7 +32,8 @@ function runFullPipeline(env, actions = { run, runNpm }) {
   // fetch a newer one independently.
   actions.runNpm("player-map:data:build", env);
   actions.runNpm("build:tooling-after-exports", env);
-  // Build the map for publication. The long map and app tests live in `npm run build:test`.
+  // Build the Player Companion for publication. It is the map, the pins, and the deck site.
+  // The long map and app tests live in `npm run build:test`.
   actions.runNpm("player-map:build", env);
   // Inject scripts into the main save first so session-start copies those object scripts into 9001.
   actions.run(".tools/tts-save/bundle-into-save.js", env);
@@ -43,12 +44,6 @@ function runFullPipeline(env, actions = { run, runNpm }) {
     console.log("[player-map] Publication skipped by TR_SKIP_PLAYER_MAP_PUBLISH=1.");
   } else {
     actions.runNpm("player-map:publish", env);
-  }
-  // Complications web dist was built in tooling-after-exports (assets + catalog + vite).
-  if (env.TR_SKIP_COMPLICATIONS_WEB_PUBLISH === "1") {
-    console.log("[complications-web] Publication skipped by TR_SKIP_COMPLICATIONS_WEB_PUBLISH=1.");
-  } else {
-    actions.runNpm("complications:web:publish", env);
   }
 }
 async function main() {

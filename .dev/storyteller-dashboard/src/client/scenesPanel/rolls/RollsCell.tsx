@@ -12,7 +12,7 @@ import { projectsDueNearPresent, type ProjectsSnapshot } from "../../pcSheet/pro
 import { fetchProjectsSnapshot } from "../../pcSheet/projectsBridge";
 import { subscribeTtsEvents } from "../../ttsEvents";
 import { bloodPotencyRow, ROLL_TYPE_RULES, STRUCTURAL_OPTIONS } from "../../catalogVocab";
-import type { PcRoll, PoolKind, RollPool, RollResult, RollsSlice, StLiveRoll, StRollSlot } from "../../worldState";
+import { useWorldState, type PcRoll, type PoolKind, type RollPool, type RollResult, type RollsSlice, type StLiveRoll, type StRollSlot } from "../../worldState";
 import type { RollOptionsView } from "./bridge";
 import type { PoolDieAction, RollsSend } from "./commands";
 import { DiceRing, PoolDiamonds, RolledDice } from "./dice";
@@ -354,6 +354,7 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
   onDifficulty: () => void;
 }): ReactElement => {
   const color = roll.color;
+  const charKey = useWorldState().seats?.seats.find((row) => row.kind === "pc" && row.seat === color)?.charKey;
   const style = { "--seat-color": SEAT_ACCENT[color] ?? "#888" } as CSSProperties;
   const setup = roll.phase === "setup";
   const resolved = roll.phase === "resolved";
@@ -384,7 +385,7 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
       onClick: () => {
         void (async () => {
           try {
-            const pending = await startComplicationsWebGame(roll);
+            const pending = await startComplicationsWebGame(roll, charKey);
             const openSt = window.confirm(
               `Complications room ready for ${pending.playerLabel}.\n\nOK opens the Storyteller board.\nCancel leaves you here — the player link is still copied.`,
             );
@@ -913,6 +914,102 @@ const useLocalPools = (rolls: RollsSlice | undefined, pending: number): {
   return { shown: rolls && withLocalPools(rolls, local), paint };
 };
 
+type FinishedDeck = {
+  readonly sessionId: string;
+  readonly roomId: string;
+  readonly charKey: string;
+  readonly subject: { readonly playerLabel?: string; readonly color?: string; readonly rollId?: string };
+  readonly finalTotal: number | null;
+};
+
+function FinishedDeckGames(): ReactElement | null {
+  const [rows, setRows] = useState<FinishedDeck[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      void fetch("/api/complications/finished")
+        .then((response) => response.json())
+        .then((body: { sessions?: FinishedDeck[] }) => {
+          if (active) setRows(body.sessions ?? []);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = window.setInterval(load, 4000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const check = () => {
+    void fetch("/api/complications/check", { method: "POST" })
+      .then((response) => response.json())
+      .then((body: { sessions?: FinishedDeck[]; error?: string }) => {
+        if (body.error) window.alert(body.error);
+        else setRows(body.sessions ?? []);
+      })
+      .catch((error: unknown) => {
+        window.alert(error instanceof Error ? error.message : "Could not check for finished games.");
+      });
+  };
+
+  const apply = (row: FinishedDeck) => {
+    if (typeof row.finalTotal !== "number" || !row.subject.color || !row.subject.rollId) {
+      window.alert("That finished game is missing the roll it belongs to.");
+      return;
+    }
+    setBusy(row.sessionId);
+    void fetch("/api/complications/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roomId: row.roomId,
+        color: row.subject.color,
+        rollId: row.subject.rollId,
+        finalTotal: row.finalTotal,
+      }),
+    })
+      .then(async (response) => {
+        const body = (await response.json()) as {
+          error?: string;
+          warning?: string;
+          timedOut?: boolean;
+          returnValue?: { ok?: boolean; error?: string | null };
+        };
+        if (!response.ok || body.error || body.timedOut || body.returnValue?.ok === false) {
+          throw new Error(
+            body.error
+              || body.returnValue?.error
+              || (body.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the total."),
+          );
+        }
+        if (body.warning) window.alert(body.warning);
+        setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
+      })
+      .catch((error: unknown) => {
+        window.alert(error instanceof Error ? error.message : "Could not apply the total.");
+      })
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <div className="roll-finished-decks">
+      <button type="button" onClick={check}>Check for finished games</button>
+      {rows.map((row) => (
+        <p key={row.sessionId}>
+          {row.subject.playerLabel || row.charKey} finished a deck
+          {typeof row.finalTotal === "number" ? ` (${row.finalTotal})` : ""}.{" "}
+          <button type="button" disabled={busy === row.sessionId} onClick={() => apply(row)}>
+            Apply
+          </button>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitionKey }: {
   rolls: RollsSlice | undefined;
   /** Roll commands not yet answered by TTS. */
@@ -1058,6 +1155,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   };
   return (
     <div className="roll-cell">
+      <FinishedDeckGames />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
         <PcRollRow

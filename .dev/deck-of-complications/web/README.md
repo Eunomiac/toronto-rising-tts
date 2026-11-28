@@ -47,8 +47,6 @@ npm run complications:web:deploy    # build + publish
 npm run complications:web:publish   # wrangler deploy only (dist already built)
 ```
 
-`npm run build:full` runs `complications:web:build` during tooling and
-`complications:web:publish` at the end (after Player Map publish). Skip with
-`TR_SKIP_COMPLICATIONS_WEB_PUBLISH=1`.
+`npm run build:full` no longer builds or publishes this folder. The Player Companion is the published deck site.
 
 Linear: **TOR-796**.

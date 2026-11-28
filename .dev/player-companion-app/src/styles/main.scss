@@ -1,0 +1,1410 @@
+@use 'tokens' as *;
+
+* { box-sizing: border-box; }
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: $ink;
+  color: $paper;
+  font-family: $sans;
+}
+
+button,
+input,
+select { font: inherit; }
+
+button,
+input,
+select,
+.maplibregl-ctrl button {
+  &:focus-visible {
+    outline: 3px solid $blood-bright;
+    outline-offset: 3px;
+  }
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+
+  &--loading,
+  &--empty,
+  &--error {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    padding: 2rem;
+    text-align: center;
+    background:
+      radial-gradient(circle at 50% 40%, rgba($blood, 0.22), transparent 38%),
+      $ink;
+
+    h1 { font: 700 clamp(2.4rem, 8vw, 5rem)/0.9 $serif; }
+    pre { max-width: min(44rem, 90vw); white-space: pre-wrap; color: #f0a3a8; }
+  }
+}
+
+.loading-mark {
+  display: grid;
+  width: 5rem;
+  height: 5rem;
+  place-items: center;
+  border: 1px solid $blood-bright;
+  border-radius: 50%;
+  color: $blood-bright;
+  font: 700 1.3rem/1 $serif;
+}
+
+.map-surface {
+  position: absolute;
+  inset: 0;
+
+  &__canvas { position: absolute; inset: 0; }
+
+  &__status {
+    position: absolute;
+    z-index: 2;
+    top: 6.3rem;
+    left: 1rem;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__path-legend {
+    position: absolute;
+    z-index: 3;
+    left: 5.5rem;
+    bottom: 4.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    pointer-events: none;
+  }
+
+  &__path-legend-line {
+    display: block;
+    width: 2.4rem;
+    height: 0.18rem;
+    background: #e5cb6d;
+    box-shadow: 0 0 8px rgba(#e5cb6d, 0.45);
+  }
+
+  &__path-legend-label {
+    color: #f4e09a;
+    font: 700 0.82rem/1 $sans;
+    letter-spacing: 0.18em;
+    text-shadow: 0 0 6px rgba(#14080a, 0.9);
+  }
+
+  .maplibregl-canvas { outline: none; }
+
+  .maplibregl-ctrl-group {
+    overflow: hidden;
+    border: 1px solid $line;
+    background: rgba($panel-solid, 0.9);
+    box-shadow: $shadow;
+
+    button {
+      width: 2.75rem;
+      height: 2.75rem;
+      background-color: transparent;
+
+      .maplibregl-ctrl-icon { filter: invert(1) sepia(0.2); }
+    }
+  }
+
+  .maplibregl-ctrl-attrib {
+    display: none; // (Shhh! Don't tell anyone.)
+    color: #665b59;
+    background: rgba($ink, 0.72);
+
+    a { color: #8c7e7a; }
+  }
+}
+
+.chronicle-boundary-shade {
+  // One full-viewport veil with a feathered rectangular hole. Four abutting
+  // side panels left hard-edged clear strips at the corners.
+  --chronicle-west: 0px;
+  --chronicle-east: 100%;
+  --chronicle-north: 0px;
+  --chronicle-south: 100%;
+  --feather: 48px;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  &--distant { display: none; }
+
+  &__veil {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    backdrop-filter: blur(3.5px) saturate(0.7);
+    // Union of vertical + horizontal "outside" masks → blur everywhere except
+    // the chronicle rectangle, with a soft feather on each edge (including corners).
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        #000 0,
+        #000 max(0px, calc(var(--chronicle-north) - var(--feather))),
+        transparent var(--chronicle-north),
+        transparent var(--chronicle-south),
+        #000 min(100%, calc(var(--chronicle-south) + var(--feather))),
+        #000 100%
+      ),
+      linear-gradient(
+        to right,
+        #000 0,
+        #000 max(0px, calc(var(--chronicle-west) - var(--feather))),
+        transparent var(--chronicle-west),
+        transparent var(--chronicle-east),
+        #000 min(100%, calc(var(--chronicle-east) + var(--feather))),
+        #000 100%
+      );
+    -webkit-mask-size: 100% 100%, 100% 100%;
+    -webkit-mask-repeat: no-repeat, no-repeat;
+    -webkit-mask-composite: source-over;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        #000 0,
+        #000 max(0px, calc(var(--chronicle-north) - var(--feather))),
+        transparent var(--chronicle-north),
+        transparent var(--chronicle-south),
+        #000 min(100%, calc(var(--chronicle-south) + var(--feather))),
+        #000 100%
+      ),
+      linear-gradient(
+        to right,
+        #000 0,
+        #000 max(0px, calc(var(--chronicle-west) - var(--feather))),
+        transparent var(--chronicle-west),
+        transparent var(--chronicle-east),
+        #000 min(100%, calc(var(--chronicle-east) + var(--feather))),
+        #000 100%
+      );
+    mask-size: 100% 100%, 100% 100%;
+    mask-repeat: no-repeat, no-repeat;
+    mask-composite: add;
+  }
+}
+
+.homestead-blurb {
+  // Fixed to the viewport — must not be positioned inside the narrow icon-rail box.
+  position: fixed;
+  z-index: 7;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(6.2rem, calc(env(safe-area-inset-bottom) + 5.4rem));
+  left: auto;
+  width: min(35rem, calc(100vw - 5rem));
+  max-width: calc(100vw - 4.5rem);
+  padding: 0.95rem 1.05rem;
+  border: 1px solid rgba(#f2d4cf, 0.22);
+  background: rgba(#140b0d, 0.92);
+  box-shadow: 0 0.65rem 1.6rem rgba(#000, 0.45);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.45rem;
+    color: #ffdd00;
+    font: 700 0.92rem/1.25 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.04em;
+  }
+
+  &__glyph {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 1.15rem;
+    height: 1.15rem;
+    background: #ffdd00;
+    mask: var(--glyph) center / contain no-repeat;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+  }
+
+  p {
+    margin: 0;
+    color: #e7ddd4;
+    font: 400 1rem/1.2 'Cormorant Garamond', Georgia, serif;
+    text-align: justify;
+    text-shadow:
+      0 0 2px #000,
+      0 0 2px #000,
+      0 0 3px #000,
+      0 0 3px #000,
+      0 0 4px #000;
+  }
+}
+
+.toronto-locator {
+  position: relative;
+  width: 6.8rem;
+  height: 6.8rem;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &[hidden] { display: none !important; }
+
+  &__outer,
+  &__inner {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  &__inner { z-index: 1; }
+}
+
+.district-chrome {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+
+  &__header,
+  &__footer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  &__header {
+    top: 0.55rem;
+    width: 96vw;
+    max-width: 96vw;
+    pointer-events: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  &__footer {
+    bottom: 0.45rem;
+    width: 50vw;
+    min-width: min(600px, 100vw);
+    max-width: 100vw;
+
+    @media (max-width: 600px) {
+      width: 100vw;
+      min-width: 100vw;
+    }
+  }
+
+  &__tooltip {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 0.45rem);
+    z-index: 2;
+    width: min(49.5rem, 75vw);
+    transform: translateX(-50%);
+    pointer-events: none;
+    filter: drop-shadow(0 0.4rem 0.8rem rgba(#000, 0.55));
+  }
+}
+
+.card-modal {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  padding: 0;
+  background: rgba(#050305, 0.72);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  touch-action: pinch-zoom;
+
+  &__content {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    max-height: 100vh;
+    overflow: hidden;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+
+  &__title { display: none; }
+
+  // Layout-only shell — never a hit target. Card images / hit buttons own clicks.
+  &__stack {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    pointer-events: none;
+  }
+
+  // Shrink-wraps the card image so empty modal chrome stays dismissible.
+  &__hit {
+    position: absolute;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    line-height: 0;
+
+    &--hub {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      height: 100vh;
+      max-height: 100vh;
+    }
+
+    &--district-alone {
+      top: 50%;
+      left: 50%;
+      width: 70vw;
+      max-width: 70vw;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &__image {
+    display: block;
+    margin: 0;
+    height: auto;
+    max-width: none;
+    // Images (and hit wrappers) are the only dismiss-blocking targets.
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+
+    &--site {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      z-index: 2;
+      width: 70vw;
+      max-width: 70vw;
+      transform: translate(-50%, -50%);
+    }
+
+    &--district {
+      position: absolute;
+      // Peek resonance/aspect columns under the site card (author mockup offset).
+      top: calc(50% + 120px);
+      left: 50%;
+      z-index: 1;
+      width: 70vw;
+      max-width: 70vw;
+      transform: translate(-50%, -50%);
+    }
+
+    &--hub {
+      display: block;
+      height: 100vh;
+      width: auto;
+      max-height: 100vh;
+      max-width: none;
+      margin: 0;
+      // Hit button owns pointer events for hub flip.
+      pointer-events: none;
+    }
+
+    &--district-alone {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 70vw;
+      max-width: 70vw;
+      transform: translate(-50%, -50%);
+
+      // Nested under a hit button — button is positioned; image fills it.
+      .card-modal__hit & {
+        position: static;
+        top: auto;
+        left: auto;
+        width: 100%;
+        max-width: none;
+        transform: none;
+        pointer-events: none;
+      }
+    }
+
+    &--coterie {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: auto;
+      height: auto;
+      max-width: 88vw;
+      max-height: 88vh;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &__hint {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 3;
+    transform: translateX(-50%);
+    color: #d8c7b8;
+    font: 600 clamp(1rem, 2.4vw, 2rem)/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-shadow: 0 0 6px #000;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+}
+
+.district-panel {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  max-height: min(42vh, 20rem);
+  overflow: auto;
+  padding: 0.3rem 0.4rem 0.4rem;
+  border: 1px solid $line;
+  background: $panel;
+  box-shadow: $shadow;
+  backdrop-filter: blur(16px);
+
+  &__handle {
+    width: 2.75rem;
+    height: 0.22rem;
+    margin: 0 auto 0.3rem;
+    background: rgba($paper, 0.28);
+  }
+
+  &__chooser {
+    display: grid;
+    gap: 0.35rem;
+
+    span {
+      color: $muted;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    select {
+      width: 100%;
+      min-height: 2.15rem;
+      padding: 0 2rem 0 0.45rem;
+      border: 1px solid rgba($paper, 0.2);
+      color: $paper;
+      background: #211013;
+    }
+  }
+
+  &__content { padding-top: 0.35rem; }
+
+  h2 {
+    margin: 0;
+    font: 700 clamp(1.15rem, 5vw, 1.6rem)/1 $serif;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+
+    button {
+      display: grid;
+      flex: 0 0 2rem;
+      height: 2rem;
+      place-items: center;
+      border: 1px solid $line;
+      color: $paper;
+      background: transparent;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+  }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0.4rem 0 0;
+    background: $line;
+
+    div {
+      min-width: 0;
+      padding: 0.35rem 0.4rem;
+      background: rgba($panel-solid, 0.96);
+    }
+
+    dt {
+      overflow: hidden;
+      color: $muted;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    dd {
+      margin: 0.15rem 0 0;
+      overflow: hidden;
+      color: $paper;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+@font-face {
+  font-family: 'Penumbra Flare';
+  src: url('/assets/fonts/PENUMBRAFLARESTD-SEMIBOLD.OTF') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Voltaire';
+  src:
+    url('/assets/fonts/VOLTAIRE-REGULAR.OTF') format('opentype'),
+    url('/assets/fonts/VOLTAIRE-REGULAR.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Impact';
+  src: url('/assets/fonts/IMPACT.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src:
+    url('/assets/fonts/CormorantGaramond-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src:
+    url('/assets/fonts/CormorantGaramond-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Wolves Engraven';
+  src: url('/assets/fonts/WOLVESENGRAVEN.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+// HTML street labels (MapLibre cannot load local TTFs into the basemap glyph stack).
+.street-label {
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #000000;
+  text-shadow:
+    0 0 1px #000,
+    1px 0 0 #000,
+    -1px 0 0 #000,
+    0 1px 0 #000,
+    0 -1px 0 #000,
+    1px 1px 0 #000,
+    -1px -1px 0 #000;
+
+  &--orientation {
+    color: #ffff00;
+    font: 400 1.125rem/1 'Voltaire', 'Segoe UI', sans-serif;
+    -webkit-text-stroke-width: 3px;
+  }
+
+  &--primary {
+    color: #ffffff;
+    font: 700 0.85rem/1 'Noto Sans', 'Segoe UI', sans-serif;
+    -webkit-text-stroke-width: 3px;
+  }
+}
+
+// HTML label stack: district < player pins < street < site (icons+labels are HTML; canvas sites are hit-only).
+// District uses an inner label node; street/site classes live on the marker root.
+.maplibregl-marker:has(.district-html-label) {
+  z-index: 1;
+}
+
+// Pin Marker root is the img itself (no inner wrapper).
+.maplibregl-marker.player-session-pin,
+.maplibregl-marker:has(.player-session-pin) {
+  z-index: 2;
+}
+
+.maplibregl-marker.street-label,
+.maplibregl-marker:has(.street-label) {
+  z-index: 3;
+}
+
+.maplibregl-marker.site-html-marker,
+.maplibregl-marker:has(.site-html-marker),
+.maplibregl-marker.site-html-label,
+.maplibregl-marker:has(.site-html-label) {
+  z-index: 4;
+}
+
+.site-html-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  pointer-events: none;
+}
+
+.site-html-icon {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0.1rem 0.2rem rgba(#000, 0.55));
+
+  &--hub {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+}
+
+.site-html-label {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  white-space: nowrap;
+  text-align: center;
+  color: #f7f4ef;
+  font: 700 0.7rem/1 'Noto Sans', 'Segoe UI', sans-serif;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.35px #000000;
+  text-shadow:
+    0 0 1px #000,
+    1px 0 0 #000,
+    -1px 0 0 #000,
+    0 1px 0 #000,
+    0 -1px 0 #000;
+
+  &--hub {
+    color: #ffffff;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+.site-html-marker.is-label-visible .site-html-label {
+  opacity: 1;
+}
+
+.domain-map-label {
+  z-index: 2;
+  pointer-events: none;
+  text-align: center;
+  white-space: pre-line;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 0;
+
+  // The stroke is centered on a black copy behind the letters. The colored
+  // letters cover the inner half, so the black edge sits outside the glyphs.
+  &::before {
+    content: attr(data-label);
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    color: #000;
+    -webkit-text-stroke: 0.16em #000;
+    pointer-events: none;
+  }
+
+  &--badge {
+    line-height: 1.05;
+    padding: 0.28em 0.55em;
+    border-style: solid;
+    border-width: 0.08em;
+    border-radius: 0.4em;
+
+    &::before { content: none; }
+  }
+
+  &--site-right { padding-left: calc(0.55em + var(--site-underlap, 0px)); }
+  &--site-left { padding-right: calc(0.55em + var(--site-underlap, 0px)); }
+
+  &--coterie {
+    // The glow is already full size and only its color fades in. Starting
+    // from no shadow makes the blur grow out of a hard bright edge.
+    $glow-clear: #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
+    $glow-full: #{'rgb(from var(--label-glow, currentColor) r g b / 1)'};
+    pointer-events: auto;
+    cursor: pointer;
+    transition: text-shadow 0.15s ease, box-shadow 0.15s ease;
+    text-shadow:
+      0 0 0.35em #{$glow-clear},
+      0 0 0.85em #{$glow-clear};
+
+    &:hover,
+    &:focus-visible {
+      text-shadow:
+        0 0 0.35em #{$glow-full},
+        0 0 0.85em #{$glow-full};
+    }
+  }
+
+  &--badge#{&}--coterie {
+    box-shadow:
+      0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
+      0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
+
+    &:hover,
+    &:focus-visible {
+      text-shadow:
+        0 0 0.35em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
+        0 0 0.85em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
+      box-shadow:
+        0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'},
+        0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'};
+    }
+  }
+}
+
+.domain-map-icon {
+  z-index: 1;
+  pointer-events: none;
+
+  &__glyph {
+    width: 100%;
+    height: 100%;
+    opacity: 0.5;
+    background-color: var(--icon-color);
+    mask-image: var(--icon-url);
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+    -webkit-mask-image: var(--icon-url);
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+  }
+}
+
+.district-html-label {
+  pointer-events: none;
+  white-space: nowrap;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  // MapLibre owns marker translate. Geographic nudges adjust setLngLat;
+  // only rotateZ may use CSS transform on this inner node.
+  transition: color 0.25s, font-size 0.25s, text-shadow 0.25s;
+  font: 400 1.05rem/1 'Impact', 'Arial Black', sans-serif;
+  color: #2c0000;
+  opacity: 1;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+
+  &--default {
+    color: #2c0000;
+  }
+
+  &--hovered {
+    color: #ff0000;
+    text-shadow:
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black;
+  }
+
+  &--selected {
+    color: #ffffff;
+    font-size: 2rem;
+    text-shadow:
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black,
+      0 0 2px black;
+  }
+}
+
+.icon-rail {
+  --rail-stride: 3.9rem;
+  position: absolute;
+  z-index: 6;
+  top: 5.4rem;
+  left: 0.85rem;
+  width: 3.15rem;
+  font-family: 'Penumbra Flare', Georgia, serif;
+  pointer-events: none;
+
+  &__column {
+    display: grid;
+    gap: 0.75rem;
+    pointer-events: auto;
+    transition: gap 0.28s ease;
+
+    &.is-collapsed {
+      gap: 0;
+      .icon-rail__slot { margin-top: calc(var(--rail-overlap, 0.9rem) * -1); }
+      .icon-rail__slot:first-child { margin-top: 0; }
+    }
+
+    &.is-expanded {
+      gap: 0.75rem;
+      .icon-rail__slot { margin-top: 0; }
+    }
+
+    &.is-landscape-solo {
+      gap: 0;
+      .icon-rail__slot:not(.is-open) {
+        margin-top: calc(var(--rail-overlap, 1.1rem) * -1);
+        opacity: 0.92;
+      }
+      .icon-rail__slot.is-open {
+        z-index: 4;
+        margin-top: 0;
+      }
+    }
+  }
+
+  &__slot {
+    position: relative;
+  }
+
+  &__overlay-chip {
+    position: absolute;
+    z-index: -1;
+    left: 2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.35rem 0.7rem 0.35rem 20px;
+    border: 1px solid rgba(#e0b34f, 0.55);
+    border-radius: 0.15rem;
+    background: rgba(#2a0a0e, 0.94);
+    color: #f6efe6;
+    font: 600 0.72rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 0.35rem 0.9rem rgba(#000, 0.45);
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+      border-color: #e0b34f;
+    }
+  }
+
+  &__item {
+    position: relative;
+
+    &.is-open { z-index: 2; }
+    &.is-open .icon-rail__diamond { background: #8d1c28; }
+  }
+
+  &__option--homestead {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    color: #e0b34f;
+  }
+
+  &__option-glyph {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 5px 5px -7px 0;
+    background: #e6c36a;
+    mask: var(--glyph) center / contain no-repeat;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+  }
+
+  &__button {
+    position: relative;
+    width: 3.15rem;
+    height: 3.15rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    overflow: visible;
+  }
+
+  &__lift,
+  &__expand {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+  }
+
+  &__diamond,
+  &__glyph {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+  }
+
+  &__diamond {
+    inset: 0;
+    z-index: 1;
+    transform-origin: center;
+    background: #6e1520;
+    mask: url('/assets/icons/left_panel/bg_diamond.svg') center / contain no-repeat;
+    -webkit-mask: url('/assets/icons/left_panel/bg_diamond.svg') center / contain no-repeat;
+  }
+
+  &__glyph {
+    inset: 10%;
+    z-index: 2;
+    background: #e6c36a;
+    mask: var(--glyph) center / contain no-repeat;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+  }
+
+  &__hover-window {
+    position: absolute;
+    z-index: 4;
+    left: calc(3.15rem * 1.25 + 0.4rem);
+    top: 0;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &__hover-label {
+    color: #fff;
+    font: 600 0.68rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    -webkit-text-stroke: 1px #000;
+    paint-order: stroke fill;
+  }
+
+  &__header {
+    position: absolute;
+    z-index: 3;
+    left: calc(3.15rem * 1.25);
+    top: 0;
+    display: flex;
+    width: 0;
+    height: 100%;
+    align-items: center;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &__header-text {
+    padding-left: 0.45rem;
+    color: #f6efe6;
+    font: 600 1.12rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  &__panel {
+    position: absolute;
+    top: 112.5%;
+    left: calc(3.15rem * 1.25 + 0.35rem);
+    width: min(16.25rem, calc(100vw - 5.5rem));
+    max-height: calc(100dvh - 8rem);
+    overflow: hidden;
+    background: #2a0a0e;
+    box-shadow: $shadow;
+    pointer-events: auto;
+
+    &--wide { width: min(24rem, calc(100vw - 5.5rem)); }
+    &--sites,
+    &--domains { width: min(32rem, calc(100vw - 5.5rem)); }
+  }
+
+  &__list {
+    min-height: 0;
+    max-height: calc(100dvh - 12rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.2rem 0.55rem 0.35rem;
+
+    &--sites {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 0.55rem;
+      row-gap: 0.05rem;
+
+      .icon-rail__gap {
+        grid-column: 1 / -1;
+      }
+    }
+
+    &--domains {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 0.7rem;
+      align-items: start;
+    }
+  }
+
+  &__column { min-width: 0; }
+
+  &__group {
+    & + & { margin-top: 0.4rem; }
+  }
+
+  &__gap { height: 0.35rem; }
+
+  &__option {
+    display: block;
+    width: 100%;
+    min-height: 1.28rem;
+    height: auto;
+    padding: 0.1rem 0.05rem;
+    border: 0;
+    background: transparent;
+    font: 600 0.66rem/1.2 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.015em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &--region { color: #d5d0cb; }
+    &--affiliation {
+      color: #f2cc6e;
+      font-size: 0.84rem;
+    }
+    &--heading {
+      cursor: default;
+    }
+    &--district,
+    &--site { color: #e0b34f; }
+    &--domain { white-space: pre-line; }
+    &--hub { color: #f6efe6; }
+
+    &.is-selected {
+      color: #fff;
+    }
+
+    &.is-disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled):not(.icon-rail__option--heading) {
+        color: #fff;
+        transform: scale(1.04);
+        transform-origin: left center;
+      }
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 0.7rem 0.85rem 0.9rem;
+    color: $muted;
+    font-size: 0.78rem;
+  }
+}
+
+.layer-controls {
+  position: absolute;
+  z-index: 5;
+  top: 4rem;
+  left: 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 10.5rem;
+  margin: 0;
+  padding: 0.45rem 0.55rem 0.5rem;
+  border: 1px solid $line;
+  color: $paper;
+  background: $panel;
+  box-shadow: $shadow;
+  backdrop-filter: blur(16px);
+
+  legend {
+    padding: 0 0.25rem;
+    color: $muted;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  label {
+    display: flex;
+    min-height: 1.65rem;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
+    cursor: pointer;
+
+    &:has(input:disabled) {
+      color: $muted;
+      cursor: not-allowed;
+    }
+  }
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: $blood-bright;
+  }
+}
+
+.calibration-panel {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
+  max-height: min(72vh, 42rem);
+  overflow: auto;
+  padding: 0.55rem;
+  border: 1px solid rgba($blood-bright, 0.42);
+  background: rgba($panel-solid, 0.96);
+  box-shadow: $shadow;
+  backdrop-filter: blur(18px);
+
+  &__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+
+    p,
+    h2 { margin: 0; }
+
+    p {
+      color: $blood-bright;
+      font-size: 0.65rem;
+      font-weight: 850;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin-top: 0.15rem;
+      font: 700 1.65rem/1 $serif;
+    }
+
+    a {
+      display: grid;
+      flex: 0 0 2.5rem;
+      height: 2.5rem;
+      place-items: center;
+      border: 1px solid $line;
+      color: $paper;
+      font-size: 1.5rem;
+      line-height: 1;
+      text-decoration: none;
+    }
+  }
+
+  &__instructions {
+    margin: 0.8rem 0 1rem;
+    color: $muted;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  &__actions {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 0.6rem;
+    margin-top: 1rem;
+
+    button {
+      min-height: 2.65rem;
+      border: 1px solid rgba($paper, 0.22);
+      color: $paper;
+      background: transparent;
+      cursor: pointer;
+    }
+  }
+
+  &__copy { background: $blood !important; }
+
+  &__status {
+    min-height: 1.1rem;
+    margin: 0.45rem 0 0;
+    color: #efb8bb;
+    font-size: 0.72rem;
+  }
+
+  details {
+    margin-top: 0.4rem;
+    color: $muted;
+    font-size: 0.72rem;
+
+    summary { cursor: pointer; }
+    p { line-height: 1.4; }
+    pre {
+      overflow: auto;
+      padding: 0.7rem;
+      border: 1px solid $line;
+      color: $paper;
+      background: rgba($ink, 0.72);
+      font-size: 0.68rem;
+    }
+  }
+}
+
+.calibration-control,
+.calibration-anchor {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+
+  > span {
+    color: $muted;
+    font-size: 0.67rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+.calibration-control {
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  input[type='range'] { accent-color: $blood-bright; }
+
+  input[type='number'] {
+    min-height: 2.35rem;
+    width: 100%;
+    padding: 0 0.55rem;
+    border: 1px solid rgba($paper, 0.2);
+    color: $paper;
+    background: #211013;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.calibration-anchor {
+  select {
+    min-height: 2.35rem;
+    padding: 0 0.55rem;
+    border: 1px solid rgba($paper, 0.2);
+    color: $paper;
+    background: #211013;
+  }
+}
+
+@media (min-width: 52rem) {
+  .district-panel {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: min(18rem, calc(100vw - 1rem));
+    max-height: 100vh;
+    padding: 0.45rem;
+
+    &__handle { display: none; }
+  }
+
+  .calibration-panel {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: min(22rem, calc(100vw - 1rem));
+    max-height: 100vh;
+    padding: 0.55rem;
+  }
+}
+
+.joke-home-pin {
+  width: 0.7rem;
+  height: 0.7rem;
+  padding: 0;
+  border: 2px solid #f4f8ff;
+  border-radius: 50%;
+  background: #3a7bff;
+  box-shadow: 0 0 0.45rem rgba(#3a7bff, 0.75);
+  cursor: help;
+}
+
+.player-session-pin {
+  display: block;
+  width: 20rem;
+  height: 20rem;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0.15rem 0.35rem rgba(#030304, 0.55));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after { scroll-behavior: auto !important; }
+}
+
+@supports not ((backdrop-filter: blur(1px))) {
+  .chronicle-boundary-shade__veil { background: rgba(#030304, 0.18); }
+}

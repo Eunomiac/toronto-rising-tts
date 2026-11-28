@@ -1,0 +1,623 @@
+{
+  "schemaVersion": 2,
+  "status": "runtime-geometry",
+  "operation": "canonicalize-expand-and-cut-by-reviewed-priority",
+  "expansionMetres": 2.35,
+  "approximateSourcePixels": 1,
+  "priorityBasis": "Reviewed Illustrator DISTRICTS layer order, top to bottom",
+  "winnerOrder": [
+    "Annex",
+    "GayVillage",
+    "Humewood",
+    "LittlePortugal",
+    "Wychwood",
+    "BayStFinancial",
+    "Bennington",
+    "Cabbagetown",
+    "CentreIsland",
+    "Chinatown",
+    "Corktown",
+    "Danforth",
+    "DeerPark",
+    "Discovery",
+    "DistilleryDist",
+    "DonRavine",
+    "DupontByTheCastle",
+    "HarbordVillage",
+    "LakeOntario",
+    "LibertyVillage",
+    "LittleItaly",
+    "RegentPark",
+    "Riverdale",
+    "Rosedale",
+    "StJamesTown",
+    "Summerhill",
+    "Waterfront",
+    "WestQueenWest",
+    "YongeBloorMuseum",
+    "YongeDundasHospital",
+    "YongeStreet",
+    "Yorkville"
+  ],
+  "summary": {
+    "districtCount": 32,
+    "districtsWithOverlapCuts": 24,
+    "totalExpansionAddedSquareMetres": 705247.13,
+    "totalOverlapRemovedSquareMetres": 658648.52,
+    "remainingOverlapSquareMetres": 0
+  },
+  "features": [
+    {
+      "key": "Annex",
+      "sourceSquareMetres": 915367.82,
+      "expansionAddedSquareMetres": 10017.28,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "GayVillage",
+      "sourceSquareMetres": 1189952.29,
+      "expansionAddedSquareMetres": 11015.85,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "Humewood",
+      "sourceSquareMetres": 2824204.63,
+      "expansionAddedSquareMetres": 16078.09,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "LittlePortugal",
+      "sourceSquareMetres": 2786412.99,
+      "expansionAddedSquareMetres": 18244.16,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "Wychwood",
+      "sourceSquareMetres": 3829684.98,
+      "expansionAddedSquareMetres": 18666.96,
+      "overlapRemovedSquareMetres": 24354.94,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 4999.84
+        },
+        {
+          "key": "Humewood",
+          "squareMetres": 10847.17
+        },
+        {
+          "key": "LittlePortugal",
+          "squareMetres": 8507.93
+        }
+      ]
+    },
+    {
+      "key": "BayStFinancial",
+      "sourceSquareMetres": 569846.63,
+      "expansionAddedSquareMetres": 7438.37,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "Bennington",
+      "sourceSquareMetres": 454143.2,
+      "expansionAddedSquareMetres": 7413.4,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "Cabbagetown",
+      "sourceSquareMetres": 1530544.64,
+      "expansionAddedSquareMetres": 13047.58,
+      "overlapRemovedSquareMetres": 3716.37,
+      "clippedBy": [
+        {
+          "key": "GayVillage",
+          "squareMetres": 3716.37
+        }
+      ]
+    },
+    {
+      "key": "CentreIsland",
+      "sourceSquareMetres": 3372805.38,
+      "expansionAddedSquareMetres": 78979.56,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "Chinatown",
+      "sourceSquareMetres": 997410.09,
+      "expansionAddedSquareMetres": 11907.35,
+      "overlapRemovedSquareMetres": 8430.51,
+      "clippedBy": [
+        {
+          "key": "LittlePortugal",
+          "squareMetres": 8430.51
+        }
+      ]
+    },
+    {
+      "key": "Corktown",
+      "sourceSquareMetres": 1597490.96,
+      "expansionAddedSquareMetres": 13797.71,
+      "overlapRemovedSquareMetres": 9434.32,
+      "clippedBy": [
+        {
+          "key": "Cabbagetown",
+          "squareMetres": 9434.32
+        }
+      ]
+    },
+    {
+      "key": "Danforth",
+      "sourceSquareMetres": 3274683.92,
+      "expansionAddedSquareMetres": 18700.44,
+      "overlapRemovedSquareMetres": 0,
+      "clippedBy": []
+    },
+    {
+      "key": "DeerPark",
+      "sourceSquareMetres": 2197355.67,
+      "expansionAddedSquareMetres": 17638.08,
+      "overlapRemovedSquareMetres": 6481.8,
+      "clippedBy": [
+        {
+          "key": "Humewood",
+          "squareMetres": 5788.11
+        },
+        {
+          "key": "Bennington",
+          "squareMetres": 693.69
+        }
+      ]
+    },
+    {
+      "key": "Discovery",
+      "sourceSquareMetres": 988155.04,
+      "expansionAddedSquareMetres": 11815.09,
+      "overlapRemovedSquareMetres": 2039.03,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 2039.03
+        }
+      ]
+    },
+    {
+      "key": "DistilleryDist",
+      "sourceSquareMetres": 2144805.69,
+      "expansionAddedSquareMetres": 22666.53,
+      "overlapRemovedSquareMetres": 4378.77,
+      "clippedBy": [
+        {
+          "key": "Corktown",
+          "squareMetres": 4378.77
+        }
+      ]
+    },
+    {
+      "key": "DonRavine",
+      "sourceSquareMetres": 2792732.86,
+      "expansionAddedSquareMetres": 35349.92,
+      "overlapRemovedSquareMetres": 36170.68,
+      "clippedBy": [
+        {
+          "key": "Bennington",
+          "squareMetres": 4714.87
+        },
+        {
+          "key": "Cabbagetown",
+          "squareMetres": 4993.76
+        },
+        {
+          "key": "Corktown",
+          "squareMetres": 4669.23
+        },
+        {
+          "key": "Danforth",
+          "squareMetres": 19195.43
+        },
+        {
+          "key": "DistilleryDist",
+          "squareMetres": 2597.39
+        }
+      ]
+    },
+    {
+      "key": "DupontByTheCastle",
+      "sourceSquareMetres": 852861.4,
+      "expansionAddedSquareMetres": 9300.36,
+      "overlapRemovedSquareMetres": 11434.95,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 3447.42
+        },
+        {
+          "key": "Humewood",
+          "squareMetres": 3217.35
+        },
+        {
+          "key": "Wychwood",
+          "squareMetres": 4768.74
+        },
+        {
+          "key": "DeerPark",
+          "squareMetres": 1.44
+        }
+      ]
+    },
+    {
+      "key": "HarbordVillage",
+      "sourceSquareMetres": 912410.38,
+      "expansionAddedSquareMetres": 10127.38,
+      "overlapRemovedSquareMetres": 6300.92,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 3094.58
+        },
+        {
+          "key": "Discovery",
+          "squareMetres": 3206.34
+        }
+      ]
+    },
+    {
+      "key": "LakeOntario",
+      "sourceSquareMetres": 16659741.18,
+      "expansionAddedSquareMetres": 160411.53,
+      "overlapRemovedSquareMetres": 181035.01,
+      "clippedBy": [
+        {
+          "key": "CentreIsland",
+          "squareMetres": 157343.63
+        },
+        {
+          "key": "DistilleryDist",
+          "squareMetres": 23691.39
+        }
+      ]
+    },
+    {
+      "key": "LibertyVillage",
+      "sourceSquareMetres": 2444831.23,
+      "expansionAddedSquareMetres": 14488.01,
+      "overlapRemovedSquareMetres": 16248.9,
+      "clippedBy": [
+        {
+          "key": "LittlePortugal",
+          "squareMetres": 3078.78
+        },
+        {
+          "key": "Chinatown",
+          "squareMetres": 6653.88
+        },
+        {
+          "key": "LakeOntario",
+          "squareMetres": 6516.24
+        }
+      ]
+    },
+    {
+      "key": "LittleItaly",
+      "sourceSquareMetres": 2179639.98,
+      "expansionAddedSquareMetres": 15485.29,
+      "overlapRemovedSquareMetres": 31228.17,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 2049.65
+        },
+        {
+          "key": "LittlePortugal",
+          "squareMetres": 12509.36
+        },
+        {
+          "key": "Wychwood",
+          "squareMetres": 6074.75
+        },
+        {
+          "key": "Chinatown",
+          "squareMetres": 3746.35
+        },
+        {
+          "key": "HarbordVillage",
+          "squareMetres": 6848.07
+        }
+      ]
+    },
+    {
+      "key": "RegentPark",
+      "sourceSquareMetres": 1522732.06,
+      "expansionAddedSquareMetres": 12488.41,
+      "overlapRemovedSquareMetres": 21778.58,
+      "clippedBy": [
+        {
+          "key": "Danforth",
+          "squareMetres": 4449.32
+        },
+        {
+          "key": "DistilleryDist",
+          "squareMetres": 4609.85
+        },
+        {
+          "key": "DonRavine",
+          "squareMetres": 12719.42
+        }
+      ]
+    },
+    {
+      "key": "Riverdale",
+      "sourceSquareMetres": 1024861.78,
+      "expansionAddedSquareMetres": 11449.09,
+      "overlapRemovedSquareMetres": 21578.81,
+      "clippedBy": [
+        {
+          "key": "GayVillage",
+          "squareMetres": 6206.84
+        },
+        {
+          "key": "Cabbagetown",
+          "squareMetres": 5668.3
+        },
+        {
+          "key": "DonRavine",
+          "squareMetres": 9703.67
+        }
+      ]
+    },
+    {
+      "key": "Rosedale",
+      "sourceSquareMetres": 1577304.95,
+      "expansionAddedSquareMetres": 13639.05,
+      "overlapRemovedSquareMetres": 21588.01,
+      "clippedBy": [
+        {
+          "key": "Bennington",
+          "squareMetres": 8230.37
+        },
+        {
+          "key": "DeerPark",
+          "squareMetres": 5382.39
+        },
+        {
+          "key": "DonRavine",
+          "squareMetres": 7975.25
+        }
+      ]
+    },
+    {
+      "key": "StJamesTown",
+      "sourceSquareMetres": 1650018.19,
+      "expansionAddedSquareMetres": 13826.3,
+      "overlapRemovedSquareMetres": 23737.99,
+      "clippedBy": [
+        {
+          "key": "GayVillage",
+          "squareMetres": 4333.75
+        },
+        {
+          "key": "DonRavine",
+          "squareMetres": 10112.7
+        },
+        {
+          "key": "Riverdale",
+          "squareMetres": 2379.42
+        },
+        {
+          "key": "Rosedale",
+          "squareMetres": 6912.12
+        }
+      ]
+    },
+    {
+      "key": "Summerhill",
+      "sourceSquareMetres": 2111088.36,
+      "expansionAddedSquareMetres": 15599.58,
+      "overlapRemovedSquareMetres": 25479.64,
+      "clippedBy": [
+        {
+          "key": "Humewood",
+          "squareMetres": 19.19
+        },
+        {
+          "key": "DeerPark",
+          "squareMetres": 9273.52
+        },
+        {
+          "key": "DupontByTheCastle",
+          "squareMetres": 6298.53
+        },
+        {
+          "key": "Rosedale",
+          "squareMetres": 3092.59
+        },
+        {
+          "key": "StJamesTown",
+          "squareMetres": 6795.81
+        }
+      ]
+    },
+    {
+      "key": "Waterfront",
+      "sourceSquareMetres": 3281882.64,
+      "expansionAddedSquareMetres": 55329.91,
+      "overlapRemovedSquareMetres": 104032.74,
+      "clippedBy": [
+        {
+          "key": "BayStFinancial",
+          "squareMetres": 5392.95
+        },
+        {
+          "key": "Chinatown",
+          "squareMetres": 5756.58
+        },
+        {
+          "key": "Corktown",
+          "squareMetres": 5404.36
+        },
+        {
+          "key": "DistilleryDist",
+          "squareMetres": 751.31
+        },
+        {
+          "key": "LakeOntario",
+          "squareMetres": 75369.83
+        },
+        {
+          "key": "LibertyVillage",
+          "squareMetres": 11357.7
+        }
+      ]
+    },
+    {
+      "key": "WestQueenWest",
+      "sourceSquareMetres": 1247815.18,
+      "expansionAddedSquareMetres": 13545.23,
+      "overlapRemovedSquareMetres": 18450.15,
+      "clippedBy": [
+        {
+          "key": "BayStFinancial",
+          "squareMetres": 5700.97
+        },
+        {
+          "key": "Chinatown",
+          "squareMetres": 1806.99
+        },
+        {
+          "key": "HarbordVillage",
+          "squareMetres": 4407.37
+        },
+        {
+          "key": "LittleItaly",
+          "squareMetres": 831.24
+        },
+        {
+          "key": "Waterfront",
+          "squareMetres": 5703.57
+        }
+      ]
+    },
+    {
+      "key": "YongeBloorMuseum",
+      "sourceSquareMetres": 440365.2,
+      "expansionAddedSquareMetres": 7375.26,
+      "overlapRemovedSquareMetres": 7612.04,
+      "clippedBy": [
+        {
+          "key": "Discovery",
+          "squareMetres": 7612.04
+        }
+      ]
+    },
+    {
+      "key": "YongeDundasHospital",
+      "sourceSquareMetres": 806359.93,
+      "expansionAddedSquareMetres": 9284.33,
+      "overlapRemovedSquareMetres": 15779.44,
+      "clippedBy": [
+        {
+          "key": "Discovery",
+          "squareMetres": 6530.32
+        },
+        {
+          "key": "HarbordVillage",
+          "squareMetres": 2685.52
+        },
+        {
+          "key": "WestQueenWest",
+          "squareMetres": 6563.6
+        }
+      ]
+    },
+    {
+      "key": "YongeStreet",
+      "sourceSquareMetres": 357818.85,
+      "expansionAddedSquareMetres": 18850.24,
+      "overlapRemovedSquareMetres": 35036.18,
+      "clippedBy": [
+        {
+          "key": "GayVillage",
+          "squareMetres": 7796.45
+        },
+        {
+          "key": "BayStFinancial",
+          "squareMetres": 3905.17
+        },
+        {
+          "key": "Cabbagetown",
+          "squareMetres": 3607.11
+        },
+        {
+          "key": "Corktown",
+          "squareMetres": 4552.29
+        },
+        {
+          "key": "Discovery",
+          "squareMetres": 2768.91
+        },
+        {
+          "key": "StJamesTown",
+          "squareMetres": 1257.65
+        },
+        {
+          "key": "Summerhill",
+          "squareMetres": 361.41
+        },
+        {
+          "key": "Waterfront",
+          "squareMetres": 3737.56
+        },
+        {
+          "key": "WestQueenWest",
+          "squareMetres": 2080.94
+        },
+        {
+          "key": "YongeBloorMuseum",
+          "squareMetres": 2182.78
+        },
+        {
+          "key": "YongeDundasHospital",
+          "squareMetres": 2785.9
+        }
+      ]
+    },
+    {
+      "key": "Yorkville",
+      "sourceSquareMetres": 1101384.45,
+      "expansionAddedSquareMetres": 11270.79,
+      "overlapRemovedSquareMetres": 22320.57,
+      "clippedBy": [
+        {
+          "key": "Annex",
+          "squareMetres": 4984.45
+        },
+        {
+          "key": "Discovery",
+          "squareMetres": 1603.7
+        },
+        {
+          "key": "DupontByTheCastle",
+          "squareMetres": 1751.93
+        },
+        {
+          "key": "Summerhill",
+          "squareMetres": 5941.05
+        },
+        {
+          "key": "YongeBloorMuseum",
+          "squareMetres": 5142.08
+        },
+        {
+          "key": "YongeStreet",
+          "squareMetres": 2897.36
+        }
+      ]
+    }
+  ]
+}

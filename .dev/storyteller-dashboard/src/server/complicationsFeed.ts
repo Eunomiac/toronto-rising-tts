@@ -1,0 +1,62 @@
+import {
+  acknowledgeDeckSession,
+  fetchFinishedDeckSessions,
+  mergeFinished,
+  type FinishedDeckSession,
+} from "./complicationsWeb.js";
+
+let finished: FinishedDeckSession[] = [];
+let started = false;
+
+export function listFinishedDeckSessions(): readonly FinishedDeckSession[] {
+  return finished;
+}
+
+export function dropFinishedDeckSession(sessionId: string) {
+  finished = finished.filter((session) => session.sessionId !== sessionId);
+}
+
+export async function checkFinishedDeckSessions(): Promise<readonly FinishedDeckSession[]> {
+  const incoming = await fetchFinishedDeckSessions();
+  finished = mergeFinished(finished, incoming);
+  return finished;
+}
+
+export function startComplicationsFeed() {
+  if (started) return;
+  const apiBase = process.env.COMPLICATIONS_API_URL?.trim();
+  const secret = process.env.COMPLICATIONS_HOST_SECRET?.trim();
+  if (!apiBase || !secret) return;
+  started = true;
+  void checkFinishedDeckSessions().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+  });
+  connect(apiBase, secret);
+}
+
+function connect(apiBase: string, secret: string) {
+  const url = new URL("/api/host", apiBase);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("secret", secret);
+  const socket = new WebSocket(url);
+  socket.addEventListener("message", (event) => {
+    try {
+      const notice = JSON.parse(String(event.data)) as FinishedDeckSession & { type?: string };
+      if (notice.type !== "finished" || !notice.sessionId) return;
+      finished = mergeFinished(finished, [notice]);
+    } catch {
+      // A bad notice is recovered by Check for finished games.
+    }
+  });
+  socket.addEventListener("close", () => {
+    setTimeout(() => connect(apiBase, secret), 3000);
+  });
+  socket.addEventListener("error", () => {
+    socket.close();
+  });
+}
+
+export async function acknowledgeAppliedDeck(sessionId: string): Promise<void> {
+  await acknowledgeDeckSession(sessionId);
+  dropFinishedDeckSession(sessionId);
+}

@@ -33,6 +33,12 @@ import {
   fetchComplicationsRoomState,
   type ComplicationsTarget
 } from "./complicationsWeb.js";
+import {
+  acknowledgeAppliedDeck,
+  checkFinishedDeckSessions,
+  listFinishedDeckSessions,
+  startComplicationsFeed,
+} from "./complicationsFeed.js";
 
 loadEnvFile();
 const config = getConfig();
@@ -573,7 +579,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
   if (request.method === "POST" && pathname === "/api/complications/create") {
     try {
       const body = await readRequestJson(request);
-      const target = (body as { target?: ComplicationsTarget } | null)?.target;
+      const payload = body as { target?: ComplicationsTarget; charKey?: string; result?: string } | null;
+      const target = payload?.target;
       if (
         !target ||
         typeof target.color !== "string" ||
@@ -585,7 +592,11 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "Request must include a complete target roll." });
         return;
       }
-      const created = await createComplicationsRoom(target);
+      if (!payload?.charKey) {
+        sendJson(response, 400, { error: "That seat has no character." });
+        return;
+      }
+      const created = await createComplicationsRoom(target, payload.charKey, payload.result);
       sendJson(response, 200, created);
     } catch (error: unknown) {
       sendJson(response, 500, {
@@ -636,10 +647,39 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         `return {ok=finishErr==nil,error=finishErr and tostring(finishErr) or nil}`
       ].join("\n");
       const result = await dashboardTtsBridge.executeLua(script);
+      const applied = result.returnValue as { ok?: boolean } | undefined;
+      if (!result.error && !result.timedOut && applied?.ok !== false && body.roomId) {
+        try {
+          await acknowledgeAppliedDeck(body.roomId);
+        } catch (ackError: unknown) {
+          sendJson(response, 200, {
+            ...result,
+            warning: ackError instanceof Error ? ackError.message : "Applied in Tabletop Simulator, but the companion still lists the game.",
+          });
+          return;
+        }
+      }
       sendJson(response, 200, result);
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not apply Complications result."
+      });
+    }
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/complications/finished") {
+    sendJson(response, 200, { sessions: listFinishedDeckSessions() });
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/complications/check") {
+    try {
+      const sessions = await checkFinishedDeckSessions();
+      sendJson(response, 200, { sessions });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not check for finished games.",
       });
     }
     return;
@@ -823,6 +863,8 @@ void (async () => {
     startPlayerMapPinRelay(ttsEventHub, playerMapPins);
     console.log(`Player Map pin relay → ${playerMapPins.endpointBase} (session ${playerMapPins.sessionCode})`);
   }
+
+  startComplicationsFeed();
 
   httpServer.listen(config.port, "127.0.0.1", () => {
     console.log(`Storyteller dashboard listening on http://127.0.0.1:${config.port}`);

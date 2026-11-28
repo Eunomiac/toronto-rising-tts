@@ -24,6 +24,8 @@ function requireEnv(name: string): string {
 
 export async function createComplicationsRoom(
   target: ComplicationsTarget,
+  charKey: string,
+  result?: string,
 ): Promise<CreateRoomResult> {
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
@@ -33,7 +35,11 @@ export async function createComplicationsRoom(
       "Content-Type": "application/json",
       "x-host-secret": hostSecret,
     },
-    body: JSON.stringify({ target }),
+    body: JSON.stringify({
+      target,
+      charKey,
+      ...(result ? { result } : {}),
+    }),
   });
   const body = (await response.json()) as CreateRoomResult & { error?: string };
   if (!response.ok) {
@@ -96,4 +102,50 @@ export async function fetchComplicationsRoomState(roomId: string): Promise<{
           ? body.totals.originalMargin
           : 0,
   };
+}
+
+export type FinishedDeckSession = {
+  readonly sessionId: string;
+  readonly roomId: string;
+  readonly charKey: string;
+  readonly subject: {
+    readonly color?: string;
+    readonly rollId?: string;
+    readonly playerLabel?: string;
+    readonly margin?: number;
+  };
+  readonly finalTotal: number | null;
+};
+
+export function mergeFinished(
+  current: readonly FinishedDeckSession[],
+  incoming: readonly FinishedDeckSession[],
+): FinishedDeckSession[] {
+  const byId = new Map(current.map((session) => [session.sessionId, session]));
+  for (const session of incoming) byId.set(session.sessionId, session);
+  return [...byId.values()];
+}
+
+export async function fetchFinishedDeckSessions(): Promise<FinishedDeckSession[]> {
+  const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
+  const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
+  const response = await fetch(`${apiBase}/api/sessions/finished`, {
+    headers: { "x-host-secret": hostSecret },
+  });
+  const body = (await response.json()) as { sessions?: FinishedDeckSession[]; error?: string };
+  if (!response.ok) throw new Error(body.error || `Could not read finished games (${response.status})`);
+  return body.sessions ?? [];
+}
+
+export async function acknowledgeDeckSession(sessionId: string): Promise<void> {
+  const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
+  const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
+  const response = await fetch(`${apiBase}/api/sessions/${encodeURIComponent(sessionId)}/ack`, {
+    method: "POST",
+    headers: { "x-host-secret": hostSecret },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `Could not clear finished game (${response.status})`);
+  }
 }
