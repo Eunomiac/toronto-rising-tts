@@ -901,9 +901,9 @@ function CSHEET.refreshFromGameState(params)
   if type(params) == "table" and params.forceRebuild == true and pageNum ~= nil then
     lastPageDynamicXmlFingerprint[pageNum] = nil
   end
-  -- A setXml reload puts page 1 back to the blank sheet. The XP number is text in that
-  -- XML; the stat dots are painted afterward. The paint record still says the dots are
-  -- current, so a normal refresh would set the XP again and skip the dots.
+  -- The first paint can happen before the dot images have downloaded. The sheet then
+  -- treats that paint as current and will not draw the dots again. A HUD refresh asks
+  -- for a fresh paint now that the images are available.
   if type(params) == "table" and params.repaint == true then
     lastUiUpdatesFingerprint = nil
     lastBloodPotencyDecalFingerprint = nil

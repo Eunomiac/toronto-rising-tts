@@ -193,12 +193,11 @@ local function applyReleased(obj, row)
     })
 end
 
---- A sheet can paint its pictures before those image files have downloaded.
---- Reapply the page UI later, from the HUD refresh step, after that first paint has settled.
+--- Page 4 paints its portraits before the sheet's own image files have downloaded.
+--- Reapply that page's XML later, from the HUD refresh step, after that first paint has settled.
 --- @param obj Object
 --- @param done function
---- @param repaintAfter boolean|nil page 1: paint the stat dots again after the XML is back
-local function remountSheetUi(obj, done, repaintAfter)
+local function remountSheetUi(obj, done)
     local finished = false
     local function finish()
         if finished then
@@ -239,14 +238,6 @@ local function remountSheetUi(obj, done, repaintAfter)
             if xml ~= nil and obj.UI ~= nil and type(obj.UI.setXml) == "function" then
                 obj.UI.setXml(xml)
             end
-            if repaintAfter == true then
-                return 0.1
-            end
-        end,
-        function()
-            if repaintAfter == true and U.isGameObject(obj) and type(obj.call) == "function" then
-                obj.call("refreshFromGameState", { repaint = true })
-            end
         end,
     }, {
         maxWait = 25,
@@ -256,9 +247,48 @@ local function remountSheetUi(obj, done, repaintAfter)
     })
 end
 
---- Reapply page 1 and page 4 for every sheet already out of the bag. Returns a wait test for U.chain.
---- Page 4's pictures live in its XML. Page 1's stat dots are painted after the XML, so that
---- page is asked to paint them again once the XML is back.
+--- Page 1's XP number is already text on the sheet. The stat dots are painted on afterward,
+--- and that first paint can happen before the dot images have downloaded. Ask the sheet to
+--- paint them again once the HUD refresh runs. No XML replace.
+--- @param obj Object
+--- @param done function
+local function repaintSheetDots(obj, done)
+    local finished = false
+    local function finish()
+        if finished then
+            return
+        end
+        finished = true
+        done()
+    end
+    if not U.isGameObject(obj) or type(obj.call) ~= "function" then
+        finish()
+        return
+    end
+    local started = os.clock()
+    U.chain({
+        function()
+            return function()
+                local elapsed = os.clock() - started
+                if obj.UI ~= nil and obj.UI.loading == true and elapsed < 20 then
+                    return false
+                end
+                return true
+            end
+        end,
+        function()
+            obj.call("refreshFromGameState", { repaint = true })
+        end,
+    }, {
+        maxWait = 25,
+        onComplete = function()
+            finish()
+        end,
+    })
+end
+
+--- Page 4 gets its XML put back. Page 1 only gets its stat dots painted again.
+--- Returns a wait test for U.chain.
 --- @return function
 function Staged.remountReleasedOnboardingSheets()
     local pending = {}
@@ -277,10 +307,19 @@ function Staged.remountReleasedOnboardingSheets()
                 pending[guid] = true
                 local pageLabel = pageNum
                 local seatLabel = occupant
-                remountSheetUi(obj, function()
+                local function finishedOne()
                     pending[guid] = nil
-                    print("[StagedObjects] Reapplied page " .. tostring(pageLabel) .. " UI for " .. tostring(seatLabel) .. ".")
-                end, pageLabel == 1)
+                    if pageLabel == 1 then
+                        print("[StagedObjects] Repainted page 1 dots for " .. tostring(seatLabel) .. ".")
+                    else
+                        print("[StagedObjects] Reapplied page " .. tostring(pageLabel) .. " UI for " .. tostring(seatLabel) .. ".")
+                    end
+                end
+                if pageLabel == 1 then
+                    repaintSheetDots(obj, finishedOne)
+                else
+                    remountSheetUi(obj, finishedOne)
+                end
             end
         end
     end
