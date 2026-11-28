@@ -6536,27 +6536,4 @@ function DEBUG.npcSeatLights()
     return report
 end
 
---- Rewrite every PC page 1's stat dots and trackers from current character data.
---- Host console, once the sheets are on the table: `lua DEBUG.repaintPage1Dots()`
---- @return number sheets told to repaint
-function DEBUG.repaintPage1Dots()
-    local G = require("lib.guids")
-    local U = require("lib.util")
-    local colors = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
-    local painted = 0
-    for i = 1, #colors do
-        local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_1_" .. colors[i]] or nil
-        local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
-        if not U.isGameObject(obj) or type(obj.call) ~= "function" then
-            print("[DEBUG.repaintPage1Dots] Page 1 for " .. colors[i] .. " is not in the world.")
-        else
-            obj.call("refreshFromGameState", { repaint = true })
-            painted = painted + 1
-            print("[DEBUG.repaintPage1Dots] Repainted " .. colors[i] .. " (" .. tostring(guid) .. ").")
-        end
-    end
-    print("[DEBUG.repaintPage1Dots] Told " .. tostring(painted) .. " page 1 sheets to redraw their dots.")
-    return painted
-end
-
 return DEBUG

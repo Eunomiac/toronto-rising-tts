@@ -247,107 +247,26 @@ local function remountSheetUi(obj, done)
     })
 end
 
---- Page 1's XP number is already text on the sheet. The stat dots are painted on afterward,
---- and that first paint can happen before the dot images have downloaded. Ask the sheet to
---- paint them again once the HUD refresh runs. No XML replace.
---- @param obj Object
---- @param done function
-local function repaintSheetDots(obj, done)
-    local finished = false
-    local function finish()
-        if finished then
-            return
-        end
-        finished = true
-        done()
-    end
-    if not U.isGameObject(obj) or type(obj.call) ~= "function" then
-        finish()
-        return
-    end
-    local started = os.clock()
-    U.chain({
-        function()
-            return function()
-                local elapsed = os.clock() - started
-                if obj.UI ~= nil and obj.UI.loading == true and elapsed < 20 then
-                    return false
-                end
-                return true
-            end
-        end,
-        function()
-            obj.call("refreshFromGameState", { repaint = true })
-        end,
-    }, {
-        maxWait = 25,
-        onComplete = function()
-            finish()
-        end,
-    })
-end
-
---- Page 4 gets its XML put back. Page 1 only gets its stat dots painted again.
---- Returns a wait test for U.chain.
+--- Page 4 gets its XML put back after the HUD refresh, once its portrait files have downloaded.
+--- Page 1 dots are painted later, at the session-start willpower refresh, when a real
+--- stat change is what makes a blank sheet draw. Returns a wait test for U.chain.
 --- @return function
 function Staged.remountReleasedOnboardingSheets()
     local pending = {}
-    local pages = { 1, 4 }
-    local colors = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
-    for p = 1, #pages do
-        local pageNum = pages[p]
-        for i = 1, #colors do
-            local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_" .. tostring(pageNum) .. "_" .. colors[i]] or nil
-            local occupant = Staged.seatIdentity(guid)
-            local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
-            local who = tostring(occupant or colors[i])
-            if not U.isGameObject(obj) then
-                print("[StagedObjects] Page " .. tostring(pageNum) .. " for " .. who .. " is not in the world.")
-            else
-                pending[guid] = true
-                local pageLabel = pageNum
-                local seatLabel = occupant
-                local function finishedOne()
-                    pending[guid] = nil
-                    if pageLabel == 1 then
-                        print("[StagedObjects] Repainted page 1 dots for " .. tostring(seatLabel) .. ".")
-                    else
-                        print("[StagedObjects] Reapplied page " .. tostring(pageLabel) .. " UI for " .. tostring(seatLabel) .. ".")
-                    end
-                end
-                if pageLabel == 1 then
-                    repaintSheetDots(obj, finishedOne)
-                else
-                    remountSheetUi(obj, finishedOne)
-                end
-            end
-        end
-    end
-    return function()
-        return next(pending) == nil
-    end
-end
-
---- Paint page 1 stat dots again for every sheet already out of the bag.
---- Used at Seat Players, after the HUD reload has had time to finish downloading images.
---- Returns a wait test for U.chain.
---- @return function
-function Staged.repaintReleasedPage1Sheets()
-    local pending = {}
     local colors = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
     for i = 1, #colors do
-        local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_1_" .. colors[i]] or nil
+        local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_4_" .. colors[i]] or nil
         local occupant = Staged.seatIdentity(guid)
         local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
         local who = tostring(occupant or colors[i])
         if not U.isGameObject(obj) then
-            print("[StagedObjects] Page 1 for " .. who .. " is not in the world.")
+            print("[StagedObjects] Page 4 for " .. who .. " is not in the world.")
         else
             pending[guid] = true
             local seatLabel = occupant
-            repaintSheetDots(obj, function()
+            remountSheetUi(obj, function()
                 pending[guid] = nil
-                print("[StagedObjects] Repainted page 1 dots for " .. tostring(seatLabel) .. ".")
+                print("[StagedObjects] Reapplied page 4 UI for " .. tostring(seatLabel) .. ".")
             end)
         end
     end

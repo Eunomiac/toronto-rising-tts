@@ -32,7 +32,8 @@ end
 --- Page 3 gets `forceRebuild` when its slice changed, because its own fingerprint cannot see
 --- project stake quantities.
 --- @param seatColor string e.g. "Brown"
---- @param opts table|nil `{ force = true }` calls every page regardless of slice fingerprints
+--- @param opts table|nil `{ force = true }` calls every page regardless of slice fingerprints.
+---   `{ repaint = true }` tells each page to draw again even when its own paint record matches.
 function CharacterSheets.refreshCharacterSheetsForColor(seatColor, opts)
   if type(seatColor) ~= "string" then
     return
@@ -42,6 +43,7 @@ function CharacterSheets.refreshCharacterSheetsForColor(seatColor, opts)
     return
   end
   local force = type(opts) == "table" and opts.force == true
+  local repaint = type(opts) == "table" and opts.repaint == true
   local slices = CSL.compute(seatColor)
   local prev = lastSheetSliceFp[seatColor]
   local changed = {}
@@ -73,8 +75,16 @@ function CharacterSheets.refreshCharacterSheetsForColor(seatColor, opts)
           local pageNum, pageColor = CI.readPageRoleFromObject(obj)
           if type(pageColor) == "string" and changed[pageNum]
               and CI.seatColorMatchesPageRole(seatColor, pageColor) then
+            local callParams = nil
             if pageNum == 3 and prev ~= nil then
-              obj.call("refreshFromGameState", { forceRebuild = true })
+              callParams = { forceRebuild = true }
+            end
+            if repaint then
+              callParams = callParams or {}
+              callParams.repaint = true
+            end
+            if callParams ~= nil then
+              obj.call("refreshFromGameState", callParams)
             else
               obj.call("refreshFromGameState")
             end

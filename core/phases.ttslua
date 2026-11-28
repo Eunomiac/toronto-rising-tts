@@ -898,6 +898,14 @@ function Phases.runSessionStartWillpowerHeal(_ctx)
             end
         end
     end
+    -- A blank page 1 records its first paint and then skips later identical redraws.
+    -- Healing or adding a point of damage changes that record, so the sheet writes every
+    -- dot again. Players with nothing to heal never get that write. Ask every sheet for
+    -- a fresh paint here, at the same moment the healed sheets actually appear.
+    local CharacterSheets = require("core.character_sheets")
+    for i = 1, #colors do
+        CharacterSheets.refreshCharacterSheetsForColor(colors[i], { force = true, repaint = true })
+    end
     if not anyHealed then
         return true
     end

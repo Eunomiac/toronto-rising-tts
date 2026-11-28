@@ -901,9 +901,9 @@ function CSHEET.refreshFromGameState(params)
   if type(params) == "table" and params.forceRebuild == true and pageNum ~= nil then
     lastPageDynamicXmlFingerprint[pageNum] = nil
   end
-  -- The first paint can happen before the dot images have downloaded. The sheet then
-  -- treats that paint as current and will not draw the dots again. A HUD refresh asks
-  -- for a fresh paint now that the images are available.
+  -- A first paint can be recorded while the dots are still blank. Later redraws with the
+  -- same stats then skip. Session start passes repaint so every sheet writes its dots,
+  -- including players whose willpower did not change.
   if type(params) == "table" and params.repaint == true then
     lastUiUpdatesFingerprint = nil
     lastBloodPotencyDecalFingerprint = nil
