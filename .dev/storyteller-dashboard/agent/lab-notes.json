@@ -21,6 +21,36 @@
       "reply": "Not fixed yet. With that scene on the table, in the host console run lua DEBUG.npcSeatLights() and paste the logged table. It lists each NPC seat's present flag, whether that seat is on the current table, and where the two seat lights and the chair actually are.",
       "createdAt": "2026-11-25T19:56:41.376Z",
       "updatedAt": "2026-11-28T10:32:14.086Z"
+    },
+    {
+      "id": 8,
+      "sketch": "scenes",
+      "x": 933,
+      "y": 695,
+      "text": "When notes are pinned close to the bottom of the screen, they overflow the screen and are cut off -- making them impossible to read or to access the Edit/Done/etc controls along the bottom.  Pins should be repositioned when expanded to ensure they don't overlfow the creen bounds.",
+      "status": "open",
+      "createdAt": "2026-11-28T15:30:50.607Z",
+      "updatedAt": "2026-11-28T15:30:50.607Z"
+    },
+    {
+      "id": 9,
+      "sketch": "scenes",
+      "x": 685,
+      "y": 819,
+      "text": "Player signal light flames are being repositioned after they are clicked once. The initial click shows them in their correct locations. Then, when hidden and shown again, they are offset by several world units instead of appearing in the same location.",
+      "status": "open",
+      "createdAt": "2026-11-28T15:31:25.969Z",
+      "updatedAt": "2026-11-28T15:31:25.969Z"
+    },
+    {
+      "id": 10,
+      "sketch": "scenes",
+      "x": 1011,
+      "y": 462,
+      "text": "The Pink player's Tarot deck, when shown after the drawer has slid out, should be moved to a height of y = 10 before being allowed to drop onto the drawer below.\n\nWhen the Pink player right-clicks their Tarot controller to automatically reveal the top card, the deck should be spawned as above, and then the auto-drawn card should be spawned at a height of y = 15 (x and z matching the deck exactly) before being allowed to drop down on top of the deck.",
+      "status": "open",
+      "createdAt": "2026-11-28T15:41:23.351Z",
+      "updatedAt": "2026-11-28T15:41:23.351Z"
     }
   ]
 }
