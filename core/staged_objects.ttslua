@@ -193,11 +193,11 @@ local function applyReleased(obj, row)
     })
 end
 
---- Page 4 paints its portraits before the sheet's own image files have downloaded.
+--- A sheet can paint its pictures before those image files have downloaded.
 --- Reapply the page UI later, from the HUD refresh step, after that first paint has settled.
 --- @param obj Object
 --- @param done function
-local function remountPage4Ui(obj, done)
+local function remountSheetUi(obj, done)
     local finished = false
     local function finish()
         if finished then
@@ -247,23 +247,31 @@ local function remountPage4Ui(obj, done)
     })
 end
 
---- Reapply every page 4 sheet that is already out of the bag. Returns a wait test for U.chain.
+--- Reapply page 1 and page 4 for every sheet already out of the bag. Returns a wait test for U.chain.
+--- Page 4 was the first page that needed this. Page 1 needs the same reload.
 --- @return function
-function Staged.remountReleasedPage4Sheets()
+function Staged.remountReleasedOnboardingSheets()
     local pending = {}
+    local pages = { 1, 4 }
     local colors = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
-    for i = 1, #colors do
-        local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_4_" .. colors[i]] or nil
-        local occupant = Staged.seatIdentity(guid)
-        local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
-        if not U.isGameObject(obj) then
-            print("[StagedObjects] Page 4 for " .. tostring(occupant or colors[i]) .. " is not in the world.")
-        else
-            pending[guid] = true
-            remountPage4Ui(obj, function()
-                pending[guid] = nil
-                print("[StagedObjects] Reapplied page 4 UI for " .. tostring(occupant) .. ".")
-            end)
+    for p = 1, #pages do
+        local pageNum = pages[p]
+        for i = 1, #colors do
+            local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_" .. tostring(pageNum) .. "_" .. colors[i]] or nil
+            local occupant = Staged.seatIdentity(guid)
+            local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
+            local who = tostring(occupant or colors[i])
+            if not U.isGameObject(obj) then
+                print("[StagedObjects] Page " .. tostring(pageNum) .. " for " .. who .. " is not in the world.")
+            else
+                pending[guid] = true
+                local pageLabel = pageNum
+                local seatLabel = occupant
+                remountSheetUi(obj, function()
+                    pending[guid] = nil
+                    print("[StagedObjects] Reapplied page " .. tostring(pageLabel) .. " UI for " .. tostring(seatLabel) .. ".")
+                end)
+            end
         end
     end
     return function()

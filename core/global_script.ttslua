@@ -563,20 +563,40 @@ local function setTransitionGlobalBlindfoldActive(isActive)
     end
 end
 
---- While the onboarding buttons are up and step 3 has not reloaded the HUD, the splash
---- covers every seat except the Storyteller. The buttons stay on their own Host-only bar.
---- Step 3's UI.setXml reloads the document, which has no visibility filter, so the splash
---- comes back for the Storyteller without a second write here.
+--- While the onboarding buttons are up and step 3 has not finished, the splash covers every
+--- seat except the Storyteller. The buttons stay on their own Host-only bar.
+--- Reloading the HUD does not clear a visibility value that was written earlier, so step 3
+--- has to put the Storyteller back on the splash itself.
 local function onboardingCoverHidesStoryteller()
     return S.getStateVal("connectionControls", "sessionStartJoin") == true
         and S.getStateVal("connectionControls", "sessionStartJoinHudReady") ~= true
+end
+
+local function onboardingCoverVisibility(includeStoryteller)
+    local parts = {}
+    for i = 1, #C.HideFromPcSeatsAndSpectators do
+        parts[#parts + 1] = C.HideFromPcSeatsAndSpectators[i]
+    end
+    if includeStoryteller then
+        parts[#parts + 1] = C.StorytellerColor
+        parts[#parts + 1] = "Host"
+    end
+    return table.concat(parts, "|")
 end
 
 function applyOnboardingCoverVisibilityForJoin()
     if not onboardingCoverHidesStoryteller() then
         return
     end
-    local visibility = table.concat(C.HideFromPcSeatsAndSpectators, "|")
+    local visibility = onboardingCoverVisibility(false)
+    U.setAttributes(STARTUP_LOADING_OVERLAY_ID, { visibility = visibility })
+    U.setAttributes(GLOBAL_BLINDFOLD_PANEL_ID, { visibility = visibility })
+end
+
+--- Step 3: put the splash back for the Storyteller. Call only after sessionStartJoinHudReady is set,
+--- so a later bar refresh does not hide Black again.
+function restoreOnboardingCoverVisibilityForJoin()
+    local visibility = onboardingCoverVisibility(true)
     U.setAttributes(STARTUP_LOADING_OVERLAY_ID, { visibility = visibility })
     U.setAttributes(GLOBAL_BLINDFOLD_PANEL_ID, { visibility = visibility })
 end
@@ -4702,10 +4722,13 @@ function HUD_sessionStartJoinStep(player, button, id)
                 return waitUiAssetsNotLoading()
             end,
             function()
-                return require("core.staged_objects").remountReleasedPage4Sheets()
+                return require("core.staged_objects").remountReleasedOnboardingSheets()
             end,
-            function() S.setStateVal(true, "connectionControls", "sessionStartJoinHudReady") end,
-        }, { "refreshHud", "remountPage4", "markHudReady" })
+            function()
+                S.setStateVal(true, "connectionControls", "sessionStartJoinHudReady")
+                restoreOnboardingCoverVisibilityForJoin()
+            end,
+        }, { "refreshHud", "remountSheets", "markHudReady" })
     else
         performJoinRestoreStep("Seating players", {
             function()
