@@ -328,6 +328,34 @@ function Staged.remountReleasedOnboardingSheets()
     end
 end
 
+--- Paint page 1 stat dots again for every sheet already out of the bag.
+--- Used at Seat Players, after the HUD reload has had time to finish downloading images.
+--- Returns a wait test for U.chain.
+--- @return function
+function Staged.repaintReleasedPage1Sheets()
+    local pending = {}
+    local colors = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
+    for i = 1, #colors do
+        local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_PAGE_1_" .. colors[i]] or nil
+        local occupant = Staged.seatIdentity(guid)
+        local obj = type(guid) == "string" and getObjectFromGUID(guid) or nil
+        local who = tostring(occupant or colors[i])
+        if not U.isGameObject(obj) then
+            print("[StagedObjects] Page 1 for " .. who .. " is not in the world.")
+        else
+            pending[guid] = true
+            local seatLabel = occupant
+            repaintSheetDots(obj, function()
+                pending[guid] = nil
+                print("[StagedObjects] Repainted page 1 dots for " .. tostring(seatLabel) .. ".")
+            end)
+        end
+    end
+    return function()
+        return next(pending) == nil
+    end
+end
+
 --- Take out objects that step 2 should place. Returns a wait test for U.chain.
 --- @return function
 function Staged.beginRelease()

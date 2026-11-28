@@ -4759,7 +4759,10 @@ function HUD_sessionStartJoinStep(player, button, id)
                 S.setStateVal(false, "connectionControls", "sessionStartJoin")
                 syncSessionStartJoinBar()
             end,
-        }, { "finishSeating" })
+            function()
+                return require("core.staged_objects").repaintReleasedPage1Sheets()
+            end,
+        }, { "finishSeating", "repaintPage1" })
     end
 end
 
