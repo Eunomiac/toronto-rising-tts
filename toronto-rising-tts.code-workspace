@@ -1,16 +1,16 @@
 {
   "folders": [
     {
-      "path": ".",
-      "name": "toronto-rising-tts"
+      "name": "toronto-rising-tts",
+      "path": "."
     },
     {
-      "path": "../../../Owner/Documents/My Games/Tabletop Simulator",
-      "name": "TTS (Documents)"
+      "name": "TTS (Documents)",
+      "path": "../../../Owner/Documents/My Games/Tabletop Simulator"
     },
     {
-      "path": "../tts-tools",
-      "name": "tts-tools"
+      "name": "tts-tools",
+      "path": "../tts-tools"
     }
   ],
   "settings": {}
