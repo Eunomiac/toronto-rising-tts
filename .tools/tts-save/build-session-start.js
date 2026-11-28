@@ -192,6 +192,19 @@ async function publishPendingReview(plan, review, dryRun) {
   console.log(`Added ${result.appended} assets that need a decision to Integrated assets, starting at row ${result.startRow}.`);
 }
 
+function pendingReviewPlan(save) {
+  const urls = scanAssetUrls(save);
+  const sky = typeof save.SkyURL === "string" ? save.SkyURL : "";
+  let unreviewedUrls = 0;
+  for (const [, references] of urls) {
+    if (references.some((ref) => !(ref.path.length === 1 && ref.path[0] === "SkyURL"))) unreviewedUrls++;
+  }
+  return {
+    source: save,
+    report: { retainedSkybox: sky || null, inheritedDecisions: [], unreviewedUrls },
+  };
+}
+
 function fullOptions() {
   const { saveFile: source, savesDir } = loadCloudConfig();
   const output = path.join(savesDir, "TS_Save_9001.json");
@@ -238,6 +251,13 @@ async function main() {
     readSourceState(save);
     return;
   }
+  if (decisions.size === 0) {
+    console.log("Integrated assets has no saved decisions, so the session-start copy was left unchanged.");
+    if (!values.decisions && review.fetchedAt) {
+      await publishPendingReview(pendingReviewPlan(save), review, values["dry-run"] === true);
+    }
+    return;
+  }
   const plan = planSessionStart(save, decisions, readManifest());
   if (plan.objects.some(object => object.GMNotes === "SOUNDSCAPE_MUSIC_THEME")) {
     throw new Error("The theme loop emitter must stay in the session-start save. Leave tr_soundscape_music_theme unmarked, or set its review decision to Keep. Do not mark it Prune.");
@@ -280,4 +300,4 @@ if (require.main === module) {
   main().catch(error => { console.error(error.message); process.exitCode = 1; });
 }
 
-module.exports = { assertSessionStartSlot, createSessionStart, renderRestoreProvider, writeJson, hasIncompleteOnboarding };
+module.exports = { assertSessionStartSlot, createSessionStart, renderRestoreProvider, writeJson, hasIncompleteOnboarding, pendingReviewPlan };

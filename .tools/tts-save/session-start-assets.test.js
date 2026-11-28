@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { planSessionStart, readDecisions, forcePurgeAssets } = require("./session-start-assets.js");
-const { assertSessionStartSlot, createSessionStart, renderRestoreProvider, writeJson, hasIncompleteOnboarding } = require("./build-session-start.js");
+const { assertSessionStartSlot, createSessionStart, renderRestoreProvider, writeJson, hasIncompleteOnboarding, pendingReviewPlan } = require("./build-session-start.js");
 
 const bundle = "https://steamusercontent-a.akamaihd.net/ugc/42/0123456789ABCDEF0123456789ABCDEF01234567/";
 const keep = "https://example.test/keep.png";
@@ -19,6 +19,21 @@ const fixture = () => ({
   CustomUIAssets: [{ Name: "keep", URL: keep }],
   LuaScript: `local url = '${bundle}'`,
   ObjectStates: [{ GUID: "abcdef", CustomAssetbundle: { AssetbundleURL: bundle } }, { GUID: "012345" }],
+});
+
+test("a header-only review sheet is an empty decision list", () => {
+  assert.equal(readDecisions("URL,Known bytes,Manual decision,Manual notes\n").size, 0);
+  assert.throws(() => readDecisions("URL,Known bytes,Manual decision,Manual notes\nhttps://example.test/old.png,10,\n"), /No manual asset decisions/);
+});
+
+test("an empty review counts live save URLs and leaves the skybox out of that count", () => {
+  const plan = pendingReviewPlan({
+    SkyURL: "https://example.test/sky.png",
+    ObjectStates: [{ GUID: "abcdef", CustomAssetbundle: { AssetbundleURL: bundle } }],
+  });
+  assert.equal(plan.report.retainedSkybox, "https://example.test/sky.png");
+  assert.equal(plan.report.unreviewedUrls, 1);
+  assert.deepEqual(plan.report.inheritedDecisions, []);
 });
 
 test("uses the static review URL and removes only reviewed bundle objects", () => {

@@ -30,12 +30,9 @@ function loadWriteSettings(envText = null) {
   };
 }
 
-async function appendReviewRows(rows, { dryRun = false, fetchImpl = fetch, envText = null } = {}) {
-  if (!Array.isArray(rows) || rows.some((row) => !Array.isArray(row) || row.length !== REVIEW_WIDTH)) {
-    throw new Error(`Each review row must be ${REVIEW_WIDTH} cells.`);
-  }
+async function postReviewAction(action, extra, { dryRun = false, fetchImpl = fetch, envText = null } = {}) {
   const settings = loadWriteSettings(envText);
-  if (!settings.url && !settings.secret) return { configured: false, appended: 0, startRow: null };
+  if (!settings.url && !settings.secret) return { configured: false };
   if (!settings.url.startsWith("https://script.google.com/") || !settings.secret) {
     throw new Error("Set ASSET_REVIEW_WRITE_URL (https://script.google.com/…/exec) and ASSET_REVIEW_WRITE_SECRET in .dev/storyteller-dashboard/.env.");
   }
@@ -43,7 +40,7 @@ async function appendReviewRows(rows, { dryRun = false, fetchImpl = fetch, envTe
     method: "POST",
     redirect: "follow",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret: settings.secret, action: "append", dryRun, integrated: rows }),
+    body: JSON.stringify({ secret: settings.secret, action, dryRun, ...extra }),
   });
   const text = await response.text();
   if (!response.ok) throw new Error(`Asset review sheet write failed: HTTP ${response.status}.`);
@@ -53,9 +50,34 @@ async function appendReviewRows(rows, { dryRun = false, fetchImpl = fetch, envTe
   } catch {
     throw new Error("Asset review sheet write returned a web page instead of JSON. Deploy the web app as Anyone and use the /exec URL.");
   }
-  if (reply?.ok === false) throw new Error(`Asset review sheet write: ${reply.error}`);
+  if (reply?.ok === false) {
+    if (String(reply.error).includes("Unknown action")) {
+      throw new Error("The review sheet web app does not have this action yet. Paste .tools/tts-save/asset-review-apps-script/Code.gs into the workbook's Apps Script and deploy a new version.");
+    }
+    throw new Error(`Asset review sheet write: ${reply.error}`);
+  }
+  return { configured: true, reply };
+}
+
+async function appendReviewRows(rows, options = {}) {
+  if (!Array.isArray(rows) || rows.some((row) => !Array.isArray(row) || row.length !== REVIEW_WIDTH)) {
+    throw new Error(`Each review row must be ${REVIEW_WIDTH} cells.`);
+  }
+  const posted = await postReviewAction("append", { integrated: rows }, options);
+  if (!posted.configured) return { configured: false, appended: 0, startRow: null };
+  const reply = posted.reply;
   if (!reply || reply.appended !== rows.length) throw new Error("Asset review sheet write did not confirm every row.");
   return { configured: true, appended: reply.appended, startRow: reply.startRow };
 }
 
-module.exports = { loadWriteSettings, appendReviewRows };
+async function clearReviewRows({ dryRun = false, fetchImpl = fetch, envText = null } = {}) {
+  const posted = await postReviewAction("clear", {}, { dryRun, fetchImpl, envText });
+  if (!posted.configured) {
+    throw new Error("Set ASSET_REVIEW_WRITE_URL and ASSET_REVIEW_WRITE_SECRET in .dev/storyteller-dashboard/.env.");
+  }
+  const cleared = posted.reply?.cleared;
+  if (!Number.isInteger(cleared) || cleared < 0) throw new Error("Asset review sheet clear did not confirm how many rows were removed.");
+  return { configured: true, dryRun: posted.reply.dryRun === true, cleared };
+}
+
+module.exports = { loadWriteSettings, appendReviewRows, clearReviewRows };

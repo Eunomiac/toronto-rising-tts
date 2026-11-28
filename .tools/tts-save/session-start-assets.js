@@ -37,7 +37,9 @@ function readDecisions(csv) {
       mirrorPaths: cell(row, "Existing mirror paths").split(" | ").filter(Boolean),
     });
   }
-  if (!decisions.size) throw new Error("No manual asset decisions in the CSV.");
+  if (!decisions.size && rows.some((row) => String(row[urlColumn] ?? "").trim())) {
+    throw new Error("No manual asset decisions in the CSV.");
+  }
   return decisions;
 }
 

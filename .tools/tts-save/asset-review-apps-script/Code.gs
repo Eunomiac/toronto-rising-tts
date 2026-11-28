@@ -10,8 +10,11 @@
  * Request body (JSON):
  *   { "secret": "…", "action": "ping" }
  *   { "secret": "…", "action": "append", "dryRun": false, "integrated": [ [ "url", … ] ] }
+ *   { "secret": "…", "action": "clear", "dryRun": false }
  * Each integrated row is 35 cells, written at the next empty URL in columns AA:BI.
  * Existing cells are never overwritten.
+ * Clear removes every saved decision below the header in columns AA:BI. Row 1 and
+ * the inventory to the left of column AA stay.
  */
 
 var TAB = "Integrated assets";
@@ -29,10 +32,11 @@ function doPost(e) {
     if (!secret) return reply({ ok: false, error: "The SECRET script property is not set." });
     if (body.secret !== secret) return reply({ ok: false, error: "Wrong secret." });
     if (body.action === "ping") return reply(ping());
-    if (body.action === "append") {
+    if (body.action === "append" || body.action === "clear") {
       var lock = LockService.getDocumentLock();
       lock.waitLock(30000);
       try {
+        if (body.action === "clear") return reply(clearIntegrated(body.dryRun === true));
         return reply(appendIntegrated(body.integrated || [], body.dryRun === true));
       } finally {
         lock.releaseLock();
@@ -79,6 +83,14 @@ function appendIntegrated(rows, dryRun) {
     }));
   }
   return { ok: true, dryRun: dryRun, appended: rows.length, startRow: start };
+}
+
+function clearIntegrated(dryRun) {
+  var sheet = sheetByName();
+  var last = lastFilledRow(sheet);
+  var count = Math.max(0, last - 1);
+  if (!dryRun && count > 0) sheet.getRange(2, START_COLUMN, count, WIDTH).clearContent();
+  return { ok: true, dryRun: dryRun, cleared: count, headerRow: 1 };
 }
 
 function sheetByName() {

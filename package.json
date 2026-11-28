@@ -75,6 +75,7 @@
     "tts-save:inject-csheet-npc": "node .tools/tts-save/inject-csheet-npc-sheets.js",
     "test:pc-as-npc": "node --test .tools/pc-as-npc/*.test.js .tools/tts-save/inject-csheet-npc-sheets.test.js",
     "tts-save:session-start": "node .tools/tts-save/build-session-start.js",
+    "tts-save:clear-asset-decisions": "node .tools/tts-save/clear-asset-decisions.js",
     "tts-save:session-start:test": "node --test .tools/tts-save/session-start-assets.test.js .tools/tts-save/session-start-review.test.js .tools/tts-save/review-sheet-rows.test.js .tools/tts-save/review-sheet-write.test.js .tools/tts-save/stage-geometry.test.js .tools/tts-save/full-onboarding.test.js && fengari .tools/complications/run.lua .tools/tts-save/session-start-runtime.test.lua && fengari .tools/complications/run.lua .tools/tts-save/stage-geometry-runtime.test.lua",
     "tts-save:measure-bundles": "node .tools/tts-save/measure-bundles.js",
     "tts-save:bundle-csheet-sample": "node .tools/tts-save/bundle-csheet-sample.js",
