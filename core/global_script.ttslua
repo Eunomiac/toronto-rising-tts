@@ -3397,8 +3397,33 @@ function GlobalCollectPersonalConditionSheetUpdates(params)
     return require("lib.personal_conditions").sheetUpdates(pageNum, list)
 end
 
+--- Closer sheet view. The stored sheet preset stays at distance 14; only this click uses 7.
+local SHEET_ZOOM_DISTANCE = 7
+--- Ignore a second call this soon. One physical click can hit both pages of the spread.
+local SHEET_DOUBLE_CLICK_ARM_SECONDS = 0.05
+--- A later left-click inside this window, on the same seat, is the closer view.
+local SHEET_DOUBLE_CLICK_SECONDS = 0.45
+--- [clickerColor] = { seat, gen, ready, armHandle, expireHandle }
+local sheetClickArm = {}
+
+local function clearSheetClickArm(clickerColor)
+    local arm = sheetClickArm[clickerColor]
+    if arm == nil then
+        return
+    end
+    sheetClickArm[clickerColor] = nil
+    if arm.armHandle ~= nil then
+        U.cancel(arm.armHandle)
+    end
+    if arm.expireHandle ~= nil then
+        U.cancel(arm.expireHandle)
+    end
+end
+
 --- Switch clicking player to a seat's sheet, roll, or diceTray camera (sheetRed / rollBrown, …).
 --- TOR-483: right-click must use the *clicked* sheet seat, not the clicker's own tray.
+--- TOR-823: a second left-click on that same seat's inner edge, inside a short window, uses the
+--- sheet camera at distance 7. The odd-page and even-page edges share this window.
 --- @param params table { clickerColor: string, sheetSeatColor: string, modeStem?: "sheet"|"diceTray"|"roll" }
 function GlobalSetSheetCamera(params)
     if type(params) ~= "table" then
@@ -3430,7 +3455,39 @@ function GlobalSetSheetCamera(params)
     if M == nil or type(M.setCamera) ~= "function" then
         error("GlobalSetSheetCamera: M.setCamera is unavailable")
     end
-    M.setCamera(clickerColor, modeStem .. canonSeat)
+    local modeName = modeStem .. canonSeat
+    if modeStem ~= "sheet" then
+        clearSheetClickArm(clickerColor)
+        M.setCamera(clickerColor, modeName)
+        return
+    end
+
+    local arm = sheetClickArm[clickerColor]
+    if arm ~= nil and arm.seat == canonSeat then
+        if arm.ready == true then
+            clearSheetClickArm(clickerColor)
+            M.setCamera(clickerColor, modeName, nil, SHEET_ZOOM_DISTANCE)
+        end
+        return
+    end
+
+    clearSheetClickArm(clickerColor)
+    local gen = (arm ~= nil and arm.gen or 0) + 1
+    local nextArm = { seat = canonSeat, gen = gen, ready = false }
+    sheetClickArm[clickerColor] = nextArm
+    nextArm.armHandle = U.await(function()
+        local still = sheetClickArm[clickerColor]
+        if still ~= nil and still.gen == gen then
+            still.ready = true
+        end
+    end, SHEET_DOUBLE_CLICK_ARM_SECONDS)
+    nextArm.expireHandle = U.await(function()
+        local still = sheetClickArm[clickerColor]
+        if still ~= nil and still.gen == gen then
+            sheetClickArm[clickerColor] = nil
+        end
+    end, SHEET_DOUBLE_CLICK_SECONDS)
+    M.setCamera(clickerColor, modeName)
 end
 
 --- Repaint one Storyteller toolbar panel a frame after it becomes visible (panel paints skip

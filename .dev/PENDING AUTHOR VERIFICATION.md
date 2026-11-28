@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🔴 TOR-823 — Double-click a character sheet to look closer
+
+> **Agent-assessment note:** Whether the second click actually sits closer to the page is something you have to see. The script only asks Tabletop Simulator to use the same sheet camera with a shorter distance.
+
+**How to verify:** Save & Play, then open a character sheet so two pages sit side by side. Left-click once in the middle, where the pages meet. The view should move to that seat's usual sheet camera. Left-click that same middle twice, quickly. The view should move in closer, about half as far from the page as the usual sheet camera. One click after that should return to the usual sheet view. Right-click in the middle should still go to that seat's roll view.
+
 #### 🟡 TOR-822 — Onboarding splash stays off the Storyteller until the HUD refresh
 
 > **Agent-assessment note:** The splash is hidden from the Black seat until step 3. Reloading the interface left that hide in place, so step 3 now writes Black and the host back onto the splash. You still need to see your own view, and a connected player still needs to confirm the splash stays up for them.
