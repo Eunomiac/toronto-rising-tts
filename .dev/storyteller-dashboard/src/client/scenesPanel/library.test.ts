@@ -17,6 +17,7 @@ import {
   newLibraryScene,
   newSceneKey,
   newSceneTitle,
+  npcSeatFlags,
   parseTtsLibrarySnapshot,
   sceneKeyFromTitle,
   scenesFromTts,
@@ -257,6 +258,7 @@ describe("draft seating", () => {
     const draft = applyToDraft(seated, { op: "seatPresence", seat: "NPC1", present: true });
     expect(draft.sessionScene.seatSlots).toMatchObject({ NPC1: { characterKey: "mara", isPresent: true, tableSlot: 6 } });
     expect(draft.sessionScene.seatPresent).toEqual({ Pink: false, NPC1: true });
+    expect(npcSeatFlags(draft)).toEqual([{ seat: "NPC1", characterKey: "mara", isPresent: true, seatPresent: true, onStage: false }]);
   });
 
   it("shows a table PC the scene has not stored, and keeps a stored Play-as-NPC row", () => {

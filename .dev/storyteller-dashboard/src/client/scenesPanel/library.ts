@@ -273,7 +273,9 @@ export const applyToDraft = (scene: LibraryScene, command: ScenesCommand): Libra
         seatSlots: { ...slots, [command.seat]: { ...(isRecord(row) ? row : {}), isPresent: command.present } },
         seatPresent: { ...draftSeatPresent(scene), [command.seat]: command.present }
       });
-      return syncScatterPcPresence(next, charKey, command.present);
+      const saved = syncScatterPcPresence(next, charKey, command.present);
+      logNpcSeatFlags(`toggle ${command.seat} present=${command.present}`, saved);
+      return saved;
     }
     case "seatMove": {
       const slots = draftSeatSlots(scene);
@@ -572,6 +574,46 @@ export const draftSeatRows = (scene: LibraryScene, live: readonly SeatRow[]): re
     const characterKey = str(value.characterKey);
     return [{ ...base, kind: "npc", ...(characterKey ? { characterKey } : {}), ...(value.slotEmpty === true || !characterKey ? { slotEmpty: true } : {}) }];
   });
+};
+
+/** Seated NPC presence as stored on a library row. Pin 2 traces whether a preview save keeps this. */
+export const npcSeatFlags = (scene: LibraryScene): readonly {
+  readonly seat: string;
+  readonly characterKey: string;
+  readonly isPresent?: boolean;
+  readonly seatPresent?: boolean;
+  readonly onStage: boolean;
+}[] => {
+  const slots = isRecord(scene.sessionScene.seatSlots) ? scene.sessionScene.seatSlots : {};
+  const mirror = isRecord(scene.sessionScene.seatPresent) ? scene.sessionScene.seatPresent : {};
+  const placements = draftPlacements(scene);
+  return NPC_SEATS.flatMap((seat) => {
+    const row = slots[seat];
+    if (!isRecord(row) || row.slotEmpty === true) {
+      return [];
+    }
+    const characterKey = str(row.characterKey);
+    if (!characterKey) {
+      return [];
+    }
+    const isPresent = row.isPresent;
+    const seatPresent = mirror[seat];
+    return [{
+      seat,
+      characterKey,
+      ...(typeof isPresent === "boolean" ? { isPresent } : {}),
+      ...(typeof seatPresent === "boolean" ? { seatPresent } : {}),
+      onStage: isRecord(placements[characterKey])
+    }];
+  });
+};
+
+/** Browser console line for the pin 2 repro. Quiet in unit tests. */
+export const logNpcSeatFlags = (label: string, scene: LibraryScene, extra?: string): void => {
+  if (typeof window === "undefined" || import.meta.env.VITEST) {
+    return;
+  }
+  console.info(`[pin2 seats] ${label} key=${scene.key} linked=${scene.linked === true}${extra ? ` ${extra}` : ""}`, npcSeatFlags(scene));
 };
 
 /** A preview is authored for a later session, so the live table's connection flag must not hide the seat. */

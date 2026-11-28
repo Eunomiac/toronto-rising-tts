@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { EMPTY_SCENE_LIBRARY, normalizeSceneLibrary, type LibraryScene, type SceneLibrary, type SceneLibraryPatch } from "../shared/sceneLibrary";
-import { addMissingFromTts, mergeFromTts, parseTtsLibrarySnapshot, scenesFromTts } from "./scenesPanel/library";
+import { addMissingFromTts, logNpcSeatFlags, mergeFromTts, npcSeatFlags, parseTtsLibrarySnapshot, scenesFromTts } from "./scenesPanel/library";
 import { executeLua, luaJsonArg } from "./ttsBridge";
 
 /**
@@ -190,6 +190,16 @@ export const pullScenesFromTts = async (keys?: readonly string[], adopt = false)
   }
   const tts = await readTtsScenes(keys);
   const merged = mergeFromTts(library.scenes, tts, adopt);
+  if (typeof window !== "undefined") {
+    for (const row of merged) {
+      const before = library.scenes.find((scene) => scene.key === row.key);
+      if (!before || JSON.stringify(npcSeatFlags(before)) === JSON.stringify(npcSeatFlags(row))) {
+        continue;
+      }
+      logNpcSeatFlags("write-back before", before);
+      logNpcSeatFlags("write-back after", row);
+    }
+  }
   if (merged !== library.scenes) {
     library = { ...library, scenes: merged };
     notify();
@@ -206,6 +216,19 @@ export const sceneLibrarySnapshot = (): SceneLibrary => library;
 
 export const useSceneLibrary = (): SceneLibrary => useSyncExternalStore(subscribe, () => library);
 export const useSceneLibraryStatus = (): SceneLibraryStatus => useSyncExternalStore(subscribe, () => status);
+
+if (typeof window !== "undefined") {
+  Object.assign(window, {
+    /** Paste the return value after reopening a preview. Optional scene key, otherwise every scene. */
+    debugSceneNpcSeats(key?: string) {
+      const rows = key ? library.scenes.filter((scene) => scene.key === key) : library.scenes;
+      for (const row of rows) {
+        logNpcSeatFlags("library now", row);
+      }
+      return rows.map((row) => ({ key: row.key, title: row.title, linked: row.linked === true, seats: npcSeatFlags(row) }));
+    }
+  });
+}
 
 /** Hide the library error until the next failed save. The message otherwise stays for the whole visit. */
 export const dismissSceneLibraryError = (): void => {
