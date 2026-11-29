@@ -31,6 +31,7 @@ import {
   streetLabelCollection,
 } from './street-labels';
 import { labelsForViewport } from './viewport-labels';
+import { usesViewportDistrictHover, viewportCenterPoint } from './viewportHover';
 import type {
   DistrictFeatureCollection,
   CityMarkerCollection,
@@ -1270,22 +1271,27 @@ export function MapView({
       hoveredSiteKeyRef.current = siteKey;
       syncSiteLabelVisibility(siteLabelMarkersRef.current, map.getZoom(), siteKey);
     };
-    const onMouseMove = (event: MapMouseEvent) => {
-      const siteHit = map.getLayer(SITE_LAYER_ID)
-        ? map.queryRenderedFeatures(event.point, { layers: [SITE_LAYER_ID] })[0]
-        : undefined;
-      const siteKey = typeof siteHit?.properties?.key === 'string' ? siteHit.properties.key : null;
-      if (siteKey) {
-        rememberHoveredSite(siteKey);
-        if (hoveredRef.current && hoveredRef.current !== 'PATH') clearDistrictHover(hoveredRef.current);
-        hoveredRef.current = null;
-        syncHoverBorders(map, districtsRef.current, null);
-        refreshDistrictHtmlLabelStates();
-        map.getCanvas().style.cursor = 'pointer';
-        return;
+    const applyDistrictHoverAtPoint = (point: { x: number; y: number }, includeSites: boolean) => {
+      if (!layerVisibilityRef.current.districts) return;
+      const screenPoint: [number, number] = [point.x, point.y];
+      if (includeSites && map.getLayer(SITE_LAYER_ID)) {
+        const siteHit = map.queryRenderedFeatures(screenPoint, { layers: [SITE_LAYER_ID] })[0];
+        const siteKey = typeof siteHit?.properties?.key === 'string' ? siteHit.properties.key : null;
+        if (siteKey) {
+          rememberHoveredSite(siteKey);
+          if (hoveredRef.current && hoveredRef.current !== 'PATH') clearDistrictHover(hoveredRef.current);
+          hoveredRef.current = null;
+          syncHoverBorders(map, districtsRef.current, null);
+          refreshDistrictHtmlLabelStates();
+          map.getCanvas().style.cursor = 'pointer';
+          return;
+        }
       }
       rememberHoveredSite(null);
-      const feature = map.queryRenderedFeatures(event.point, { layers: [PATH_INTERACTION_LAYER_ID, FILL_LAYER_ID] })[0];
+      const layers = [PATH_INTERACTION_LAYER_ID, FILL_LAYER_ID].filter((layerId) => map.getLayer(layerId));
+      const feature = layers.length > 0
+        ? map.queryRenderedFeatures(screenPoint, { layers })[0]
+        : undefined;
       const key = districtKey(feature);
       if (key === hoveredRef.current) return;
       if (hoveredRef.current && hoveredRef.current !== 'PATH') clearDistrictHover(hoveredRef.current);
@@ -1299,6 +1305,16 @@ export function MapView({
       }
       refreshDistrictHtmlLabelStates();
       map.getCanvas().style.cursor = key ? 'pointer' : '';
+    };
+    const onMouseMove = (event: MapMouseEvent) => {
+      applyDistrictHoverAtPoint(event.point, true);
+    };
+    const applyViewportCenterHover = () => {
+      const container = map.getContainer();
+      applyDistrictHoverAtPoint(
+        viewportCenterPoint(container.clientWidth, container.clientHeight),
+        false,
+      );
     };
     const onClick = (event: MapMouseEvent) => {
       const siteHit = map.getLayer(SITE_LAYER_ID)
@@ -1328,8 +1344,24 @@ export function MapView({
       refreshDistrictHtmlLabelStates();
       map.getCanvas().style.cursor = '';
     };
-    map.on('mousemove', onMouseMove);
-    map.on('mouseout', onMouseLeave);
+    const coarseHover = usesViewportDistrictHover();
+    let hoverFrame: number | null = null;
+    const queueViewportHover = () => {
+      if (hoverFrame !== null) return;
+      hoverFrame = window.requestAnimationFrame(() => {
+        hoverFrame = null;
+        applyViewportCenterHover();
+      });
+    };
+    if (coarseHover) {
+      map.on('move', queueViewportHover);
+      map.on('moveend', applyViewportCenterHover);
+      map.on('resize', applyViewportCenterHover);
+      applyViewportCenterHover();
+    } else {
+      map.on('mousemove', onMouseMove);
+      map.on('mouseout', onMouseLeave);
+    }
     map.on('click', onClick);
     map.on('error', onError);
     map.on('move', updateBoundaryShade);
@@ -1339,6 +1371,7 @@ export function MapView({
     map.on('resize', updateBoundaryShade);
     return () => {
       if (boundaryFrame !== null) window.cancelAnimationFrame(boundaryFrame);
+      if (hoverFrame !== null) window.cancelAnimationFrame(hoverFrame);
       if (labelTimer !== null) window.clearTimeout(labelTimer);
       for (const marker of streetLabelMarkersRef.current) marker.remove();
       streetLabelMarkersRef.current = [];

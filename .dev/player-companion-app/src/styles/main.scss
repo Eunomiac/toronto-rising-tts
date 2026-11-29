@@ -335,7 +335,15 @@ select,
   background: rgba(#050305, 0.72);
   backdrop-filter: blur(2px);
   overflow: hidden;
-  touch-action: pinch-zoom;
+  touch-action: none;
+
+  &__zoom {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    transform-origin: center center;
+    will-change: transform;
+  }
 
   &__content {
     position: relative;
