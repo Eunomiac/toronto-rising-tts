@@ -85,7 +85,8 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
   if (!open) return null;
 
   const eventOnCardSurface = (event: MouseEvent<HTMLDivElement>) => {
-    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    const native = event.nativeEvent;
+    const path = typeof native.composedPath === 'function' ? native.composedPath() : [];
     for (const node of path) {
       if (node instanceof Element && node.hasAttribute('data-card-surface')) return true;
     }
