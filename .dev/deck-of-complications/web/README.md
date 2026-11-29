@@ -21,7 +21,7 @@ Multiplayer locally:
 
 ## Live URL
 
-https://toronto-rising-complications.toronto-rising-player-map.workers.dev
+https://toronto-rising-complications.player-companion-app.workers.dev
 
 - Practice board: `/` or `/solo`
 - Join info: `/about`

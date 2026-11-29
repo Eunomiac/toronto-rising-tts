@@ -1,6 +1,6 @@
 # Toronto Rising Player Companion
 
-The phone site for the map and Deck of Complications games. A FULL build publishes this app to the existing map address, `https://toronto-rising-player-map.toronto-rising-player-map.workers.dev`. The Storyteller Dashboard reads finished games from this app. This app does not call the dashboard or Tabletop Simulator.
+The phone site for the map and Deck of Complications games. A FULL build publishes this app to the existing map address, `https://toronto-rising.player-companion-app.workers.dev`. The Storyteller Dashboard reads finished games from this app. This app does not call the dashboard or Tabletop Simulator.
 
 Local map and pins: `npm run dev` (port 5174). Deck games also need `npm run dev:worker` (port 8789). The Vite server sends `/api/sessions`, `/api/create`, `/api/host`, and `/parties` to that worker. If the worker is not running, the games list is empty and the map still opens.
 
@@ -22,7 +22,7 @@ The pages below are the map notes carried over with this app.
 
 Public, player-facing interactive map for the Toronto Rising chronicle.
 
-Public address: <https://toronto-rising-player-map.toronto-rising-player-map.workers.dev>
+Public address: <https://toronto-rising.player-companion-app.workers.dev>
 
 ## Local development
 
@@ -146,7 +146,7 @@ intentional offline diagnostic.
 To exercise the already-deployed application rather than a local preview:
 
 ```powershell
-$env:PLAYER_MAP_BASE_URL='https://toronto-rising-player-map.toronto-rising-player-map.workers.dev'
+$env:PLAYER_MAP_BASE_URL='https://toronto-rising.player-companion-app.workers.dev'
 npm run test:browser
 ```
 

@@ -22,6 +22,6 @@
     }
   ],
   "vars": {
-    "PUBLIC_ORIGIN": "https://toronto-rising-complications.toronto-rising-player-map.workers.dev"
+    "PUBLIC_ORIGIN": "https://toronto-rising-complications.player-companion-app.workers.dev"
   }
 }

@@ -2,7 +2,7 @@
 
 Public, player-facing interactive map for the Toronto Rising chronicle.
 
-Public address: <https://toronto-rising-player-map.toronto-rising-player-map.workers.dev>
+Public address: <https://toronto-rising.player-companion-app.workers.dev>
 
 ## Local development
 
@@ -126,7 +126,7 @@ intentional offline diagnostic.
 To exercise the already-deployed application rather than a local preview:
 
 ```powershell
-$env:PLAYER_MAP_BASE_URL='https://toronto-rising-player-map.toronto-rising-player-map.workers.dev'
+$env:PLAYER_MAP_BASE_URL='https://toronto-rising.player-companion-app.workers.dev'
 npm run test:browser
 ```
 

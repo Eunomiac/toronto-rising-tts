@@ -8,7 +8,7 @@ The Phase 1 application is implemented and publicly deployed. It renders the liv
 basemap, all 32 district vectors, district hover/click/keyboard selection, a
 mobile-first details panel, shareable district URLs, and a reserved Worker API
 health route. The public address is
-<https://toronto-rising-player-map.toronto-rising-player-map.workers.dev>.
+<https://toronto-rising.player-companion-app.workers.dev>.
 The deployed homepage, health route, desktop interaction path, and Pixel 7-sized
 interaction path were verified after publication.
 An author-only visual calibration panel is available through `/?calibrate=1`.

@@ -50,7 +50,7 @@ test('loads the real map and supports pointer and keyboard-friendly selection', 
     const origin = new URL(baseURL).origin;
     const health = await page.request.get(`${origin}/api/health`);
     expect(health.status()).toBe(200);
-    await expect(health.json()).resolves.toMatchObject({ ok: true, service: 'toronto-rising-player-map' });
+    await expect(health.json()).resolves.toMatchObject({ ok: true, service: 'toronto-rising-player-companion' });
   }
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('requestfailed', (request) => {

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "toronto-rising-player-map",
+  "name": "toronto-rising",
   "main": "worker/companion.ts",
   "compatibility_date": "2026-11-10",
   "assets": {
@@ -25,5 +25,7 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GameRoom", "SessionRegistry"] }
   ],
-  "vars": {}
+  "vars": {
+    "PUBLIC_ORIGIN": "https://toronto-rising.player-companion-app.workers.dev"
+  }
 }

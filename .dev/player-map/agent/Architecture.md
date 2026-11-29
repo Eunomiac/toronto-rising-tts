@@ -103,7 +103,7 @@ The Workers Free plan is sufficient for the expected player count. Static asset 
 
 Cloudflare supplies a free `workers.dev` address. A custom domain is optional and is the only expected hosting-related purchase for this scale of application; its annual registration fee depends on the chosen name and top-level domain.
 
-**Current public address:** <https://toronto-rising-player-map.toronto-rising-player-map.workers.dev>. Keep this free address unless a custom domain becomes worth its registration cost.
+**Current public address:** <https://toronto-rising.player-companion-app.workers.dev>. Keep this free address unless a custom domain becomes worth its registration cost.
 
 This is not a lock-in at the application level. Keep the React/Vite client host-neutral:
 
