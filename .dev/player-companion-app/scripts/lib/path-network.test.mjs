@@ -35,6 +35,8 @@ const facts = {
   association: 4,
   clout: 2,
   utility: 5,
+  aspects: [],
+  domainControl: { minor: null, major: null, full: null },
 };
 
 test('builds separate player-safe PATH route, entrance, corridor, label, and provenance outputs', () => {

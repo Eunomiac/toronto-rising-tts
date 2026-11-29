@@ -233,6 +233,8 @@ export function buildPathNetwork(snapshotValue, configValue, districtFacts) {
     association: districtFacts.association,
     clout: districtFacts.clout,
     utility: districtFacts.utility,
+    aspects: districtFacts.aspects ?? [],
+    domainControl: districtFacts.domainControl ?? { minor: null, major: null, full: null },
   };
   const label = {
     type: 'FeatureCollection',

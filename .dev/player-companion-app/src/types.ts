@@ -15,6 +15,17 @@ export type MapFeatureCollection = FeatureCollection<MultiPolygon, MapFeaturePro
 
 export type AspectAdvantage = '+' | '−' | null;
 
+export interface DistrictAspect {
+  title: string;
+  content: string;
+}
+
+export interface DistrictDomainControl {
+  minor: string | null;
+  major: string | null;
+  full: string | null;
+}
+
 export interface DistrictFeatureProperties extends MapFeatureProperties {
   kind: 'district';
   huntingDifficulty: number | null;
@@ -25,6 +36,8 @@ export interface DistrictFeatureProperties extends MapFeatureProperties {
   association: number;
   clout: number;
   utility: number;
+  aspects: DistrictAspect[];
+  domainControl: DistrictDomainControl;
 }
 
 export interface RegionFeatureProperties extends MapFeatureProperties {
@@ -55,6 +68,8 @@ export interface DistrictFactsBase {
   association: number;
   clout: number;
   utility: number;
+  aspects: DistrictAspect[];
+  domainControl: DistrictDomainControl;
 }
 
 export interface NetworkDistrictFacts extends DistrictFactsBase {

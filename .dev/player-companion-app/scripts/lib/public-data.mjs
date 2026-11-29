@@ -1,6 +1,9 @@
 const DISTRICT_FIELDS = [
   'Key', 'Name', 'Hunting Difficulty', 'Resonance Plus', 'Resonance Minus',
   'Aspect Advantage', 'Affair', 'Association', 'Clout', 'Utility',
+  'Aspect Title 1', 'Aspect Content 1', 'Aspect Title 2', 'Aspect Content 2',
+  'Aspect Title 3', 'Aspect Content 3',
+  'Domain Control: Minor', 'Domain Control: Major', 'Domain Control: Full',
 ];
 const SITE_FIELDS = ['Key', 'Name', 'Subtitle', 'District', 'Map Icon', 'X', 'Y'];
 const PUBLIC_SITE_PROPERTIES = ['districtKey', 'hub', 'icon', 'key', 'name'];
@@ -20,6 +23,8 @@ const PUBLIC_DISTRICT_PROPERTIES = new Set([
   'association',
   'clout',
   'utility',
+  'aspects',
+  'domainControl',
 ]);
 
 function sameMembers(left, right) {
@@ -60,6 +65,33 @@ function homesteadTrait(value, key, field) {
   return number;
 }
 
+function optionalText(value) {
+  const text = String(value ?? '').trim();
+  return text === '' || text === '—' ? null : text;
+}
+
+function projectAspects(row, key) {
+  const aspects = [];
+  for (const index of [1, 2, 3]) {
+    const title = optionalText(row[`Aspect Title ${index}`]);
+    const content = optionalText(row[`Aspect Content ${index}`]);
+    if (!title && !content) continue;
+    if (!title || !content) {
+      throw new Error(`${key}: Aspect ${index} needs both a title and content`);
+    }
+    aspects.push({ title, content });
+  }
+  return aspects;
+}
+
+function projectDomainControl(row) {
+  return {
+    minor: optionalText(row['Domain Control: Minor']),
+    major: optionalText(row['Domain Control: Major']),
+    full: optionalText(row['Domain Control: Full']),
+  };
+}
+
 export function validatePublicDataPolicy(policy) {
   if (policy.schemaVersion !== 1
     || !Array.isArray(policy.districtFields)
@@ -91,6 +123,8 @@ export function projectDistrictRows(rows, policy) {
       association: homesteadTrait(row.Association, key, 'Association'),
       clout: homesteadTrait(row.Clout, key, 'Clout'),
       utility: homesteadTrait(row.Utility, key, 'Utility'),
+      aspects: projectAspects(row, key),
+      domainControl: projectDomainControl(row),
     };
   });
   if (new Set(projected.map(({ key }) => key)).size !== projected.length) throw new Error('Duplicate public district key');
@@ -127,6 +161,8 @@ export function joinDistrictFacts(collection, facts, policy) {
           association: fact.association,
           clout: fact.clout,
           utility: fact.utility,
+          aspects: fact.aspects,
+          domainControl: fact.domainControl,
         },
       };
       const keys = Object.keys(joined.properties);

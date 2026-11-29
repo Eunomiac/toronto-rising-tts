@@ -21,16 +21,16 @@ import type {
 
 const GENERATED_ROOT = '/generated';
 const DISTRICT_PROPERTY_KEYS = [
-  'affair', 'aspectAdvantage', 'association', 'clout', 'fillRule', 'huntingDifficulty',
-  'key', 'kind', 'name', 'resonanceMinus', 'resonancePlus', 'sourceElement', 'sourceRingCount',
-  'utility',
+  'affair', 'aspectAdvantage', 'aspects', 'association', 'clout', 'domainControl', 'fillRule',
+  'huntingDifficulty', 'key', 'kind', 'name', 'resonanceMinus', 'resonancePlus', 'sourceElement',
+  'sourceRingCount', 'utility',
 ].sort();
 const REGION_PROPERTY_KEYS = ['fillRule', 'key', 'kind', 'name', 'sourceElement', 'sourceRingCount'].sort();
 const SITE_PROPERTY_KEYS = ['districtKey', 'hub', 'icon', 'key', 'name'].sort();
 const LABEL_PROPERTY_KEYS = ['key', 'kind', 'name'].sort();
 const PATH_DISTRICT_KEYS = [
-  'affair', 'aspectAdvantage', 'association', 'clout', 'huntingDifficulty', 'key', 'name',
-  'resonanceMinus', 'resonancePlus', 'utility',
+  'affair', 'aspectAdvantage', 'aspects', 'association', 'clout', 'domainControl',
+  'huntingDifficulty', 'key', 'name', 'resonanceMinus', 'resonancePlus', 'utility',
 ].sort();
 const PATH_ROUTE_KEYS = ['covered', 'highway', 'indoor', 'key', 'level', 'name', 'osmId', 'tunnel'].sort();
 const PATH_ENTRANCE_KEYS = ['key', 'kind', 'name', 'osmId'].sort();
@@ -160,6 +160,21 @@ function nullableString(value: unknown, label: string) {
   if (value !== null && typeof value !== 'string') throw new Error(`${label} must be a string or null`);
 }
 
+function parseDistrictAspects(value: unknown, label: string) {
+  if (!Array.isArray(value)) throw new Error(`Invalid ${label} aspects`);
+  for (const [index, entry] of value.entries()) {
+    const aspect = record(entry, `${label} aspect ${index}`);
+    nonEmptyString(aspect.title, `${label} aspect ${index} title`);
+    nonEmptyString(aspect.content, `${label} aspect ${index} content`);
+  }
+}
+
+function parseDomainControl(value: unknown, label: string) {
+  const control = record(value, `${label} domainControl`);
+  exactKeys(control, ['full', 'major', 'minor'].sort(), `${label} domainControl`);
+  for (const key of ['minor', 'major', 'full']) nullableString(control[key], `${label} domainControl.${key}`);
+}
+
 function parseDistrictFactsFields(district: Record<string, unknown>, label: string) {
   for (const key of ['name', 'resonancePlus', 'resonanceMinus']) nonEmptyString(district[key], `${label} ${key}`);
   if (district.huntingDifficulty !== null && !Number.isInteger(district.huntingDifficulty)) {
@@ -173,6 +188,8 @@ function parseDistrictFactsFields(district: Record<string, unknown>, label: stri
       throw new Error(`Invalid ${label} ${key}`);
     }
   }
+  parseDistrictAspects(district.aspects, label);
+  parseDomainControl(district.domainControl, label);
 }
 
 function parsePathDistrict(value: unknown): NetworkDistrictFacts {
