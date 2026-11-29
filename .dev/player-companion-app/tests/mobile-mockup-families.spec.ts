@@ -118,7 +118,9 @@ test.describe('mobile mockup families', () => {
     await expect(panel).toContainText('Upon losing a Contest in Social Combat, suffer one point of aggravated Willpower damage.');
     await expect(panel).toContainText('Think Of Me');
     await expect(panel).toContainText('Free Reroll');
-    await expect(panel).toContainText('Affair');
+    await expect(panel.locator('.district-panel__droplets')).toBeVisible();
+    await panel.getByRole('button', { name: /Affair/i }).click();
+    await expect(panel).toContainText('AFFAIR:');
 
     await panel.getByRole('button', { name: 'Smooth Criminal' }).click();
     await expect(panel).toContainText('+2 bonus to Stealth and Larceny rolls to avoid detection.');

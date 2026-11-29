@@ -70,7 +70,7 @@ test('mobile session pins stay present through district open and close', async (
   await page.getByRole('button', { name: 'Rosedale' }).click();
   await expect(page.getByTestId('selected-district')).toContainText('Rosedale');
 
-  await page.getByRole('button', { name: 'Close district details' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('selected-district')).toHaveCount(0);
   await expect(page).not.toHaveURL(/district=Rosedale/);
 
@@ -90,7 +90,7 @@ test('closing mobile district details returns the camera to the active session a
   await expect(page.locator('.map-surface__status')).toContainText('Street map ready', { timeout: 30_000 });
   await expect(page.getByTestId('selected-district')).toContainText('Rosedale');
 
-  await page.getByRole('button', { name: 'Close district details' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('selected-district')).toHaveCount(0);
 
   const center = await page.evaluate(() => {

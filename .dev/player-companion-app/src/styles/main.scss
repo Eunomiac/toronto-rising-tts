@@ -206,42 +206,44 @@ select,
   // Fixed to the viewport — must not be positioned inside the narrow icon-rail box.
   position: fixed;
   z-index: 7;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: max(6.2rem, calc(env(safe-area-inset-bottom) + 5.4rem));
-  left: auto;
-  width: min(35rem, calc(100vw - 5rem));
-  max-width: calc(100vw - 4.5rem);
-  padding: 0.95rem 1.05rem;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  width: min(22rem, calc(100vw - 5.5rem));
+  max-width: calc(100vw - 5rem);
+  padding: 0.55rem 0.7rem;
   border: 1px solid rgba(#f2d4cf, 0.22);
   background: rgba(#140b0d, 0.92);
   box-shadow: 0 0.65rem 1.6rem rgba(#000, 0.45);
-  pointer-events: none;
+  transform: translateX(-50%);
+  cursor: pointer;
+  pointer-events: auto;
   backdrop-filter: blur(10px);
 
   h2 {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
-    margin: 0 0 0.45rem;
+    gap: 0.45rem;
+    margin: 0;
     color: #ffdd00;
-    font: 700 0.92rem/1.25 'Penumbra Flare', Georgia, serif;
+    font: 700 0.82rem/1.2 'Penumbra Flare', Georgia, serif;
     letter-spacing: 0.04em;
   }
 
   &__glyph {
     display: inline-block;
     flex: 0 0 auto;
-    width: 1.15rem;
-    height: 1.15rem;
+    width: 1.05rem;
+    height: 1.05rem;
     background: #ffdd00;
     mask: var(--glyph) center / contain no-repeat;
     -webkit-mask: var(--glyph) center / contain no-repeat;
   }
 
   p {
-    margin: 0;
+    display: none;
+    margin: 0.4rem 0 0;
     color: #e7ddd4;
-    font: 400 1rem/1.2 'Cormorant Garamond', Georgia, serif;
+    font: 400 0.88rem/1.2 'Cormorant Garamond', Georgia, serif;
     text-align: justify;
     text-shadow:
       0 0 2px #000,
@@ -249,6 +251,16 @@ select,
       0 0 3px #000,
       0 0 3px #000,
       0 0 4px #000;
+  }
+
+  &.is-expanded p { display: block; }
+
+  @media (orientation: landscape) {
+    top: max(0.65rem, env(safe-area-inset-top));
+    right: max(4.4rem, calc(env(safe-area-inset-right) + 3.8rem));
+    left: auto;
+    width: min(20rem, calc(100vw - 8rem));
+    transform: none;
   }
 }
 
@@ -511,74 +523,41 @@ select,
   right: 0;
   bottom: env(safe-area-inset-bottom);
   left: 0;
-  max-height: min(42vh, 20rem);
+  max-height: min(40vh, 18rem);
   overflow: auto;
-  padding: 0.3rem 0.4rem 0.4rem;
+  padding: 0.2rem 0.35rem 0.25rem;
   border: 1px solid $line;
   background: $panel;
   box-shadow: $shadow;
   backdrop-filter: blur(16px);
 
-  &__handle {
-    width: 2.75rem;
-    height: 0.22rem;
-    margin: 0 auto 0.3rem;
-    background: rgba($paper, 0.28);
-  }
+  &__content { padding: 0; }
 
-  &__chooser {
-    display: grid;
-    gap: 0.35rem;
-
-    span {
-      color: $muted;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    select {
-      width: 100%;
-      min-height: 2.15rem;
-      padding: 0 2rem 0 0.45rem;
-      border: 1px solid rgba($paper, 0.2);
-      color: $paper;
-      background: #211013;
-    }
-  }
-
-  &__content { padding: 0.2rem 0.35rem 0.45rem; }
-
-  h2 {
-    margin: 0;
-    flex: 1 1 auto;
+  &__title {
+    margin: 0 0 0.15rem;
     text-align: center;
-    font: 700 clamp(1.05rem, 4.2vw, 1.55rem)/1 $serif;
+    font: 700 clamp(1rem, 4vw, 1.4rem)/1.05 $serif;
   }
 
-  &__title-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 2rem;
-    align-items: center;
-    gap: 0.35rem 0.55rem;
+  &__title-inline { display: none; }
 
-    button {
-      display: grid;
-      width: 2rem;
-      height: 2rem;
-      place-items: center;
-      border: 1px solid $line;
-      color: $paper;
-      background: transparent;
-      font-size: 1.2rem;
-      cursor: pointer;
-    }
+  &__meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.2rem 0.4rem;
+  }
+
+  &__meta-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
   }
 
   &__resonance {
     margin: 0;
-    font: 600 0.68rem/1.1 'Penumbra Flare', Georgia, serif;
+    font: 600 0.62rem/1.05 'Penumbra Flare', Georgia, serif;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 
@@ -586,31 +565,56 @@ select,
     &--minus { color: #c22933; text-align: right; }
   }
 
+  &__droplets {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__droplet {
+    display: block;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-left: calc(var(--index, 0) * -0.28rem);
+    background: #c22933;
+    mask: url('/assets/icons/blood-droplet.svg') center / contain no-repeat;
+    -webkit-mask: url('/assets/icons/blood-droplet.svg') center / contain no-repeat;
+  }
+
   &__body {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.65rem;
-    margin-top: 0.45rem;
+    gap: 0.4rem;
+    margin-top: 0.3rem;
   }
 
   &__stats {
+    position: relative;
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.28rem;
+    gap: 0.18rem;
+    align-content: start;
   }
 
-  &__stats li {
+  &__stats li { position: relative; }
+
+  &__stat {
     display: grid;
-    grid-template-columns: 1.1rem 1.1rem minmax(0, 1fr);
+    grid-template-columns: 1rem 1rem;
     align-items: center;
-    gap: 0.28rem;
+    gap: 0.2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
   }
 
   &__stat-icon {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 1rem;
+    height: 1rem;
     background: #e6c36a;
     mask: var(--glyph) center / contain no-repeat;
     -webkit-mask: var(--glyph) center / contain no-repeat;
@@ -618,32 +622,49 @@ select,
 
   &__stat-value {
     color: $paper;
-    font: 700 0.82rem/1 $serif;
+    font: 700 0.78rem/1 $serif;
   }
 
-  &__stat-label {
-    overflow: hidden;
-    color: $muted;
-    font: 600 0.58rem/1 'Penumbra Flare', Georgia, serif;
-    letter-spacing: 0.05em;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
+  &__stat-popup {
+    position: absolute;
+    z-index: 3;
+    left: calc(100% + 0.35rem);
+    top: 50%;
+    display: grid;
+    gap: 0.1rem;
+    min-width: 6.5rem;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid rgba(#e0b34f, 0.45);
+    background: rgba(#140b0d, 0.96);
+    box-shadow: 0 0.35rem 0.9rem rgba(#000, 0.45);
+    transform: translateY(-50%);
+    pointer-events: none;
+
+    strong {
+      color: #e0b34f;
+      font: 600 0.58rem/1 'Penumbra Flare', Georgia, serif;
+      letter-spacing: 0.06em;
+    }
+
+    span {
+      color: $paper;
+      font: 600 0.72rem/1.1 $serif;
+    }
   }
 
   &__aspects {
     display: grid;
-    gap: 0.28rem;
+    gap: 0.18rem;
     min-width: 0;
   }
 
   &__aspect {
     display: grid;
-    gap: 0.28rem;
+    gap: 0.18rem;
     width: 100%;
-    padding: 0.35rem 0.45rem;
+    padding: 0.28rem 0.4rem;
     border: 1px solid rgba($paper, 0.16);
-    border-radius: 0.2rem;
+    border-radius: 0.15rem;
     background: rgba(#211013, 0.88);
     color: inherit;
     text-align: left;
@@ -652,58 +673,109 @@ select,
 
   &__aspect-title {
     color: #e0b34f;
-    font: 600 0.78rem/1.15 'Penumbra Flare', Georgia, serif;
+    font: 600 0.72rem/1.1 'Penumbra Flare', Georgia, serif;
     letter-spacing: 0.03em;
     text-transform: uppercase;
   }
 
   &__aspect-content {
     color: $paper;
-    font: 400 0.78rem/1.35 $serif;
+    font: 400 0.72rem/1.3 $serif;
   }
 
   &__empty {
     margin: 0;
     color: $muted;
-    font-size: 0.78rem;
-  }
-
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.55rem;
-  }
-
-  &__chip {
-    padding: 0.28rem 0.55rem;
-    border: 1px solid rgba($paper, 0.22);
-    border-radius: 0.15rem;
-    background: rgba(#2a0a0e, 0.95);
-    color: $paper;
-    font: 600 0.62rem/1 'Penumbra Flare', Georgia, serif;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  &__hunting {
-    margin: 0.45rem 0 0;
-    color: $muted;
     font-size: 0.72rem;
+  }
 
-    strong { color: $paper; }
+  &__domain-side { display: none; }
+
+  &__domain-strip-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.35rem;
+    overflow: hidden;
+  }
+
+  &__domain-strip {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    max-width: 100%;
+    border: 1px solid rgba($paper, 0.2);
+    background: rgba(#2a0a0e, 0.95);
+    transform: scaleX(var(--domain-scale, 1));
+    transform-origin: center;
+    white-space: nowrap;
+  }
+
+  &__domain-strip-item {
+    padding: 0.22rem 0.45rem;
+    color: $paper;
+    font: 600 0.58rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+
+    & + & { border-left: 1px solid rgba($paper, 0.22); }
+  }
+
+  &__sr-close {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+    white-space: nowrap;
   }
 
   @media (orientation: landscape) {
-    max-height: min(48vh, 18rem);
+    z-index: 5;
+    max-height: min(46vh, 16rem);
+    padding: 0.15rem 0.4rem 0.2rem;
 
-    &__title-row {
-      grid-template-columns: minmax(5rem, 1fr) auto minmax(5rem, 1fr) 2rem;
+    &__title { display: none; }
+
+    &__title-inline {
+      display: inline;
+      font: 700 clamp(0.95rem, 2.4vw, 1.25rem)/1 $serif;
+      white-space: nowrap;
     }
 
-    &__resonance {
-      font-size: 0.74rem;
+    &__meta {
+      grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr);
     }
+
+    &__meta-center { gap: 0.35rem; }
+
+    &__body {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.35rem 0.55rem;
+    }
+
+    &__domain-side {
+      display: grid;
+      gap: 0.2rem;
+      align-content: start;
+      min-width: 5.5rem;
+    }
+
+    &__domain-side-item {
+      padding: 0.2rem 0.35rem;
+      border: 1px solid rgba($paper, 0.18);
+      background: rgba(#2a0a0e, 0.9);
+      color: $paper;
+      font: 600 0.55rem/1.1 'Penumbra Flare', Georgia, serif;
+      letter-spacing: 0.03em;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    &__domain-strip-wrap { display: none; }
   }
 }
 
@@ -1003,7 +1075,8 @@ select,
   --rail-stride: 3.9rem;
   position: absolute;
   z-index: 6;
-  top: 5.4rem;
+  // Align the first diamond with the Games token (top-right companion chip).
+  top: 12px;
   left: 0.85rem;
   width: 3.15rem;
   font-family: 'Penumbra Flare', Georgia, serif;
@@ -1026,16 +1099,8 @@ select,
       .icon-rail__slot { margin-top: 0; }
     }
 
-    &.is-landscape-solo {
-      gap: 0;
-      .icon-rail__slot:not(.is-open) {
-        margin-top: calc(var(--rail-overlap, 1.1rem) * -1);
-        opacity: 0.92;
-      }
-      .icon-rail__slot.is-open {
-        z-index: 4;
-        margin-top: 0;
-      }
+    &.is-portrait-promote {
+      .icon-rail__slot.is-open { z-index: 4; }
     }
   }
 
@@ -1067,6 +1132,11 @@ select,
       color: #fff;
       border-color: #e0b34f;
     }
+  }
+
+  // Touch / coarse pointers never keep a sticky hover lift or label chip.
+  @media (hover: none), (pointer: coarse) {
+    .icon-rail__hover-window { display: none !important; }
   }
 
   &__item {
@@ -1219,7 +1289,7 @@ select,
   }
 
   @media (orientation: landscape) {
-    top: 0.7rem;
+    top: 12px;
     left: 0.7rem;
     right: 4.6rem;
     width: auto;
@@ -1229,16 +1299,51 @@ select,
       flex-direction: row;
       flex-wrap: nowrap;
       align-items: flex-start;
-      gap: 0.55rem;
+      justify-content: space-between;
+      gap: 0.35rem;
+      width: 100%;
     }
 
     &__slot {
+      position: relative;
       flex: 0 0 auto;
     }
 
+    &__overlay-chip {
+      left: 50%;
+      top: calc(100% + 0.28rem);
+      transform: translateX(-50%);
+      padding: 0.28rem 0.55rem;
+    }
+
+    &__header {
+      padding-block: 0;
+    }
+
+    &__header-text {
+      padding-left: 0.3rem;
+      font-size: 0.95rem;
+    }
+
     &__panel {
-      top: calc(3.15rem * 1.15);
-      max-height: calc(100dvh - 5.5rem);
+      top: calc(3.15rem * 1.05);
+      // Over the district panel when needed.
+      max-height: calc(100dvh - 4.2rem);
+      z-index: 8;
+    }
+
+    &__list {
+      max-height: calc(100dvh - 6.5rem);
+    }
+
+    // Keep diamonds at a fixed top row — no vertical jump on open.
+    &__column.is-landscape-solo,
+    &__column.is-collapsed,
+    &__column.is-expanded {
+      .icon-rail__slot {
+        margin-top: 0 !important;
+        opacity: 1;
+      }
     }
   }
 
@@ -1522,7 +1627,7 @@ select,
   }
 }
 
-@media (min-width: 52rem) {
+@media (min-width: 52rem) and (min-height: 40rem) {
   .district-panel {
     top: 0;
     right: 0;
@@ -1531,8 +1636,6 @@ select,
     width: min(18rem, calc(100vw - 1rem));
     max-height: 100vh;
     padding: 0.45rem;
-
-    &__handle { display: none; }
   }
 
   .calibration-panel {

@@ -18,7 +18,7 @@ const districts: DistrictFeatureCollection['features'] = [{
     resonancePlus: 'phlegmatic',
     resonanceMinus: 'melancholic',
     aspectAdvantage: null,
-    affair: 3,
+    affair: 4,
     association: 4,
     clout: 5,
     utility: 2,
@@ -41,18 +41,24 @@ describe('DistrictPanel', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows structured district card facts', async () => {
+  it('shows structured district card facts without the old hunting line', async () => {
     const onClear = vi.fn();
     render(<DistrictPanel districts={districts} selectedKey="Rosedale" onClear={onClear} />);
     const panel = screen.getByTestId('selected-district');
     expect(panel).toHaveTextContent('Rosedale');
     expect(panel).toHaveTextContent('Phlegmatic +');
     expect(panel).toHaveTextContent('Melancholic −');
-    expect(panel).toHaveTextContent('Hunting difficulty');
-    expect(panel).toHaveTextContent('6');
+    expect(panel.querySelector('.district-panel__droplets')).toHaveAttribute('aria-label', 'Hunting difficulty 6');
+    expect(panel).not.toHaveTextContent('Hunting difficulty 6');
     expect(panel).toHaveTextContent('Think Of Me');
     expect(panel).toHaveTextContent('+2 Dominate for Lasombra.');
     expect(panel).toHaveTextContent('Free Reroll');
+    expect(panel.querySelector('.district-panel__stat-label')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Affair 4' }));
+    expect(panel).toHaveTextContent('AFFAIR:');
+    expect(panel).toHaveTextContent('Prosperous');
+
     await userEvent.click(screen.getByRole('button', { name: 'Smooth Criminal' }));
     expect(panel).toHaveTextContent('+2 Stealth and Larceny.');
     await userEvent.click(screen.getByRole('button', { name: 'Close district details' }));

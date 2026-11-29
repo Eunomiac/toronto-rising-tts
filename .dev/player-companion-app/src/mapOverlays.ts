@@ -28,6 +28,19 @@ export const HOMESTEAD_TRAITS: Array<{ id: HomesteadTrait; label: string; icon: 
   { id: 'utility', label: 'Utility', icon: '/assets/icons/left_panel/homestead/utility.svg' },
 ];
 
+/** Qualitative labels for homestead scores 0–6 (Districts & Sites sheet). */
+export const HOMESTEAD_RATINGS: Record<HomesteadTrait, readonly string[]> = {
+  affair: ['Destitute', 'Impoverished', 'Meager', 'Middle-Class', 'Prosperous', 'Affluent', 'Opulent'],
+  association: ['Isolated', 'Disconnected', 'Insular', 'Connected', 'Prominent', 'Integrated', 'Ubiquitous'],
+  clout: ['Unprotected', 'Unsecured', 'Open', 'Secured', 'Fortified', 'Locked Down', 'Impregnable'],
+  utility: ['Ignored', 'Neglected', 'Strained', 'Serviced', 'Maintained', 'Prioritized', 'Cultivated'],
+};
+
+export function homesteadRatingLabel(trait: HomesteadTrait, value: number): string {
+  const clamped = Math.max(0, Math.min(6, Math.round(value)));
+  return HOMESTEAD_RATINGS[trait][clamped] ?? String(value);
+}
+
 export const HOMESTEAD_BLURBS: Record<HomesteadTrait, { title: string; body: string }> = {
   affair: {
     title: 'Affair — Economic Value and Activity',

@@ -113,8 +113,10 @@ test('loads the real map and supports pointer and keyboard-friendly selection', 
     await expect(districtCard(/Rosedale district card/i)).toBeVisible();
   } else {
     await expect(page.getByTestId('selected-district')).toContainText('Rosedale');
-    await expect(page.getByTestId('selected-district')).toContainText('Hunting difficulty');
-    await expect(page.getByTestId('selected-district')).toContainText('6');
+    await expect(page.getByTestId('selected-district').locator('.district-panel__droplets')).toHaveAttribute(
+      'aria-label',
+      'Hunting difficulty 6',
+    );
     await expect(page.getByTestId('selected-district')).toContainText('Phlegmatic');
     await expect(page.getByTestId('selected-district')).toContainText('Melancholic');
   }
@@ -126,8 +128,10 @@ test('loads the real map and supports pointer and keyboard-friendly selection', 
     await expect(districtCard(/P\.A\.T\.H\. district card/i)).toBeVisible();
   } else {
     await expect(page.getByTestId('selected-district')).toContainText('P.A.T.H.');
-    await expect(page.getByTestId('selected-district')).toContainText('Hunting difficulty');
-    await expect(page.getByTestId('selected-district')).toContainText('4');
+    await expect(page.getByTestId('selected-district').locator('.district-panel__droplets')).toHaveAttribute(
+      'aria-label',
+      'Hunting difficulty 4',
+    );
     await expect(page.getByTestId('selected-district')).toContainText('Phlegmatic');
     await expect(page.getByTestId('selected-district')).toContainText('Choleric');
   }

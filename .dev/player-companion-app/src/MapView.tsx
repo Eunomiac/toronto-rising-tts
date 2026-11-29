@@ -31,7 +31,7 @@ import {
   streetLabelCollection,
 } from './street-labels';
 import { labelsForViewport } from './viewport-labels';
-import { usesViewportDistrictHover, viewportCenterPoint } from './viewportHover';
+import { usesViewportDistrictHover, viewportHoverPoint } from './viewportHover';
 import type {
   DistrictFeatureCollection,
   CityMarkerCollection,
@@ -1311,8 +1311,14 @@ export function MapView({
     };
     const applyViewportCenterHover = () => {
       const container = map.getContainer();
+      const panel = document.querySelector('.district-panel') as HTMLElement | null;
+      const panelTop = panel?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+      const mapRect = container.getBoundingClientRect();
+      const bottomOcclusion = Number.isFinite(panelTop)
+        ? Math.max(0, mapRect.bottom - panelTop)
+        : 0;
       applyDistrictHoverAtPoint(
-        viewportCenterPoint(container.clientWidth, container.clientHeight),
+        viewportHoverPoint(container.clientWidth, container.clientHeight, bottomOcclusion),
         false,
       );
     };

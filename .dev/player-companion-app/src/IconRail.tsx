@@ -319,6 +319,7 @@ export function IconRail({
   const columnRef = useRef<HTMLDivElement>(null);
   const [openMenu, setOpenMenu] = useState<IconRailMenuId | null>(null);
   const [expandedRail, setExpandedRail] = useState(false);
+  const [homesteadBlurbOpen, setHomesteadBlurbOpen] = useState(false);
   const openMenuRef = useRef<IconRailMenuId | null>(null);
   openMenuRef.current = openMenu;
   const districtRows: Array<{ key: string; name: string; disabled?: boolean }> = [
@@ -356,6 +357,10 @@ export function IconRail({
   }, []);
 
   useEffect(() => {
+    setHomesteadBlurbOpen(false);
+  }, [overlay]);
+
+  useEffect(() => {
     const column = columnRef.current;
     if (!column) return undefined;
     const slots = [...column.querySelectorAll<HTMLElement>('.icon-rail__slot')];
@@ -363,20 +368,22 @@ export function IconRail({
       const top = column.getBoundingClientRect().top;
       const available = Math.max(180, window.innerHeight - top - 120);
       const natural = slots.length * (3.15 * 16 + 12); // rough px: button + gap
-      const landscapeSolo = window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
-      const needsCollapse = (natural > available && !expandedRail && !openMenu)
-        || (landscapeSolo && Boolean(openMenu));
-      column.classList.toggle('is-collapsed', needsCollapse && !(landscapeSolo && openMenu));
-      column.classList.toggle('is-expanded', (expandedRail || Boolean(openMenu)) && !landscapeSolo);
-      column.classList.toggle('is-landscape-solo', landscapeSolo && Boolean(openMenu));
-      if (needsCollapse && !(landscapeSolo && openMenu)) {
+      const landscape = window.matchMedia('(orientation: landscape)').matches;
+      const portraitPromote = !landscape && Boolean(openMenu);
+      const needsCollapse = !landscape && natural > available && !expandedRail && !openMenu;
+      column.classList.toggle('is-collapsed', needsCollapse);
+      column.classList.toggle('is-expanded', !landscape && (expandedRail || Boolean(openMenu)));
+      column.classList.toggle('is-landscape-solo', false);
+      column.classList.toggle('is-portrait-promote', portraitPromote);
+      if (needsCollapse) {
         const overlap = Math.min(1.8, (natural - available) / Math.max(1, slots.length) / 16);
         column.style.setProperty('--rail-overlap', `${overlap.toFixed(2)}rem`);
       } else {
         column.style.removeProperty('--rail-overlap');
       }
-      // Mobile landscape: open slot to top; others stay clustered (pin 32).
-      if (landscapeSolo && openMenu) {
+      // Portrait: slide the opened icon to the top of the column before the menu reads.
+      // Landscape: keep every diamond at a fixed top-row height and open by free space only.
+      if (portraitPromote) {
         const openSlot = slots.find((slot) => slot.dataset.menu === openMenu);
         const closed = slots.filter((slot) => slot !== openSlot);
         if (openSlot) {
@@ -385,17 +392,12 @@ export function IconRail({
         }
         closed.forEach((slot, index) => {
           slot.style.order = String(index + 1);
-          gsap.to(slot, {
-            y: 0,
-            duration: 0.28,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
+          gsap.to(slot, { y: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
         });
       } else {
         for (const slot of slots) {
           slot.style.order = '';
-          gsap.to(slot, { y: 0, duration: 0.22, ease: 'power2.inOut', overwrite: 'auto' });
+          gsap.set(slot, { clearProps: 'y' });
         }
       }
     };
@@ -660,7 +662,13 @@ export function IconRail({
         })}
       </div>
       {overlay.kind === 'homestead' ? (
-        <aside className="homestead-blurb" data-gsap="homestead-blurb">
+        <button
+          type="button"
+          className={`homestead-blurb${homesteadBlurbOpen ? ' is-expanded' : ''}`}
+          data-gsap="homestead-blurb"
+          aria-expanded={homesteadBlurbOpen}
+          onClick={() => setHomesteadBlurbOpen((open) => !open)}
+        >
           <h2>
             <span
               className="homestead-blurb__glyph"
@@ -672,7 +680,7 @@ export function IconRail({
             {HOMESTEAD_BLURBS[overlay.trait].title}
           </h2>
           <p>{HOMESTEAD_BLURBS[overlay.trait].body}</p>
-        </aside>
+        </button>
       ) : null}
     </nav>
   );

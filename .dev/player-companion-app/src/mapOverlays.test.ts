@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homesteadFillOpacity, huntingFillOpacity } from './mapOverlays';
+import { homesteadFillOpacity, homesteadRatingLabel, huntingFillOpacity } from './mapOverlays';
 
 describe('overlay opacity curves', () => {
   it('makes harder hunts more transparent', () => {
@@ -12,5 +12,10 @@ describe('overlay opacity curves', () => {
     expect(homesteadFillOpacity(0)).toBe(0);
     expect(homesteadFillOpacity(6)).toBeGreaterThan(homesteadFillOpacity(1));
     expect(homesteadFillOpacity(6)).toBeLessThan(1);
+  });
+
+  it('names homestead ratings from the chronicle scale', () => {
+    expect(homesteadRatingLabel('affair', 4)).toBe('Prosperous');
+    expect(homesteadRatingLabel('utility', 0)).toBe('Ignored');
   });
 });

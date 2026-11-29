@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import type { Feature, MultiPolygon } from 'geojson';
+import { homesteadRatingLabel, type HomesteadTrait } from './mapOverlays';
 import type {
   DistrictAspect,
   DistrictDomainControl,
@@ -33,7 +34,7 @@ type DistrictPanelFacts = {
 };
 
 const HOMESTEAD_STATS: Array<{
-  key: 'affair' | 'association' | 'clout' | 'utility';
+  key: HomesteadTrait;
   label: string;
   icon: string;
 }> = [
@@ -51,6 +52,23 @@ function domainChips(control: DistrictDomainControl): string[] {
   return [control.minor, control.major, control.full].filter((value): value is string => Boolean(value));
 }
 
+function HuntingDroplets({ count }: { count: number }) {
+  const droplets = Math.max(0, Math.min(12, count));
+  if (droplets === 0) return null;
+  return (
+    <span className="district-panel__droplets" aria-label={`Hunting difficulty ${droplets}`}>
+      {Array.from({ length: droplets }, (_, index) => (
+        <span
+          key={index}
+          className="district-panel__droplet"
+          style={{ ['--index' as string]: index }}
+          aria-hidden="true"
+        />
+      ))}
+    </span>
+  );
+}
+
 export function DistrictPanel({
   districts,
   pathDistrict,
@@ -59,7 +77,9 @@ export function DistrictPanel({
   onClear,
 }: DistrictPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
+  const domainStripRef = useRef<HTMLDivElement>(null);
   const [openAspect, setOpenAspect] = useState(0);
+  const [openStat, setOpenStat] = useState<HomesteadTrait | null>(null);
   const choices: DistrictPanelFacts[] = [
     ...districts.map((feature) => feature.properties),
     ...(pathDistrict ? [pathDistrict] : []),
@@ -69,7 +89,40 @@ export function DistrictPanel({
 
   useEffect(() => {
     setOpenAspect(0);
+    setOpenStat(null);
   }, [selectedKey]);
+
+  useEffect(() => {
+    if (!openStat) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-district-stat]')) return;
+      setOpenStat(null);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, [openStat]);
+
+  useLayoutEffect(() => {
+    const strip = domainStripRef.current;
+    if (!strip) return undefined;
+    const fit = () => {
+      strip.style.setProperty('--domain-scale', '1');
+      const parent = strip.parentElement;
+      if (!parent) return;
+      const available = parent.clientWidth;
+      const needed = strip.scrollWidth;
+      if (needed <= 0 || available <= 0) return;
+      const scale = Math.min(1, available / needed);
+      strip.style.setProperty('--domain-scale', String(scale));
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(strip);
+    if (strip.parentElement) observer.observe(strip.parentElement);
+    return () => observer.disconnect();
+  }, [selectedKey, selected?.domainControl.minor, selected?.domainControl.major, selected?.domainControl.full]);
 
   useGSAP(() => {
     if (!selected || !panelRef.current) return;
@@ -91,6 +144,7 @@ export function DistrictPanel({
   if (!selected) return null;
 
   const chips = domainChips(selected.domainControl);
+  const hunting = selected.huntingDifficulty;
 
   return (
     <aside
@@ -100,32 +154,51 @@ export function DistrictPanel({
       data-gsap="district-panel"
       aria-label="District details"
     >
-      <div className="district-panel__handle" aria-hidden="true" />
       <div className="district-panel__content" data-testid="selected-district">
-        <div className="district-panel__title-row">
+        <h2 className="district-panel__title" data-gsap="district-panel-title">{selected.name}</h2>
+
+        <div className="district-panel__meta">
           <p className="district-panel__resonance district-panel__resonance--plus">
             {resonanceName(selected.resonancePlus)} +
           </p>
-          <h2 data-gsap="district-panel-title">{selected.name}</h2>
+          <div className="district-panel__meta-center">
+            <span className="district-panel__title-inline" aria-hidden="true">{selected.name}</span>
+            {hunting != null ? <HuntingDroplets count={hunting} /> : null}
+          </div>
           <p className="district-panel__resonance district-panel__resonance--minus">
             {resonanceName(selected.resonanceMinus)} −
           </p>
-          <button type="button" onClick={onClear} aria-label="Close district details">×</button>
         </div>
 
         <div className="district-panel__body">
           <ul className="district-panel__stats" aria-label="Homestead values">
-            {HOMESTEAD_STATS.map((stat) => (
-              <li key={stat.key}>
-                <span
-                  className="district-panel__stat-icon"
-                  style={{ ['--glyph' as string]: `url(${stat.icon})` }}
-                  aria-hidden="true"
-                />
-                <span className="district-panel__stat-value">{selected[stat.key]}</span>
-                <span className="district-panel__stat-label">{stat.label}</span>
-              </li>
-            ))}
+            {HOMESTEAD_STATS.map((stat) => {
+              const open = openStat === stat.key;
+              return (
+                <li key={stat.key} data-district-stat={stat.key}>
+                  <button
+                    type="button"
+                    className={`district-panel__stat${open ? ' is-open' : ''}`}
+                    aria-expanded={open}
+                    aria-label={`${stat.label} ${selected[stat.key]}`}
+                    onClick={() => setOpenStat(open ? null : stat.key)}
+                  >
+                    <span
+                      className="district-panel__stat-icon"
+                      style={{ ['--glyph' as string]: `url(${stat.icon})` }}
+                      aria-hidden="true"
+                    />
+                    <span className="district-panel__stat-value">{selected[stat.key]}</span>
+                  </button>
+                  {open ? (
+                    <span className="district-panel__stat-popup" role="status">
+                      <strong>{stat.label.toUpperCase()}:</strong>
+                      <span>{homesteadRatingLabel(stat.key, selected[stat.key])}</span>
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
 
           <div className="district-panel__aspects">
@@ -149,21 +222,34 @@ export function DistrictPanel({
               );
             })}
           </div>
+
+          {chips.length > 0 ? (
+            <div className="district-panel__domain-side" aria-label="Domain control bonuses">
+              {chips.map((chip, index) => (
+                <span key={`${chip}-${index}`} className="district-panel__domain-side-item">{chip}</span>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {chips.length > 0 ? (
-          <div className="district-panel__chips" aria-label="Domain control bonuses">
-            {chips.map((chip, index) => (
-              <span key={`${chip}-${index}`} className="district-panel__chip">{chip}</span>
-            ))}
+          <div className="district-panel__domain-strip-wrap">
+            <div
+              ref={domainStripRef}
+              className="district-panel__domain-strip"
+              aria-label="Domain control bonuses"
+            >
+              {chips.map((chip, index) => (
+                <span key={`${chip}-${index}`} className="district-panel__domain-strip-item">{chip}</span>
+              ))}
+            </div>
           </div>
         ) : null}
 
-        {selected.huntingDifficulty != null ? (
-          <p className="district-panel__hunting">
-            Hunting difficulty <strong>{selected.huntingDifficulty}</strong>
-          </p>
-        ) : null}
+        {/* Escape still clears via App; keep a visually hidden control for tests/a11y. */}
+        <button type="button" className="district-panel__sr-close" onClick={onClear}>
+          Close district details
+        </button>
       </div>
     </aside>
   );
