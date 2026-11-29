@@ -32,5 +32,14 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: { ...devices['Pixel 7'] },
     },
+    {
+      name: 'mobile-landscape-chromium',
+      use: {
+        ...devices['Pixel 7'],
+        viewport: { width: 915, height: 412 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
 });
