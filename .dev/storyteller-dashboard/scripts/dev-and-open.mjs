@@ -8,6 +8,9 @@
  * --profile-directory so an already-running Default Chrome does not steal the tab.
  * --silent-debugger-extension-api hides Chrome’s “extension started debugging this
  * browser” infobar for that process (shared by every profile once Chrome is running).
+ *
+ * Opens the local dashboard and the live player companion app as two tabs in one
+ * new Cursor-profile window. Override companion URL with PLAYER_COMPANION_LIVE_URL.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -18,6 +21,9 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const url = process.env.STORYTELLER_DASHBOARD_URL || "http://127.0.0.1:8788";
+const companionLiveUrl =
+  process.env.PLAYER_COMPANION_LIVE_URL ||
+  "https://toronto-rising.player-companion-app.workers.dev";
 const listenHint = "Storyteller dashboard listening on";
 const preferredProfileName = process.env.STORYTELLER_DASHBOARD_CHROME_PROFILE_NAME || "Cursor";
 
@@ -74,7 +80,7 @@ function openBrowser() {
   const profileDir = chromeProfileDirectory();
   if (!chromeExe) {
     console.error(
-      `[storyteller-dashboard] Chrome not found; open ${url} in the Cursor Chrome profile yourself.`,
+      `[storyteller-dashboard] Chrome not found; open ${url} and ${companionLiveUrl} in the Cursor Chrome profile yourself.`,
     );
     return;
   }
@@ -85,6 +91,7 @@ function openBrowser() {
       "--silent-debugger-extension-api",
       "--new-window",
       url,
+      companionLiveUrl,
     ],
     {
     cwd: root,
@@ -94,7 +101,7 @@ function openBrowser() {
   });
   child.unref();
   console.error(
-    `[storyteller-dashboard] Opening ${url} in Chrome profile ${profileDir} (${preferredProfileName})`,
+    `[storyteller-dashboard] Opening ${url} and ${companionLiveUrl} in Chrome profile ${profileDir} (${preferredProfileName})`,
   );
 }
 
