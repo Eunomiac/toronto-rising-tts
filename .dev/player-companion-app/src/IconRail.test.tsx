@@ -56,6 +56,8 @@ describe('IconRail', () => {
     association: 3,
     clout: 3,
     utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null },
           },
         ]}
         pathDistrict={{
@@ -69,6 +71,8 @@ describe('IconRail', () => {
     association: 3,
     clout: 3,
     utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null },
         }}
         regionVisibility={{ TheRack: false, UniversityOfToronto: false }}
         selectedDistrictKey={null}
@@ -98,39 +102,51 @@ describe('IconRail', () => {
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 },
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } },
           { key: 'Annex', name: 'The Annex', kind: 'district', sourceElement: 'path', fillRule: 'evenodd', sourceRingCount: 1, huntingDifficulty: 5, resonancePlus: 'sanguine', resonanceMinus: 'choleric',
     aspectAdvantage: null,
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 },
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } },
           { key: 'Yorkville', name: 'Yorkville', kind: 'district', sourceElement: 'path', fillRule: 'evenodd', sourceRingCount: 1, huntingDifficulty: 6, resonancePlus: 'phlegmatic', resonanceMinus: 'melancholic',
     aspectAdvantage: null,
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 },
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } },
         ]}
         pathDistrict={{ key: 'PATH', name: 'P.A.T.H.', huntingDifficulty: 4, resonancePlus: 'phlegmatic', resonanceMinus: 'choleric',
     aspectAdvantage: null,
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 }}
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } }}
         sheetOnlyDistricts={[
           { key: 'Sewers', name: 'The Sewers', huntingDifficulty: null, resonancePlus: 'primal', resonanceMinus: 'sanguine',
     aspectAdvantage: null,
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 },
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } },
           { key: 'Subway', name: 'The Subway', huntingDifficulty: 5, resonancePlus: 'melancholic', resonanceMinus: 'choleric',
     aspectAdvantage: null,
     affair: 3,
     association: 3,
     clout: 3,
-    utility: 3 },
+    utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null } },
         ]}
         regionVisibility={{}}
         selectedDistrictKey={null}

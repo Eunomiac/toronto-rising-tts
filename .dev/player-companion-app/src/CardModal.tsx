@@ -84,6 +84,15 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
 
   if (!open) return null;
 
+  const eventOnCardSurface = (event: MouseEvent<HTMLDivElement>) => {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    for (const node of path) {
+      if (node instanceof Element && node.hasAttribute('data-card-surface')) return true;
+    }
+    const target = event.target;
+    return target instanceof Element && Boolean(target.closest('[data-card-surface]'));
+  };
+
   const onBackdrop = (event: MouseEvent<HTMLDivElement>) => {
     if (suppressClickRef.current) {
       event.preventDefault();
@@ -91,9 +100,7 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
       suppressClickRef.current = false;
       return;
     }
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    if (target.closest('[data-card-surface]')) return;
+    if (eventOnCardSurface(event)) return;
     event.preventDefault();
     event.stopPropagation();
     onClose();
@@ -102,14 +109,19 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const stage = stageRef.current;
     if (!stage) return;
-    try {
-      stage.setPointerCapture(event.pointerId);
-    } catch {
-      // jsdom and some browsers reject capture on a detached or non-capturing target.
-    }
     const point = localPoint(event, stage);
     pointersRef.current.set(event.pointerId, point);
     movedRef.current = false;
+    // Capture only for pinch or panning a zoomed card. Capturing every tap retargets
+    // click away from hub flip buttons onto the stage, which the backdrop treats as outside.
+    const shouldCapture = pointersRef.current.size >= 2 || zoomRef.current.scale > 1;
+    if (shouldCapture) {
+      try {
+        stage.setPointerCapture(event.pointerId);
+      } catch {
+        // jsdom and some browsers reject capture on a detached or non-capturing target.
+      }
+    }
     if (pointersRef.current.size === 2) {
       const [a, b] = [...pointersRef.current.values()];
       if (a && b) {

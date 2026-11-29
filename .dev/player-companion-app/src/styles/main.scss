@@ -413,23 +413,37 @@ select,
 
     &--site {
       position: absolute;
-      top: 40%;
+      top: 42%;
       left: 50%;
       z-index: 2;
-      width: 70vw;
-      max-width: 70vw;
+      width: min(86vw, 28rem);
+      max-width: min(86vw, 28rem);
       transform: translate(-50%, -50%);
     }
 
     &--district {
       position: absolute;
-      // Peek resonance/aspect columns under the site card (author mockup offset).
-      top: calc(50% + 120px);
+      // Keep only the district resonance line + three aspect columns peeking under the site card.
+      top: calc(42% + 18vw);
       left: 50%;
       z-index: 1;
-      width: 70vw;
-      max-width: 70vw;
+      width: min(86vw, 28rem);
+      max-width: min(86vw, 28rem);
       transform: translate(-50%, -50%);
+    }
+
+    @media (orientation: landscape) {
+      &--site {
+        top: 46%;
+        width: min(58vw, 34rem);
+        max-width: min(58vw, 34rem);
+      }
+
+      &--district {
+        top: calc(46% + 11vw);
+        width: min(58vw, 34rem);
+        max-width: min(58vw, 34rem);
+      }
     }
 
     &--hub {
@@ -534,22 +548,24 @@ select,
     }
   }
 
-  &__content { padding-top: 0.35rem; }
+  &__content { padding: 0.2rem 0.35rem 0.45rem; }
 
   h2 {
     margin: 0;
-    font: 700 clamp(1.15rem, 5vw, 1.6rem)/1 $serif;
+    flex: 1 1 auto;
+    text-align: center;
+    font: 700 clamp(1.05rem, 4.2vw, 1.55rem)/1 $serif;
   }
 
   &__title-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: 0.35rem 0.55rem;
 
     button {
       display: grid;
-      flex: 0 0 2rem;
+      width: 2rem;
       height: 2rem;
       place-items: center;
       border: 1px solid $line;
@@ -560,38 +576,133 @@ select,
     }
   }
 
-  &__facts {
+  &__resonance {
+    margin: 0;
+    font: 600 0.68rem/1.1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+
+    &--plus { color: $paper; text-align: left; }
+    &--minus { color: #c22933; text-align: right; }
+  }
+
+  &__body {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    margin: 0.4rem 0 0;
-    background: $line;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.65rem;
+    margin-top: 0.45rem;
+  }
 
-    div {
-      min-width: 0;
-      padding: 0.35rem 0.4rem;
-      background: rgba($panel-solid, 0.96);
+  &__stats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.28rem;
+  }
+
+  &__stats li {
+    display: grid;
+    grid-template-columns: 1.1rem 1.1rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  &__stat-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    background: #e6c36a;
+    mask: var(--glyph) center / contain no-repeat;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+  }
+
+  &__stat-value {
+    color: $paper;
+    font: 700 0.82rem/1 $serif;
+  }
+
+  &__stat-label {
+    overflow: hidden;
+    color: $muted;
+    font: 600 0.58rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.05em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  &__aspects {
+    display: grid;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  &__aspect {
+    display: grid;
+    gap: 0.28rem;
+    width: 100%;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid rgba($paper, 0.16);
+    border-radius: 0.2rem;
+    background: rgba(#211013, 0.88);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__aspect-title {
+    color: #e0b34f;
+    font: 600 0.78rem/1.15 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  &__aspect-content {
+    color: $paper;
+    font: 400 0.78rem/1.35 $serif;
+  }
+
+  &__empty {
+    margin: 0;
+    color: $muted;
+    font-size: 0.78rem;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+  }
+
+  &__chip {
+    padding: 0.28rem 0.55rem;
+    border: 1px solid rgba($paper, 0.22);
+    border-radius: 0.15rem;
+    background: rgba(#2a0a0e, 0.95);
+    color: $paper;
+    font: 600 0.62rem/1 'Penumbra Flare', Georgia, serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__hunting {
+    margin: 0.45rem 0 0;
+    color: $muted;
+    font-size: 0.72rem;
+
+    strong { color: $paper; }
+  }
+
+  @media (orientation: landscape) {
+    max-height: min(48vh, 18rem);
+
+    &__title-row {
+      grid-template-columns: minmax(5rem, 1fr) auto minmax(5rem, 1fr) 2rem;
     }
 
-    dt {
-      overflow: hidden;
-      color: $muted;
-      font-size: 0.58rem;
-      font-weight: 800;
-      letter-spacing: 0.07em;
-      text-overflow: ellipsis;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    dd {
-      margin: 0.15rem 0 0;
-      overflow: hidden;
-      color: $paper;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    &__resonance {
+      font-size: 0.74rem;
     }
   }
 }
@@ -1081,6 +1192,54 @@ select,
     &--wide { width: min(24rem, calc(100vw - 5.5rem)); }
     &--sites,
     &--domains { width: min(32rem, calc(100vw - 5.5rem)); }
+  }
+
+  &__item[data-open-side='left'] {
+    .icon-rail__hover-window,
+    .icon-rail__header {
+      left: auto;
+      right: calc(3.15rem * 1.25 + 0.4rem);
+    }
+
+    .icon-rail__header-text {
+      padding-left: 0;
+      padding-right: 0.45rem;
+      text-align: right;
+    }
+
+    .icon-rail__panel {
+      left: auto;
+      right: calc(3.15rem * 1.25 + 0.35rem);
+    }
+
+    .icon-rail__lift,
+    .icon-rail__expand {
+      transform-origin: right center;
+    }
+  }
+
+  @media (orientation: landscape) {
+    top: 0.7rem;
+    left: 0.7rem;
+    right: 4.6rem;
+    width: auto;
+
+    &__column {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+
+    &__slot {
+      flex: 0 0 auto;
+    }
+
+    &__panel {
+      top: calc(3.15rem * 1.15);
+      max-height: calc(100dvh - 5.5rem);
+    }
   }
 
   &__list {

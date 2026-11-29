@@ -1,7 +1,8 @@
 export type DistrictLayoutMode = 'auto' | 'image' | 'panel';
 
 export const DISTRICT_LAYOUT_STORAGE_KEY = 'toronto-rising-player-map-district-layout';
-export const DISTRICT_LAYOUT_BREAKPOINT = '(min-width: 52rem)';
+/** Desktop image chrome needs a wide *and* tall viewport — landscape phones stay on the text panel. */
+export const DISTRICT_LAYOUT_BREAKPOINT = '(min-width: 52rem) and (min-height: 40rem)';
 
 export function readStoredLayoutMode(): DistrictLayoutMode {
   try {
@@ -21,7 +22,7 @@ export function storeLayoutMode(mode: DistrictLayoutMode) {
   }
 }
 
-/** Resolve Auto against the provisional desktop break (52rem). Forced modes ignore viewport. */
+/** Resolve Auto against the desktop break (wide + tall). Forced modes ignore viewport. */
 export function resolveImageChrome(mode: DistrictLayoutMode, matchesDesktop: boolean) {
   if (mode === 'image') return true;
   if (mode === 'panel') return false;

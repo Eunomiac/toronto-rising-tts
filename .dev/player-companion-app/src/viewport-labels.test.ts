@@ -15,6 +15,8 @@ const districts: DistrictFeatureCollection = {
     association: 3,
     clout: 3,
     utility: 3,
+    aspects: [],
+    domainControl: { minor: null, major: null, full: null },
     },
     geometry: {
       type: 'MultiPolygon',

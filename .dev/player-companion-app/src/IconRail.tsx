@@ -89,12 +89,22 @@ function IconRailItem({
   const playOpenRef = useRef<() => void>(() => {});
   const isOpenRef = useRef(isOpen);
   const shownRef = useRef(isOpen);
+  const [openSide, setOpenSide] = useState<'left' | 'right'>('right');
   const [, setGeneration] = useState(0);
   isOpenRef.current = isOpen;
   if (isOpen) shownRef.current = true;
   const skipMotion = import.meta.env.MODE === 'test'
     || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shown = skipMotion ? isOpen : isOpen || shownRef.current;
+
+  useEffect(() => {
+    if (!isOpen || !itemRef.current) return;
+    const rect = itemRef.current.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const spaceLeft = centerX;
+    const spaceRight = window.innerWidth - centerX;
+    setOpenSide(spaceRight >= spaceLeft ? 'right' : 'left');
+  }, [isOpen]);
 
   useGSAP((_context, contextSafe) => {
     const item = itemRef.current;
@@ -245,7 +255,11 @@ function IconRailItem({
   }, [isOpen, skipMotion]);
 
   return (
-    <div ref={itemRef} className={`icon-rail__item${shown ? ' is-open' : ''}`}>
+    <div
+      ref={itemRef}
+      className={`icon-rail__item${shown ? ' is-open' : ''}`}
+      data-open-side={openSide}
+    >
       <button
         type="button"
         className="icon-rail__button"

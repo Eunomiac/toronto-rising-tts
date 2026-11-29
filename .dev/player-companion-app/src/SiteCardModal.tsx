@@ -44,7 +44,7 @@ export function SiteCardModal({
               type="button"
               className="card-modal__hit card-modal__hit--district-alone"
               data-card-surface
-              aria-label="Click to view hub"
+              aria-label="Tap to view site hub"
               onClick={() => setHubShowsDistrict(false)}
             >
               <img
@@ -53,7 +53,7 @@ export function SiteCardModal({
                 alt={`${districtName} district card`}
               />
             </button>
-            <span className="card-modal__hint">Click to view hub</span>
+            <span className="card-modal__hint">TAP TO VIEW SITE HUB</span>
           </div>
         ) : (
           <div className="card-modal__stack card-modal__stack--hub">
@@ -61,7 +61,7 @@ export function SiteCardModal({
               type="button"
               className="card-modal__hit card-modal__hit--hub"
               data-card-surface
-              aria-label="Click to view District"
+              aria-label="Tap to view District"
               onClick={() => setHubShowsDistrict(true)}
             >
               <img
@@ -70,7 +70,7 @@ export function SiteCardModal({
                 alt={`${siteName} hub card`}
               />
             </button>
-            <span className="card-modal__hint">Click to view District</span>
+            <span className="card-modal__hint">TAP TO VIEW DISTRICT</span>
           </div>
         )
       ) : (

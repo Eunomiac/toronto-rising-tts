@@ -111,9 +111,11 @@ export function CompanionShell() {
       <button
         type="button"
         className={flash ? "companion-token flash" : "companion-token"}
+        aria-label="Games"
         onClick={() => go(`/library${identitySearch(identity.user as CharacterKey, identity.session)}`)}
       >
-        Games
+        <span className="companion-token__frame" aria-hidden="true" />
+        <span className="companion-token__glyph" aria-hidden="true" />
       </button>
       <App />
     </>
