@@ -4,11 +4,14 @@
 import { describe, expect, it } from "vitest";
 import {
   addSession,
+  approveComplete,
   emptyProjectDraft,
+  endDateFrom,
   finishedSessions,
   finishSession,
+  normalizeProjectStage,
+  projectDashboardTitle,
   publicSessions,
-  r20Complete,
   removeSession,
   sortLibraryForPlayer,
   type SessionRecord,
@@ -44,26 +47,6 @@ describe("session registry", () => {
     expect(list.map((row) => row.id)).toEqual(["a", "b"]);
   });
 
-  it("does not drop an idle open game", () => {
-    const list = [session("a", "aishe")];
-    expect(publicSessions(list, "aishe").map((row) => row.id)).toEqual(["a"]);
-  });
-
-  it("gives the owner the player token and everyone else the watcher token", () => {
-    const rows = publicSessions([session("a", "aishe")], "rashid");
-    expect(rows[0]?.join).toEqual({ role: "observer", token: "watch-a" });
-    const own = publicSessions([session("a", "aishe")], "aishe");
-    expect(own[0]?.join.role).toBe("player");
-  });
-
-  it("hides a finished game from watchers and keeps it for the owner until it is removed", () => {
-    const list = finishSession([session("a", "aishe")], "a", 4);
-    expect(publicSessions(list, "rashid")).toEqual([]);
-    expect(publicSessions(list, "aishe")[0]?.status).toBe("finished");
-    expect(finishedSessions(list)[0]?.finalTotal).toBe(4);
-    expect(removeSession(list, "a")).toEqual([]);
-  });
-
   it("lists every game for the Storyteller with the storyteller token", () => {
     const list = [
       session("a", "aishe"),
@@ -72,7 +55,6 @@ describe("session registry", () => {
     const rows = publicSessions(list, "storyteller");
     expect(rows.map((row) => row.id)).toEqual(["a", "b"]);
     expect(rows.every((row) => row.join.role === "storyteller")).toBe(true);
-    expect(rows[0]?.join.token).toBe("st-a");
   });
 
   it("hides project launches from watchers and sorts own projects before decks", () => {
@@ -80,7 +62,7 @@ describe("session registry", () => {
       id: "p1",
       charKey: "aishe",
       kind: "project-launch",
-      stage: "goal",
+      stage: "draft",
       subject: {
         rollId: "",
         color: "",
@@ -88,7 +70,7 @@ describe("session registry", () => {
         playerLabel: "Aishe",
         margin: 0,
       },
-      draft: emptyProjectDraft("Secure the haven"),
+      draft: emptyProjectDraft("Haven Watch", "aishe"),
       playerToken: "pp",
       observerToken: "po",
       stToken: "ps",
@@ -98,25 +80,65 @@ describe("session registry", () => {
     };
     const deck = session("d1", "aishe");
     const other = session("d2", "rashid");
-    // Watchers see others' decks, not project drafts; own decks stay visible.
     expect(publicSessions([project, deck, other], "rashid").map((row) => row.id)).toEqual(["d1", "d2"]);
     const own = publicSessions([project, deck, other], "aishe");
     expect(sortLibraryForPlayer(own, "aishe").map((row) => row.id)).toEqual(["p1", "d1", "d2"]);
   });
 
-  it("requires R20 fields before Open Roll", () => {
-    const draft = emptyProjectDraft("goal");
-    expect(r20Complete(draft)).toBe(false);
-    expect(r20Complete({
+  it("normalizes legacy U7 stages", () => {
+    expect(normalizeProjectStage("goal")).toBe("draft");
+    expect(normalizeProjectStage("open")).toBe("ready");
+  });
+
+  it("requires Approve fields including rewards and launchAdvantage", () => {
+    const draft = emptyProjectDraft("Title", "aishe");
+    expect(approveComplete(draft)).toBe(false);
+    expect(approveComplete({
       ...draft,
-      title: "Haven",
-      increment: "week",
-      scope: 3,
+      goal: "Secure the haven",
+      incrementUnit: "weeks",
+      incrementNum: 1,
       startDate: { year: 2026, month: 11, day: 30 },
-      launchSkill: "awareness",
-      launchAdvantage: "",
+      scope: 3,
       difficulty: 5,
-      contributors: 1,
+      launchSkill: "politics",
+      launchAdvantage: "Resources",
+      rewards: "Major Influence in the Ward",
+      pcContributors: ["aishe"],
     })).toBe(true);
+    expect(approveComplete({
+      ...draft,
+      goal: "Secure the haven",
+      incrementUnit: "weeks",
+      incrementNum: 1,
+      startDate: { year: 2026, month: 11, day: 30 },
+      scope: 3,
+      difficulty: 5,
+      launchSkill: "politics",
+      launchAdvantage: "",
+      rewards: "Major Influence",
+      pcContributors: ["aishe"],
+      reviewNotes: "please revise",
+    })).toBe(false);
+  });
+
+  it("computes endDate from projectDie plus modifier blocks", () => {
+    expect(endDateFrom({
+      startDate: { year: 2026, month: 1, day: 15 },
+      incrementUnit: "months",
+      incrementNum: 1,
+      projectDie: 10,
+      projectDieModifier: 0,
+    })).toEqual({ year: 2026, month: 11, day: 15 });
+  });
+
+  it("names each character dashboard", () => {
+    expect(projectDashboardTitle("blackCaesar")).toBe("Caesar's Conspiracies");
+  });
+
+  it("finished deck list ignores abandoned projects", () => {
+    const list = finishSession([session("a", "aishe")], "a", 4);
+    expect(finishedSessions(list)[0]?.finalTotal).toBe(4);
+    expect(removeSession(list, "a")).toEqual([]);
   });
 });

@@ -55,7 +55,7 @@ describe("character entry", () => {
     expect(identitySearch("lordLucien", "tts-tr")).toBe("?session=tts-tr&user=lordLucien");
   });
 
-  it("accepts Storyteller as a login choice for the Games library", () => {
+  it("accepts Storyteller as a login choice for the Project Dashboard", () => {
     expect(isCompanionUser(STORYTELLER_KEY)).toBe(true);
     expect(isCharacterKey(STORYTELLER_KEY)).toBe(false);
     expect(readIdentity(`?user=${STORYTELLER_KEY}&session=tts-tr`)).toEqual({

@@ -73,14 +73,14 @@ async function closeOpenMenu(page: Page) {
 }
 
 test.describe('mobile mockup families', () => {
-  test('Games badge and free-space menu opening', async ({ page }, testInfo) => {
+  test('Project Dashboard badge and free-space menu opening', async ({ page }, testInfo) => {
     test.skip(!isMobileProject(testInfo), 'Mobile chrome only');
     test.setTimeout(60_000);
     await prepareNetwork(page, testInfo);
     await page.goto('/?user=aishe');
     await waitForMap(page);
 
-    const games = page.getByRole('button', { name: 'Games' });
+    const games = page.getByRole('button', { name: 'Project Dashboard' });
     await expect(games).toBeVisible();
     await expect(games.locator('.companion-token__glyph')).toBeVisible();
 
@@ -96,7 +96,7 @@ test.describe('mobile mockup families', () => {
     await expect(page.getByRole('button', { name: 'Rosedale' })).toHaveCount(0);
 
     await games.click();
-    await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
   });
 
   test('Selected District panel shows sheet aspects and domain control', async ({ page }, testInfo) => {

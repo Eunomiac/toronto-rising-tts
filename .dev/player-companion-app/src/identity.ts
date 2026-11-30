@@ -8,7 +8,7 @@ export const CHARACTERS = [
 
 export type CharacterKey = (typeof CHARACTERS)[number]["key"];
 
-/** Login choice for the Games library / ST board — not a map-pin character. */
+/** Login choice for the Project Dashboard / ST board — not a map-pin character. */
 export const STORYTELLER_KEY = "storyteller" as const;
 export type CompanionUser = CharacterKey | typeof STORYTELLER_KEY;
 

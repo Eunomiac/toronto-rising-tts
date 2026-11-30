@@ -1,7 +1,24 @@
 import type { CharacterKey, CompanionUser } from "./identity";
-import { sortLibraryForPlayer, type ProjectDraft, type SessionStage } from "../worker/sessions";
+import {
+  approveComplete,
+  endDateFrom,
+  emptyProjectDraft,
+  normalizeSession,
+  projectDashboardTitle,
+  projectLabel,
+  projectSection,
+  sortLibraryForPlayer,
+  V5_SKILLS,
+  type ProjectDraft,
+  type ProjectSection,
+  type SessionStage,
+} from "../worker/sessions";
 
-export type { ProjectDraft, SessionStage };
+export type {
+  ProjectDraft,
+  ProjectSection,
+  SessionStage,
+};
 
 export type LibrarySession = {
   id: string;
@@ -18,16 +35,20 @@ export type LibrarySession = {
   };
   deckRoomId?: string;
   draft?: ProjectDraft;
-  status: "open" | "finished";
+  status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
 };
 
 export async function fetchLibrary(asKey: CompanionUser): Promise<LibrarySession[]> {
   const response = await fetch(`/api/sessions?as=${encodeURIComponent(asKey)}`);
-  if (!response.ok) throw new Error("Could not load games.");
+  if (!response.ok) throw new Error("Could not load the project dashboard.");
   const body = (await response.json()) as { sessions?: LibrarySession[] };
-  const list = body.sessions ?? [];
+  const list = (body.sessions ?? []).map((row) => {
+    if (row.kind !== "project-launch") return row;
+    const normalized = normalizeSession(row as never);
+    return { ...row, stage: normalized.stage, draft: normalized.draft, status: normalized.status };
+  });
   if (asKey === "storyteller") return list;
   return sortLibraryForPlayer(list, asKey);
 }
@@ -43,36 +64,63 @@ export async function roomNeedsPlayer(roomId: string): Promise<boolean> {
   return waitingOnPlayer(body);
 }
 
-/** Project-launch rows in goal do not flash the token (R8 / U7). */
 export function libraryRowNeedsPlayerAction(row: LibrarySession): boolean {
   if (row.status !== "open") return false;
   if (row.kind === "project-launch") {
-    return row.stage === "open" || row.stage === "roll" || row.stage === "outcome";
+    return row.stage === "ready" || row.stage === "roll" || row.stage === "outcome";
   }
   return Boolean(row.deckRoomId);
 }
 
-export function projectHref(
-  row: LibrarySession,
-  user: CompanionUser,
-  session: string | null,
-): string {
+export function deckHref(row: LibrarySession, user: CompanionUser, session: string | null): string {
   const qs = new URLSearchParams();
   qs.set("role", row.join.role);
   qs.set("token", row.join.token);
   qs.set("user", user);
   if (session) qs.set("session", session);
-  if (row.kind === "project-launch") {
-    return `/project/${row.id}?${qs.toString()}`;
-  }
   return `/g/${row.deckRoomId}?${qs.toString()}`;
 }
 
-export async function createProjectLaunch(charKey: CharacterKey, goal: string): Promise<LibrarySession> {
+export function hubHref(user: CompanionUser, sessionCode: string | null, extra?: Record<string, string>): string {
+  const qs = new URLSearchParams();
+  qs.set("user", user);
+  if (sessionCode) qs.set("session", sessionCode);
+  if (extra) {
+    for (const [key, value] of Object.entries(extra)) qs.set(key, value);
+  }
+  return `/projects?${qs.toString()}`;
+}
+
+async function projectJson(
+  path: string,
+  init: RequestInit & { role: string; token: string },
+): Promise<LibrarySession> {
+  const qs = new URLSearchParams({ role: init.role, token: init.token });
+  const response = await fetch(`${path}?${qs}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      "x-project-token": init.token,
+      "x-project-role": init.role,
+      ...(init.headers ?? {}),
+    },
+  });
+  const body = (await response.json()) as { session?: LibrarySession; error?: string; ok?: boolean };
+  if (path.endsWith("/delete") || init.method === "DELETE") {
+    if (!response.ok) throw new Error(body.error || "Could not delete.");
+    return body.session as LibrarySession;
+  }
+  if (!response.ok || !body.session) {
+    throw new Error(body.error || "Could not update the project.");
+  }
+  return body.session;
+}
+
+export async function createProject(charKey: CharacterKey, title: string): Promise<LibrarySession> {
   const response = await fetch("/api/projects", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ charKey, goal }),
+    body: JSON.stringify({ charKey, title }),
   });
   const body = (await response.json()) as { session?: LibrarySession; error?: string };
   if (!response.ok || !body.session) {
@@ -81,61 +129,61 @@ export async function createProjectLaunch(charKey: CharacterKey, goal: string): 
   return body.session;
 }
 
-export async function fetchProjectSession(
+export async function fetchProject(
   sessionId: string,
   role: string,
   token: string,
 ): Promise<LibrarySession> {
-  const qs = new URLSearchParams({ role, token });
-  const response = await fetch(`/api/projects/${encodeURIComponent(sessionId)}?${qs}`);
-  const body = (await response.json()) as { session?: LibrarySession; error?: string };
-  if (!response.ok || !body.session) {
-    throw new Error(body.error || "Could not load the project.");
-  }
-  return body.session;
+  return projectJson(`/api/projects/${encodeURIComponent(sessionId)}`, {
+    method: "GET",
+    role,
+    token,
+  });
 }
 
-export async function patchProjectSession(
+export async function patchProject(
   sessionId: string,
   role: string,
   token: string,
   patch: Record<string, unknown>,
 ): Promise<LibrarySession> {
-  const qs = new URLSearchParams({ role, token });
-  const response = await fetch(`/api/projects/${encodeURIComponent(sessionId)}?${qs}`, {
+  return projectJson(`/api/projects/${encodeURIComponent(sessionId)}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-project-token": token,
-      "x-project-role": role,
-    },
+    role,
+    token,
     body: JSON.stringify(patch),
   });
-  const body = (await response.json()) as { session?: LibrarySession; error?: string };
-  if (!response.ok || !body.session) {
-    throw new Error(body.error || "Could not save.");
-  }
-  return body.session;
 }
 
-export async function openRollProject(
+export async function projectAction(
   sessionId: string,
   role: string,
   token: string,
-): Promise<LibrarySession> {
-  const qs = new URLSearchParams({ role, token });
-  const response = await fetch(`/api/projects/${encodeURIComponent(sessionId)}/open-roll?${qs}`, {
-    method: "POST",
-    headers: {
-      "x-project-token": token,
-      "x-project-role": role,
-    },
-  });
-  const body = (await response.json()) as { session?: LibrarySession; error?: string };
-  if (!response.ok || !body.session) {
-    throw new Error(body.error || "Could not open the roll.");
+  action: "submit" | "approve" | "return" | "withdraw" | "abandon" | "delete",
+): Promise<LibrarySession | null> {
+  if (action === "delete") {
+    await projectJson(`/api/projects/${encodeURIComponent(sessionId)}/delete`, {
+      method: "POST",
+      role,
+      token,
+      body: "{}",
+    });
+    return null;
   }
-  return body.session;
+  return projectJson(`/api/projects/${encodeURIComponent(sessionId)}/${action}`, {
+    method: "POST",
+    role,
+    token,
+    body: "{}",
+  });
 }
 
-export { projectLabel, r20Complete, emptyProjectDraft } from "../worker/sessions";
+export {
+  approveComplete,
+  emptyProjectDraft,
+  endDateFrom,
+  projectDashboardTitle,
+  projectLabel,
+  projectSection,
+  V5_SKILLS,
+};

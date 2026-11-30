@@ -12,7 +12,7 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Supersedes** Merger U7 (“goal → Open Roll”) and the shipped U7 prototype UI/stages for that path. **Does not** replace U7a (chronicle snapshot push). U8–U9 and later sections here remain to be designed against this lifecycle.
+- **Hub shipped (first unit):** Draft → Submitted → Ready for Launch + Launch stub; Project Dashboard token/hub; ST Approve gate; deck rows; U7 Open Roll UI retired. **Does not** replace U7a (chronicle snapshot push). **Next:** Launch dice UI, post-fail branches, In Progress / Complete polish.
 
 ## Where this UI lives
 

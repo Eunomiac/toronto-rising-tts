@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { emptyProjectDraft, type ProjectDraft, type SessionStage } from "../worker/sessions";
 
 const FIXTURE_SNAPSHOT = {
   schemaVersion: 1,
@@ -30,49 +31,73 @@ const FIXTURE_SNAPSHOT = {
   chronicleTenets: {},
 };
 
-type Draft = {
-  goal: string;
-  title: string;
-  increment: string;
-  scope: number | null;
-  startDate: { year: number; month: number; day: number } | null;
-  launchSkill: string;
-  launchAdvantage: string;
-  difficulty: number | null;
-  contributors: number;
+type Store = {
+  draft: ProjectDraft;
+  stage: SessionStage;
+  status: "open" | "finished" | "abandoned";
 };
 
-async function mockProjectApis(page: Page, draft: Draft, stage: "goal" | "open" = "goal") {
-  let current = { ...draft };
-  let currentStage = stage;
+function publicRow(store: Store, asKey: string) {
+  const joinRole = asKey === "storyteller" ? "storyteller" : "player";
+  const token = asKey === "storyteller" ? "st-token" : "player-token";
+  return {
+    id: "proj-1",
+    charKey: "aishe",
+    kind: "project-launch" as const,
+    stage: store.stage,
+    subject: {
+      rollId: "",
+      color: "",
+      rollType: "project-launch",
+      playerLabel: "Aishe",
+      margin: 0,
+    },
+    draft: store.draft,
+    status: store.status,
+    finalTotal: null,
+    join: { role: joinRole, token },
+  };
+}
+
+async function mockProjectApis(page: Page, initial?: Partial<Store>) {
+  const store: Store = {
+    draft: emptyProjectDraft(initial?.draft?.title ?? "Haven Watch", "aishe"),
+    stage: initial?.stage ?? "draft",
+    status: initial?.status ?? "open",
+    ...initial,
+    draft: {
+      ...emptyProjectDraft(initial?.draft?.title ?? "Haven Watch", "aishe"),
+      ...(initial?.draft ?? {}),
+    },
+  };
 
   await page.route("**/api/sessions?as=*", async (route: Route) => {
     const url = new URL(route.request().url());
-    const asKey = url.searchParams.get("as");
-    const joinRole = asKey === "storyteller" ? "storyteller" : "player";
-    const token = asKey === "storyteller" ? "st-token" : "player-token";
+    const asKey = url.searchParams.get("as") || "aishe";
+    const sessions = [publicRow(store, asKey)];
+    if (asKey === "aishe" || asKey === "storyteller") {
+      sessions.push({
+        id: "deck-watch",
+        charKey: "rashid",
+        kind: "table-roll" as never,
+        stage: "complications" as never,
+        subject: {
+          rollId: "w",
+          color: "Red",
+          rollType: "test",
+          playerLabel: "Watched deck",
+          margin: 0,
+        },
+        draft: undefined as never,
+        status: "open",
+        finalTotal: null,
+        join: { role: "observer", token: "watch-token" },
+      } as never);
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({
-        sessions: [{
-          id: "proj-1",
-          charKey: "aishe",
-          kind: "project-launch",
-          stage: currentStage,
-          subject: {
-            rollId: "",
-            color: "",
-            rollType: "project-launch",
-            playerLabel: "Aishe",
-            margin: 0,
-          },
-          draft: current,
-          status: "open",
-          finalTotal: null,
-          join: { role: joinRole, token },
-        }],
-      }),
+      body: JSON.stringify({ sessions }),
     });
   });
 
@@ -81,43 +106,16 @@ async function mockProjectApis(page: Page, draft: Draft, stage: "goal" | "open" 
       await route.continue();
       return;
     }
-    const body = route.request().postDataJSON() as { goal?: string };
-    current = {
-      goal: body.goal ?? "",
-      title: "",
-      increment: "",
-      scope: null,
-      startDate: null,
-      launchSkill: "",
-      launchAdvantage: "",
-      difficulty: null,
-      contributors: 1,
-    };
-    currentStage = "goal";
+    const body = route.request().postDataJSON() as { title?: string };
+    store.draft = emptyProjectDraft(body.title?.trim() || "Untitled", "aishe");
+    store.stage = "draft";
+    store.status = "open";
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         sessionId: "proj-1",
-        playerUrl: "/project/proj-1?role=player&token=player-token",
-        stUrl: "/project/proj-1?role=storyteller&token=st-token",
-        session: {
-          id: "proj-1",
-          charKey: "aishe",
-          kind: "project-launch",
-          stage: "goal",
-          subject: {
-            rollId: "",
-            color: "",
-            rollType: "project-launch",
-            playerLabel: "Aishe",
-            margin: 0,
-          },
-          draft: current,
-          status: "open",
-          finalTotal: null,
-          join: { role: "player", token: "player-token" },
-        },
+        session: publicRow(store, "aishe"),
       }),
     });
   });
@@ -125,57 +123,67 @@ async function mockProjectApis(page: Page, draft: Draft, stage: "goal" | "open" 
   await page.route("**/api/projects/proj-1**", async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.pathname.endsWith("/open-roll") && request.method() === "POST") {
-      currentStage = "open";
+    const path = url.pathname;
+
+    if (path.endsWith("/submit") && request.method() === "POST") {
+      store.stage = "submitted";
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          session: {
-            id: "proj-1",
-            charKey: "aishe",
-            kind: "project-launch",
-            stage: "open",
-            subject: {
-              rollId: "",
-              color: "",
-              rollType: "project-launch",
-              playerLabel: "Aishe",
-              margin: 0,
-            },
-            draft: current,
-            status: "open",
-            finalTotal: null,
-            join: { role: "storyteller", token: "st-token" },
-          },
-        }),
+        body: JSON.stringify({ session: publicRow(store, "aishe") }),
       });
       return;
     }
+    if (path.endsWith("/approve") && request.method() === "POST") {
+      store.stage = "ready";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, "storyteller") }),
+      });
+      return;
+    }
+    if (path.endsWith("/return") && request.method() === "POST") {
+      if (store.stage === "submitted") store.stage = "draft";
+      else if (store.stage === "ready") store.stage = "submitted";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, url.searchParams.get("role") || "player") }),
+      });
+      return;
+    }
+    if (path.endsWith("/withdraw") && request.method() === "POST") {
+      store.stage = "draft";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, url.searchParams.get("role") || "player") }),
+      });
+      return;
+    }
+    if (path.endsWith("/abandon") && request.method() === "POST") {
+      store.stage = "abandoned";
+      store.status = "abandoned";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, "aishe") }),
+      });
+      return;
+    }
+    if (path.endsWith("/delete") && request.method() === "POST") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+      return;
+    }
     if (request.method() === "PATCH") {
-      const patch = request.postDataJSON() as Partial<Draft>;
-      current = { ...current, ...patch };
+      const patch = request.postDataJSON() as Partial<ProjectDraft>;
+      store.draft = { ...store.draft, ...patch };
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          session: {
-            id: "proj-1",
-            charKey: "aishe",
-            kind: "project-launch",
-            stage: currentStage,
-            subject: {
-              rollId: "",
-              color: "",
-              rollType: "project-launch",
-              playerLabel: "Aishe",
-              margin: 0,
-            },
-            draft: current,
-            status: "open",
-            finalTotal: null,
-            join: { role: "storyteller", token: "st-token" },
-          },
+          session: publicRow(store, url.searchParams.get("role") || "player"),
         }),
       });
       return;
@@ -184,26 +192,7 @@ async function mockProjectApis(page: Page, draft: Draft, stage: "goal" | "open" 
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        session: {
-          id: "proj-1",
-          charKey: "aishe",
-          kind: "project-launch",
-          stage: currentStage,
-          subject: {
-            rollId: "",
-            color: "",
-            rollType: "project-launch",
-            playerLabel: "Aishe",
-            margin: 0,
-          },
-          draft: current,
-          status: "open",
-          finalTotal: null,
-          join: {
-            role: url.searchParams.get("role") === "storyteller" ? "storyteller" : "player",
-            token: url.searchParams.get("token") || "player-token",
-          },
-        },
+        session: publicRow(store, url.searchParams.get("role") || "player"),
       }),
     });
   });
@@ -215,58 +204,95 @@ async function mockProjectApis(page: Page, draft: Draft, stage: "goal" | "open" 
       body: JSON.stringify(FIXTURE_SNAPSHOT),
     });
   });
+
+  return store;
 }
 
-test.describe("Project Launch U7", () => {
-  test("player starts a project and edits the goal without flashing from the library", async ({ page }) => {
+test.describe("Project Dashboard hub", () => {
+  test("player creates a draft, submits, and clears dirty flash on mutate", async ({ page }) => {
     await mockProjectApis(page, {
-      goal: "",
-      title: "",
-      increment: "",
-      scope: null,
-      startDate: null,
-      launchSkill: "",
-      launchAdvantage: "",
-      difficulty: null,
-      contributors: 1,
+      draft: emptyProjectDraft("Haven Watch", "aishe"),
+      stage: "draft",
+    });
+    await page.addInitScript(() => {
+      localStorage.removeItem("tr-projects-baseline-aishe");
     });
 
-    await page.goto("/library?session=tts-tr&user=aishe");
-    await expect(page.getByRole("heading", { name: "Games" })).toBeVisible();
-    await page.getByPlaceholder("What are you trying to accomplish?").fill("Secure the haven");
-    await page.getByRole("button", { name: "Start project" }).click();
-    await expect(page).toHaveURL(/\/project\/proj-1/);
-    await expect(page.getByRole("heading", { name: "Secure the haven" })).toBeVisible();
+    await page.goto("/?session=tts-tr&user=aishe");
+    const token = page.getByRole("button", { name: "Project Dashboard" });
+    await expect(token).toBeVisible();
+    await expect(token).toHaveClass(/project-dirty|awaiting-action/);
+
+    await token.click();
+    await expect(page.getByRole("heading", { name: "Aishe's Ambitions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Watching" })).toBeVisible();
+    await expect(page.getByText("Watched deck")).toBeVisible();
+
+    await page.locator("button.new-project-btn").click();
+    await page.getByLabel("Project title").fill("Second Watch");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page.getByLabel("Goal")).toBeVisible();
     await page.getByLabel("Goal").fill("Secure the haven for winter");
-    await page.getByLabel("Goal").blur();
+    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(page.getByRole("heading", { name: "Submitted Projects" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Map" }).click();
+    await expect(page.getByRole("button", { name: "Project Dashboard" })).not.toHaveClass(/project-dirty/);
   });
 
-  test("storyteller form binds skills from the chronicle fixture and Open Roll locks", async ({ page }) => {
-    await mockProjectApis(page, {
+  test("storyteller Approve moves Submitted to Ready without auto-launch", async ({ page }) => {
+    const draft = {
+      ...emptyProjectDraft("Haven Watch", "aishe"),
       goal: "Secure the haven",
-      title: "",
-      increment: "",
-      scope: null,
-      startDate: null,
-      launchSkill: "",
-      launchAdvantage: "",
-      difficulty: null,
-      contributors: 1,
-    });
+      notes: "player notes",
+      proposedStake: "Blood",
+      proposedTraits: "Wits",
+      proposedRewards: "Haven",
+      launchNotes: "tonight",
+    };
+    await mockProjectApis(page, { draft, stage: "submitted" });
 
-    await page.goto("/project/proj-1?role=storyteller&token=st-token&user=storyteller&session=tts-tr");
-    await expect(page.getByRole("heading", { name: "Secure the haven" })).toBeVisible();
-    await expect(page.getByLabel("Launch skill")).toContainText("awareness");
-    await expect(page.getByLabel("Launch skill")).toContainText("politics");
+    await page.goto(
+      "/projects?user=storyteller&session=tts-tr&token=st-token&char=aishe&focus=proj-1",
+    );
+    await expect(page.getByRole("heading", { name: "Haven Watch" })).toBeVisible();
+    await expect(page.getByLabel("Launch skill")).toContainText("awareness (3)");
+    await expect(page.getByLabel("Launch skill")).toContainText("politics (2)");
 
-    await page.getByLabel("Title").fill("Haven Watch");
-    await page.getByLabel("Increment").fill("week");
+    await page.getByLabel("Increment unit").selectOption("weeks");
+    await page.getByLabel("Start date").fill("2026-11-30");
     await page.getByLabel("Scope").fill("3");
     await page.getByLabel("Launch skill").selectOption("awareness");
-    await page.getByLabel("Difficulty").fill("5");
-    await page.getByRole("button", { name: "Save fields" }).click();
-    await page.getByRole("button", { name: "Open Roll" }).click();
-    await expect(page.getByText("Goal and title are locked")).toBeVisible();
+    await page.getByLabel("Launch advantage").selectOption("Resources");
+    await page.getByLabel("Rewards").fill("Major Influence in the Ward");
+    await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled();
+    await page.getByRole("button", { name: "Approve" }).click();
+
+    await expect(page.getByRole("heading", { name: "Ready to Launch" })).toBeVisible();
+    await expect(page.getByText("Dice roller coming next")).toHaveCount(0);
+  });
+
+  test("Withdraw and Return smoke on Ready", async ({ page }) => {
+    const draft = {
+      ...emptyProjectDraft("Ready Project", "aishe"),
+      goal: "G",
+      incrementUnit: "weeks" as const,
+      startDate: { year: 2026, month: 11, day: 30 },
+      scope: 3,
+      difficulty: 5,
+      launchSkill: "politics",
+      launchAdvantage: "Resources",
+      rewards: "Dots",
+    };
+    await mockProjectApis(page, { draft, stage: "ready" });
+
+    await page.goto("/projects?user=aishe&session=tts-tr&focus=proj-1");
+    await expect(page.getByRole("button", { name: "Launch" })).toBeVisible();
+    await page.getByRole("button", { name: "Launch" }).click();
+    await expect(page.getByText("Dice roller coming next")).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Withdraw" }).click();
+    await expect(page.getByRole("heading", { name: "Draft Projects" })).toBeVisible();
   });
 
   test("storyteller chronicle inspector shows the fixture snapshot", async ({ page }) => {
@@ -290,27 +316,6 @@ test.describe("Project Launch U7", () => {
     await expect(page.getByText("Present day:")).toContainText("2026-11-30");
     await expect(page.getByText("aishe · Ravnos")).toBeVisible();
     await expect(page.getByText(/Skills:.*awareness 3/)).toBeVisible();
-  });
-
-  test("empty chronicle store leaves launch skill list empty", async ({ page }) => {
-    await mockProjectApis(page, {
-      goal: "Empty store",
-      title: "",
-      increment: "",
-      scope: null,
-      startDate: null,
-      launchSkill: "",
-      launchAdvantage: "",
-      difficulty: null,
-      contributors: 1,
-    });
-    await page.route("**/api/session/*/chronicle", async (route: Route) => {
-      await route.fulfill({ status: 404, body: "missing" });
-    });
-
-    await page.goto("/project/proj-1?role=storyteller&token=st-token&user=storyteller&session=tts-tr");
-    await expect(page.getByText(/Chronicle snapshot empty/)).toBeVisible();
-    const skill = page.getByLabel("Launch skill");
-    await expect(skill.locator("option")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Project Dashboard" })).toBeVisible();
   });
 });

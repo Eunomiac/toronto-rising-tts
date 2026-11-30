@@ -459,7 +459,7 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 
 ### U7. Project library, goal, and Open Roll — **SUPERSEDED**
 
-- **Status:** **Superseded 2026-11-30** by [From Project Start to Roll](From%20Project%20Start%20to%20Roll/From%20Project%20Start%20to%20Roll.md). Do not extend the shipped “goal → Open Roll” prototype; replace it with the Draft / Submitted / Ready for Launch / Launch lifecycle in that doc. U7a remains the chronicle list authority.
+- **Status:** **Superseded 2026-11-30** by [From Project Start to Roll](From%20Project%20Start%20to%20Roll/From%20Project%20Start%20to%20Roll.md). Hub first unit shipped (Draft → Submitted → Ready + Launch stub); Open Roll UI removed. U7a remains the chronicle list authority.
 - **Goal (historical):** A player can start a project with a goal, see it in the library, and wait while the Storyteller fills the pre-roll fields.
 - **Next implementation unit:** Re-cut U7 against From Project Start to Roll §1–§4 (project dashboard on the projects icon; ST Approve ≠ auto-Launch). Keep registry `kind: "project-launch"`; restage as needed. Skills, advantages, present day still come only from the U7a store.
 - **Dependencies:** U3, U4, U5, U7a; design doc above

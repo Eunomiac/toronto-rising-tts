@@ -275,3 +275,124 @@
 .companion-inspector details {
   margin-bottom: 10px;
 }
+
+.project-dashboard h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.02em;
+}
+
+.project-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-tabs button.active {
+  border-color: rgba(196, 60, 48, 0.9);
+}
+
+.dash-section h2 {
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  margin: 8px 0;
+}
+
+.dash-section.danger h2 {
+  color: #c43c30;
+}
+
+.dash-section li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.retry-badge {
+  margin-left: auto;
+  color: #ff6b5a;
+  font-weight: 700;
+}
+
+.new-project-wrap {
+  margin: 8px 0 16px;
+}
+
+.new-project-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: #d4af37;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.project-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 12px;
+  overflow: auto;
+}
+
+.project-modal {
+  width: min(720px, 100%);
+  background: #1a1816;
+  border: 1px solid rgba(255, 244, 230, 0.25);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #fff4e6;
+}
+
+.goal-field {
+  font-weight: 700;
+  color: #ffe6b0;
+}
+
+.three-col {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .three-col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.pc-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pc-toggles button.on {
+  border-color: rgba(196, 60, 48, 0.9);
+  background: rgba(196, 60, 48, 0.25);
+}
+
+.hold-btn.holding {
+  outline: 2px solid #c43c30;
+}
+
+.companion-token.project-dirty .companion-token__indicator {
+  animation: companion-token-flash 1.6s ease-in-out infinite;
+}
+
+.deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -44,8 +44,8 @@ export function ChronicleInspector({
 
   return (
     <main className="companion-library companion-inspector">
-      <button type="button" className="companion-back" onClick={() => onOpen(`/library${identitySearch(user, session)}`)}>
-        Games
+      <button type="button" className="companion-back" onClick={() => onOpen(`/projects${identitySearch(user, session)}`)}>
+        Project Dashboard
       </button>
       <h1>Chronicle snapshot</h1>
       <p className="companion-muted">

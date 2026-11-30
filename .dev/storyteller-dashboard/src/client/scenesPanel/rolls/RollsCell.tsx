@@ -970,7 +970,7 @@ function OpenProjectLaunches(): ReactElement | null {
   if (rows.length === 0 && !error) return null;
   return (
     <div className="roll-project-launches">
-      <p className="lab-note">Project Launches (companion form)</p>
+      <p className="lab-note">Project Dashboard (companion)</p>
       {error && <p className="lab-note">{error}</p>}
       {rows.map((row) => (
         <p key={row.sessionId}>
@@ -980,7 +980,7 @@ function OpenProjectLaunches(): ReactElement | null {
             className="lab-btn"
             onClick={() => window.open(row.stUrl, "_blank", "noopener,noreferrer")}
           >
-            Open form
+            Open hub
           </button>
         </p>
       ))}

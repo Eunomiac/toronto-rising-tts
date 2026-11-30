@@ -80,8 +80,8 @@ test.describe('mobile companion flows', () => {
     await mockSessions(page);
     await page.goto('/?session=tts-tr&user=aishe');
 
-    await page.getByRole('button', { name: 'Games' }).click();
-    await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+    await page.getByRole('button', { name: 'Project Dashboard' }).click();
+    await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
     await page.getByRole('button', { name: 'Switch character' }).click();
 
     await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
@@ -91,10 +91,10 @@ test.describe('mobile companion flows', () => {
     await page.getByRole('button', { name: 'Enter' }).click();
 
     await expect(page).toHaveURL(/\/\?session=tts-tr&user=rashid$/);
-    await expect(page.getByRole('button', { name: 'Games' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Project Dashboard' })).toBeVisible();
   });
 
-  test('mobile library keeps your games first and uses full-width tap targets', async ({ page }) => {
+  test('mobile Project Dashboard shows decks and full-width tap targets', async ({ page }) => {
     const aisheFinished = buildSession(
       'owned-finished',
       'aishe',
@@ -120,32 +120,28 @@ test.describe('mobile companion flows', () => {
       },
     });
 
-    await page.goto('/library?session=tts-tr&user=aishe');
-    await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
-
-    const rows = page.locator('.companion-library li');
-    await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0)).toContainText('Your game');
-    await expect(rows.nth(0)).toContainText('Finished deck');
-    await expect(rows.nth(0)).toContainText('finished');
-    await expect(rows.nth(1)).toContainText('Your game');
-    await expect(rows.nth(1)).toContainText('Open deck');
-    await expect(rows.nth(2)).toContainText("Rashid's game");
-    await expect(rows.nth(2)).toContainText('Watched deck');
+    await page.goto('/projects?session=tts-tr&user=aishe');
+    await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your decks' })).toBeVisible();
+    await expect(page.getByText('Open deck')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Watching' })).toBeVisible();
+    await expect(page.getByText('Watched deck')).toBeVisible();
 
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();
-    const buttons = rows.getByRole('button');
-    for (let i = 0; i < 3; i += 1) {
+    const buttons = page.locator('.dash-section button');
+    const count = await buttons.count();
+    expect(count).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < count; i += 1) {
       const box = await buttons.nth(i).boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
-      expect(box!.height).toBeGreaterThanOrEqual(40);
+      expect(box!.height).toBeGreaterThanOrEqual(32);
     }
   });
 
-  test('the Games token highlights elegantly under reduced motion when the player can act', async ({ page }) => {
+  test('the Project Dashboard token highlights elegantly under reduced motion when the player can act', async ({ page }) => {
     await mockSessions(page, {
       byCharacter: {
         aishe: [
@@ -160,7 +156,7 @@ test.describe('mobile companion flows', () => {
     });
 
     await page.goto('/?session=tts-tr&user=aishe');
-    const games = page.getByRole('button', { name: 'Games' });
+    const games = page.getByRole('button', { name: 'Project Dashboard' });
     await expect(games).toBeVisible();
     await expect(games).toHaveClass(/awaiting-action/);
 

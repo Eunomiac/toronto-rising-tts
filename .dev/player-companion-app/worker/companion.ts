@@ -4,14 +4,15 @@ import { handleChronicleRequest } from "./chronicleStore.js";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
+  approveComplete,
   emptyProjectDraft,
   isCharacterKey,
+  mergeProjectDraft,
+  normalizeSession,
   publicForRole,
   publicSessions,
-  r20Complete,
   type LibraryViewer,
   type ProjectDraft,
-  type ProjectDate,
   type SessionRecord,
   type TableRollSubject,
 } from "./sessions";
@@ -85,17 +86,23 @@ export default {
       return listProjectLaunches(request, env, url.origin);
     }
 
-    const projectMatch = url.pathname.match(/^\/api\/projects\/([^/]+)(?:\/(open-roll))?$/);
+    const projectMatch = url.pathname.match(
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete))?$/,
+    );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
-      if (projectMatch[2] === "open-roll" && request.method === "POST") {
-        return openRollProject(request, env, sessionId, url.origin);
+      const action = projectMatch[2];
+      if (action && request.method === "POST") {
+        return projectAction(request, env, sessionId, action, url.origin);
       }
       if (request.method === "GET") {
         return getProjectSession(request, env, sessionId);
       }
       if (request.method === "PATCH") {
         return patchProjectSession(request, env, sessionId, url.origin);
+      }
+      if (request.method === "DELETE") {
+        return projectAction(request, env, sessionId, "delete", url.origin);
       }
     }
 
@@ -367,9 +374,10 @@ async function writeRegistryPatch(
 }
 
 function projectUrls(publicOrigin: string, session: SessionRecord) {
+  const hub = `${publicOrigin}/projects?user=${session.charKey}`;
   return {
-    playerUrl: `${publicOrigin}/project/${session.id}?role=player&token=${encodeURIComponent(session.playerToken)}`,
-    stUrl: `${publicOrigin}/project/${session.id}?role=storyteller&token=${encodeURIComponent(session.stToken)}`,
+    playerUrl: `${hub}&role=player&token=${encodeURIComponent(session.playerToken)}&focus=${session.id}`,
+    stUrl: `${publicOrigin}/projects?user=storyteller&role=storyteller&token=${encodeURIComponent(session.stToken)}&char=${session.charKey}&focus=${session.id}`,
   };
 }
 
@@ -380,7 +388,9 @@ async function listProjectLaunches(request: Request, env: Env, origin: string): 
   const body = (await response.json()) as { sessions?: SessionRecord[] };
   const publicOrigin = env.PUBLIC_ORIGIN || origin;
   const sessions = (body.sessions ?? [])
+    .map(normalizeSession)
     .filter((session) => session.kind === "project-launch" && session.status === "open")
+    .filter((session) => session.stage === "submitted" || session.stage === "ready")
     .map((session) => ({
       ...publicForRole(session, "storyteller"),
       ...projectUrls(publicOrigin, session),
@@ -407,24 +417,24 @@ function authorizeProject(
 }
 
 async function createProjectLaunch(request: Request, env: Env, origin: string): Promise<Response> {
-  let body: { charKey?: string; goal?: string };
+  let body: { charKey?: string; title?: string };
   try {
-    body = (await request.json()) as { charKey?: string; goal?: string };
+    body = (await request.json()) as { charKey?: string; title?: string };
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
   if (!body.charKey || !isCharacterKey(body.charKey)) {
     return json({ error: "Unknown character" }, 400);
   }
-  const goal = typeof body.goal === "string" ? body.goal.trim() : "";
-  if (!goal) return json({ error: "Goal is required" }, 400);
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (!title) return json({ error: "Title is required" }, 400);
 
   const id = randomToken().slice(0, 12);
   const session: SessionRecord = {
     id,
     charKey: body.charKey,
     kind: "project-launch",
-    stage: "goal",
+    stage: "draft",
     subject: {
       rollId: "",
       color: "",
@@ -432,7 +442,7 @@ async function createProjectLaunch(request: Request, env: Env, origin: string): 
       playerLabel: CHAR_LABELS[body.charKey] ?? body.charKey,
       margin: 0,
     },
-    draft: emptyProjectDraft(goal),
+    draft: emptyProjectDraft(title, body.charKey),
     playerToken: randomToken(),
     observerToken: randomToken(),
     stToken: randomToken(),
@@ -449,11 +459,10 @@ async function createProjectLaunch(request: Request, env: Env, origin: string): 
   );
   if (!added.ok) return json({ error: "Failed to store the session" }, 500);
   const publicOrigin = env.PUBLIC_ORIGIN || origin;
-  const publicSession = publicForRole(session, "player");
   return json({
     sessionId: id,
     ...projectUrls(publicOrigin, session),
-    session: publicSession,
+    session: publicForRole(session, "player"),
   });
 }
 
@@ -472,38 +481,12 @@ async function getProjectSession(request: Request, env: Env, sessionId: string):
   }
   const auth = authorizeProject(request, session, env);
   if (!auth) return json({ error: "Unauthorized" }, 401);
-  return json({ session: publicAuthSession(session, auth) });
+  return json({ session: publicAuthSession(normalizeSession(session), auth) });
 }
 
-function parseDate(value: unknown): ProjectDate | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const row = value as Record<string, unknown>;
-  if (typeof row.year !== "number" || typeof row.month !== "number" || typeof row.day !== "number") {
-    return null;
-  }
-  return { year: row.year, month: row.month, day: row.day };
-}
-
-function mergeDraft(current: ProjectDraft, patch: Record<string, unknown>): ProjectDraft {
-  const next: ProjectDraft = { ...current };
-  if (typeof patch.goal === "string") next.goal = patch.goal;
-  if (typeof patch.title === "string") next.title = patch.title;
-  if (typeof patch.increment === "string") next.increment = patch.increment;
-  if (patch.scope === null) next.scope = null;
-  else if (typeof patch.scope === "number" && Number.isFinite(patch.scope)) next.scope = patch.scope;
-  if (patch.startDate === null) next.startDate = null;
-  else if (patch.startDate !== undefined) next.startDate = parseDate(patch.startDate);
-  if (typeof patch.launchSkill === "string") next.launchSkill = patch.launchSkill;
-  if (typeof patch.launchAdvantage === "string") next.launchAdvantage = patch.launchAdvantage;
-  if (patch.difficulty === null) next.difficulty = null;
-  else if (typeof patch.difficulty === "number" && Number.isFinite(patch.difficulty)) {
-    next.difficulty = patch.difficulty;
-  }
-  if (typeof patch.contributors === "number" && Number.isFinite(patch.contributors)) {
-    next.contributors = Math.max(1, Math.floor(patch.contributors));
-  }
-  return next;
-}
+const PLAYER_DRAFT_KEYS = new Set([
+  "title", "notes", "goal", "proposedStake", "proposedTraits", "proposedRewards", "launchNotes",
+]);
 
 async function patchProjectSession(
   request: Request,
@@ -511,10 +494,11 @@ async function patchProjectSession(
   sessionId: string,
   origin: string,
 ): Promise<Response> {
-  const session = await readRegistrySession(env, sessionId);
-  if (!session || session.kind !== "project-launch") {
+  const raw = await readRegistrySession(env, sessionId);
+  if (!raw || raw.kind !== "project-launch") {
     return json({ error: "Unknown project" }, 404);
   }
+  const session = normalizeSession(raw);
   const auth = authorizeProject(request, session, env);
   if (!auth) return json({ error: "Unauthorized" }, 401);
 
@@ -525,29 +509,41 @@ async function patchProjectSession(
     return json({ error: "Invalid JSON" }, 400);
   }
 
-  const draft = session.draft ?? emptyProjectDraft();
+  const draft = session.draft ?? emptyProjectDraft("", session.charKey);
   if (auth === "player") {
-    if (session.stage !== "goal") {
-      return json({ error: "Goal is locked" }, 400);
+    if (session.stage === "draft") {
+      const filtered: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(body)) {
+        if (PLAYER_DRAFT_KEYS.has(key)) filtered[key] = value;
+      }
+      const nextDraft = mergeProjectDraft(draft, filtered, { scopeResetsDifficulty: false });
+      const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft, stage: "draft" });
+      if (!updated) return json({ error: "Failed to update" }, 500);
+      return json({
+        session: publicAuthSession(updated, auth),
+        ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+      });
     }
-    if (typeof body.goal !== "string") {
-      return json({ error: "Players may only edit the goal" }, 400);
+    if (session.stage === "ready" && !draft.isFinalDecision && typeof body.forReview === "string") {
+      const nextDraft = { ...draft, forReview: body.forReview };
+      const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+      if (!updated) return json({ error: "Failed to update" }, 500);
+      return json({
+        session: publicAuthSession(updated, auth),
+        ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+      });
     }
-    const nextDraft = { ...draft, goal: body.goal };
-    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-    if (!updated) return json({ error: "Failed to update" }, 500);
-    return json({
-      session: publicAuthSession(updated, auth),
-      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
-    });
+    return json({ error: "Players cannot edit this project in its current stage" }, 400);
   }
 
-  // Host or storyteller token: R20 fields while still in goal (before Open Roll).
-  if (session.stage !== "goal") {
-    return json({ error: "Open Roll already locked these fields" }, 400);
+  if (session.stage !== "submitted") {
+    return json({ error: "Storyteller can only edit Submitted projects" }, 400);
   }
-  const nextDraft = mergeDraft(draft, body);
-  const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+  const nextDraft = mergeProjectDraft(draft, body, { scopeResetsDifficulty: true });
+  if (!nextDraft.pcContributors.includes(session.charKey)) {
+    nextDraft.pcContributors = [session.charKey, ...nextDraft.pcContributors];
+  }
+  const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft, stage: "submitted" });
   if (!updated) return json({ error: "Failed to update" }, 500);
   return json({
     session: publicAuthSession(updated, auth),
@@ -555,31 +551,91 @@ async function patchProjectSession(
   });
 }
 
-async function openRollProject(
+async function projectAction(
   request: Request,
   env: Env,
   sessionId: string,
+  action: string,
   origin: string,
 ): Promise<Response> {
-  const session = await readRegistrySession(env, sessionId);
-  if (!session || session.kind !== "project-launch") {
+  const raw = await readRegistrySession(env, sessionId);
+  if (!raw || raw.kind !== "project-launch") {
     return json({ error: "Unknown project" }, 404);
   }
+  const session = normalizeSession(raw);
   const auth = authorizeProject(request, session, env);
-  if (auth !== "host" && auth !== "storyteller") {
+  if (!auth) return json({ error: "Unauthorized" }, 401);
+  const draft = session.draft ?? emptyProjectDraft("", session.charKey);
+  const publicOrigin = env.PUBLIC_ORIGIN || origin;
+
+  const respond = async (patch: Partial<SessionRecord>) => {
+    const updated = await writeRegistryPatch(env, sessionId, patch);
+    if (!updated) return json({ error: "Failed to update" }, 500);
+    return json({
+      session: publicAuthSession(updated, auth),
+      ...projectUrls(publicOrigin, updated),
+    });
+  };
+
+  if (action === "submit") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "draft") return json({ error: "Only drafts can be submitted" }, 400);
+    if (!draft.goal.trim()) return json({ error: "Goal is required to submit" }, 400);
+    return respond({ stage: "submitted", draft: { ...draft, forReview: "" } });
+  }
+
+  if (action === "approve") {
+    if (auth !== "storyteller" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "submitted") return json({ error: "Only Submitted projects can be approved" }, 400);
+    if (!approveComplete(draft)) return json({ error: "Fill all required fields before Approve" }, 400);
+    return respond({ stage: "ready", draft });
+  }
+
+  if (action === "return") {
+    if (auth === "storyteller" || auth === "host") {
+      if (session.stage !== "submitted") return json({ error: "Return to draft only from Submitted" }, 400);
+      if (!draft.reviewNotes.trim()) return json({ error: "reviewNotes required to Return" }, 400);
+      return respond({ stage: "draft", draft });
+    }
+    if (auth === "player") {
+      if (session.stage !== "ready") return json({ error: "Return for review only from Ready" }, 400);
+      if (draft.isFinalDecision) return json({ error: "Storyteller marked this as final" }, 400);
+      if (!draft.forReview.trim()) return json({ error: "forReview required to Return" }, 400);
+      return respond({ stage: "submitted", draft });
+    }
     return json({ error: "Unauthorized" }, 401);
   }
-  if (session.stage !== "goal") {
-    return json({ error: "Open Roll already pressed" }, 400);
+
+  if (action === "withdraw") {
+    if (session.stage !== "submitted" && session.stage !== "ready") {
+      return json({ error: "Withdraw only from Submitted or Ready" }, 400);
+    }
+    return respond({
+      stage: "draft",
+      draft: { ...draft, forReview: "", reviewNotes: draft.reviewNotes },
+    });
   }
-  const draft = session.draft ?? emptyProjectDraft();
-  if (!r20Complete(draft)) {
-    return json({ error: "Fill all project fields before Open Roll" }, 400);
+
+  if (action === "abandon") {
+    if (auth !== "player" && auth !== "host" && auth !== "storyteller") {
+      return json({ error: "Unauthorized" }, 401);
+    }
+    return respond({ stage: "abandoned", status: "abandoned" });
   }
-  const updated = await writeRegistryPatch(env, sessionId, { stage: "open", draft });
-  if (!updated) return json({ error: "Failed to update" }, 500);
-  return json({
-    session: publicAuthSession(updated, auth),
-    ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
-  });
+
+  if (action === "delete") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "draft") return json({ error: "Only drafts can be deleted" }, 400);
+    const removed = await registry(env).fetch(
+      new Request("https://registry/remove", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      }),
+    );
+    if (!removed.ok) return json({ error: "Failed to delete" }, 500);
+    return json({ ok: true });
+  }
+
+  return json({ error: "Unknown action" }, 404);
 }

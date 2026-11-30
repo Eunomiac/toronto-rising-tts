@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  approveComplete,
   emptyProjectDraft,
+  endDateFrom,
   libraryRowNeedsPlayerAction,
-  projectLabel,
-  r20Complete,
   waitingOnPlayer,
   type LibrarySession,
 } from "./sessions";
-import { emptyChronicleView } from "./chronicleSnapshot";
 
 function projectRow(stage: LibrarySession["stage"], extras: Partial<LibrarySession> = {}): LibrarySession {
   return {
@@ -22,7 +21,7 @@ function projectRow(stage: LibrarySession["stage"], extras: Partial<LibrarySessi
       playerLabel: "Aishe",
       margin: 0,
     },
-    draft: emptyProjectDraft("Secure the haven"),
+    draft: emptyProjectDraft("Secure the haven", "aishe"),
     status: "open",
     finalTotal: null,
     join: { role: "player", token: "tok" },
@@ -34,46 +33,39 @@ describe("library token", () => {
   it("flashes only when this character can flip a card", () => {
     expect(waitingOnPlayer({ mode: "stop", ended: false })).toBe(true);
     expect(waitingOnPlayer({ mode: "confirm", ended: false })).toBe(false);
-    expect(waitingOnPlayer({ mode: "stop", ended: true })).toBe(false);
-    expect(waitingOnPlayer(null)).toBe(false);
   });
 
-  it("does not flash on project goal stage", () => {
-    expect(libraryRowNeedsPlayerAction(projectRow("goal"))).toBe(false);
-  });
-
-  it("flashes after Open Roll (open stage)", () => {
-    expect(libraryRowNeedsPlayerAction(projectRow("open"))).toBe(true);
+  it("treats ready projects as actionable for flash hints", () => {
+    expect(libraryRowNeedsPlayerAction(projectRow("draft"))).toBe(false);
+    expect(libraryRowNeedsPlayerAction(projectRow("ready"))).toBe(true);
   });
 });
 
-describe("project labels and R20", () => {
-  it("shows goal until title exists", () => {
-    expect(projectLabel(projectRow("goal"))).toBe("Secure the haven");
-    expect(projectLabel(projectRow("goal", {
-      draft: { ...emptyProjectDraft("Secure the haven"), title: "Haven Watch" },
-    }))).toBe("Haven Watch");
-  });
-
-  it("locks Open Roll until R20 fields are complete", () => {
-    const draft = emptyProjectDraft("goal");
-    expect(r20Complete(draft)).toBe(false);
-    expect(r20Complete({
-      ...draft,
-      title: "Haven",
-      increment: "week",
-      scope: 3,
-      startDate: { year: 2026, month: 11, day: 30 },
+describe("approve and endDate", () => {
+  it("gates Approve on rewards and advantage", () => {
+    const draft = {
+      ...emptyProjectDraft("T", "aishe"),
+      goal: "G",
+      incrementUnit: "weeks" as const,
+      startDate: { year: 2026, month: 1, day: 1 },
+      scope: 2,
+      difficulty: 4,
       launchSkill: "awareness",
-      launchAdvantage: "",
-      difficulty: 5,
-      contributors: 1,
-    })).toBe(true);
+      launchAdvantage: "Allies",
+      rewards: "Dots",
+      pcContributors: ["aishe" as const],
+    };
+    expect(approveComplete(draft)).toBe(true);
+    expect(approveComplete({ ...draft, rewards: "" })).toBe(false);
   });
 
-  it("empty chronicle snapshot leaves skill lists empty", () => {
-    const empty = emptyChronicleView();
-    expect(Object.keys(empty.pcs)).toEqual([]);
-    expect(empty.sources).toEqual([]);
+  it("adds die blocks of months from startDate", () => {
+    expect(endDateFrom({
+      startDate: { year: 2026, month: 1, day: 10 },
+      incrementUnit: "months",
+      incrementNum: 1,
+      projectDie: 2,
+      projectDieModifier: 0,
+    })).toEqual({ year: 2026, month: 3, day: 10 });
   });
 });

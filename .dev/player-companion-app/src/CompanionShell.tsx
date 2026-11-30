@@ -3,16 +3,18 @@ import { App } from "./App";
 import { ChronicleInspector } from "./ChronicleInspector";
 import {
   identitySearch,
+  isCharacterKey,
   isStoryteller,
   readIdentity,
   rememberIdentity,
+  type CharacterKey,
   type CompanionUser,
 } from "./identity";
 import { LoginView } from "./LoginView";
-import { LibraryView } from "./LibraryView";
-import { ProjectLaunchView } from "./ProjectLaunchView";
+import { ProjectDashboard, readProjectDirty } from "./ProjectDashboard";
 import {
   fetchLibrary,
+  hubHref,
   libraryRowNeedsPlayerAction,
   roomNeedsPlayer,
   type LibrarySession,
@@ -25,9 +27,9 @@ const DeckScreen = lazy(() => import("./deck/DeckScreen").then((mod) => ({ defau
 
 type Route =
   | { kind: "map" }
-  | { kind: "library" }
+  | { kind: "projects"; focus: string | null; viewChar: CharacterKey | null; stToken: string | null }
   | { kind: "chronicle" }
-  | { kind: "project"; sessionId: string; role: string; token: string }
+  | { kind: "library-redirect" }
   | { kind: "game"; roomId: string; role: ClientRole; token: string };
 
 function parseRoute(pathname: string, search: string): Route {
@@ -44,18 +46,28 @@ function parseRoute(pathname: string, search: string): Route {
       token,
     };
   }
-  const project = pathname.match(/^\/project\/([^/]+)\/?$/);
-  if (project?.[1]) {
+  if (pathname === "/projects" || pathname === "/library") {
     const params = new URLSearchParams(search);
+    const view = params.get("char");
     return {
-      kind: "project",
-      sessionId: decodeURIComponent(project[1]),
-      role: params.get("role") || "player",
-      token: params.get("token") || "",
+      kind: pathname === "/library" ? "library-redirect" : "projects",
+      focus: params.get("focus"),
+      viewChar: isCharacterKey(view) ? view : null,
+      stToken: params.get("token"),
     };
   }
-  if (pathname === "/library") return { kind: "library" };
   if (pathname === "/chronicle") return { kind: "chronicle" };
+  // Legacy /project/:id → hub with focus
+  const legacy = pathname.match(/^\/project\/([^/]+)\/?$/);
+  if (legacy?.[1]) {
+    const params = new URLSearchParams(search);
+    return {
+      kind: "projects",
+      focus: decodeURIComponent(legacy[1]),
+      viewChar: isCharacterKey(params.get("char")) ? params.get("char") as CharacterKey : null,
+      stToken: params.get("token"),
+    };
+  }
   return { kind: "map" };
 }
 
@@ -73,6 +85,8 @@ export function CompanionShell() {
   }));
   const [awaitingAction, setAwaitingAction] = useState(false);
   const [observerGame, setObserverGame] = useState(false);
+  const [projectDirty, setProjectDirty] = useState(false);
+  const [flashTick, setFlashTick] = useState(0);
 
   useEffect(() => {
     const onPop = () => setLocation({ pathname: window.location.pathname, search: window.location.search });
@@ -89,19 +103,26 @@ export function CompanionShell() {
   const route = parseRoute(location.pathname, location.search);
 
   useEffect(() => {
+    if (route.kind === "library-redirect" && identity.user) {
+      go(hubHref(identity.user as CompanionUser, identity.session));
+    }
+  }, [route.kind, identity.user, identity.session]);
+
+  useEffect(() => {
     if (identity.user) rememberIdentity(identity.user, identity.session);
   }, [identity.user, identity.session]);
 
   useEffect(() => {
-    if (!identity.user || route.kind === "game" || route.kind === "project") return;
+    if (!identity.user || route.kind === "game") return;
     let active = true;
     const user = identity.user as CompanionUser;
     const tick = () => {
       fetchLibrary(user)
         .then(async (rows) => {
+          if (!active) return;
+          setProjectDirty(readProjectDirty(user, rows));
           const open = rows.filter((row) => row.status === "open");
           if (isStoryteller(user)) {
-            if (!active) return;
             const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row)));
             if (!active) return;
             setAwaitingAction(flags.some(Boolean));
@@ -119,6 +140,7 @@ export function CompanionShell() {
           if (!active) return;
           setAwaitingAction(false);
           setObserverGame(false);
+          setProjectDirty(false);
         });
     };
     tick();
@@ -127,7 +149,7 @@ export function CompanionShell() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [identity.user, route.kind]);
+  }, [identity.user, route.kind, flashTick]);
 
   if (route.kind === "game") {
     if (!route.token) {
@@ -148,7 +170,7 @@ export function CompanionShell() {
     );
   }
 
-  if (!identity.user && route.kind !== "project") {
+  if (!identity.user) {
     return (
       <>
         <Atmosphere />
@@ -163,31 +185,6 @@ export function CompanionShell() {
     );
   }
 
-  if (route.kind === "project") {
-    if (!route.token) {
-      return (
-        <>
-          <Atmosphere />
-          <main className="companion-login"><h1>This project link is missing its token.</h1></main>
-        </>
-      );
-    }
-    const companionUser = (identity.user ?? (route.role === "storyteller" ? "storyteller" : "aishe")) as CompanionUser;
-    return (
-      <>
-        <Atmosphere />
-        <ProjectLaunchView
-          sessionId={route.sessionId}
-          role={route.role}
-          token={route.token}
-          user={companionUser}
-          sessionCode={identity.session}
-          onOpen={go}
-        />
-      </>
-    );
-  }
-
   const companionUser = identity.user as CompanionUser;
 
   if (route.kind === "chronicle") {
@@ -197,8 +194,8 @@ export function CompanionShell() {
           <Atmosphere />
           <main className="companion-library">
             <p>Only the Storyteller can open the chronicle snapshot inspector.</p>
-            <button type="button" onClick={() => go(`/library${identitySearch(companionUser, identity.session)}`)}>
-              Games
+            <button type="button" onClick={() => go(hubHref(companionUser, identity.session))}>
+              Project Dashboard
             </button>
           </main>
         </>
@@ -212,11 +209,19 @@ export function CompanionShell() {
     );
   }
 
-  if (route.kind === "library") {
+  if (route.kind === "projects") {
     return (
       <>
         <Atmosphere />
-        <LibraryView user={companionUser} session={identity.session} onOpen={go} />
+        <ProjectDashboard
+          user={companionUser}
+          session={identity.session}
+          focusId={route.focus}
+          viewChar={route.viewChar}
+          stToken={route.stToken}
+          onOpen={go}
+          onMutated={() => setFlashTick((value) => value + 1)}
+        />
       </>
     );
   }
@@ -224,7 +229,8 @@ export function CompanionShell() {
   const tokenClass = [
     "companion-token",
     observerGame ? "observer-game" : null,
-    awaitingAction ? "awaiting-action" : null,
+    awaitingAction || projectDirty ? "awaiting-action" : null,
+    projectDirty && !awaitingAction ? "project-dirty" : null,
   ].filter(Boolean).join(" ");
 
   return (
@@ -232,10 +238,9 @@ export function CompanionShell() {
       <button
         type="button"
         className={tokenClass}
-        aria-label="Games"
-        onClick={() => go(`/library${identitySearch(companionUser, identity.session)}`)}
+        aria-label="Project Dashboard"
+        onClick={() => go(hubHref(companionUser, identity.session))}
       >
-        {/* Real SVG layers (not CSS masks) so drop-shadow can follow the wing silhouette. */}
         <svg className="companion-token__indicator" viewBox="0 0 129 129" aria-hidden="true">
           <path d="M38,64.5l-16.3101,29.09L0,64.5l21.6899-29.09,16.3101,29.09ZM107.3101,35.41l-16.3101,29.09,16.3101,29.09,21.6899-29.09-21.6899-29.09Z" />
         </svg>
