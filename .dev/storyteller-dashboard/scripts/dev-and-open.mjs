@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Start Storyteller Dashboard and open Chrome once the listen line appears.
- * Used by the STORYTELLER DASHBOARD VS Code / Cursor task (single Run Task entry).
+ * Used by the STORYTELLER DASHBOARD / STORYTELLER DASHBOARD DEBUG Cursor tasks.
  *
  * On Windows, `start chrome <url>` uses the Default Chrome profile. The dashboard
  * belongs in the profile named "Cursor". Launch chrome.exe with
@@ -9,8 +9,12 @@
  * --silent-debugger-extension-api hides Chrome’s “extension started debugging this
  * browser” infobar for that process (shared by every profile once Chrome is running).
  *
- * Opens the local dashboard and the live player companion app as two tabs in one
- * new Cursor-profile window. Override companion URL with PLAYER_COMPANION_LIVE_URL.
+ * Always opens the local dashboard plus the live companion already logged in as
+ * Storyteller (`?user=storyteller&session=…`). Pass `--pcs` or set
+ * STORYTELLER_DASHBOARD_OPEN_PCS=1 (DEBUG task) to also open one tab per PC.
+ *
+ * Override companion origin with PLAYER_COMPANION_LIVE_URL; session with
+ * PLAYER_MAP_SESSION_CODE / PLAYER_COMPANION_SESSION (default tts-tr).
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -21,13 +25,29 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const url = process.env.STORYTELLER_DASHBOARD_URL || "http://127.0.0.1:8788";
-const companionLiveUrl =
-  process.env.PLAYER_COMPANION_LIVE_URL ||
-  "https://toronto-rising.player-companion-app.workers.dev";
+const companionOrigin = (
+  process.env.PLAYER_COMPANION_LIVE_URL
+  || "https://toronto-rising.player-companion-app.workers.dev"
+).replace(/\/$/, "");
+const companionSession =
+  process.env.PLAYER_COMPANION_SESSION
+  || process.env.PLAYER_MAP_SESSION_CODE
+  || "tts-tr";
+const openPcTabs =
+  process.env.STORYTELLER_DASHBOARD_OPEN_PCS === "1"
+  || process.argv.includes("--pcs");
+const PC_KEYS = ["aishe", "blackCaesar", "fomorach", "lordLucien", "rashid"];
 const listenHint = "Storyteller dashboard listening on";
 const preferredProfileName = process.env.STORYTELLER_DASHBOARD_CHROME_PROFILE_NAME || "Cursor";
 
 let opened = false;
+
+function companionUrl(user) {
+  const params = new URLSearchParams();
+  params.set("session", companionSession);
+  params.set("user", user);
+  return `${companionOrigin}/?${params.toString()}`;
+}
 
 function chromeUserDataDir() {
   if (process.platform === "win32") {
@@ -78,9 +98,14 @@ function openBrowser() {
   opened = true;
   const chromeExe = chromeExecutable();
   const profileDir = chromeProfileDirectory();
+  const storytellerCompanion = companionUrl("storyteller");
+  const tabs = [url, storytellerCompanion];
+  if (openPcTabs) {
+    for (const key of PC_KEYS) tabs.push(companionUrl(key));
+  }
   if (!chromeExe) {
     console.error(
-      `[storyteller-dashboard] Chrome not found; open ${url} and ${companionLiveUrl} in the Cursor Chrome profile yourself.`,
+      `[storyteller-dashboard] Chrome not found; open these in the Cursor Chrome profile yourself:\n${tabs.join("\n")}`,
     );
     return;
   }
@@ -90,18 +115,18 @@ function openBrowser() {
       `--profile-directory=${profileDir}`,
       "--silent-debugger-extension-api",
       "--new-window",
-      url,
-      companionLiveUrl,
+      ...tabs,
     ],
     {
-    cwd: root,
-    stdio: "ignore",
-    detached: true,
-    windowsHide: true,
-  });
+      cwd: root,
+      stdio: "ignore",
+      detached: true,
+      windowsHide: true,
+    },
+  );
   child.unref();
   console.error(
-    `[storyteller-dashboard] Opening ${url} and ${companionLiveUrl} in Chrome profile ${profileDir} (${preferredProfileName})`,
+    `[storyteller-dashboard] Opening ${tabs.length} tab(s) in Chrome profile ${profileDir} (${preferredProfileName}): ${tabs.join(" | ")}`,
   );
 }
 

@@ -101,6 +101,7 @@
     "build:full": "node .tools/build-review/run-full-build.cjs",
     "build:test": "node .dev/scripts/run_test_build.js",
     "storyteller-dashboard:dev": "npm --prefix .dev/storyteller-dashboard run dev:open",
+    "storyteller-dashboard:dev:debug": "npm --prefix .dev/storyteller-dashboard run dev:open:debug",
     "player-map:dev": "npm --prefix .dev/player-companion-app run dev:open",
     "player-map:data:build": "npm --prefix .dev/player-companion-app run data:build",
     "player-map:check": "npm --prefix .dev/player-companion-app run check",

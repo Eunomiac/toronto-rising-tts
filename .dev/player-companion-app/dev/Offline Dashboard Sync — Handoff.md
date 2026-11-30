@@ -129,7 +129,7 @@ Nothing in this slice changes companion Worker deploy, pin KV policy, or “comp
 | --- | --- | --- |
 | **Session pins** | Dashboard → companion `POST /api/session/:code/pins` when TTS reports live scene / map pins | With TTS down, the Dashboard is **not** receiving new pin pushes from TTS, so it will **not** overwrite the companion’s last live pin snapshot. That matches existing policy: Dashboard downtime does not clear pins; KV keeps the last live feed. |
 | **Complications / finished decks** | Dashboard reads companion / host APIs for finished games | Works without TTS if the companion Worker is up; independent of offline snapshots. |
-| **Public map URL** | Players open companion; ST may open it beside Dashboard (`STORYTELLER DASHBOARD` task also opens the live companion tab) | No dependency on offline queue. |
+| **Public map URL** | Players open companion; ST may open it beside Dashboard (`STORYTELLER DASHBOARD` opens the live companion as Storyteller; **DEBUG** also opens one tab per PC) | No dependency on offline queue. |
 | **Projects “between sessions”** | Older Player Map plan: Dashboard should keep last PC stats + a project queue so launches can happen without TTS | **Partially delivered on the Dashboard side:** PC/projects snapshots + DATA queue + Send/FULL flush. Companion still does not need to implement that queue; Dashboard is the offline authority for chronicle `gameState` intent. |
 
 ### Companion agents should

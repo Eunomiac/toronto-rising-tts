@@ -102,7 +102,7 @@ Wait for `Storyteller dashboard listening on http://127.0.0.1:8788`. Leave that 
 
 A **Generics Export** sheet-header warning is non-fatal.
 
-Do **not** use `npm run dev:open`, `npm run storyteller-dashboard:dev`, or the **STORYTELLER DASHBOARD** task while this Playwright Chrome should stay up — those open Cursor Chrome and steal keyboard focus. If Chrome is already open, restart **only** the server with `npm run dev`.
+Do **not** use `npm run dev:open`, `npm run dev:open:debug`, `npm run storyteller-dashboard:dev`, `npm run storyteller-dashboard:dev:debug`, or the **STORYTELLER DASHBOARD** / **STORYTELLER DASHBOARD DEBUG** tasks while this Playwright Chrome should stay up — those open Cursor Chrome and steal keyboard focus. If Chrome is already open, restart **only** the server with `npm run dev`.
 
 ### 2. Confirm MCP is the dedicated Chrome (not the extension)
 
