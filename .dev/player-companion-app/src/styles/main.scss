@@ -1811,6 +1811,21 @@ select,
   }
 }
 
+.zoom-level-hud {
+  position: fixed;
+  z-index: 200;
+  left: max(0.35rem, env(safe-area-inset-left));
+  bottom: max(0.35rem, env(safe-area-inset-bottom));
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  background: #000;
+  color: #fff;
+  font: 600 0.8rem/1 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+
 .joke-home-pin {
   width: 0.7rem;
   height: 0.7rem;

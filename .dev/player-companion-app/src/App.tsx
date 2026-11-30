@@ -47,6 +47,31 @@ const OVERLAY_CLEAR_ZOOM = 11.5;
 /** Turning an overlay on from farther out comes back to the city at this zoom. */
 const OVERLAY_RETURN_ZOOM = 12;
 
+/** Live MapLibre zoom readout for authoring label / overlay thresholds. */
+function ZoomLevelHud({ map }: { map: Map | null }) {
+  const [zoom, setZoom] = useState<number | null>(null);
+  useEffect(() => {
+    if (!map) {
+      setZoom(null);
+      return undefined;
+    }
+    const update = () => setZoom(map.getZoom());
+    update();
+    map.on('zoom', update);
+    map.on('zoomend', update);
+    return () => {
+      map.off('zoom', update);
+      map.off('zoomend', update);
+    };
+  }, [map]);
+  if (zoom === null) return null;
+  return (
+    <div className="zoom-level-hud" aria-hidden="true">
+      {zoom.toFixed(2)}
+    </div>
+  );
+}
+
 function loadVisualCalibration(revision: number): VisualCalibration {
   try {
     const stored = window.localStorage.getItem(`${CALIBRATION_STORAGE_PREFIX}-${revision}`);
@@ -442,6 +467,7 @@ export function App() {
         layoutMode={layoutMode}
         onLayoutModeChange={setLayoutMode}
       />
+      <ZoomLevelHud map={map} />
     </main>
   );
 }
