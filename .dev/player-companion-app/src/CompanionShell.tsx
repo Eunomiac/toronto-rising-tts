@@ -37,7 +37,8 @@ export function CompanionShell() {
     pathname: window.location.pathname,
     search: window.location.search,
   }));
-  const [flash, setFlash] = useState(false);
+  const [awaitingAction, setAwaitingAction] = useState(false);
+  const [observerGame, setObserverGame] = useState(false);
 
   useEffect(() => {
     const onPop = () => setLocation({ pathname: window.location.pathname, search: window.location.search });
@@ -63,12 +64,18 @@ export function CompanionShell() {
     const tick = () => {
       fetchLibrary(identity.user as CharacterKey)
         .then(async (rows) => {
-          const mine = rows.filter((row) => row.charKey === identity.user && row.join.role === "player" && row.status === "open");
+          const open = rows.filter((row) => row.status === "open");
+          const mine = open.filter((row) => row.charKey === identity.user && row.join.role === "player");
+          const watching = open.some((row) => row.join.role === "observer");
           const flags = await Promise.all(mine.map((row) => roomNeedsPlayer(row.deckRoomId)));
-          if (active) setFlash(flags.some(Boolean));
+          if (!active) return;
+          setAwaitingAction(flags.some(Boolean));
+          setObserverGame(watching);
         })
         .catch(() => {
-          if (active) setFlash(false);
+          if (!active) return;
+          setAwaitingAction(false);
+          setObserverGame(false);
         });
     };
     tick();
@@ -106,15 +113,22 @@ export function CompanionShell() {
     return <LibraryView user={identity.user} session={identity.session} onOpen={go} />;
   }
 
+  const tokenClass = [
+    "companion-token",
+    observerGame ? "observer-game" : null,
+    awaitingAction ? "awaiting-action" : null,
+  ].filter(Boolean).join(" ");
+
   return (
     <>
       <button
         type="button"
-        className={flash ? "companion-token flash" : "companion-token"}
+        className={tokenClass}
         aria-label="Games"
         onClick={() => go(`/library${identitySearch(identity.user as CharacterKey, identity.session)}`)}
       >
-        <span className="companion-token__frame" aria-hidden="true" />
+        <span className="companion-token__bg" aria-hidden="true" />
+        <span className="companion-token__indicator" aria-hidden="true" />
         <span className="companion-token__glyph" aria-hidden="true" />
       </button>
       <App />

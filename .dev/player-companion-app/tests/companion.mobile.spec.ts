@@ -162,17 +162,17 @@ test.describe('mobile companion flows', () => {
     await page.goto('/?session=tts-tr&user=aishe');
     const games = page.getByRole('button', { name: 'Games' });
     await expect(games).toBeVisible();
-    await expect(games).toHaveClass(/flash/);
+    await expect(games).toHaveClass(/awaiting-action/);
 
-    const motion = await games.evaluate((button) => {
-      const style = getComputedStyle(button);
+    const motion = await games.locator('.companion-token__indicator').evaluate((el) => {
+      const style = getComputedStyle(el);
       return {
         animationName: style.animationName,
-        boxShadow: style.boxShadow,
+        filter: style.filter,
       };
     });
 
     expect(motion.animationName).toBe('none');
-    expect(motion.boxShadow).not.toBe('none');
+    expect(motion.filter).toMatch(/drop-shadow/);
   });
 });
