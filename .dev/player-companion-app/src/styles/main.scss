@@ -1,9 +1,12 @@
 @use 'tokens' as *;
 
-// Keep in sync with layoutMode.ts MOBILE_LANDSCAPE_QUERY / MOBILE_MAX_WIDTH (64rem = 1024px).
-// Horizontal phone chrome: landscape AND below the width ceiling — never full-screen desktop.
+// Keep in sync with layoutMode.ts MOBILE_*_QUERY / MOBILE_MAX_WIDTH (64rem = 1024px).
+// Phone chrome only below the width ceiling — never full-screen desktop.
 $mobile-max-width: 64rem;
+$mobile-viewport: '(max-width: #{$mobile-max-width})';
+$mobile-portrait: '(orientation: portrait) and (max-width: #{$mobile-max-width})';
 $mobile-landscape: '(orientation: landscape) and (max-width: #{$mobile-max-width})';
+$desktop-viewport: '(min-width: #{$mobile-max-width})';
 
 * { box-sizing: border-box; }
 
@@ -265,7 +268,7 @@ select,
   &.is-expanded p { display: block; }
 
   // Mobile portrait — Inspector overrides from the Mobile Design Document.
-  @media (orientation: portrait) and (max-width: 52rem) {
+  @media #{$mobile-portrait} {
     top: 0.25rem;
     right: 0.25rem;
     left: auto;
@@ -814,7 +817,7 @@ select,
   }
 
   // Mobile portrait — Inspector overrides from the Mobile Design Document.
-  @media (orientation: portrait) and (max-width: 52rem) {
+  @media #{$mobile-portrait} {
     bottom: -2px;
     left: -2px;
     right: -2px;
@@ -1789,7 +1792,7 @@ select,
   }
 }
 
-@media (min-width: 52rem) and (min-height: 40rem) {
+@media #{$desktop-viewport} {
   .district-panel {
     top: 0;
     right: 0;

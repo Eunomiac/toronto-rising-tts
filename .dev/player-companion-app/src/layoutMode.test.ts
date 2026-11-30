@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isMobileLandscape, MOBILE_LANDSCAPE_QUERY, resolveImageChrome } from './layoutMode';
+import {
+  DISTRICT_LAYOUT_BREAKPOINT,
+  isMobileLandscape,
+  isMobilePortrait,
+  isMobileViewport,
+  MOBILE_LANDSCAPE_QUERY,
+  MOBILE_PORTRAIT_QUERY,
+  MOBILE_VIEWPORT_QUERY,
+  resolveImageChrome,
+} from './layoutMode';
 
 describe('resolveImageChrome', () => {
   it('forces image or panel regardless of viewport', () => {
@@ -13,17 +22,23 @@ describe('resolveImageChrome', () => {
   });
 });
 
-describe('isMobileLandscape', () => {
-  it('uses a width-capped landscape query so full-screen desktop never matches', () => {
+describe('mobile width gates', () => {
+  it('uses a 64rem width ceiling for phone vs desktop', () => {
+    expect(MOBILE_VIEWPORT_QUERY).toBe('(max-width: 64rem)');
+    expect(DISTRICT_LAYOUT_BREAKPOINT).toBe('(min-width: 64rem)');
+    expect(MOBILE_PORTRAIT_QUERY).toBe('(orientation: portrait) and (max-width: 64rem)');
     expect(MOBILE_LANDSCAPE_QUERY).toBe('(orientation: landscape) and (max-width: 64rem)');
-    expect(isMobileLandscape((query) => ({
-      matches: query === MOBILE_LANDSCAPE_QUERY ? false : true,
-    }))).toBe(false);
   });
 
-  it('is true for landscape viewports at or under the mobile width ceiling', () => {
-    expect(isMobileLandscape((query) => ({
-      matches: query === MOBILE_LANDSCAPE_QUERY,
-    }))).toBe(true);
+  it('does not treat a wide desktop viewport as mobile', () => {
+    expect(isMobileViewport((query) => ({ matches: query === MOBILE_VIEWPORT_QUERY ? false : true }))).toBe(false);
+    expect(isMobilePortrait(() => ({ matches: false }))).toBe(false);
+    expect(isMobileLandscape(() => ({ matches: false }))).toBe(false);
+  });
+
+  it('recognizes phone portrait and landscape under the width ceiling', () => {
+    expect(isMobileViewport((query) => ({ matches: query === MOBILE_VIEWPORT_QUERY }))).toBe(true);
+    expect(isMobilePortrait((query) => ({ matches: query === MOBILE_PORTRAIT_QUERY }))).toBe(true);
+    expect(isMobileLandscape((query) => ({ matches: query === MOBILE_LANDSCAPE_QUERY }))).toBe(true);
   });
 });

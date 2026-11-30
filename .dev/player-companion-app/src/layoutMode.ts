@@ -1,19 +1,30 @@
 export type DistrictLayoutMode = 'auto' | 'image' | 'panel';
 
 export const DISTRICT_LAYOUT_STORAGE_KEY = 'toronto-rising-player-map-district-layout';
-/** Desktop image chrome needs a wide *and* tall viewport — landscape phones stay on the text panel. */
-export const DISTRICT_LAYOUT_BREAKPOINT = '(min-width: 52rem) and (min-height: 40rem)';
-/**
- * Width ceiling for phone / small-tablet chrome (1024px). Horizontal mobile styles also
- * require landscape — never match a full-screen desktop monitor on width alone.
- */
+/** Width ceiling for phone / small-tablet chrome (1024px). Desktop is anything wider. */
 export const MOBILE_MAX_WIDTH = '64rem';
+/** Desktop image / side-panel chrome — width only so short desktop windows stay desktop. */
+export const DISTRICT_LAYOUT_BREAKPOINT = `(min-width: ${MOBILE_MAX_WIDTH})`;
+export const MOBILE_VIEWPORT_QUERY = `(max-width: ${MOBILE_MAX_WIDTH})`;
 export const MOBILE_LANDSCAPE_QUERY = `(orientation: landscape) and (max-width: ${MOBILE_MAX_WIDTH})`;
+export const MOBILE_PORTRAIT_QUERY = `(orientation: portrait) and (max-width: ${MOBILE_MAX_WIDTH})`;
+
+export function isMobileViewport(
+  matchMediaImpl: (query: string) => { matches: boolean } = window.matchMedia.bind(window),
+) {
+  return matchMediaImpl(MOBILE_VIEWPORT_QUERY).matches;
+}
 
 export function isMobileLandscape(
   matchMediaImpl: (query: string) => { matches: boolean } = window.matchMedia.bind(window),
 ) {
   return matchMediaImpl(MOBILE_LANDSCAPE_QUERY).matches;
+}
+
+export function isMobilePortrait(
+  matchMediaImpl: (query: string) => { matches: boolean } = window.matchMedia.bind(window),
+) {
+  return matchMediaImpl(MOBILE_PORTRAIT_QUERY).matches;
 }
 
 export function readStoredLayoutMode(): DistrictLayoutMode {
