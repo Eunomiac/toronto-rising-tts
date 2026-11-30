@@ -215,6 +215,7 @@ export const parseSheetSnapshot = (parsed: unknown): SheetSnapshot => {
   return { ok: true, seats, sessionNum: Math.floor(asNumber(parsed.sessionNum, 1)),
     manualConditions: parseManualConditions(parsed.manualConditions),
     ...(isRecord(parsed.coterieData) ? { coterieData: parsed.coterieData } : {}),
+    ...(isRecord(parsed.chronicleTenets) ? { chronicleTenets: parsed.chronicleTenets as SheetSnapshot["chronicleTenets"] } : {}),
     courtPortraits: portraitOptions(parsed.courtPortraits) };
 };
 

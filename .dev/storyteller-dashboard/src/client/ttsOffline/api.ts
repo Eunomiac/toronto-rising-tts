@@ -76,3 +76,18 @@ export const clearOfflineQueue = async (): Promise<OfflineQueueFile> => {
   }
   return await response.json() as OfflineQueueFile;
 };
+
+/** Ask the Dashboard server to rebuild and POST the companion chronicle snapshot from disk. */
+export const requestChronicleSnapshotPush = async (source: "live" | "offline" = "offline"): Promise<void> => {
+  const response = await fetch("/api/chronicle-snapshot/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source }),
+  });
+  if (response.status === 503) {
+    return;
+  }
+  if (!response.ok) {
+    await asError(response);
+  }
+};

@@ -5,7 +5,8 @@ import {
   clearOfflineQueue,
   enqueueOfflineOp,
   fetchOfflineQueue,
-  fetchTtsSnapshots
+  fetchTtsSnapshots,
+  requestChronicleSnapshotPush
 } from "./api.js";
 import type { GameStateOverlay, OfflineDomain } from "../../shared/ttsOffline.js";
 
@@ -126,6 +127,9 @@ export const hydrateOfflineBootstrap = async (): Promise<void> => {
       queue,
       lastError: null
     });
+    if (snapshots.pcs && snapshots.projects) {
+      void requestChronicleSnapshotPush(isBridgeConnected(status) ? "live" : "offline");
+    }
   } catch (error: unknown) {
     setMode({ lastError: error instanceof Error ? error.message : String(error) });
   }

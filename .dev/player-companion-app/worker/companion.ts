@@ -1,5 +1,6 @@
 import { routePartykitRequest } from "partyserver";
 import pinWorker from "./index.js";
+import { handleChronicleRequest } from "./chronicleStore.js";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
@@ -15,6 +16,7 @@ export { GameRoom, SessionRegistryV2 };
 type Env = RoomEnv & {
   SESSION_PINS?: KVNamespace;
   PLAYER_MAP_PUSH_SECRET?: string;
+  HOST_SECRET?: string;
 };
 
 function randomToken(): string {
@@ -55,6 +57,11 @@ export default {
     ) {
       return pinWorker.fetch(request, env);
     }
+
+    const chronicleResponse = await handleChronicleRequest(request, env, {
+      hostOk: (req: Request) => hostOk(req, env),
+    });
+    if (chronicleResponse) return chronicleResponse;
 
     if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
       return json(null, 204);

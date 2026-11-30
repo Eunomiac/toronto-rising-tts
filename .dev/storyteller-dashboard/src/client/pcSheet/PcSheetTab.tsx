@@ -274,7 +274,9 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
     if (pcOpKind(command.op) === "data" && shouldQueueDataEdits()) {
       setSnapshot((current) => {
         const next = applyLocal(current, command);
-        const seat = next.seats.find((row) => row.color === command.color);
+        const seat = "color" in command
+          ? next.seats.find((row) => row.color === command.color)
+          : undefined;
         void queueDataOp({
           domain: "pc",
           op: command.op,
@@ -303,7 +305,9 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
     if (pcOpKind(command.op) === "data" && shouldQueueDataEdits()) {
       const next = applyLocal(snapshot, command);
       setSnapshot(next);
-      const seat = next.seats.find((row) => row.color === command.color);
+      const seat = "color" in command
+        ? next.seats.find((row) => row.color === command.color)
+        : undefined;
       await queueDataOp({
         domain: "pc",
         op: command.op,

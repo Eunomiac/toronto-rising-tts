@@ -120,5 +120,11 @@
   ],
   "havenBackgrounds": [],
   "havenMerits": [],
-  "havenFlaws": []
+  "havenFlaws": [],
+  "domainControl": [
+    { "district": "BayStFinancial", "tier": "full", "isSuspended": false },
+    { "district": "DupontByTheCastle", "tier": "major", "isSuspended": false },
+    { "district": "Waterfront", "tier": "major", "isSuspended": true },
+    { "district": "WestQueenWest", "tier": "major", "isSuspended": false }
+  ]
 }

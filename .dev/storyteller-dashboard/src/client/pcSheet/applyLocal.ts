@@ -214,8 +214,20 @@ const patchSeat = (seat: SeatSnapshot, command: ApplyCommand): SeatSnapshot => {
   }
 };
 
-export const applyLocal = (snapshot: SheetSnapshot, command: ApplyCommand): SheetSnapshot => ({
-  ...snapshot,
-  ok: true,
-  seats: snapshot.seats.map((seat) => (seat.color === command.color ? patchSeat(seat, command) : seat))
-});
+export const applyLocal = (snapshot: SheetSnapshot, command: ApplyCommand): SheetSnapshot => {
+  if (command.op === "chronicleTenetsSet") {
+    return { ...snapshot, ok: true, chronicleTenets: command.chronicleTenets };
+  }
+  if (command.op === "coterieDomainControlSet") {
+    const coterieData = { ...(snapshot.coterieData ?? {}), domainControl: command.domainControl };
+    return { ...snapshot, ok: true, coterieData };
+  }
+  if (!("color" in command)) {
+    return { ...snapshot, ok: true };
+  }
+  return {
+    ...snapshot,
+    ok: true,
+    seats: snapshot.seats.map((seat) => (seat.color === command.color ? patchSeat(seat, command) : seat)),
+  };
+};

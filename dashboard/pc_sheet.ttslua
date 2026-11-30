@@ -563,6 +563,7 @@ local function snapshotSeat(color, includePlayerData)
     hudBlindfold = type(pid) == "string" and S.getStateVal("playerData", pid, "conditions", "hudBlindfold") ~= nil,
     huntResonance = type(pid) == "string" and S.getStateVal("playerData", pid, "huntResonance") or nil,
     compulsion = require("core.compulsions").activeForColor(color),
+    domainControl = type(pid) == "string" and S.getStateVal("playerData", pid, "domainControl") or {},
   }
   if type(pid) == "string" and pid ~= C.StorytellerID then
     local personalResonance, personalCards = require("core.personal_conditions").seatView(pid)
@@ -592,6 +593,7 @@ local function snapshotPayload()
     manualConditions = require("core.personal_conditions").manualOptions(),
     coterieData = S.getStateVal("coterieData"),
     courtPortraits = SheetTraits.portraitOptions("coterie"),
+    chronicleTenets = S.getStateVal("chronicleTenets"),
   }
 end
 
@@ -607,11 +609,33 @@ function Dash.slimSeatSnapshot(color)
 end
 
 local function applyCommand(cmd)
+  local op = cmd.op
+  -- Chronicle-wide DATA writers (U7a) do not require a seat color.
+  if op == "chronicleTenetsSet" then
+    local tenets = cmd.chronicleTenets
+    if type(tenets) ~= "table" then
+      return "chronicleTenets must be a table"
+    end
+    S.setStateVal(tenets, "chronicleTenets")
+    return nil
+  end
+  if op == "coterieDomainControlSet" then
+    local claims = cmd.domainControl
+    if type(claims) ~= "table" then
+      return "domainControl must be a table"
+    end
+    local data = S.getStateVal("coterieData")
+    if type(data) ~= "table" then
+      return "coterieData missing"
+    end
+    data.domainControl = claims
+    S.setStateVal(data, "coterieData")
+    return nil
+  end
   local color = canonColor(cmd.color)
   if color == nil then
     return "Unknown seat color"
   end
-  local op = cmd.op
   for i = 1, #EXTENSIONS do
     local handler = EXTENSIONS[i].ops[op]
     if handler ~= nil then
@@ -792,6 +816,18 @@ local function applyCommand(cmd)
   if op == "mergePlayerData" then
     return applyMergedPlayerData(color, cmd.patch, cmd.deleteKeys)
   end
+  if op == "domainControlSet" then
+    local claims = cmd.domainControl
+    if type(claims) ~= "table" then
+      return "domainControl must be a table"
+    end
+    local pid = C.GetPlayerID(color)
+    if type(pid) ~= "string" or pid == C.StorytellerID then
+      return "No player for color " .. tostring(color)
+    end
+    S.setStateVal(claims, "playerData", pid, "domainControl")
+    return nil
+  end
   return "Unknown op: " .. tostring(op)
 end
 
@@ -822,7 +858,11 @@ function Dash.apply(jsonText)
       break
     end
     local color = canonColor(list[i].color)
-    if color ~= nil and list[i].op ~= "courtAdvantageUpsert" and list[i].op ~= "courtAdvantageDelete" then
+    if color ~= nil
+      and list[i].op ~= "courtAdvantageUpsert"
+      and list[i].op ~= "courtAdvantageDelete"
+      and list[i].op ~= "chronicleTenetsSet"
+      and list[i].op ~= "coterieDomainControlSet" then
       markTouched(color, false)
     end
   end

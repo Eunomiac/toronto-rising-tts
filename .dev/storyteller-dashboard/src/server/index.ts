@@ -29,6 +29,10 @@ import { ttsEventHub } from "./ttsEvents.js";
 import { createTtsOfflineStore } from "./ttsOfflineStore.js";
 import type { OfflineOp } from "../shared/ttsOffline.js";
 import { playerMapPinConfigFromEnv, startPlayerMapPinRelay } from "./playerMapPins.js";
+import {
+  chroniclePushConfigFromEnv,
+  maybePushChronicleFromStore,
+} from "./chronicleSnapshotPush.js";
 import { parseGenerateImageRequest, parseGenerateNpcRequest, parseRerollFieldRequest } from "../shared/npc.js";
 import { stripJsonComments } from "../shared/compulsionText.js";
 import {
@@ -114,6 +118,7 @@ const npcStats = dashboardBackupDir.then((backupDir) => createDataFileStore<NpcS
 }));
 const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
 const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
+const chroniclePushConfig = chroniclePushConfigFromEnv();
 const publicDir = path.join(distDir, "public");
 const isDev = process.argv.includes("--dev");
 
@@ -576,6 +581,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       return;
     }
     await ttsOffline.writePcs(pcs, bridgeMode !== undefined ? { bridgeMode } : {});
+    void maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, "live");
     sendJson(response, 200, { ok: true });
     return;
   }
@@ -591,6 +597,23 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       return;
     }
     await ttsOffline.writeProjects(projects, bridgeMode !== undefined ? { bridgeMode } : {});
+    void maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, "live");
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/chronicle-snapshot/push") {
+    if (!chroniclePushConfig) {
+      sendJson(response, 503, {
+        error: "Chronicle push is not configured (need COMPLICATIONS_API_URL or PLAYER_MAP_ENDPOINT, PLAYER_MAP_SESSION_CODE, COMPLICATIONS_HOST_SECRET).",
+      });
+      return;
+    }
+    const body = await readRequestJson(request).catch(() => ({}));
+    const source = typeof body === "object" && body !== null && (body as { source?: unknown }).source === "live"
+      ? "live" as const
+      : "offline" as const;
+    await maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, source);
     sendJson(response, 200, { ok: true });
     return;
   }
@@ -986,6 +1009,13 @@ void (async () => {
   if (playerMapPins) {
     startPlayerMapPinRelay(ttsEventHub, playerMapPins);
     console.log(`Player Map pin relay → ${playerMapPins.endpointBase} (session ${playerMapPins.sessionCode})`);
+  }
+
+  if (chroniclePushConfig) {
+    console.log(
+      `Companion chronicle push → ${chroniclePushConfig.endpointBase} (session ${chroniclePushConfig.sessionCode})`,
+    );
+    void maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, "offline");
   }
 
   startComplicationsFeed();

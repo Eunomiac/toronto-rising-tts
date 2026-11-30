@@ -136,6 +136,8 @@ export type SheetSnapshot = {
   readonly sessionNum?: number;
   /** Mechanics the other-condition form is allowed to turn on. */
   readonly manualConditions?: readonly ManualCondition[];
+  /** Top-level chronicle tenets content (U7a); distinct from HUD panel toggles. */
+  readonly chronicleTenets?: Readonly<Record<string, { readonly title: string; readonly description: string }>>;
 };
 
 export type DamageMode =
@@ -207,7 +209,13 @@ export type ApplyCommand =
   | { op: "autoSeat"; color: SeatColor }
   | { op: "connect"; color: SeatColor }
   | { op: "initiateRoll"; color: SeatColor; rollType: string }
-  | { op: "mergePlayerData"; color: SeatColor; patch: Record<string, unknown>; deleteKeys?: readonly string[] };
+  | { op: "mergePlayerData"; color: SeatColor; patch: Record<string, unknown>; deleteKeys?: readonly string[] }
+  /** U7a: replace top-level chronicle tenets map (no seat required at apply time). */
+  | { op: "chronicleTenetsSet"; chronicleTenets: Readonly<Record<string, { title: string; description: string }>> }
+  /** U7a: replace coterie domain-control claims. */
+  | { op: "coterieDomainControlSet"; domainControl: readonly { district: string; tier: "minor" | "major" | "full"; isSuspended: boolean }[] }
+  /** U7a: replace personal domain-control claims for a seat. */
+  | { op: "domainControlSet"; color: SeatColor; domainControl: readonly { district: string; tier: "minor" | "major" | "full"; isSuspended: boolean }[] };
 
 export type RingTarget =
   | { kind: "trait"; family: "attributes" | "skills"; key: string }

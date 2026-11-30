@@ -30,6 +30,12 @@ const trackerPatch = (seat: SeatSnapshot, which: "health" | "willpower" | "human
  * Live Send still replays the original Apply payload for full Sync fidelity.
  */
 export const pcCommandOverlay = (command: ApplyCommand, seat: SeatSnapshot | undefined): GameStateOverlay => {
+  if (command.op === "chronicleTenetsSet") {
+    return { chronicleTenets: command.chronicleTenets };
+  }
+  if (command.op === "coterieDomainControlSet") {
+    return { coterieData: { domainControl: command.domainControl } };
+  }
   const pid = seat?.playerId;
   if (!pid) {
     return {};
@@ -97,6 +103,8 @@ export const pcCommandOverlay = (command: ApplyCommand, seat: SeatSnapshot | und
     case "relationshipDelete":
       // Relationships are top-level gameState; live flush applies the op. Overlay skip is OK for FULL if Send ran.
       return {};
+    case "domainControlSet":
+      return playerPatch(pid, { domainControl: command.domainControl });
     default:
       return {};
   }

@@ -331,6 +331,8 @@ function S.GetDefaultGameState()
         downtimeClock = nil,
         --- Projects by id (TOR-232). See `.dev/Projects/Project System Overview.md`.
         projects = {},
+        --- Chronicle tenets content (Prompt Lists Response / U7a). Distinct from HUD bool `playerData.hud.reference.chronicleTenets`.
+        chronicleTenets = require("lib.chronicle_tenets").getDecoded(),
         --- Per-PC last map pin location + narrative clock when last active (TOR-245). Top-level (not in
         --- sessionScene) so cross-scene history survives scene apply. `[color] = { siteKey, districtKey?, activeAt }`.
         lastActiveMapPin = {},
@@ -1200,6 +1202,16 @@ function S.validateState()
             if type(playerData.personalConditions) ~= "table" then
                 playerData.personalConditions = {}
             end
+            -- Personal domain-control claims (Prompt Lists Response / U7a). Seed Fomórach once.
+            if type(playerData.domainControl) ~= "table" then
+                if staticRow.charKey == "fomorach" then
+                    playerData.domainControl = {
+                        { district = "PATH", tier = "minor", isSuspended = true },
+                    }
+                else
+                    playerData.domainControl = {}
+                end
+            end
             if type(playerData.desire) ~= "string" then
                 playerData.desire = ""
             else
@@ -1294,6 +1306,11 @@ function S.validateState()
     do
         local Coterie = require("core.coterie")
         Coterie.ensureInState()
+    end
+
+    -- Top-level chronicle tenets content (U7a). Old saves may lack the map entirely.
+    if type(gameState.chronicleTenets) ~= "table" or next(gameState.chronicleTenets) == nil then
+        gameState.chronicleTenets = require("lib.chronicle_tenets").getDecoded()
     end
 end
 

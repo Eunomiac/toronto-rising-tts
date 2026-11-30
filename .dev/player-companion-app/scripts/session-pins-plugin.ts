@@ -1,14 +1,19 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import worker from '../worker/index.js';
+import { handleChronicleRequest } from '../worker/chronicleStore.js';
 
 /**
- * Local Vite stand-in for the Cloudflare Worker session-pin routes so
+ * Local Vite stand-in for the Cloudflare Worker session-pin and chronicle routes so
  * `?session=` and Dashboard POSTs can be exercised without wrangler.
  */
 export function sessionPinsPlugin(): Plugin {
+  const hostSecret = process.env.COMPLICATIONS_HOST_SECRET
+    ?? process.env.HOST_SECRET
+    ?? 'local-dev-host-secret';
   const environment = {
     PLAYER_MAP_PUSH_SECRET: process.env.PLAYER_MAP_PUSH_SECRET ?? 'local-dev-push-secret',
+    HOST_SECRET: hostSecret,
     ASSETS: {
       fetch: async () => new Response('Not found', { status: 404 }),
     },
@@ -21,8 +26,9 @@ export function sessionPinsPlugin(): Plugin {
       server.middlewares.use(async (request, response, next) => {
         const url = new URL(request.url ?? '/', 'http://player-map.local');
         const isPins = /^\/api\/session\/[^/]+\/pins$/.test(url.pathname);
+        const isChronicle = /^\/api\/session\/[^/]+\/chronicle$/.test(url.pathname);
         const isHealth = url.pathname === '/api/health';
-        if (!isPins && !isHealth) {
+        if (!isPins && !isChronicle && !isHealth) {
           next();
           return;
         }
@@ -40,7 +46,19 @@ export function sessionPinsPlugin(): Plugin {
             headers,
             body,
           });
-          const workerResponse = await worker.fetch(workerRequest, environment);
+          let workerResponse: Response;
+          if (isChronicle) {
+            workerResponse = await handleChronicleRequest(workerRequest, environment, {
+              hostOk: (req) => {
+                const secret = req.headers.get('x-host-secret')
+                  || new URL(req.url).searchParams.get('secret')
+                  || '';
+                return Boolean(environment.HOST_SECRET) && secret === environment.HOST_SECRET;
+              },
+            }) ?? new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+          } else {
+            workerResponse = await worker.fetch(workerRequest, environment);
+          }
           await writeResponse(response, workerResponse);
         } catch (error: unknown) {
           response.statusCode = 500;
