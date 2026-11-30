@@ -22,6 +22,7 @@
   inset: 0;
   display: block;
   pointer-events: none;
+  transform-origin: center center;
   mask-position: center;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -30,55 +31,80 @@
   -webkit-mask-repeat: no-repeat;
 }
 
-.companion-token__bg {
-  background: #6b1522;
-  mask-image: url('/assets/icons/left_panel/project-icon-bg.svg');
-  -webkit-mask-image: url('/assets/icons/left_panel/project-icon-bg.svg');
-}
-
+/* Indicator sits behind the diamond so only the side wedges show while it scales. */
 .companion-token__indicator {
+  z-index: 0;
   background: #220000;
   mask-image: url('/assets/icons/left_panel/project-icon-indicator.svg');
   -webkit-mask-image: url('/assets/icons/left_panel/project-icon-indicator.svg');
 }
 
+.companion-token__bg {
+  z-index: 1;
+  background: #6b1522;
+  mask-image: url('/assets/icons/left_panel/project-icon-bg.svg');
+  -webkit-mask-image: url('/assets/icons/left_panel/project-icon-bg.svg');
+}
+
 .companion-token__glyph {
+  z-index: 2;
   background: #e1c66c;
   mask-image: url('/assets/icons/left_panel/project-icon-glyph.svg');
   -webkit-mask-image: url('/assets/icons/left_panel/project-icon-glyph.svg');
 }
 
-/* Soft gold pulse while there is a game worth watching. */
 .companion-token.observer-game .companion-token__indicator {
-  background: #ffdd00;
-  animation: companion-indicator-soft 1.35s ease-in-out infinite;
+  background: #220000;
+  animation: companion-indicator-soft 3s ease-in-out infinite;
 }
 
-/* Fast green pulse when this character can act — wins over observer-game. */
+/* Awaiting action overrides observer-game. */
 .companion-token.awaiting-action .companion-token__indicator {
-  background: #00ff00;
-  animation: companion-indicator-urgent 0.55s ease-in-out infinite;
+  background: #ffdd00;
+  animation: companion-indicator-strong 1.5s ease-in-out infinite;
 }
 
 @keyframes companion-indicator-soft {
-  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 221, 0, 0)); }
-  50% { filter: drop-shadow(0 0 0.55rem rgba(255, 221, 0, 0.85)); }
+  25% {
+    transform: scale(1);
+    background-color: #220000;
+  }
+  50% {
+    transform: scale(1.05);
+    background-color: #990000;
+  }
+  75% {
+    transform: scale(1);
+    background-color: #220000;
+  }
 }
 
-@keyframes companion-indicator-urgent {
-  0%, 100% { filter: drop-shadow(0 0 0.15rem rgba(0, 255, 0, 0.35)); }
-  50% { filter: drop-shadow(0 0 0.85rem rgba(0, 255, 0, 1)); }
+@keyframes companion-indicator-strong {
+  0% {
+    transform: scale(1);
+    background-color: #ffdd00;
+  }
+  50% {
+    transform: scale(1.35);
+    background-color: #fff090;
+  }
+  100% {
+    transform: scale(1);
+    background-color: #ffdd00;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .companion-token.observer-game .companion-token__indicator {
     animation: none;
-    filter: drop-shadow(0 0 0.45rem rgba(255, 221, 0, 0.8));
+    transform: none;
+    background: #990000;
   }
 
   .companion-token.awaiting-action .companion-token__indicator {
     animation: none;
-    filter: drop-shadow(0 0 0.55rem rgba(0, 255, 0, 0.95));
+    transform: none;
+    background: #fff090;
   }
 }
 

@@ -127,8 +127,8 @@ export function CompanionShell() {
         aria-label="Games"
         onClick={() => go(`/library${identitySearch(identity.user as CharacterKey, identity.session)}`)}
       >
-        <span className="companion-token__bg" aria-hidden="true" />
         <span className="companion-token__indicator" aria-hidden="true" />
+        <span className="companion-token__bg" aria-hidden="true" />
         <span className="companion-token__glyph" aria-hidden="true" />
       </button>
       <App />
