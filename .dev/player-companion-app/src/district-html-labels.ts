@@ -1,5 +1,8 @@
 /** Fixed HTML district name markers (Impact), above fills and below street/site chrome. */
 
+import type { DistrictFeatureCollection, MapLabelCollection } from './types';
+import { featureBounds } from './data';
+
 /** Shared with site labels/icons and player pins — hide below this zoom together. */
 export const DISTRICT_LABEL_MIN_ZOOM = 12.5;
 
@@ -66,6 +69,27 @@ export function districtLabelLngLat(
     offset.x ?? 0,
     offset.y ?? 0,
   );
+}
+
+/**
+ * Camera target when selecting a district: the HTML name label (with design offsets),
+ * not the polygon centroid — large water districts otherwise pan into empty lake.
+ */
+export function districtFocusCenter(
+  key: string,
+  districts: DistrictFeatureCollection,
+  labels: MapLabelCollection,
+): [number, number] | null {
+  const label = labels.features.find((feature) => (
+    feature.properties.kind === 'district' && feature.properties.key === key
+  ));
+  if (label) {
+    return districtLabelLngLat(key, label.geometry.coordinates as [number, number]);
+  }
+  const feature = districts.features.find((candidate) => candidate.properties.key === key);
+  if (!feature) return null;
+  const [[west, south], [east, north]] = featureBounds(feature.geometry.coordinates);
+  return [(west + east) / 2, (south + north) / 2];
 }
 
 /**

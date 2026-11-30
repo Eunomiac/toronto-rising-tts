@@ -21,6 +21,7 @@ import { ORIENTATION_STREETS, type OrientationStreetCategory } from './orientati
 import {
   createDistrictLabelElement,
   DISTRICT_LABEL_MIN_ZOOM,
+  districtFocusCenter,
   districtLabelLngLat,
   setDistrictLabelState,
 } from './district-html-labels';
@@ -194,23 +195,30 @@ function districtKey(feature: MapGeoJSONFeature | undefined): string | null {
 
 /** Site name labels and district focus share this floor so labels are readable after a select. */
 const DISTRICT_FOCUS_MIN_ZOOM = 13.5;
+const DISTRICT_FOCUS_PADDING = { top: 116, right: 52, bottom: 260, left: 120 };
 
-function focusDistrict(map: Map, districts: DistrictFeatureCollection, key: string) {
-  const feature = districts.features.find((candidate) => candidate.properties.key === key);
-  if (!feature) return;
+function focusDistrict(
+  map: Map,
+  districts: DistrictFeatureCollection,
+  labels: MapLabelCollection,
+  key: string,
+) {
+  const center = districtFocusCenter(key, districts, labels);
+  if (!center) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const padding = { top: 116, right: 52, bottom: 260, left: 120 };
-  const bounds = featureBounds(feature.geometry.coordinates);
-  // Prefer cameraForBounds so we can floor zoom at 13.5 even under reduced-motion
-  // (fitBounds minZoom is unreliable when duration is 0).
-  const camera = map.cameraForBounds(bounds, { padding, maxZoom: 15 });
-  const zoom = Math.max(camera?.zoom ?? DISTRICT_FOCUS_MIN_ZOOM, DISTRICT_FOCUS_MIN_ZOOM);
-  const center = camera?.center ?? map.getCenter();
+  const feature = districts.features.find((candidate) => candidate.properties.key === key);
+  // Zoom still respects how large the polygon is, but the camera centers on the name label.
+  let zoom = DISTRICT_FOCUS_MIN_ZOOM;
+  if (feature) {
+    const bounds = featureBounds(feature.geometry.coordinates);
+    const camera = map.cameraForBounds(bounds, { padding: DISTRICT_FOCUS_PADDING, maxZoom: 15 });
+    zoom = Math.max(camera?.zoom ?? DISTRICT_FOCUS_MIN_ZOOM, DISTRICT_FOCUS_MIN_ZOOM);
+  }
   if (reduced) {
-    map.jumpTo({ center, zoom });
+    map.jumpTo({ center, zoom, padding: DISTRICT_FOCUS_PADDING });
     return;
   }
-  map.easeTo({ center, zoom, duration: 850 });
+  map.easeTo({ center, zoom, padding: DISTRICT_FOCUS_PADDING, duration: 850 });
 }
 
 function focusPath(map: Map, bounds: MapViewProps['pathBounds']) {
@@ -1259,7 +1267,7 @@ export function MapView({
         if (selectedRef.current === 'PATH') focusPath(map, pathBounds);
         else {
           map.setFeatureState({ source: SOURCE_ID, id: selectedRef.current }, { selected: true });
-          focusDistrict(map, districtsRef.current, selectedRef.current);
+          focusDistrict(map, districtsRef.current, labelsRef.current, selectedRef.current);
         }
       }
       if (!map.getLayer(SITE_LAYER_ID)) {
@@ -1639,7 +1647,7 @@ export function MapView({
       skipNextDistrictFocusRef.current = false;
       return;
     }
-    focusDistrict(map, districtsRef.current, selectedKey);
+    focusDistrict(map, districtsRef.current, labelsRef.current, selectedKey);
   }, [overlay, pathBounds, selectedKey, skipNextDistrictFocusRef]);
 
   return (

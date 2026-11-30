@@ -23,7 +23,7 @@
 
 ### Map Navigation
 -[✅] site labels should appear at zoom levels above 13.5
--[✅] regardless of how large a District is, when the map pans to a district (e.g. because it was selected), the minimum zoom level should be 13.5 (allowing site labels to show up). For large districts, center the viewport in the middle of the district
+-[✅] regardless of how large a District is, when the map pans to a district (e.g. because it was selected), the minimum zoom level should be 13.5 (allowing site labels to show up). Center the viewport on the district name label (not the polygon midpoint — islands/water districts otherwise drift south/west)
 -[✅] the toronto indicator that appears at very low zoom levels is not aligned with the city; it appears to be pointing to a location somewhere north of Toronto
 -[✅] when the map auto-pans to Toronto (e.g. on initial load or due to a toronto locator click), the zoom level should be set at 12.5, enough for most labels and site icons to appear
 -[✅] upon selecting a hunting overlay, the zoom level should be set to 11.5, centered on Toronto. Hunting overlays should not automatically close until the zoom level falls below 10.3

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { districtLabelLngLat, offsetLngLatByRefPixels } from './district-html-labels';
+import {
+  districtFocusCenter,
+  districtLabelLngLat,
+  offsetLngLatByRefPixels,
+} from './district-html-labels';
+import type { DistrictFeatureCollection, MapLabelCollection } from './types';
 
 describe('offsetLngLatByRefPixels', () => {
   it('returns the same point when the pixel offset is zero', () => {
@@ -30,5 +35,47 @@ describe('districtLabelLngLat', () => {
   it('leaves districts without a nudge at their catalog coordinates', () => {
     const base: [number, number] = [-79.3973926, 43.6717204];
     expect(districtLabelLngLat('Yorkville', base)).toEqual(base);
+  });
+});
+
+describe('districtFocusCenter', () => {
+  const districts = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { key: 'CentreIsland', name: 'Centre Island' },
+        geometry: {
+          type: 'MultiPolygon',
+          // Wide water-heavy bbox south/west of the label — old focus would pan into the lake.
+          coordinates: [[[
+            [-79.40, 43.60],
+            [-79.35, 43.60],
+            [-79.35, 43.63],
+            [-79.40, 43.63],
+            [-79.40, 43.60],
+          ]]],
+        },
+      },
+    ],
+  } as unknown as DistrictFeatureCollection;
+
+  const labels = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { key: 'CentreIsland', name: 'Centre Island', kind: 'district' },
+        geometry: { type: 'Point', coordinates: [-79.371, 43.619] },
+      },
+    ],
+  } as MapLabelCollection;
+
+  it('centers on the district label (with design offsets), not the polygon midpoint', () => {
+    const center = districtFocusCenter('CentreIsland', districts, labels);
+    expect(center).toEqual(districtLabelLngLat('CentreIsland', [-79.371, 43.619]));
+    const midpoint: [number, number] = [(-79.40 + -79.35) / 2, (43.60 + 43.63) / 2];
+    expect(center![0]).not.toBeCloseTo(midpoint[0], 3);
+    expect(center![1]).not.toBeCloseTo(midpoint[1], 3);
   });
 });
