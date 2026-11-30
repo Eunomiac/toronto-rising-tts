@@ -228,8 +228,9 @@ function focusPath(map: Map, bounds: MapViewProps['pathBounds']) {
     maxZoom: 14,
     duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850,
   });
+  // Floor at district-focus zoom so PATH cannot leave the map too far out for labels / pan-highlight.
   map.once('moveend', () => {
-    if (map.getZoom() < 12) map.setZoom(12);
+    if (map.getZoom() < DISTRICT_FOCUS_MIN_ZOOM) map.setZoom(DISTRICT_FOCUS_MIN_ZOOM);
   });
 }
 
@@ -1295,19 +1296,8 @@ export function MapView({
       syncSiteLabelVisibility(siteLabelMarkersRef.current, map.getZoom(), siteKey);
     };
     const applyDistrictHoverAtPoint = (point: { x: number; y: number }, includeSites: boolean) => {
+      // Only the districts layer toggle may suppress highlight — never zoom, PATH, or selection.
       if (!layerVisibilityRef.current.districts) return;
-      // Pan/center highlight only while district labels are visible (same zoom gate as labels).
-      if (map.getZoom() < DISTRICT_LABEL_MIN_ZOOM) {
-        rememberHoveredSite(null);
-        if (hoveredRef.current) {
-          if (hoveredRef.current !== 'PATH') clearDistrictHover(hoveredRef.current);
-          hoveredRef.current = null;
-          syncHoverBorders(map, districtsRef.current, null);
-          refreshDistrictHtmlLabelStates();
-        }
-        map.getCanvas().style.cursor = '';
-        return;
-      }
       const screenPoint: [number, number] = [point.x, point.y];
       if (includeSites && map.getLayer(SITE_LAYER_ID)) {
         const siteHit = map.queryRenderedFeatures(screenPoint, { layers: [SITE_LAYER_ID] })[0];
@@ -1397,6 +1387,7 @@ export function MapView({
     if (coarseHover) {
       map.on('move', queueViewportHover);
       map.on('moveend', applyViewportCenterHover);
+      map.on('zoomend', applyViewportCenterHover);
       map.on('resize', applyViewportCenterHover);
       applyViewportCenterHover();
     } else {
