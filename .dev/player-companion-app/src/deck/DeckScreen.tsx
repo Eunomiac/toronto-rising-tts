@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { characterLabel, identitySearch, readIdentity, type CharacterKey } from "../identity";
+import { characterLabel, identitySearch, readIdentity, type CompanionUser } from "../identity";
 import { fetchLibrary, type LibrarySession } from "../sessions";
 import type { ClientRole } from "./engine/types";
 import { GameView } from "./components/GameView";
@@ -65,8 +65,10 @@ export function DeckScreen({
   );
 }
 
-function rowLabel(row: LibrarySession, user: CharacterKey | null): string {
+function rowLabel(row: LibrarySession, user: CompanionUser | null): string {
   const name = characterLabel(row.charKey);
-  if (row.charKey === user) return `Your game · ${row.subject.playerLabel}`;
+  if (user && user !== "storyteller" && row.charKey === user) {
+    return `Your game · ${row.subject.playerLabel}`;
+  }
   return `${name}'s game`;
 }

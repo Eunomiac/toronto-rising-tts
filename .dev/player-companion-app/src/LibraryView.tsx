@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { characterLabel, forgetCharacter, identitySearch, type CharacterKey } from "./identity";
+import {
+  characterLabel,
+  forgetCharacter,
+  identitySearch,
+  isStoryteller,
+  type CompanionUser,
+} from "./identity";
 import { fetchLibrary, type LibrarySession } from "./sessions";
 
 export function LibraryView({
@@ -7,18 +13,23 @@ export function LibraryView({
   session,
   onOpen,
 }: {
-  user: CharacterKey;
+  user: CompanionUser;
   session: string | null;
   onOpen: (path: string) => void;
 }) {
   const [rows, setRows] = useState<LibrarySession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const storyteller = isStoryteller(user);
 
   useEffect(() => {
     let active = true;
     fetchLibrary(user)
       .then((list) => {
         if (!active) return;
+        if (storyteller) {
+          setRows(list);
+          return;
+        }
         const own = list.filter((row) => row.charKey === user);
         const watching = list.filter((row) => row.charKey !== user);
         setRows([...own, ...watching]);
@@ -29,7 +40,7 @@ export function LibraryView({
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, storyteller]);
 
   return (
     <main className="companion-library">
@@ -49,17 +60,25 @@ export function LibraryView({
       {error && <p>{error}</p>}
       {rows && rows.length === 0 && <p>No games are open.</p>}
       <ul>
-        {rows?.map((row) => (
-          <li key={row.id} className={row.charKey === user ? "own" : undefined}>
-            <button
-              type="button"
-              onClick={() => onOpen(`/g/${row.deckRoomId}?role=${row.join.role}&token=${encodeURIComponent(row.join.token)}&user=${user}${session ? `&session=${encodeURIComponent(session)}` : ""}`)}
-            >
-              <strong>{row.charKey === user ? "Your game" : `${characterLabel(row.charKey)}'s game`}</strong>
-              <span> · {row.subject.playerLabel}{row.status === "finished" ? " · finished" : ""}</span>
-            </button>
-          </li>
-        ))}
+        {rows?.map((row) => {
+          const title = storyteller
+            ? `${characterLabel(row.charKey)}'s game`
+            : row.charKey === user
+              ? "Your game"
+              : `${characterLabel(row.charKey)}'s game`;
+          const roleNote = storyteller ? " · Storyteller" : row.join.role === "observer" ? " · watching" : "";
+          return (
+            <li key={row.id} className={!storyteller && row.charKey === user ? "own" : undefined}>
+              <button
+                type="button"
+                onClick={() => onOpen(`/g/${row.deckRoomId}?role=${row.join.role}&token=${encodeURIComponent(row.join.token)}&user=${user}${session ? `&session=${encodeURIComponent(session)}` : ""}`)}
+              >
+                <strong>{title}</strong>
+                <span> · {row.subject.playerLabel}{row.status === "finished" ? " · finished" : ""}{roleNote}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

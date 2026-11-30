@@ -53,7 +53,7 @@ Players already have a public map and a separate deck page. A deck game is tied 
 
 - R1. The Player Companion is a new app at `.dev/player-companion-app`.
 - R2. The first screen is a dropdown of the five player characters, unless the address already names one of them. The `user` value is the character key: `aishe`, `blackCaesar`, `fomorach`, `lordLucien`, or `rashid`. The labels are Aishe, Black Caesar, Fomorach, Lord Lucien, and Rashid. Example: `?session=tts-tr&user=aishe`. A valid `user` skips the dropdown. The phone remembers the last character and the last `session` value. `session` continues to select map pins the way `.dev/player-map/src/sessionPins.ts` does now.
-- R3. The chosen character is a label. There is no password. The player can open the dropdown again and pick a different character. The Storyteller is not a sixth name on this list.
+- R3. The chosen character is a label. There is no password. The player can open the dropdown again and pick a different character. The login screen also offers **Storyteller**, which is not a map-pin character: it opens the Games library for every session with the storyteller join token (and later Project Launch ST views). Anyone who picks that name gets ST access the same way a wrong character name works today — sorted out in chat, not by a password.
 
 #### Sessions
 

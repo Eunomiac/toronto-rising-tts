@@ -61,7 +61,9 @@ export default {
 
     if (url.pathname === "/api/sessions" && request.method === "GET") {
       const asKey = url.searchParams.get("as") || "";
-      if (!isCharacterKey(asKey)) return json({ error: "Unknown character" }, 400);
+      if (asKey !== "storyteller" && !isCharacterKey(asKey)) {
+        return json({ error: "Unknown character" }, 400);
+      }
       const response = await registry(env).fetch(`https://registry/list?as=${asKey}`);
       return json(await response.json(), response.status);
     }

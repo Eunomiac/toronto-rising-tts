@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🔴 TOR-826 — Dashboard Apply for web Deck of Complications
+
+**How to verify:** Save & Play so the new Global command is loaded. Start a Deck of Complications from an eligible finished PC roll on the Dashboard, play it to the end on the Storyteller board (Confirm End), then click Apply on the Dashboard. Success: the alert about a nil value does not appear, the roll margin updates with the deck total, and the game leaves the companion finished list after apply.
+
+#### 🔴 TOR-827 — Companion Storyteller login for Games
+
+**How to verify:** Open the player companion, choose Storyteller on the login screen (or use `?user=storyteller`), open Games from the top-right control. If any decks are open or finished, they should all be listed. Opening one should put you on the Storyteller board for that game (enhance / negate / Confirm End controls), not as a watcher.
+
 #### 🟡 TOR-824 — Theme loop stays in the session-start save
 
 > **Agent-assessment note:** The object is in save 230 and the catalog points TR_Loop at it. You still need to hear the loop through onboarding, because the bundle link is empty until the full build uploads it.

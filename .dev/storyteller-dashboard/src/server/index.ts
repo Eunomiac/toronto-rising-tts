@@ -733,20 +733,27 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "roomId, color, rollId, and finalTotal are required." });
         return;
       }
-      const color = JSON.stringify(body.color);
-      const rollId = JSON.stringify(body.rollId);
-      const roomId = JSON.stringify(body.roomId);
-      const total = Number(body.finalTotal);
-      const script = [
-        `local Rolls=require('core.complications_rolls')`,
-        `local target,err=Rolls.capture(${color},${rollId})`,
-        `if not target then return {ok=false,error=tostring(err)} end`,
-        `local finishErr=Rolls.finish(target,${total},${roomId})`,
-        `return {ok=finishErr==nil,error=finishErr and tostring(finishErr) or nil}`
-      ].join("\n");
+      // External Editor snippets cannot `require` — call the Global entry (same pattern as Rolls/Scenes).
+      const payloadJson = JSON.stringify({
+        color: body.color,
+        rollId: body.rollId,
+        finalTotal: Number(body.finalTotal),
+        roomId: body.roomId,
+      });
+      const script = `return GlobalDashboardComplicationsApply([===[${payloadJson}]===])`;
       const result = await dashboardTtsBridge.executeLua(script);
-      const applied = result.returnValue as { ok?: boolean } | undefined;
-      if (!result.error && !result.timedOut && applied?.ok !== false && body.roomId) {
+      let appliedOk: boolean | undefined;
+      if (typeof result.returnValue === "string") {
+        try {
+          const parsed = JSON.parse(result.returnValue) as { ok?: boolean };
+          appliedOk = parsed.ok;
+        } catch {
+          appliedOk = undefined;
+        }
+      } else if (result.returnValue && typeof result.returnValue === "object") {
+        appliedOk = (result.returnValue as { ok?: boolean }).ok;
+      }
+      if (!result.error && !result.timedOut && appliedOk !== false && body.roomId) {
         try {
           await acknowledgeAppliedDeck(body.roomId);
         } catch (ackError: unknown) {

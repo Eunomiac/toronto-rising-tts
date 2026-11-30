@@ -4,7 +4,7 @@ import {
   finishSession,
   publicSessions,
   removeSession,
-  type CharacterKey,
+  type LibraryViewer,
   type SessionRecord,
 } from "./sessions";
 
@@ -30,7 +30,7 @@ export class SessionRegistry implements DurableObject {
       const asKey = url.searchParams.get("as");
       const list = await this.read();
       if (!asKey) return Response.json({ sessions: [] });
-      return Response.json({ sessions: publicSessions(list, asKey as CharacterKey) });
+      return Response.json({ sessions: publicSessions(list, asKey as LibraryViewer) });
     }
 
     if (request.method === "GET" && url.pathname === "/finished") {

@@ -1,4 +1,4 @@
-import type { CharacterKey } from "./identity";
+import type { CharacterKey, CompanionUser } from "./identity";
 
 export type LibrarySession = {
   id: string;
@@ -16,10 +16,10 @@ export type LibrarySession = {
   deckRoomId: string;
   status: "open" | "finished";
   finalTotal: number | null;
-  join: { role: "player" | "observer"; token: string };
+  join: { role: "player" | "observer" | "storyteller"; token: string };
 };
 
-export async function fetchLibrary(asKey: CharacterKey): Promise<LibrarySession[]> {
+export async function fetchLibrary(asKey: CompanionUser): Promise<LibrarySession[]> {
   const response = await fetch(`/api/sessions?as=${encodeURIComponent(asKey)}`);
   if (!response.ok) throw new Error("Could not load games.");
   const body = (await response.json()) as { sessions?: LibrarySession[] };

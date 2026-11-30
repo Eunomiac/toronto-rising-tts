@@ -60,4 +60,15 @@ describe("session registry", () => {
     expect(finishedSessions(list)[0]?.finalTotal).toBe(4);
     expect(removeSession(list, "a")).toEqual([]);
   });
+
+  it("lists every game for the Storyteller with the storyteller token", () => {
+    const list = [
+      session("a", "aishe"),
+      finishSession([session("b", "rashid")], "b", 2)[0]!,
+    ];
+    const rows = publicSessions(list, "storyteller");
+    expect(rows.map((row) => row.id)).toEqual(["a", "b"]);
+    expect(rows.every((row) => row.join.role === "storyteller")).toBe(true);
+    expect(rows[0]?.join.token).toBe("st-a");
+  });
 });

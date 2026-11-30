@@ -32,6 +32,8 @@ export type SessionRecord = {
   createdAt: number;
 };
 
+export type LibraryViewer = CharacterKey | "storyteller";
+
 export type PublicSession = {
   id: string;
   charKey: CharacterKey;
@@ -41,7 +43,7 @@ export type PublicSession = {
   deckRoomId: string;
   status: "open" | "finished";
   finalTotal: number | null;
-  join: { role: "player" | "observer"; token: string };
+  join: { role: "player" | "observer" | "storyteller"; token: string };
 };
 
 export function isCharacterKey(value: string): value is CharacterKey {
@@ -68,8 +70,24 @@ export function removeSession(list: readonly SessionRecord[], sessionId: string)
   return list.filter((session) => session.id !== sessionId);
 }
 
-/** Owner sees open and finished games. Everyone else sees other characters' open games only. */
-export function publicSessions(list: readonly SessionRecord[], asKey: CharacterKey): PublicSession[] {
+/**
+ * Owner sees open and finished games. Other characters see others' open games as observers.
+ * Storyteller sees every session and joins with the storyteller token (library / ST board).
+ */
+export function publicSessions(list: readonly SessionRecord[], asKey: LibraryViewer): PublicSession[] {
+  if (asKey === "storyteller") {
+    return list.map((session) => ({
+      id: session.id,
+      charKey: session.charKey,
+      kind: session.kind,
+      stage: session.stage,
+      subject: session.subject,
+      deckRoomId: session.deckRoomId,
+      status: session.status,
+      finalTotal: session.finalTotal,
+      join: { role: "storyteller" as const, token: session.stToken },
+    }));
+  }
   return list.flatMap((session) => {
     const own = session.charKey === asKey;
     if (!own && session.status !== "open") return [];

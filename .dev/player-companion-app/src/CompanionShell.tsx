@@ -1,6 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { App } from "./App";
-import { identitySearch, readIdentity, rememberIdentity, type CharacterKey } from "./identity";
+import {
+  identitySearch,
+  isStoryteller,
+  readIdentity,
+  rememberIdentity,
+  type CompanionUser,
+} from "./identity";
 import { LoginView } from "./LoginView";
 import { LibraryView } from "./LibraryView";
 import { fetchLibrary, roomNeedsPlayer } from "./sessions";
@@ -61,11 +67,21 @@ export function CompanionShell() {
   useEffect(() => {
     if (!identity.user || route.kind === "game") return;
     let active = true;
+    const user = identity.user as CompanionUser;
     const tick = () => {
-      fetchLibrary(identity.user as CharacterKey)
+      fetchLibrary(user)
         .then(async (rows) => {
           const open = rows.filter((row) => row.status === "open");
-          const mine = open.filter((row) => row.charKey === identity.user && row.join.role === "player");
+          if (isStoryteller(user)) {
+            if (!active) return;
+            // Storyteller token highlights when any open game is waiting on its player.
+            const flags = await Promise.all(open.map((row) => roomNeedsPlayer(row.deckRoomId)));
+            if (!active) return;
+            setAwaitingAction(flags.some(Boolean));
+            setObserverGame(false);
+            return;
+          }
+          const mine = open.filter((row) => row.charKey === user && row.join.role === "player");
           const watching = open.some((row) => row.join.role === "observer");
           const flags = await Promise.all(mine.map((row) => roomNeedsPlayer(row.deckRoomId)));
           if (!active) return;
@@ -109,8 +125,10 @@ export function CompanionShell() {
     );
   }
 
+  const companionUser = identity.user as CompanionUser;
+
   if (route.kind === "library") {
-    return <LibraryView user={identity.user} session={identity.session} onOpen={go} />;
+    return <LibraryView user={companionUser} session={identity.session} onOpen={go} />;
   }
 
   const tokenClass = [
@@ -125,7 +143,7 @@ export function CompanionShell() {
         type="button"
         className={tokenClass}
         aria-label="Games"
-        onClick={() => go(`/library${identitySearch(identity.user as CharacterKey, identity.session)}`)}
+        onClick={() => go(`/library${identitySearch(companionUser, identity.session)}`)}
       >
         {/* Real SVG layers (not CSS masks) so drop-shadow can follow the wing silhouette. */}
         <svg className="companion-token__indicator" viewBox="0 0 129 129" aria-hidden="true">

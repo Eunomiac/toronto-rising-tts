@@ -1901,6 +1901,43 @@ function GlobalDashboardRollsApply(params)
     return require("dashboard.rolls").apply(jsonText)
 end
 
+--- Storyteller Dashboard: apply a finished web Deck of Complications total onto a captured PC roll.
+--- External Editor snippets cannot `require` modules; this Global entry does the capture+finish work.
+--- @param params table|string `{ color, rollId, finalTotal, roomId }` or JSON text / `{ json = "..." }`
+--- @return string JSON `{ ok, error? }`
+function GlobalDashboardComplicationsApply(params)
+    local refusal = dashboardLoadingRefusal()
+    if refusal then
+        return refusal
+    end
+    local payload = params
+    if type(params) == "string" then
+        payload = JSON.decode(params)
+    elseif type(params) == "table" and type(params.json) == "string" then
+        payload = JSON.decode(params.json)
+    end
+    if type(payload) ~= "table" then
+        return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
+    end
+    local color = payload.color
+    local rollId = payload.rollId
+    local roomId = payload.roomId
+    local total = tonumber(payload.finalTotal)
+    if type(color) ~= "string" or type(rollId) ~= "string" or type(roomId) ~= "string" or not total then
+        return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
+    end
+    local Rolls = require("core.complications_rolls")
+    local target, err = Rolls.capture(color, rollId)
+    if not target then
+        return JSON.encode({ ok = false, error = tostring(err) })
+    end
+    local finishErr = Rolls.finish(target, total, roomId)
+    return JSON.encode({
+        ok = finishErr == nil,
+        error = finishErr and tostring(finishErr) or nil,
+    })
+end
+
 --- Storyteller Dashboard roll options pop-up: the values the TTS options modal would open with.
 --- @param params table|string `{ color = "Red" }` or the seat colour
 --- @return string JSON `{ ok, … }`
