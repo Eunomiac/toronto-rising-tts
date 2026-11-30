@@ -4,10 +4,11 @@ export const DISTRICT_LAYOUT_STORAGE_KEY = 'toronto-rising-player-map-district-l
 /** Desktop image chrome needs a wide *and* tall viewport — landscape phones stay on the text panel. */
 export const DISTRICT_LAYOUT_BREAKPOINT = '(min-width: 52rem) and (min-height: 40rem)';
 /**
- * Phone / short-window landscape only. Full-screen desktop is landscape too, so bare
- * `orientation: landscape` must never drive the mobile horizontal chrome.
+ * Width ceiling for phone / small-tablet chrome (1024px). Horizontal mobile styles also
+ * require landscape — never match a full-screen desktop monitor on width alone.
  */
-export const MOBILE_LANDSCAPE_QUERY = `(orientation: landscape) and (not (${DISTRICT_LAYOUT_BREAKPOINT}))`;
+export const MOBILE_MAX_WIDTH = '64rem';
+export const MOBILE_LANDSCAPE_QUERY = `(orientation: landscape) and (max-width: ${MOBILE_MAX_WIDTH})`;
 
 export function isMobileLandscape(
   matchMediaImpl: (query: string) => { matches: boolean } = window.matchMedia.bind(window),

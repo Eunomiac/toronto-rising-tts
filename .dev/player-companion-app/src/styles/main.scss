@@ -1,8 +1,9 @@
 @use 'tokens' as *;
 
-// Keep in sync with layoutMode.ts DISTRICT_LAYOUT_BREAKPOINT / MOBILE_LANDSCAPE_QUERY.
-// Bare `orientation: landscape` matches full-screen desktop and must not drive phone chrome.
-$mobile-landscape: '(orientation: landscape) and (not ((min-width: 52rem) and (min-height: 40rem)))';
+// Keep in sync with layoutMode.ts MOBILE_LANDSCAPE_QUERY / MOBILE_MAX_WIDTH (64rem = 1024px).
+// Horizontal phone chrome: landscape AND below the width ceiling — never full-screen desktop.
+$mobile-max-width: 64rem;
+$mobile-landscape: '(orientation: landscape) and (max-width: #{$mobile-max-width})';
 
 * { box-sizing: border-box; }
 

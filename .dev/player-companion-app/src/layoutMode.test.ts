@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISTRICT_LAYOUT_BREAKPOINT, isMobileLandscape, resolveImageChrome } from './layoutMode';
+import { isMobileLandscape, MOBILE_LANDSCAPE_QUERY, resolveImageChrome } from './layoutMode';
 
 describe('resolveImageChrome', () => {
   it('forces image or panel regardless of viewport', () => {
@@ -14,13 +14,16 @@ describe('resolveImageChrome', () => {
 });
 
 describe('isMobileLandscape', () => {
-  it('is false when the viewport matches desktop chrome', () => {
-    expect(isMobileLandscape(() => ({ matches: false }))).toBe(false);
+  it('uses a width-capped landscape query so full-screen desktop never matches', () => {
+    expect(MOBILE_LANDSCAPE_QUERY).toBe('(orientation: landscape) and (max-width: 64rem)');
+    expect(isMobileLandscape((query) => ({
+      matches: query === MOBILE_LANDSCAPE_QUERY ? false : true,
+    }))).toBe(false);
   });
 
-  it('is true for landscape phones that miss the desktop wide-and-tall break', () => {
+  it('is true for landscape viewports at or under the mobile width ceiling', () => {
     expect(isMobileLandscape((query) => ({
-      matches: query === `(orientation: landscape) and (not (${DISTRICT_LAYOUT_BREAKPOINT}))`,
+      matches: query === MOBILE_LANDSCAPE_QUERY,
     }))).toBe(true);
   });
 });
