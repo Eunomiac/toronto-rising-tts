@@ -333,6 +333,8 @@ function IconRailItem({
   );
 }
 
+const HOMESTEAD_BLURB_PANEL_GAP_PX = 6;
+
 function HomesteadBlurb({
   trait,
   open,
@@ -344,6 +346,49 @@ function HomesteadBlurb({
 }) {
   const rootRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLParagraphElement>(null);
+
+  // Anchor just above the live district panel height (not its max-height guess).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+
+    let panelObserver: ResizeObserver | null = null;
+    const clearBottom = () => {
+      root.style.removeProperty('bottom');
+    };
+    const syncToPanel = (panel: Element) => {
+      const top = panel.getBoundingClientRect().top;
+      root.style.bottom = `${Math.max(0, window.innerHeight - top + HOMESTEAD_BLURB_PANEL_GAP_PX)}px`;
+    };
+    const watchPanel = (panel: Element | null) => {
+      panelObserver?.disconnect();
+      panelObserver = null;
+      if (!panel) {
+        clearBottom();
+        return;
+      }
+      syncToPanel(panel);
+      panelObserver = new ResizeObserver(() => syncToPanel(panel));
+      panelObserver.observe(panel);
+    };
+    const findPanel = () => document.querySelector('.district-panel');
+    watchPanel(findPanel());
+
+    const treeObserver = new MutationObserver(() => watchPanel(findPanel()));
+    treeObserver.observe(document.body, { childList: true, subtree: true });
+    const onResize = () => {
+      const panel = findPanel();
+      if (panel) syncToPanel(panel);
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      treeObserver.disconnect();
+      panelObserver?.disconnect();
+      window.removeEventListener('resize', onResize);
+      clearBottom();
+    };
+  }, []);
 
   useGSAP(() => {
     const root = rootRef.current;

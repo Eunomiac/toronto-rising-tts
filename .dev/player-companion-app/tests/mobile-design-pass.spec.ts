@@ -280,7 +280,32 @@ test.describe('Mobile design document pass', () => {
     expect(box.y + box.height).toBeGreaterThan(viewport.height * 0.7);
   });
 
-  test('hunting overlay clears only below zoom 10.3', async ({ page }, testInfo) => {
+  test('homestead blurb anchors just above the district panel', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Portrait phone only');
+    test.setTimeout(90_000);
+    await prepareNetwork(page, testInfo);
+    await page.goto('/?user=aishe');
+    await waitForMap(page);
+    await openRailMenu(page, /^Map Layers$/i);
+    await page.getByRole('button', { name: /^Rosedale$/i }).click();
+    await expect(page.locator('.district-panel')).toBeVisible();
+    await openRailMenu(page, /^Homestead$/i);
+    await page.getByRole('button', { name: /^Affair$/i }).click();
+    const gap = await page.evaluate(() => {
+      const blurb = document.querySelector('.homestead-blurb') as HTMLElement | null;
+      const panel = document.querySelector('.district-panel') as HTMLElement | null;
+      if (!blurb || !panel) return null;
+      const blurbBox = blurb.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      return panelBox.top - blurbBox.bottom;
+    });
+    expect(gap).not.toBeNull();
+    if (gap === null) return;
+    expect(gap).toBeGreaterThanOrEqual(2);
+    expect(gap).toBeLessThan(24);
+  });
+
+  test('hunting overlay clears only below zoom 10', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-chromium', 'Portrait phone only');
     test.setTimeout(90_000);
     await prepareNetwork(page, testInfo);
@@ -290,9 +315,9 @@ test.describe('Mobile design document pass', () => {
     await page.getByRole('button', { name: /^ALL$/i }).click();
     await expect(page.locator('.icon-rail__overlay-chip')).toBeVisible();
     await page.waitForTimeout(2100); // past 2s zoom-clear suppress from hunting focus
-    await jumpMapTo(page, -79.39, 43.6535, 11.0);
+    await jumpMapTo(page, -79.3832, 43.6532, 10.5);
     await expect(page.locator('.icon-rail__overlay-chip')).toBeVisible();
-    await jumpMapTo(page, -79.39, 43.6535, 10.2);
+    await jumpMapTo(page, -79.3832, 43.6532, 9.8);
     await expect.poll(async () => page.locator('.icon-rail__overlay-chip').count(), {
       timeout: 5_000,
     }).toBe(0);

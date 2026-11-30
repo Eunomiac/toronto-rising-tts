@@ -278,20 +278,8 @@ select,
   }
 }
 
-// Sit just above the district panel's top-right when a district is open.
-body:has(.district-panel) .homestead-blurb {
-  @media #{$mobile-portrait} {
-    bottom: calc(min(40vh, 18rem) + 0.35rem);
-  }
-
-  @media #{$mobile-landscape} {
-    bottom: calc(min(46vh, 16rem) + 0.35rem);
-  }
-
-  @media #{$desktop-viewport} {
-    bottom: max(0.5rem, env(safe-area-inset-bottom));
-  }
-}
+// When a district panel is open, HomesteadBlurb sets an inline `bottom` from the
+// panel's live top edge (max-height guesses sit too high when the panel is short).
 
 .toronto-locator {
   position: relative;

@@ -42,10 +42,10 @@ import type { PublicMapData, PublicSiteProperties, RegionVisibility } from './ty
 import { useDistrictLayout } from './useDistrictLayout';
 
 const CALIBRATION_STORAGE_PREFIX = 'toronto-rising-map-visual-calibration';
-/** Districts / domains / non-hunting overlays turn off once the map is this far out. */
+/** Districts / domains turn off once the map is this far out. */
 const OVERLAY_CLEAR_ZOOM = 11.5;
-/** Hunting overlays stay up longer — clear only below this zoom. */
-const HUNTING_CLEAR_ZOOM = 10.3;
+/** Hunting and homestead color overlays stay visible above this zoom. */
+const HUNTING_HOMESTEAD_CLEAR_ZOOM = 10;
 /** Selecting a hunting overlay recenters Toronto at this zoom. */
 const HUNTING_FOCUS_ZOOM = 11.5;
 /** Turning a non-hunting overlay on from farther out comes back to the city at this zoom. */
@@ -195,8 +195,8 @@ export function App() {
       const zoom = map.getZoom();
       setOverlay((current) => {
         if (current.kind === 'none') return current;
-        if (current.kind === 'hunting') {
-          return zoom < HUNTING_CLEAR_ZOOM ? { kind: 'none' } : current;
+        if (current.kind === 'hunting' || current.kind === 'homestead') {
+          return zoom < HUNTING_HOMESTEAD_CLEAR_ZOOM ? { kind: 'none' } : current;
         }
         return zoom < OVERLAY_CLEAR_ZOOM ? { kind: 'none' } : current;
       });
