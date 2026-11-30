@@ -1,0 +1,160 @@
+# From Project Start to Roll
+
+## Agent Routing
+
+Read this when:
+- implementing or changing companion Project Launch UI through Ready for Launch / Launch
+- updating Merger Phase 2 project units after U7a
+
+Source of truth:
+- this document (player/ST project dashboard through Launch)
+- mockup: [`Rough Mockup (Player Screen).jpg`](Rough%20Mockup%20(Player%20Screen).jpg)
+- chronicle lists / present day: Merger R18 / U7a companion store
+
+Status:
+- **Supersedes** Merger U7 (“goal → Open Roll”) and the shipped U7 prototype UI/stages for that path. **Does not** replace U7a (chronicle snapshot push). U8–U9 and later sections here remain to be designed against this lifecycle.
+
+## Where this UI lives
+
+This **player project dashboard** replaces the fields that currently appear when a player clicks the top-right **projects** icon on the companion. Clicking a project tile opens a modal with that project’s fields. The Storyteller uses the same companion surfaces (per-player project dashboards, e.g. with tabs); the Storyteller Dashboard on 8788 stays lean and only carries essentials (for example, a way to open a player’s companion project view)—not a full second project editor.
+
+## Project Lifecycle
+
+### 1. New Project Button
+
+Player clicks the **New Project** button (`assets/icons/projects/project-new.svg`). They are prompted (inline or small modal) to give their new Project a **`title`**. Then the Project appears in the **Draft Projects** section.
+
+### 2. Draft Projects Section
+
+All Projects that the player has not submitted to the Storyteller for approval exist in this section.
+
+Each Project in this section is represented by a tile comprising the `assets/icons/projects/project-draft.svg` icon and the chosen `title` as a caption immediately beneath.
+
+Upon clicking a Project in this section, a modal pops up with the following fields:
+
+- `title` — the chosen title of the Project, which the player can edit
+- `notes` — a larger rich-text notes section where the player can write anything they wish (private to the player; the Storyteller never sees this field)
+- `goal` — a two-line input field with a bold font and stronger colors, where the player can enter their final goal for the project
+
+Then, in three columns, three more multi-line text fields are available, where the player can propose other details relating to their project:
+
+- `proposedStake` — the player can describe how they plan to meet any required stake
+- `proposedTraits` — the player can suggest which Advantage + Skill combination they should roll
+- `proposedRewards` — if the player has ideas on specific mechanical rewards that the goal will be translated into, they can enter them here
+
+Then, one more full-width field at the bottom:
+
+- `launchNotes` — here, the player can specify things like whether they plan to launch this Project as part of a Memoriam, whether they are launching this Project in a Site or District that may have Aspects with special rules for Launching Projects, or if they are using any special powers or abilities relating to Projects on this Launch roll. **This is also where the player may declare whether any other players (or NPCs) are contributing.** That declaration is **advisory only**; the Storyteller sets the real contributor lists later and is not required to match the player’s text.
+
+Finally, if the Storyteller has sent the Project back for revision (see next section), any `reviewNotes` are displayed here in a readonly field.
+
+At the very bottom is a horizontal row of buttons:
+
+- **Save** — saves the Project as an incomplete draft and closes it
+- **Submit** — greyed out until a `goal` is entered; when clicked, it saves the Project, closes it, and moves it into the **Submitted Projects** section
+- **Delete** — a click-and-hold-to-fill-the-button control that, when filled, deletes the project in full
+- **Cancel** — closes the Project window without saving any changes. If changes have been made to the Project, the player is asked to confirm
+
+### 3. Submitted Projects Section
+
+All Projects that have been submitted to the Storyteller and are awaiting approval exist in this section.
+
+Each Project in this section is represented by a tile comprising the `assets/icons/projects/project-submitted.svg` icon and the chosen `title` as a caption immediately beneath.
+
+Players can open and view any of their Projects, but they cannot edit any of the fields. In the player view, only two buttons exist at the bottom of the Project:
+
+- **Withdraw** — the Project is returned to the **Draft Projects** section as an unsubmitted draft for the player to edit (or subsequently delete)
+- **Cancel** — simply closes the modal
+
+The Storyteller can visit each player’s project dashboard (for example via tabs). When the Storyteller opens a Submitted Project, they see all fields entered by the player **except** `notes` (i.e. `title`, `goal`, `proposedStake`, `proposedTraits`, `proposedRewards`, and `launchNotes`).
+
+If this Project was previously in **Ready for Launch** and the player used **Return** with `forReview` filled in, the Storyteller also sees that `forReview` text (readonly context for reconsideration). On a first-time Submit, `forReview` is absent or empty.
+
+- `title` and `goal` are editable for the Storyteller; the other player-authored proposal fields are not
+
+Below are the Storyteller controls for configuring the Project and preparing it for launch:
+
+#### Project Duration
+
+- `incrementUnit` — a dropdown containing "Days", "Weeks", "Fortnights", "Months", "Seasons", "Years", and "Decades"
+  - a "week" is precisely equal to seven "days"
+  - a "fortnight" is precisely equal to fourteen "days"
+  - a "month" comprises the period from the start date until the same date in the following month. Projects with an incrementUnit of "months" will always end on the same date that they started (for a single month step; with `incrementNum` > 1, advance that many months)
+  - a "season" is precisely three "months"
+  - a "year" comprises the period from the start date until the same date and month in the following year. Projects with an incrementUnit of "years" will always end on the same date and month that they started (for a single year step; with `incrementNum` > 1, advance that many years)
+  - a "decade" is precisely ten "years"
+- `incrementNum` — a multiplier applied to the `incrementUnit` to enable Projects with increments of, e.g., "4 days" or "2 weeks". Defaults to `1`
+- `startDate` — a calendar selector to choose the day on which the Project will begin. Defaults to the present-day in-game clock from the U7a chronicle snapshot
+- `projectDieModifier` — an integer that defaults to `0` and may be positive or negative. It is a **persistent** modifier added whenever the Project Die value is retrieved (the Project Die itself always counts down from 10 toward 0; this modifier is not a one-time bump). At launch, backdating or similar is usually handled by changing `startDate`; the field is still available here so the Storyteller can set it before Approve when needed (and later when complications or other effects change a live project’s die)
+- `endDate` — a non-editable field showing when the Project will resolve, calculated from `incrementUnit`, `incrementNum`, `startDate`, and `projectDieModifier`
+
+#### Project Launch
+
+- `scope` — an integer field for entering the scope of the Project
+- `difficulty` — the difficulty of the launch roll; defaults to `scope + 2`. **Whenever `scope` changes, difficulty is always overwritten with `scope + 2`**, even if the Storyteller had previously typed a custom difficulty
+- `launchSkill` — a dropdown list of every Skill in the game, with the player's value in that skill shown beside it in parentheses (from the U7a store; empty store ⇒ empty list)
+- `specialty` — a checkbox that, if toggled on, indicates that the player has a relevant Specialty for this Launch roll (+1 die when building the Launch pool)
+- `launchAdvantage` — a dropdown list of every non-Flaw Advantage the player has on their character, with the value of the Advantage (_not including_ staked or disabled dots, but _including_ temp dots)
+- `launchModifier` — an integer field for the ST to enter a modifier to the Launch roll
+
+#### Project Contributors
+
+- `pcContributors` — an array of PC keys defining which _other_ PCs are contributing to the Project. Presented to the ST as a row of five buttons, displaying the names of each of the five PCs, with the project submitter's button force-toggled on. The Storyteller may toggle on the buttons of other players who will contribute to the Project, adding them to the stored array.
+
+- `otherContributors` — an array of strings defining other contributors to the project. Presented to the ST as a one-line text field where the Storyteller can enter a comma-delimited list of NPCs (or other parties) that will also count as contributors. When unfocused, this list is parsed and its entries are added to the array.
+
+The total number of contributors (the number of active PC buttons, plus the number of entries in the other-contributors line) is displayed to the right.
+
+#### Project Rewards
+
+- `rewards` — a rich-text field for the Storyteller to describe the _mechanical_ rewards the Project will provide when it resolves.
+
+#### Project Life Cycle Controls
+
+- `reviewNotes` — a multiline text field where the Storyteller can write instructions to the player on how to revise the project, before sending it back to the Draft Projects section for revision. **Not required for Approve.**
+- `isFinalDecision` — a checkbox that, if toggled on, will disable the player's ability to return the project for review (see the next section)—they will have to choose to withdraw the project, or proceed with the Launch roll. **Not required for Approve** (defaults off).
+
+#### Bottom Button Row
+
+Beneath the above fields is a row of buttons:
+
+- **Save** — saves the Project as still a Submitted Project, without moving it to Ready for Launch
+- **Approve** — greyed out until the **configuration** fields required to launch are filled: Project Duration (`incrementUnit`, `incrementNum`, `startDate`, `projectDieModifier` may remain `0`), Project Launch (`scope`, `difficulty`, `launchSkill`, `specialty` as boolean, `launchAdvantage` may be empty for “none”, `launchModifier` may be `0`), Project Contributors (at least the owner), and Project Rewards (`rewards` non-empty). **`reviewNotes` and `isFinalDecision` are not part of this gate.** When clicked, moves the Project into that player’s **Ready for Launch** section (see §4). It does **not** auto-open the Launch dice UI; the player opens the tile and presses **Launch** when ready.
+- **Return** — greyed out unless `reviewNotes` is filled in; returns the Project to the **Draft Projects** section for the player to revise according to the instructions given
+- **Cancel** — closes the Project window without saving any changes. If changes have been made to the Project, the ST is asked to confirm
+
+### 4. Ready for Launch Section
+
+A player's Projects that are ready for a Launch roll appear in this section. **Note:** This _includes_ Projects that the player has previously attempted to Launch but failed their roll and chose to roll again.
+
+Each Project in this section is represented by a tile comprising the `assets/icons/projects/project-roll.svg` icon and the chosen `title` as a caption immediately beneath. If this Project suffers from increased difficulty due to a repeat attempt after a failure, a red `+X` badge appears over it (where `X` is the modifier added to Difficulty). **Stub for data shape:** store that bump as `retryDifficultyBonus` (integer); exact rules for when and how large `X` is are TBD in §5 Project Launch Roll.
+
+The Storyteller can open and view any Projects in this section, though they may not make any edits to the Project. Instead, they can choose to **Withdraw** the Project (as with players viewing Submitted Projects), or **Cancel** their way out of the modal.
+
+Players can open and view any of these Projects, but they cannot edit any existing fields. They are, however, presented with a new field **unless** `isFinalDecision` was set to `true` by the Storyteller:
+
+- `forReview` — a multiline text field where the player can request changes or push back on Storyteller decisions before returning the Project for another look
+
+Finally, a row of button controls at the bottom:
+
+- **Launch** — Takes the player to the dice roller section of the project life cycle, with dice pool and difficulty pre-populated from `launchSkill`, `specialty` (+1 if true), `launchAdvantage`, and `launchModifier`, against `difficulty` (plus any `retryDifficultyBonus` when that applies).
+- **Return** — Greyed out unless `forReview` has been filled in (which cannot be done if `isFinalDecision` is `true`). When clicked, returns the Project to **Submitted Projects** for the Storyteller to reconsider. The Storyteller form then opens with **prior Storyteller configuration values intact** (duration, launch, contributors, rewards, `projectDieModifier`, etc.).
+- **Withdraw** — the Project is returned to the **Draft Projects** section as an unsubmitted draft for the player to edit (or subsequently delete). All values entered by the Storyteller are retained, though they will not be displayed to the player while the project is in Draft Projects (that display does not show those fields). When the player Submits again, the Storyteller form reopens with those Storyteller values still filled in.
+- **Abandon** — A click-and-hold-to-fill button that, when full, moves the project to the **Abandoned Projects** section.
+- **Cancel** — simply closes the modal
+
+### 5. Project Launch Roll
+
+(Yet to be designed/implemented — includes rules for `retryDifficultyBonus` / the red `+X` badge.)
+
+### 6. Deck of Complications Section
+
+(Yet to be designed/implemented. The player mockup nests a **Complications…** band under Ready to Launch; treat that layout cue as intent for later, not as a finished §6 contract.)
+
+### 7. Project Resolution Section
+
+(Yet to be designed/implemented. Mockup **In Progress** / **Complete** bands belong here.)
+
+### 8. Abandoned Projects Section
+
+(Yet to be implemented. Mockup shows Abandoned with a distinct icon treatment.)
