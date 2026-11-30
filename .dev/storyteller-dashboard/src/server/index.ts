@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -962,6 +963,21 @@ void (async () => {
   }
 
   startComplicationsFeed();
+
+  // Single-user machine: free 8788 (or PORT) if a prior Dashboard left it held.
+  const claimScript = path.join(dashboardRoot, "..", "scripts", "claim-local-port.mjs");
+  const claim = spawnSync(process.execPath, [claimScript, String(config.port)], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (claim.stderr) process.stderr.write(claim.stderr);
+  if (claim.status !== 0) {
+    throw new Error(
+      claim.stderr?.trim()
+        || claim.stdout?.trim()
+        || `Could not claim port ${config.port} (claim-local-port exited ${claim.status ?? "null"}).`,
+    );
+  }
 
   httpServer.listen(config.port, "127.0.0.1", () => {
     console.log(`Storyteller dashboard listening on http://127.0.0.1:${config.port}`);

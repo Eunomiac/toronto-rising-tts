@@ -82,9 +82,7 @@ Do these in order. Tools are Playwright MCP (`user-playwright`), not `cursor-ide
 
 ### 1. Dashboard server on 8788
 
-Aborted Cursor terminals often leave `node dist/server/index.js --dev` running. `npm run dev` then fails with **EADDRINUSE**.
-
-From PowerShell:
+Aborted Cursor terminals often leave `node dist/server/index.js --dev` running. Dashboard `npm run dev` now runs `.dev/scripts/claim-local-port.mjs` and terminates whatever is listening on **8788** before bind (companion Vite **5174** and worker **8789** do the same). Manual kill is only needed if claim fails:
 
 ```powershell
 netstat -ano | findstr ":8788"
@@ -93,7 +91,7 @@ Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 ```
 
-Confirm `netstat` no longer lists 8788. Then:
+Then:
 
 ```powershell
 cd D:\Projects\.CODING\toronto-rising-tts\.dev\storyteller-dashboard
