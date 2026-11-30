@@ -1,11 +1,18 @@
+import { MOBILE_VIEWPORT_QUERY } from './layoutMode';
+
 export type ScreenPoint = { x: number; y: number };
 
-/** Touch / coarse / no-hover devices use the map viewport as the hover stand-in. */
+/**
+ * Touch / coarse / no-hover devices use the map viewport center as the hover stand-in.
+ * Phone-width companion chrome does too — even in desktop Chrome with a mouse — so pan
+ * highlight cannot silently fall back to cursor-only mode while testing the mobile layout.
+ */
 export function usesViewportDistrictHover(
   matchMediaImpl: (query: string) => { matches: boolean } = window.matchMedia.bind(window),
 ): boolean {
   return matchMediaImpl('(hover: none)').matches
-    || matchMediaImpl('(pointer: coarse)').matches;
+    || matchMediaImpl('(pointer: coarse)').matches
+    || matchMediaImpl(MOBILE_VIEWPORT_QUERY).matches;
 }
 
 /**

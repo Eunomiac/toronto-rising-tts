@@ -22,7 +22,13 @@ describe('usesViewportDistrictHover', () => {
     expect(usesViewportDistrictHover((query) => ({ matches: query.includes('pointer: coarse') }))).toBe(true);
   });
 
-  it('is false when the device can hover with a fine pointer', () => {
+  it('is true on phone-width companion chrome even with a fine mouse', () => {
+    expect(usesViewportDistrictHover((query) => ({
+      matches: query.includes('max-width'),
+    }))).toBe(true);
+  });
+
+  it('is false on wide desktop with a fine hover pointer', () => {
     expect(usesViewportDistrictHover(() => ({ matches: false }))).toBe(false);
   });
 });

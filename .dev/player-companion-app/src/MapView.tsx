@@ -826,6 +826,8 @@ export function MapView({
   const onMapReadyRef = useRef(onMapReady);
   const hoveredRef = useRef<string | null>(null);
   const hoveredSiteKeyRef = useRef<string | null>(null);
+  /** Re-sample pan/center highlight after selection / layer changes (listeners alone can miss). */
+  const refreshViewportHoverRef = useRef<(() => void) | null>(null);
   const selectedRef = useRef<string | null>(null);
   const toggledSiteKeysRef = useRef(toggledSiteKeys);
   const revealedSiteKeysRef = useRef(revealedSiteKeys);
@@ -1313,9 +1315,16 @@ export function MapView({
         }
       }
       rememberHoveredSite(null);
-      const layers = [PATH_INTERACTION_LAYER_ID, FILL_LAYER_ID].filter((layerId) => map.getLayer(layerId));
-      const feature = layers.length > 0
-        ? map.queryRenderedFeatures(screenPoint, { layers })[0]
+      // Pan/center highlight must query district fills only. While PATH is selected its
+      // invisible interaction corridors sit above downtown and would steal every sample.
+      // Clicks still prefer PATH via onClick's own query order.
+      const hoverLayers = (
+        includeSites
+          ? [PATH_INTERACTION_LAYER_ID, FILL_LAYER_ID]
+          : [FILL_LAYER_ID]
+      ).filter((layerId) => map.getLayer(layerId));
+      const feature = hoverLayers.length > 0
+        ? map.queryRenderedFeatures(screenPoint, { layers: hoverLayers })[0]
         : undefined;
       const key = districtKey(feature);
       if (key === hoveredRef.current) return;
@@ -1384,6 +1393,7 @@ export function MapView({
         applyViewportCenterHover();
       });
     };
+    refreshViewportHoverRef.current = coarseHover ? applyViewportCenterHover : null;
     if (coarseHover) {
       map.on('move', queueViewportHover);
       map.on('moveend', applyViewportCenterHover);
@@ -1412,6 +1422,7 @@ export function MapView({
       for (const marker of siteLabelMarkersRef.current) marker.remove();
       siteLabelMarkersRef.current = [];
       jokeMarker.remove();
+      refreshViewportHoverRef.current = null;
       onMapReadyRef.current?.(null);
       map.remove();
       mapRef.current = null;
@@ -1527,6 +1538,8 @@ export function MapView({
         syncHoverBorders(map, districtsRef.current, null);
         syncDistrictHtmlLabelStates(districtHtmlMarkersRef.current, null, selectedRef.current);
         map.getCanvas().style.cursor = '';
+      } else if (layerVisibility.districts) {
+        refreshViewportHoverRef.current?.();
       }
     });
   }, [layerVisibility]);
@@ -1628,17 +1641,23 @@ export function MapView({
     map.setPaintProperty(PATH_ROUTE_LAYER_ID, 'line-width', selectedKey === 'PATH'
       ? ['interpolate', ['linear'], ['zoom'], 11.5, 2.4, 16, 5]
       : ['interpolate', ['linear'], ['zoom'], 11.5, 1.2, 16, 3.2]);
-    if (!selectedKey) return;
+    if (!selectedKey) {
+      refreshViewportHoverRef.current?.();
+      return;
+    }
     if (selectedKey === 'PATH') {
       focusPath(map, pathBounds);
+      map.once('moveend', () => refreshViewportHoverRef.current?.());
       return;
     }
     map.setFeatureState({ source: SOURCE_ID, id: selectedKey }, { selected: true });
     if (skipNextDistrictFocusRef?.current) {
       skipNextDistrictFocusRef.current = false;
+      refreshViewportHoverRef.current?.();
       return;
     }
     focusDistrict(map, districtsRef.current, labelsRef.current, selectedKey);
+    map.once('moveend', () => refreshViewportHoverRef.current?.());
   }, [overlay, pathBounds, selectedKey, skipNextDistrictFocusRef]);
 
   return (
