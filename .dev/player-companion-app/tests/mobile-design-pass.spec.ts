@@ -200,7 +200,7 @@ test.describe('Mobile design document pass', () => {
     await prepareNetwork(page, testInfo);
     await page.goto('/?user=aishe');
     await waitForMap(page);
-    await jumpMapTo(page, -79.39, 43.6535, 9.0);
+    await jumpMapTo(page, -79.3832, 43.6532, 9.0);
     await expect(page.locator('.toronto-locator')).toBeVisible();
     const offset = await page.evaluate(() => {
       const map = (window as Window & {
@@ -210,10 +210,10 @@ test.describe('Mobile design document pass', () => {
       }).__trPlayerMap;
       const marker = document.querySelector('.toronto-locator') as HTMLElement | null;
       if (!map || !marker) return null;
-      const expected = map.project([-79.39, 43.6535]);
+      const expected = map.project([-79.3832, 43.6532]);
       const box = marker.getBoundingClientRect();
       const mapBox = map.getContainer().getBoundingClientRect();
-      // Marker uses anchor:bottom — tip should land on TORONTO_HOME.
+      // Marker uses anchor:bottom — tip should land on TORONTO_HOME (City Hall).
       const mx = box.left + box.width / 2 - mapBox.left;
       const my = box.bottom - mapBox.top;
       return { dx: mx - expected.x, dy: my - expected.y };

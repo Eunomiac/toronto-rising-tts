@@ -299,6 +299,7 @@ body:has(.district-panel) .homestead-blurb {
   height: 6.8rem;
   cursor: pointer;
   pointer-events: auto;
+  overflow: visible;
 
   &[hidden] { display: none !important; }
 
@@ -416,14 +417,9 @@ body:has(.district-panel) .homestead-blurb {
   // Box + object-fit:contain = as large as possible while showing the whole graphic.
   $card-inset: 0.25rem;
 
-  // Site over district: stacked column that fills the viewport with minimal inset.
+  // Site over district: absolute stack with the district strip peeking under the site card.
   &__stack--site-over-district {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    inset: #{$card-inset};
+    inset: 0;
     pointer-events: none;
   }
 
@@ -462,21 +458,39 @@ body:has(.district-panel) .homestead-blurb {
     -webkit-user-drag: none;
     object-fit: contain;
 
-    &--site,
-    &--district {
-      position: static;
-      z-index: 1;
-      width: 100%;
-      max-width: 100%;
+    &--site {
+      position: absolute;
+      top: 36%;
+      left: 50%;
+      z-index: 2;
+      width: calc(100vw - #{$card-inset} * 2);
       height: auto;
-      max-height: calc((100% - 0.2rem) / 2);
-      transform: none;
-      flex: 0 1 auto;
+      max-height: 62vh;
+      transform: translate(-50%, -50%);
     }
 
-    &--site {
-      z-index: 2;
-      order: -1; // site card on top of the district strip
+    &--district {
+      position: absolute;
+      // District resonance / aspects peek under the site card (intentional overlap).
+      top: calc(36% + 26vw);
+      left: 50%;
+      z-index: 1;
+      width: calc(100vw - #{$card-inset} * 2);
+      height: auto;
+      max-height: 48vh;
+      transform: translate(-50%, -50%);
+    }
+
+    @media #{$mobile-landscape} {
+      &--site {
+        top: 38%;
+        max-height: 78vh;
+      }
+
+      &--district {
+        top: calc(38% + 14vw);
+        max-height: 58vh;
+      }
     }
 
     &--hub {

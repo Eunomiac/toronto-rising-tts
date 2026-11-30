@@ -26,8 +26,8 @@ export const PLAYER_PIN_ART: Record<PublicPlayerPin['charKey'], string> = {
 /** Match district/site HTML label hide zoom. */
 export const PLAYER_PIN_MIN_ZOOM = DISTRICT_LABEL_MIN_ZOOM;
 
-/** Visual city aim-point for locator + home pans (chronicle playfield center, not City Hall). */
-export const TORONTO_HOME: [number, number] = [-79.39, 43.6535];
+/** Downtown Toronto aim-point (matches the generated `Toronto` city marker). */
+export const TORONTO_HOME: [number, number] = [-79.3832, 43.6532];
 export const PLAYER_MAP_HOME_ZOOM = 12.5;
 
 export function sessionCodeFromUrl(search: string): string | null {

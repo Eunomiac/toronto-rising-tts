@@ -4,8 +4,8 @@ import gsap from 'gsap';
 import { PLAYER_MAP_HOME_ZOOM, TORONTO_HOME } from './sessionPins';
 
 const SHOW_MAX_ZOOM = 9.5;
-/** Circle center in the 480×480 SVG (slightly above geometric center). */
-const ROTATION_ORIGIN = '50% 38.4%';
+/** Tip of the teardrop (bottom center). Rotate around the tip so the map anchor stays put. */
+const ROTATION_ORIGIN = '50% 100%';
 /** Clear of icon rail (left), header, and district chrome (bottom). */
 const EDGE_INSET = { top: 140, right: 72, bottom: 260, left: 160 };
 
@@ -69,9 +69,12 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
       if (edge.offscreen) {
         const lngLat = map.unproject([edge.x, edge.y]);
         marker.setLngLat(lngLat);
-        // SVG default “up” points away from Toronto with +90; flip so the tip aims at the city.
+        // Unrotated tip points down (+y). Rotate the whole pin around the tip so it stays
+        // on the edge point while aiming at Toronto.
         const angle = (Math.atan2(projected.y - edge.y, projected.x - edge.x) * 180) / Math.PI - 90;
-        if (outerRef.current) outerRef.current.style.transform = `rotate(${angle}deg)`;
+        host.style.transformOrigin = ROTATION_ORIGIN;
+        host.style.transform = `rotate(${angle}deg)`;
+        if (outerRef.current) outerRef.current.style.transform = '';
         host.classList.add('is-offscreen');
         if (!pulseRef.current) {
           pulseRef.current = gsap.to(host, {
@@ -84,7 +87,9 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
         } else pulseRef.current.play();
       } else {
         marker.setLngLat(TORONTO_HOME);
-        if (outerRef.current) outerRef.current.style.transform = 'rotate(0deg)';
+        host.style.transform = '';
+        host.style.transformOrigin = '';
+        if (outerRef.current) outerRef.current.style.transform = '';
         host.classList.remove('is-offscreen');
         pulseRef.current?.pause(0);
         host.style.filter = '';
@@ -139,7 +144,6 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
         className="toronto-locator__outer"
         src="/assets/icons/toronto_locator/toronto_locator_outer.svg"
         alt=""
-        style={{ transformOrigin: ROTATION_ORIGIN }}
       />
       <img
         className="toronto-locator__inner"
