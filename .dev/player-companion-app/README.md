@@ -2,6 +2,8 @@
 
 The phone site for the map and Deck of Complications games. A FULL build publishes this app to the existing map address, `https://toronto-rising.player-companion-app.workers.dev`. The Storyteller Dashboard reads finished games from this app. This app does not call the dashboard or Tabletop Simulator.
 
+What a finished deck is supposed to carry besides its total, and what is still only written on the Complications sheet, is in [Companion Handoff](../deck-of-complications/Companion%20Handoff.md).
+
 Local map and pins: `npm run dev` (port 5174). Deck games also need `npm run dev:worker` (port 8789). The Vite server sends `/api/sessions`, `/api/create`, `/api/host`, and `/parties` to that worker. If the worker is not running, the games list is empty and the map still opens.
 
 For a local worker, copy `.dev.vars.example` to `.dev.vars` and put the same `HOST_SECRET` in the dashboard's `COMPLICATIONS_HOST_SECRET`. Point the dashboard at `http://127.0.0.1:8789` for `COMPLICATIONS_API_URL`. `PUBLIC_ORIGIN` stays `http://127.0.0.1:5174` so the storyteller and player links open the Vite app.
