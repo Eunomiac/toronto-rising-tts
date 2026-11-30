@@ -194,7 +194,18 @@ function districtKey(feature: MapGeoJSONFeature | undefined): string | null {
 
 /** Site name labels and district focus share this floor so labels are readable after a select. */
 const DISTRICT_FOCUS_MIN_ZOOM = 13.5;
-const DISTRICT_FOCUS_PADDING = { top: 116, right: 52, bottom: 260, left: 120 };
+/**
+ * MapLibre padding places the focus point in the center of the *unobscured* viewport.
+ * Top clears the icon rail; bottom clears the district panel. Extra top nudge (~selected
+ * Impact label height at 2rem) shifts the pan slightly down so the name isn’t under the rail.
+ */
+const DISTRICT_FOCUS_LABEL_NUDGE_PX = 32;
+const DISTRICT_FOCUS_PADDING = {
+  top: 116 + DISTRICT_FOCUS_LABEL_NUDGE_PX,
+  right: 52,
+  bottom: 260,
+  left: 120,
+};
 
 function focusDistrict(
   map: Map,
