@@ -307,6 +307,13 @@ select,
 
   &[hidden] { display: none !important; }
 
+  // MapLibre owns transform on `.toronto-locator`; rotate only this layer when off-screen.
+  &__spin {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+  }
+
   &__outer,
   &__inner {
     position: absolute;

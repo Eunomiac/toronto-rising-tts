@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { PLAYER_MAP_HOME_ZOOM, TORONTO_HOME } from './sessionPins';
 
 const SHOW_MAX_ZOOM = 9.5;
-/** Tip of the teardrop (bottom center). Rotate around the tip so the map anchor stays put. */
+/** Tip of the teardrop (bottom center). Rotate the spin layer around the tip. */
 const ROTATION_ORIGIN = '50% 100%';
 /** Clear of icon rail (left), header, and district chrome (bottom). */
 const EDGE_INSET = { top: 140, right: 72, bottom: 260, left: 160 };
@@ -39,7 +39,7 @@ function clampToEdge(
 
 export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const outerRef = useRef<HTMLImageElement>(null);
+  const spinRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<Marker | null>(null);
   const pulseRef = useRef<gsap.core.Tween | null>(null);
   const resolveHomeCenterRef = useRef(resolveHomeCenter);
@@ -48,7 +48,9 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
   useEffect(() => {
     if (!map || !hostRef.current) return undefined;
     const host = hostRef.current;
+    const spin = spinRef.current;
     // Tip of the teardrop is at the bottom of the SVG — pin that to the city aim-point.
+    // Never write host.style.transform: MapLibre owns that for marker placement.
     const marker = new Marker({ element: host, anchor: 'bottom' })
       .setLngLat(TORONTO_HOME)
       .addTo(map);
@@ -69,12 +71,12 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
       if (edge.offscreen) {
         const lngLat = map.unproject([edge.x, edge.y]);
         marker.setLngLat(lngLat);
-        // Unrotated tip points down (+y). Rotate the whole pin around the tip so it stays
-        // on the edge point while aiming at Toronto.
+        // Unrotated tip points down (+y). Aim the tip at Toronto from the edge point.
         const angle = (Math.atan2(projected.y - edge.y, projected.x - edge.x) * 180) / Math.PI - 90;
-        host.style.transformOrigin = ROTATION_ORIGIN;
-        host.style.transform = `rotate(${angle}deg)`;
-        if (outerRef.current) outerRef.current.style.transform = '';
+        if (spin) {
+          spin.style.transformOrigin = ROTATION_ORIGIN;
+          spin.style.transform = `rotate(${angle}deg)`;
+        }
         host.classList.add('is-offscreen');
         if (!pulseRef.current) {
           pulseRef.current = gsap.to(host, {
@@ -87,9 +89,10 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
         } else pulseRef.current.play();
       } else {
         marker.setLngLat(TORONTO_HOME);
-        host.style.transform = '';
-        host.style.transformOrigin = '';
-        if (outerRef.current) outerRef.current.style.transform = '';
+        if (spin) {
+          spin.style.transform = '';
+          spin.style.transformOrigin = '';
+        }
         host.classList.remove('is-offscreen');
         pulseRef.current?.pause(0);
         host.style.filter = '';
@@ -139,17 +142,18 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
 
   return (
     <div ref={hostRef} className="toronto-locator" role="button" tabIndex={0} aria-label="Return to Toronto" style={{ display: 'none' }}>
-      <img
-        ref={outerRef}
-        className="toronto-locator__outer"
-        src="/assets/icons/toronto_locator/toronto_locator_outer.svg"
-        alt=""
-      />
-      <img
-        className="toronto-locator__inner"
-        src="/assets/icons/toronto_locator/toronto_locator_inner.svg"
-        alt=""
-      />
+      <div ref={spinRef} className="toronto-locator__spin">
+        <img
+          className="toronto-locator__outer"
+          src="/assets/icons/toronto_locator/toronto_locator_outer.svg"
+          alt=""
+        />
+        <img
+          className="toronto-locator__inner"
+          src="/assets/icons/toronto_locator/toronto_locator_inner.svg"
+          alt=""
+        />
+      </div>
     </div>
   );
 }
