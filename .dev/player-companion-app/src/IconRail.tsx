@@ -127,15 +127,25 @@ function IconRailItem({
     const sheet = item.querySelector<HTMLElement>('.icon-rail__sheet');
     if (!button || !lift || !expand || !diamond || !glyph || !hoverLabel || !header || !panel || !sheet) return;
 
+    const busy = () => isOpenRef.current || (openTl.current?.totalProgress() ?? 0) > 0.001;
+    const hoverLift = allowsRailHoverLift();
+    const originFor = (side: 'left' | 'right') => (side === 'left' ? 'right center' : 'left center');
+    const resetFaceRest = () => {
+      const origin = originFor(openSideRef.current);
+      gsap.set(diamond, { rotation: 0, scale: 1, transformOrigin: '50% 50%' });
+      gsap.set(lift, { scale: 1, transformOrigin: origin });
+      gsap.set(expand, { scaleX: 1, transformOrigin: origin });
+      gsap.set(header, { width: 0 });
+      gsap.set(glyph, { backgroundColor: GLYPH_REST });
+      gsap.set(hoverLabel, { xPercent: -100 });
+    };
     const finishClose = contextSafe(() => {
       if (isOpenRef.current) return;
+      resetFaceRest();
       panel.style.removeProperty('min-width');
       shownRef.current = false;
       setGeneration((value) => value + 1);
     });
-    const busy = () => isOpenRef.current || (openTl.current?.totalProgress() ?? 0) > 0.001;
-    const hoverLift = allowsRailHoverLift();
-    const originFor = (side: 'left' | 'right') => (side === 'left' ? 'right center' : 'left center');
 
     gsap.set(hoverLabel, { xPercent: -100 });
     gsap.set(glyph, { backgroundColor: GLYPH_REST });
@@ -203,6 +213,8 @@ function IconRailItem({
       const tl = gsap.timeline({
         paused: true,
         onReverseComplete: () => {
+          // Force rest transforms — reverse can leave diamond/expand scale stuck after a fast close.
+          resetFaceRest();
           finishClose();
           // Never re-apply hover after close on touch — :hover sticks after tap.
           if (hoverLift && button.matches(':hover')) playHover();
