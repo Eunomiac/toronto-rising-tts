@@ -387,7 +387,6 @@ export function App() {
         basemapMasks={data.basemapMasks}
         basemapMaskLabels={data.basemapMaskLabels}
         basemapMaskImages={basemapMaskImages}
-        pathBounds={data.manifest.pathNetwork.bounds}
         chronicleBounds={data.manifest.bounds}
         layerVisibility={layerVisibility}
         regionVisibility={regionVisibility}

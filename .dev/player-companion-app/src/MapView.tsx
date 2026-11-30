@@ -144,7 +144,6 @@ interface MapViewProps {
   basemapMasks: BasemapMaskCollection;
   basemapMaskLabels: BasemapMaskLabelCollection;
   basemapMaskImages: BasemapMaskImage[];
-  pathBounds: { south: number; west: number; north: number; east: number };
   chronicleBounds: [[number, number], [number, number]];
   layerVisibility: MapLayerVisibility;
   regionVisibility: RegionVisibility;
@@ -221,17 +220,15 @@ function focusDistrict(
   map.easeTo({ center, zoom, padding: DISTRICT_FOCUS_PADDING, duration: 850 });
 }
 
-function focusPath(map: Map, bounds: MapViewProps['pathBounds']) {
-  map.fitBounds([[bounds.west, bounds.south], [bounds.east, bounds.north]], {
-    padding: { top: 116, right: 52, bottom: 260, left: 120 },
-    // Stay above the zoom where a selection is cleared, so PATH focus cannot wipe its own selection.
-    maxZoom: 14,
-    duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850,
-  });
-  // Floor at district-focus zoom so PATH cannot leave the map too far out for labels / pan-highlight.
-  map.once('moveend', () => {
-    if (map.getZoom() < DISTRICT_FOCUS_MIN_ZOOM) map.setZoom(DISTRICT_FOCUS_MIN_ZOOM);
-  });
+/** PATH has no surface polygon; Bay St. Financial is roughly the network’s center. */
+const PATH_FOCUS_DISTRICT_KEY = 'BayStFinancial';
+
+function focusPath(
+  map: Map,
+  districts: DistrictFeatureCollection,
+  labels: MapLabelCollection,
+) {
+  focusDistrict(map, districts, labels, PATH_FOCUS_DISTRICT_KEY);
 }
 
 function mapVisibility(visible: boolean) {
@@ -791,7 +788,6 @@ export function MapView({
   basemapMasks,
   basemapMaskLabels,
   basemapMaskImages,
-  pathBounds,
   chronicleBounds,
   layerVisibility,
   regionVisibility,
@@ -1267,8 +1263,9 @@ export function MapView({
       syncSiteIcons(map, sitesRef.current);
       syncPathVisibility(map, selectedRef.current);
       if (selectedRef.current) {
-        if (selectedRef.current === 'PATH') focusPath(map, pathBounds);
-        else {
+        if (selectedRef.current === 'PATH') {
+          focusPath(map, districtsRef.current, labelsRef.current);
+        } else {
           map.setFeatureState({ source: SOURCE_ID, id: selectedRef.current }, { selected: true });
           focusDistrict(map, districtsRef.current, labelsRef.current, selectedRef.current);
         }
@@ -1646,7 +1643,7 @@ export function MapView({
       return;
     }
     if (selectedKey === 'PATH') {
-      focusPath(map, pathBounds);
+      focusPath(map, districtsRef.current, labelsRef.current);
       map.once('moveend', () => refreshViewportHoverRef.current?.());
       return;
     }
@@ -1658,7 +1655,7 @@ export function MapView({
     }
     focusDistrict(map, districtsRef.current, labelsRef.current, selectedKey);
     map.once('moveend', () => refreshViewportHoverRef.current?.());
-  }, [overlay, pathBounds, selectedKey, skipNextDistrictFocusRef]);
+  }, [overlay, selectedKey, skipNextDistrictFocusRef]);
 
   return (
     <section className="map-surface" data-note-surface="map" aria-label="Interactive map of Toronto Rising districts">
