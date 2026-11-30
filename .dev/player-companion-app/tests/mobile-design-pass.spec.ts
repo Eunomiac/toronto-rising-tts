@@ -40,6 +40,13 @@ async function waitForMap(page: Page) {
   await expect(page.locator('.map-surface__status')).toContainText('Street map ready', { timeout: 60_000 });
 }
 
+async function readMapZoom(page: Page): Promise<number | null> {
+  return page.evaluate(() => {
+    const map = (window as Window & { __trPlayerMap?: { getZoom: () => number } }).__trPlayerMap;
+    return map?.getZoom() ?? null;
+  });
+}
+
 async function jumpMapTo(page: Page, lng: number, lat: number, zoom: number) {
   await page.evaluate(({ lng: nextLng, lat: nextLat, zoom: nextZoom }) => {
     const map = (window as Window & {
@@ -57,7 +64,7 @@ async function jumpMapTo(page: Page, lng: number, lat: number, zoom: number) {
     }
     map.fire('zoomend');
   }, { lng, lat, zoom });
-  await expect.poll(async () => Number.parseFloat(await page.locator('.zoom-level-hud').innerText()), {
+  await expect.poll(async () => await readMapZoom(page), {
     timeout: 5_000,
   }).toBeCloseTo(zoom, 1);
 }
@@ -161,7 +168,7 @@ test.describe('Mobile design document pass', () => {
 
     await openRailMenu(page, /^Map Layers$/i);
     await page.getByRole('button', { name: /^Rosedale$/i }).click();
-    await expect.poll(async () => Number.parseFloat(await page.locator('.zoom-level-hud').innerText()), {
+    await expect.poll(async () => await readMapZoom(page), {
       timeout: 5_000,
     }).toBeGreaterThanOrEqual(13.45);
   });
@@ -188,9 +195,10 @@ test.describe('Mobile design document pass', () => {
     await openRailMenu(page, /^Hunting$/i);
     await page.getByRole('button', { name: /^ALL$/i }).click();
     await page.waitForTimeout(1000);
-    const zoom = Number.parseFloat(await page.locator('.zoom-level-hud').innerText());
-    expect(zoom).toBeGreaterThan(11.2);
-    expect(zoom).toBeLessThan(12.2);
+    const zoom = await readMapZoom(page);
+    expect(zoom).not.toBeNull();
+    expect(zoom!).toBeGreaterThan(11.2);
+    expect(zoom!).toBeLessThan(12.2);
   });
 
   test('initial load zoom is about 12.5', async ({ page }, testInfo) => {
@@ -200,9 +208,10 @@ test.describe('Mobile design document pass', () => {
     await page.goto('/?user=aishe');
     await waitForMap(page);
     await page.waitForTimeout(400);
-    const zoom = Number.parseFloat(await page.locator('.zoom-level-hud').innerText());
-    expect(zoom).toBeGreaterThan(12.2);
-    expect(zoom).toBeLessThan(12.8);
+    const zoom = await readMapZoom(page);
+    expect(zoom).not.toBeNull();
+    expect(zoom!).toBeGreaterThan(12.2);
+    expect(zoom!).toBeLessThan(12.8);
   });
 
   test('toronto locator marker tip sits on downtown Toronto at low zoom', async ({ page }, testInfo) => {

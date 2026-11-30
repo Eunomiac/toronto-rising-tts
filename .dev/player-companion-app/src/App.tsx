@@ -51,30 +51,11 @@ const HUNTING_FOCUS_ZOOM = 11.5;
 /** Turning a non-hunting overlay on from farther out comes back to the city at this zoom. */
 const OVERLAY_RETURN_ZOOM = PLAYER_MAP_HOME_ZOOM;
 
-/** Live MapLibre zoom readout for authoring label / overlay thresholds. */
-function ZoomLevelHud({ map }: { map: Map | null }) {
-  const [zoom, setZoom] = useState<number | null>(null);
-  useEffect(() => {
-    if (!map) {
-      setZoom(null);
-      return undefined;
-    }
-    const update = () => setZoom(map.getZoom());
-    update();
-    map.on('zoom', update);
-    map.on('zoomend', update);
-    return () => {
-      map.off('zoom', update);
-      map.off('zoomend', update);
-    };
-  }, [map]);
-  if (zoom === null) return null;
-  return (
-    <div className="zoom-level-hud" aria-hidden="true">
-      {zoom.toFixed(2)}
-    </div>
-  );
-}
+type PlayerMapWindow = Window & {
+  __trPlayerMap?: Map | null;
+  /** DevTools: type `zoom()` to read the live MapLibre zoom. */
+  zoom?: () => number | null;
+};
 
 function loadVisualCalibration(revision: number): VisualCalibration {
   try {
@@ -101,9 +82,18 @@ export function App() {
   const [calibrationStorageRevision, setCalibrationStorageRevision] = useState<number | null>(null);
   const [map, setMap] = useState<Map | null>(null);
   useEffect(() => {
-    (window as Window & { __trPlayerMap?: Map | null }).__trPlayerMap = map;
+    const win = window as PlayerMapWindow;
+    win.__trPlayerMap = map;
+    win.zoom = () => {
+      const live = win.__trPlayerMap;
+      if (!live) return null;
+      const value = live.getZoom();
+      console.log(value.toFixed(2));
+      return value;
+    };
     return () => {
-      delete (window as Window & { __trPlayerMap?: Map | null }).__trPlayerMap;
+      delete win.__trPlayerMap;
+      delete win.zoom;
     };
   }, [map]);
   const [activeSite, setActiveSite] = useState<PublicSiteProperties | null>(null);
@@ -482,7 +472,6 @@ export function App() {
         layoutMode={layoutMode}
         onLayoutModeChange={setLayoutMode}
       />
-      <ZoomLevelHud map={map} />
     </main>
   );
 }
