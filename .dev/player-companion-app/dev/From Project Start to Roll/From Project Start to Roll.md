@@ -16,18 +16,20 @@ Status:
 
 ## Where this UI lives
 
-### Two different companion entry points (do not mix them)
+### One entry: Project Dashboard token
 
-On the companion map there are (or will be) two separate ways into “work”:
+The companion map’s top-right winged control (today labeled **Games**) is **rechristened the Project Dashboard token**. Clicking it opens this character’s **Project Dashboard** (e.g. “Caesar’s Conspiracies”)—the central hub for project work **and** related deck activity. There is **not** a separate “projects-only” icon vs “games-only” screen.
 
-| Control | Opens | Holds |
-| --- | --- | --- |
-| **Games token** (top-right winged token today) | The **Games** screen (`/library`) | Deck of Complications sessions: your decks, decks you can watch, Storyteller deck joins |
-| **Projects icon** (dedicated control for this design) | This **project dashboard** (e.g. “Caesar’s Conspiracies”) | Draft / Submitted / Ready for Launch / later In Progress, Complete, Abandoned |
+That dashboard is where the player reaches:
 
-**Projects do not appear as rows on the Games screen.** The short-lived U7 prototype that put “New Project” on Games is superseded; that was a temporary stand-in before this dashboard existed.
+1. **Their projects** at every lifecycle stage (Draft, Submitted, Ready for Launch, later In Progress / Complete / Abandoned—see sections below and the rough mockup).
+2. **Deck of Complications games started from a failed Project Launch** — shown under a **Complications…** band (as in [`Rough Mockup (Player Screen).jpg`](Rough%20Mockup%20(Player%20Screen).jpg), nested with Ready to Launch for now; final placement can refine with §6).
+3. **Live Deck of Complications games other players are playing** — not in the mockup yet; plan a **row of tokens along the top right** of the dashboard for watching those.
+4. **This player’s Deck of Complications games that are not tied to a Project Launch** — layout TBD later. There will rarely be more than one; the Storyteller may never allow a second table-roll deck while another is open, but the hub should still be able to show them if it happens.
 
-Clicking a project **tile** on the project dashboard opens a modal with that project’s fields.
+Clicking a **project tile** opens that project’s modal. Clicking a **deck** entry/token opens that deck session (same join/token model as today).
+
+The short-lived U7 prototype that treated `/library` as a flat “Games” list with New Project bolted on is superseded by this hub.
 
 Each character’s dashboard uses a fixed header title:
 
@@ -41,15 +43,15 @@ Each character’s dashboard uses a fixed header title:
 
 The Storyteller uses the same companion project dashboards (for example with tabs to switch whose board they are viewing). The **Storyteller Dashboard** app (the local browser tool used during play) stays lean: only essentials there—not a full second project editor. Exact essentials for that app are still TBD.
 
-## Token / icon flash (projects + decks)
+## Project Dashboard token flash
 
-Flash cues on the companion map:
+The **Project Dashboard token** on the map:
 
-- **Project dirty:** flash while **this character’s project dashboard has changed** and the player has **not yet made a change of their own** on that dashboard (merely opening it does **not** clear the flash). Clearing happens when they perform an edit/action there (save, submit, launch, withdraw, etc.—exact set can match “any mutating control”).
-- **Own deck waiting:** stronger **awaiting-action** flash when this character’s own Deck of Complications game is waiting on them (card flip / stop / confirm as today). A later, even stronger “someone is waiting on you right now” style may be added; not required yet.
-- **Watching another deck:** milder **observer** flash when another player has a live deck in progress.
+- Flashes while **this character’s project dashboard has changed** and the player has **not yet made a change of their own** on that dashboard (merely opening it does **not** clear the flash). Clearing happens when they perform an edit/action there (save, submit, launch, withdraw, start/continue a deck from the hub, etc.—exact set = any mutating control).
+- Uses stronger **awaiting-action** flash when this character’s **own** Deck of Complications game is waiting on them (card flip / stop / confirm as today). A later, even stronger “someone is waiting on you right now” style may be added; not required yet.
+- Uses milder **observer** flash when another player has a live deck in progress (those decks also appear as the top-right token row on the dashboard once that UI exists).
 
-(When more than one applies, prefer the strongest: awaiting-action over observer; project-dirty can stack with CSS as already used.)
+(When more than one applies, prefer the strongest: awaiting-action over observer; project-dirty can combine with existing companion CSS classes.)
 
 ## Project Lifecycle
 
