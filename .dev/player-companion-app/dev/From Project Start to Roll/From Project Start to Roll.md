@@ -167,7 +167,7 @@ Beneath the above fields is a row of buttons:
 
 A player's Projects that are ready for a Launch roll appear in this section. **Note:** This _includes_ Projects that the player has previously attempted to Launch but failed their roll and chose to roll again.
 
-Each Project in this section is represented by a tile comprising the `assets/icons/projects/project-roll.svg` icon and the chosen `title` as a caption immediately beneath. If this Project suffers from increased difficulty due to a repeat attempt after a failure, a red `+X` badge appears over it (where `X` is the modifier added to Difficulty). **Stub for data shape:** store that bump as `retryDifficultyBonus` (integer); exact rules for when and how large `X` is are TBD in §5 Project Launch Roll.
+Each Project in this section is represented by a tile comprising the `assets/icons/projects/project-roll.svg` icon and the chosen `title` as a caption immediately beneath. If this Project suffers from increased difficulty due to a repeat attempt after a failure, a red `+X` badge appears over it, where `X` is `retryDifficultyBonus` (see §5).
 
 The Storyteller can open and view any Projects in this section, though they may not make any edits to the Project. Instead, they can choose to **Withdraw** the Project (as with players viewing Submitted Projects), or **Cancel** their way out of the modal.
 
@@ -185,7 +185,25 @@ Finally, a row of button controls at the bottom:
 
 ### 5. Project Launch Roll
 
-(Yet to be designed/implemented — includes rules for `retryDifficultyBonus` / the red `+X` badge.)
+Dice UI and full outcome rules are still to be designed. The following failure / retry contract is settled:
+
+After a **failed** Launch roll (not a Total Failure), the player is offered three options:
+
+1. **Play the Deck of Complications** minigame (moves into the Complications path; §6).
+2. **Accept the failure** and abandon the Project (→ Abandoned).
+3. **Attempt the Launch roll again**, with Difficulty increased by one.
+
+Choosing **#3**:
+
+- Increases `retryDifficultyBonus` by `1` (starts at `0` before any retry; first retry → `1`, second consecutive retry-after-fail → `2`, and so on).
+- Returns the Project to the **Ready for Launch** section.
+- Shows (or updates) the red `+X` badge on the tile to match `retryDifficultyBonus` (`+1`, `+2`, …).
+
+There is **no cap** on retries. Difficulty can rise until success is impossible; the player may eventually take a path that yields a **Total Failure**.
+
+On a **Total Failure**, the player has **only one** option: **Abandon** the project and accept failure. (Full definition of when a Launch roll is a Total Failure vs an ordinary failure belongs with the dice rules still to be written.)
+
+Effective Launch Difficulty for the roller is `difficulty + retryDifficultyBonus` (and any other modifiers already on the project).
 
 ### 6. Deck of Complications Section
 
