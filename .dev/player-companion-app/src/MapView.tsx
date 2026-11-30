@@ -192,14 +192,25 @@ function districtKey(feature: MapGeoJSONFeature | undefined): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+/** Site name labels and district focus share this floor so labels are readable after a select. */
+const DISTRICT_FOCUS_MIN_ZOOM = 13.5;
+
 function focusDistrict(map: Map, districts: DistrictFeatureCollection, key: string) {
   const feature = districts.features.find((candidate) => candidate.properties.key === key);
   if (!feature) return;
-  map.fitBounds(featureBounds(feature.geometry.coordinates), {
-    padding: { top: 116, right: 52, bottom: 260, left: 120 },
-    maxZoom: 14.5,
-    duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850,
-  });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const padding = { top: 116, right: 52, bottom: 260, left: 120 };
+  const bounds = featureBounds(feature.geometry.coordinates);
+  // Prefer cameraForBounds so we can floor zoom at 13.5 even under reduced-motion
+  // (fitBounds minZoom is unreliable when duration is 0).
+  const camera = map.cameraForBounds(bounds, { padding, maxZoom: 15 });
+  const zoom = Math.max(camera?.zoom ?? DISTRICT_FOCUS_MIN_ZOOM, DISTRICT_FOCUS_MIN_ZOOM);
+  const center = camera?.center ?? map.getCenter();
+  if (reduced) {
+    map.jumpTo({ center, zoom });
+    return;
+  }
+  map.easeTo({ center, zoom, duration: 850 });
 }
 
 function focusPath(map: Map, bounds: MapViewProps['pathBounds']) {
@@ -575,6 +586,7 @@ function siteIconId(icon: string) {
 
 /** Same threshold as district HTML labels and player pins. */
 const SITE_LABEL_MIN_ZOOM = DISTRICT_LABEL_MIN_ZOOM;
+/** Site *names* (not just icons) appear at and above this zoom. */
 
 function siteFilter(
   selectedKey: string | null,
@@ -623,7 +635,7 @@ function createSiteMarkerElement(name: string, icon: string, hub: boolean) {
 }
 
 /** Names stay hidden until the site is hovered, or the map reaches zoom 14.5. */
-const SITE_NAME_LABEL_ZOOM = 14.5;
+const SITE_NAME_LABEL_ZOOM = 13.5;
 
 function syncSiteLabelVisibility(markers: Marker[], zoom: number, hoveredSiteKey: string | null = null) {
   const markerVisible = zoom >= SITE_LABEL_MIN_ZOOM;
@@ -839,8 +851,11 @@ export function MapView({
     const map = new Map({
       container: containerRef.current,
       style: 'https://tiles.openfreemap.org/styles/dark',
-      bounds: INITIAL_BOUNDS,
-      fitBoundsOptions: { padding: 44 },
+      center: [
+        (INITIAL_BOUNDS[0][0] + INITIAL_BOUNDS[1][0]) / 2,
+        (INITIAL_BOUNDS[0][1] + INITIAL_BOUNDS[1][1]) / 2,
+      ],
+      zoom: 12.5,
       maxBounds: PLAY_BOUNDS,
       minZoom: 1,
       maxZoom: 18,

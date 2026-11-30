@@ -113,9 +113,13 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
     const point = localPoint(event, stage);
     pointersRef.current.set(event.pointerId, point);
     movedRef.current = false;
-    // Capture only for pinch or panning a zoomed card. Capturing every tap retargets
-    // click away from hub flip buttons onto the stage, which the backdrop treats as outside.
-    const shouldCapture = pointersRef.current.size >= 2 || zoomRef.current.scale > 1;
+    // Capture for pinch / pan. Avoid capturing the first tap on hub flip buttons so
+    // their click still fires; otherwise capture so multi-touch zoom stays reliable.
+    const onFlipHit = event.target instanceof Element
+      && Boolean(event.target.closest('.card-modal__hit'));
+    const shouldCapture = pointersRef.current.size >= 2
+      || zoomRef.current.scale > 1
+      || !onFlipHit;
     if (shouldCapture) {
       try {
         stage.setPointerCapture(event.pointerId);

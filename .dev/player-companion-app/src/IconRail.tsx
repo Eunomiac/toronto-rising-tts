@@ -25,6 +25,7 @@ import {
   HOMESTEAD_BLURBS,
   HOMESTEAD_TRAITS,
   HUNTING_FLAVORS,
+  type HomesteadTrait,
   type HuntingFlavor,
   type MapOverlaySelection,
 } from './mapOverlays';
@@ -78,9 +79,10 @@ function resolveRailOpenSide(el: HTMLElement): 'left' | 'right' {
 }
 
 function allowsRailHoverLift() {
-  // pointer:fine only — some mobile Chromium builds report hover:hover with coarse touch,
-  // which would otherwise leave a sticky scale + white glyph after tap.
-  return window.matchMedia('(pointer: fine)').matches;
+  // No hover lift on phones (width gate) or coarse / no-hover pointers — sticky :hover after tap.
+  if (isMobileViewport()) return false;
+  return window.matchMedia('(pointer: fine)').matches
+    && window.matchMedia('(hover: hover)').matches;
 }
 
 function IconRailItem({
@@ -331,6 +333,73 @@ function IconRailItem({
   );
 }
 
+function HomesteadBlurb({
+  trait,
+  open,
+  onToggle,
+}: {
+  trait: HomesteadTrait;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const rootRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLParagraphElement>(null);
+
+  useGSAP(() => {
+    const root = rootRef.current;
+    const body = bodyRef.current;
+    if (!root || !body) return;
+    const reduced = import.meta.env.MODE === 'test'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      gsap.set(body, { height: open ? 'auto' : 0, autoAlpha: open ? 1 : 0, overflow: 'hidden' });
+      return;
+    }
+    if (open) {
+      gsap.set(body, { overflow: 'hidden', display: 'block' });
+      gsap.fromTo(body, { height: 0, autoAlpha: 0 }, {
+        height: 'auto',
+        autoAlpha: 1,
+        duration: 0.32,
+        ease: 'power2.out',
+      });
+    } else {
+      gsap.to(body, {
+        height: 0,
+        autoAlpha: 0,
+        duration: 0.24,
+        ease: 'power2.in',
+        onComplete: () => {
+          gsap.set(body, { clearProps: 'display' });
+        },
+      });
+    }
+  }, { dependencies: [open, trait], scope: rootRef });
+
+  return (
+    <button
+      ref={rootRef}
+      type="button"
+      className={`homestead-blurb${open ? ' is-expanded' : ''}`}
+      data-gsap="homestead-blurb"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <h2>
+        <span
+          className="homestead-blurb__glyph"
+          style={{
+            '--glyph': `url('${HOMESTEAD_TRAITS.find((entry) => entry.id === trait)?.icon ?? ''}')`,
+          } as CSSProperties}
+          aria-hidden="true"
+        />
+        <span className="homestead-blurb__header">{HOMESTEAD_BLURBS[trait].title}</span>
+      </h2>
+      <p ref={bodyRef}>{HOMESTEAD_BLURBS[trait].body}</p>
+    </button>
+  );
+}
+
 export function IconRail({
   regions,
   districts,
@@ -484,9 +553,19 @@ export function IconRail({
       }
       : null;
 
+  const closeMenu = () => {
+    setOpenMenu(null);
+    setExpandedRail(false);
+  };
+
   const selectOverlay = (next: MapOverlaySelection) => {
     onOverlayChange(next);
-    setOpenMenu(null);
+    closeMenu();
+  };
+
+  const afterMenuAction = (action: () => void) => {
+    action();
+    closeMenu();
   };
 
   return (
@@ -515,7 +594,7 @@ export function IconRail({
             <IconRailItem
               menu={menu}
               isOpen={isOpen}
-              wide={menu.id === 'sites' || menu.id === 'domains' || menu.id === 'hunting' || menu.id === 'homestead'}
+              wide={menu.id === 'sites' || menu.id === 'domains'}
               onToggle={() => openMenuAndExpand(menu.id)}
             >
           {menu.id === 'map-layers' ? (
@@ -529,7 +608,7 @@ export function IconRail({
                     className={`icon-rail__option icon-rail__option--region${selected ? ' is-selected' : ''}`}
                     aria-label={region.name}
                     aria-pressed={selected}
-                    onClick={() => onToggleRegion(region.key)}
+                    onClick={() => afterMenuAction(() => onToggleRegion(region.key))}
                   >
                     {region.name}
                   </button>
@@ -546,7 +625,7 @@ export function IconRail({
                     disabled={district.disabled}
                     aria-label={district.name}
                     aria-pressed={selected}
-                    onClick={() => onSelectDistrict(district.key)}
+                    onClick={() => afterMenuAction(() => onSelectDistrict(district.key))}
                   >
                     {district.name}
                   </button>
@@ -562,7 +641,7 @@ export function IconRail({
                   className="icon-rail__option icon-rail__option--hub"
                   aria-label={site.name}
                   title={site.name}
-                  onClick={() => onFocusHub?.(site.key)}
+                  onClick={() => afterMenuAction(() => onFocusHub?.(site.key))}
                 >
                   {site.name}
                 </button>
@@ -578,10 +657,10 @@ export function IconRail({
                     aria-label={site.name}
                     title={site.name}
                     aria-pressed={selected}
-                    onClick={() => {
+                    onClick={() => afterMenuAction(() => {
                       onToggleSite?.(site.key);
                       onFocusHub?.(site.key);
-                    }}
+                    })}
                   >
                     {site.name}
                   </button>
@@ -645,9 +724,9 @@ export function IconRail({
                           type="button"
                           className={`icon-rail__option icon-rail__option--affiliation${headerOn ? ' is-selected' : ''}`}
                           aria-pressed={headerOn}
-                          onClick={() => onDomainSelectionChange?.(
+                          onClick={() => afterMenuAction(() => onDomainSelectionChange?.(
                             toggleDomainAffiliation(domainSelection, DOMAIN_CATALOG, group.affiliation),
-                          )}
+                          ))}
                         >
                           {group.affiliation}
                         </button>
@@ -659,11 +738,11 @@ export function IconRail({
                               type="button"
                               className={`icon-rail__option icon-rail__option--district icon-rail__option--domain${selected ? ' is-selected' : ''}`}
                               aria-pressed={selected}
-                              onClick={() => onDomainSelectionChange?.(
+                              onClick={() => afterMenuAction(() => onDomainSelectionChange?.(
                                 entry.menuItem
                                   ? toggleDomainMenuItem(domainSelection, DOMAIN_CATALOG, entry.menuItem)
                                   : toggleDomainKey(domainSelection, DOMAIN_CATALOG, entry.domainKeys[0] ?? ''),
-                              )}
+                              ))}
                             >
                               {entry.label}
                             </button>
@@ -687,7 +766,7 @@ export function IconRail({
                       key={entry.key}
                       type="button"
                       className="icon-rail__option icon-rail__option--district"
-                      onClick={() => onOpenCoterie?.(entry.key)}
+                      onClick={() => afterMenuAction(() => onOpenCoterie?.(entry.key))}
                     >
                       {entry.displayName}
                     </button>
@@ -724,25 +803,11 @@ export function IconRail({
         })}
       </div>
       {overlay.kind === 'homestead' ? (
-        <button
-          type="button"
-          className={`homestead-blurb${homesteadBlurbOpen ? ' is-expanded' : ''}`}
-          data-gsap="homestead-blurb"
-          aria-expanded={homesteadBlurbOpen}
-          onClick={() => setHomesteadBlurbOpen((open) => !open)}
-        >
-          <h2>
-            <span
-              className="homestead-blurb__glyph"
-              style={{
-                '--glyph': `url('${HOMESTEAD_TRAITS.find((trait) => trait.id === overlay.trait)?.icon ?? ''}')`,
-              } as CSSProperties}
-              aria-hidden="true"
-            />
-            <span className="homestead-blurb__header">{HOMESTEAD_BLURBS[overlay.trait].title}</span>
-          </h2>
-          <p>{HOMESTEAD_BLURBS[overlay.trait].body}</p>
-        </button>
+        <HomesteadBlurb
+          trait={overlay.trait}
+          open={homesteadBlurbOpen}
+          onToggle={() => setHomesteadBlurbOpen((open) => !open)}
+        />
       ) : null}
     </nav>
   );

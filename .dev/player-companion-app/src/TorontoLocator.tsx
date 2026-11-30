@@ -48,6 +48,7 @@ export function TorontoLocator({ map, resolveHomeCenter }: TorontoLocatorProps) 
   useEffect(() => {
     if (!map || !hostRef.current) return undefined;
     const host = hostRef.current;
+    // Tip of the teardrop is at the bottom of the SVG — pin that to the city aim-point.
     const marker = new Marker({ element: host, anchor: 'bottom' })
       .setLngLat(TORONTO_HOME)
       .addTo(map);

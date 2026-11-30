@@ -211,18 +211,21 @@ select,
 }
 
 .homestead-blurb {
-  // Fixed to the viewport — above the Games token (z-index 40) and rail.
+  // Bottom-left in every orientation; rises just above the district panel when open.
   position: fixed;
   z-index: 50;
-  top: max(0.75rem, env(safe-area-inset-top));
-  left: 50%;
-  width: min(22rem, calc(100vw - 5.5rem));
-  max-width: calc(100vw - 5rem);
-  padding: 0.55rem 0.7rem;
+  top: auto;
+  right: auto;
+  left: max(0.5rem, env(safe-area-inset-left));
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  width: min(22rem, calc(100vw - 1.25rem));
+  max-width: calc(100vw - 1.25rem);
+  padding: 0.35rem 0.45rem;
   border: 1px solid rgba(#f2d4cf, 0.22);
   background: rgba(#140b0d, 0.92);
   box-shadow: 0 0.65rem 1.6rem rgba(#000, 0.45);
-  transform: translateX(-50%);
+  transform: none;
+  transform-origin: bottom left;
   cursor: pointer;
   pointer-events: auto;
   backdrop-filter: blur(10px);
@@ -233,15 +236,16 @@ select,
     gap: 0.45rem;
     margin: 0;
     color: #ffdd00;
-    font: 700 0.82rem/1.2 'Penumbra Flare', Georgia, serif;
+    font: 700 0.82rem/1 'Penumbra Flare', Georgia, serif;
     letter-spacing: 0.04em;
+    justify-content: flex-start;
   }
 
   &__glyph {
     display: inline-block;
     flex: 0 0 auto;
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 24px;
+    height: 24px;
     background: #ffdd00;
     mask: var(--glyph) center / contain no-repeat;
     -webkit-mask: var(--glyph) center / contain no-repeat;
@@ -249,14 +253,22 @@ select,
 
   &__header {
     display: inline-block;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    transform: scaleX(0.8) scaleY(1.15);
+    transform-origin: left center;
   }
 
   p {
-    display: none;
-    margin: 0.4rem 0 0;
+    margin: 0.35rem 0 0;
+    padding: 0 0.25rem;
     color: #e7ddd4;
-    font: 400 0.82rem/1.15 'Cormorant Garamond', Georgia, serif;
+    font: 400 0.82rem/1 'Cormorant Garamond', Georgia, serif;
     text-align: justify;
+    hyphens: auto;
+    overflow: hidden;
+    height: 0;
+    opacity: 0;
     text-shadow:
       0 0 2px #000,
       0 0 2px #000,
@@ -264,83 +276,20 @@ select,
       0 0 3px #000,
       0 0 4px #000;
   }
+}
 
-  &.is-expanded p { display: block; }
-
-  // Mobile portrait — Inspector overrides from the Mobile Design Document.
+// Sit just above the district panel's top-right when a district is open.
+body:has(.district-panel) .homestead-blurb {
   @media #{$mobile-portrait} {
-    top: 0.25rem;
-    right: 0.25rem;
-    left: auto;
-    width: min(18rem, calc(100vw - 4.5rem));
-    max-width: calc(100vw - 4.5rem);
-    padding: 0.35rem 0.2rem;
-    transform: none;
-
-    h2 {
-      line-height: 1rem;
-      justify-content: flex-start;
-    }
-
-    .homestead-blurb__glyph {
-      width: 24px;
-      height: 24px;
-    }
-
-    .homestead-blurb__header {
-      font-size: 0.65rem;
-      white-space: nowrap;
-      transform: scaleX(0.75) scaleY(1.25);
-      transform-origin: left center;
-    }
-
-    p {
-      line-height: 1rem;
-      hyphens: auto;
-      padding: 0 0.25rem;
-    }
+    bottom: calc(min(40vh, 18rem) + 0.35rem);
   }
 
   @media #{$mobile-landscape} {
-    top: auto;
-    right: auto;
-    left: max(0.75rem, env(safe-area-inset-left));
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
-    width: min(28rem, calc(100vw - 6rem));
-    max-width: calc(100vw - 6rem);
-    padding: 0.35rem 0.45rem;
-    transform: none;
-    transform-origin: bottom left;
-
-    h2 {
-      line-height: 1rem;
-      justify-content: flex-start;
-    }
-
-    .homestead-blurb__glyph {
-      width: 24px;
-      height: 24px;
-    }
-
-    .homestead-blurb__header {
-      font-size: 0.7rem;
-      white-space: nowrap;
-      transform: scaleX(0.8) scaleY(1.15);
-      transform-origin: left center;
-    }
-
-    p {
-      line-height: 1rem;
-      hyphens: auto;
-      padding: 0 0.25rem;
-    }
+    bottom: calc(min(46vh, 16rem) + 0.35rem);
   }
-}
 
-// Mobile landscape: lift the homestead blurb above the district panel when one is open.
-@media #{$mobile-landscape} {
-  body:has(.district-panel) .homestead-blurb {
-    bottom: calc(min(46vh, 16rem) + 0.85rem);
+  @media #{$desktop-viewport} {
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 }
 
@@ -463,10 +412,27 @@ select,
     pointer-events: none;
   }
 
+  // Nearly edge-to-edge card chrome (Size Correction references).
+  // Box + object-fit:contain = as large as possible while showing the whole graphic.
+  $card-inset: 0.25rem;
+
+  // Site over district: stacked column that fills the viewport with minimal inset.
+  &__stack--site-over-district {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    inset: #{$card-inset};
+    pointer-events: none;
+  }
+
   // Shrink-wraps the card image so empty modal chrome stays dismissible.
   &__hit {
     position: absolute;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin: 0;
     padding: 0;
     border: 0;
@@ -476,74 +442,47 @@ select,
     pointer-events: auto;
     line-height: 0;
 
-    &--hub {
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      height: 100vh;
-      max-height: 100vh;
-    }
-
+    &--hub,
     &--district-alone {
       top: 50%;
       left: 50%;
-      width: 70vw;
-      max-width: 70vw;
       transform: translate(-50%, -50%);
+      width: calc(100vw - #{$card-inset} * 2);
+      height: calc(100vh - #{$card-inset} * 2);
     }
   }
 
   &__image {
     display: block;
     margin: 0;
-    height: auto;
-    max-width: none;
     // Images (and hit wrappers) are the only dismiss-blocking targets.
     pointer-events: auto;
+    touch-action: none;
     user-select: none;
     -webkit-user-drag: none;
+    object-fit: contain;
+
+    &--site,
+    &--district {
+      position: static;
+      z-index: 1;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      max-height: calc((100% - 0.2rem) / 2);
+      transform: none;
+      flex: 0 1 auto;
+    }
 
     &--site {
-      position: absolute;
-      top: 42%;
-      left: 50%;
       z-index: 2;
-      width: min(86vw, 28rem);
-      max-width: min(86vw, 28rem);
-      transform: translate(-50%, -50%);
-    }
-
-    &--district {
-      position: absolute;
-      // Keep only the district resonance line + three aspect columns peeking under the site card.
-      top: calc(42% + 18vw);
-      left: 50%;
-      z-index: 1;
-      width: min(86vw, 28rem);
-      max-width: min(86vw, 28rem);
-      transform: translate(-50%, -50%);
-    }
-
-    @media #{$mobile-landscape} {
-      &--site {
-        top: 46%;
-        width: min(58vw, 34rem);
-        max-width: min(58vw, 34rem);
-      }
-
-      &--district {
-        top: calc(46% + 11vw);
-        width: min(58vw, 34rem);
-        max-width: min(58vw, 34rem);
-      }
+      order: -1; // site card on top of the district strip
     }
 
     &--hub {
       display: block;
-      height: 100vh;
-      width: auto;
-      max-height: 100vh;
-      max-width: none;
+      width: 100%;
+      height: 100%;
       margin: 0;
       // Hit button owns pointer events for hub flip.
       pointer-events: none;
@@ -553,17 +492,17 @@ select,
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 70vw;
-      max-width: 70vw;
+      width: calc(100vw - #{$card-inset} * 2);
+      height: calc(100vh - #{$card-inset} * 2);
       transform: translate(-50%, -50%);
 
-      // Nested under a hit button — button is positioned; image fills it.
+      // Nested under a hit button — fill the hit box, contain the art.
       .card-modal__hit & {
         position: static;
         top: auto;
         left: auto;
         width: 100%;
-        max-width: none;
+        height: 100%;
         transform: none;
         pointer-events: none;
       }
@@ -573,10 +512,8 @@ select,
       position: absolute;
       top: 50%;
       left: 50%;
-      width: auto;
-      height: auto;
-      max-width: 88vw;
-      max-height: 88vh;
+      width: calc(100vw - #{$card-inset} * 2);
+      height: calc(100vh - #{$card-inset} * 2);
       transform: translate(-50%, -50%);
     }
   }
@@ -1290,16 +1227,31 @@ select,
     }
   }
 
-  // Touch / coarse pointers never keep a sticky hover lift or label chip.
-  @media (hover: none), (pointer: coarse) {
+  // Mobile / touch: never keep sticky :hover chrome after a tap.
+  @media (hover: none), (pointer: coarse), #{$mobile-viewport} {
     .icon-rail__hover-window { display: none !important; }
+
+    .icon-rail__overlay-chip:hover,
+    .icon-rail__option:hover {
+      color: inherit;
+      border-color: inherit;
+      background: transparent;
+    }
+
+    .icon-rail__option.is-selected:hover {
+      color: #fff;
+    }
   }
 
   &__item {
     position: relative;
 
-    &.is-open { z-index: 2; }
+    &.is-open { z-index: 30; }
     &.is-open .icon-rail__diamond { background: #8d1c28; }
+  }
+
+  &__slot.is-open {
+    z-index: 30;
   }
 
   &__option--homestead {
@@ -1406,18 +1358,25 @@ select,
 
   &__panel {
     position: absolute;
-    top: 112.5%;
-    left: calc(3.15rem * 1.25 + 0.35rem);
-    width: min(16.25rem, calc(100vw - 5.5rem));
-    max-height: calc(100dvh - 8rem);
+    // Flush under the open header bar; left edge matches the diamond/header strip.
+    top: 100%;
+    left: 0;
+    width: max-content;
+    min-width: 8.5rem;
+    max-width: min(16.25rem, calc(100vw - 0.75rem));
+    max-height: calc(100dvh - 0.5rem);
     overflow: hidden;
     background: #2a0a0e;
     box-shadow: $shadow;
     pointer-events: auto;
+    z-index: 40;
 
-    &--wide { width: min(24rem, calc(100vw - 5.5rem)); }
+    &--wide { max-width: min(22rem, calc(100vw - 0.75rem)); }
     &--sites,
-    &--domains { width: min(32rem, calc(100vw - 5.5rem)); }
+    &--domains {
+      width: min(22rem, calc(100vw - 0.75rem));
+      max-width: min(22rem, calc(100vw - 0.75rem));
+    }
   }
 
   &__item[data-open-side='left'] {
@@ -1435,7 +1394,7 @@ select,
 
     .icon-rail__panel {
       left: auto;
-      right: calc(3.15rem * 1.25 + 0.35rem);
+      right: 0;
     }
 
     .icon-rail__lift,
@@ -1491,14 +1450,21 @@ select,
     }
 
     &__panel {
-      top: calc(3.15rem * 1.05);
-      // Nearly full viewport height — may overlay the district panel.
-      max-height: calc(100dvh - 3.25rem);
-      z-index: 20;
+      top: 100%;
+      left: 0;
+      // Panel starts under the diamond (~rail top + button). Cap so the bottom
+      // stays inside the short landscape viewport (Pixel 7 landscape ≈ 412px).
+      max-height: calc(100dvh - 5.25rem);
+      z-index: 40;
+    }
+
+    &__item[data-open-side='left'] .icon-rail__panel {
+      left: auto;
+      right: 0;
     }
 
     &__list {
-      max-height: calc(100dvh - 4.75rem);
+      max-height: calc(100dvh - 6.5rem);
     }
 
     // Keep diamonds at a fixed top row — no vertical jump on open.
@@ -1512,9 +1478,20 @@ select,
     }
   }
 
+  @media #{$mobile-portrait} {
+    &__panel {
+      max-height: calc(100dvh - 0.5rem);
+      z-index: 40;
+    }
+
+    &__list {
+      max-height: calc(100dvh - 4rem);
+    }
+  }
+
   &__list {
     min-height: 0;
-    max-height: calc(100dvh - 12rem);
+    max-height: calc(100dvh - 4rem);
     overflow-x: hidden;
     overflow-y: auto;
     padding: 0.2rem 0.55rem 0.35rem;

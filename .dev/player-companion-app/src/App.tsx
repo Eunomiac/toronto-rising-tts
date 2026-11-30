@@ -42,10 +42,14 @@ import type { PublicMapData, PublicSiteProperties, RegionVisibility } from './ty
 import { useDistrictLayout } from './useDistrictLayout';
 
 const CALIBRATION_STORAGE_PREFIX = 'toronto-rising-map-visual-calibration';
-/** Districts and colored overlays turn off once the map is this far out. */
+/** Districts / domains / non-hunting overlays turn off once the map is this far out. */
 const OVERLAY_CLEAR_ZOOM = 11.5;
-/** Turning an overlay on from farther out comes back to the city at this zoom. */
-const OVERLAY_RETURN_ZOOM = 12;
+/** Hunting overlays stay up longer — clear only below this zoom. */
+const HUNTING_CLEAR_ZOOM = 10.3;
+/** Selecting a hunting overlay recenters Toronto at this zoom. */
+const HUNTING_FOCUS_ZOOM = 11.5;
+/** Turning a non-hunting overlay on from farther out comes back to the city at this zoom. */
+const OVERLAY_RETURN_ZOOM = PLAYER_MAP_HOME_ZOOM;
 
 /** Live MapLibre zoom readout for authoring label / overlay thresholds. */
 function ZoomLevelHud({ map }: { map: Map | null }) {
@@ -188,8 +192,15 @@ export function App() {
     if (!map) return undefined;
     const onZoomEnd = () => {
       if (performance.now() < ignoreZoomClearUntilRef.current) return;
-      if (map.getZoom() >= OVERLAY_CLEAR_ZOOM) return;
-      setOverlay((current) => (current.kind === 'none' ? current : { kind: 'none' }));
+      const zoom = map.getZoom();
+      setOverlay((current) => {
+        if (current.kind === 'none') return current;
+        if (current.kind === 'hunting') {
+          return zoom < HUNTING_CLEAR_ZOOM ? { kind: 'none' } : current;
+        }
+        return zoom < OVERLAY_CLEAR_ZOOM ? { kind: 'none' } : current;
+      });
+      if (zoom >= OVERLAY_CLEAR_ZOOM) return;
       setDomainSelection((current) => (
         current.domainKeys.length === 0 && current.affiliations.length === 0
           ? current
@@ -325,18 +336,22 @@ export function App() {
       duration: 700,
     });
   }, [data, map]);
-  const focusToronto = useCallback(() => {
+  const focusToronto = useCallback((zoom = OVERLAY_RETURN_ZOOM) => {
     if (!map) return;
     armZoomClearSuppress();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
-      map.jumpTo({ center: TORONTO_HOME, zoom: OVERLAY_RETURN_ZOOM });
+      map.jumpTo({ center: TORONTO_HOME, zoom });
       return;
     }
-    map.easeTo({ center: TORONTO_HOME, zoom: OVERLAY_RETURN_ZOOM, duration: 700 });
+    map.easeTo({ center: TORONTO_HOME, zoom, duration: 700 });
   }, [map]);
   const changeOverlay = useCallback((next: MapOverlaySelection) => {
-    if (next.kind !== 'none' && map && map.getZoom() < OVERLAY_CLEAR_ZOOM) focusToronto();
+    if (next.kind === 'hunting') {
+      focusToronto(HUNTING_FOCUS_ZOOM);
+    } else if (next.kind !== 'none' && map && map.getZoom() < OVERLAY_CLEAR_ZOOM) {
+      focusToronto(OVERLAY_RETURN_ZOOM);
+    }
     setOverlay(next);
   }, [focusToronto, map]);
   const changeDomains = useCallback((next: DomainSelection) => {
