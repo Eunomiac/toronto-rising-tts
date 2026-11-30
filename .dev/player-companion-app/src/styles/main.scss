@@ -1,5 +1,9 @@
 @use 'tokens' as *;
 
+// Keep in sync with layoutMode.ts DISTRICT_LAYOUT_BREAKPOINT / MOBILE_LANDSCAPE_QUERY.
+// Bare `orientation: landscape` matches full-screen desktop and must not drive phone chrome.
+$mobile-landscape: '(orientation: landscape) and (not ((min-width: 52rem) and (min-height: 40rem)))';
+
 * { box-sizing: border-box; }
 
 html,
@@ -293,7 +297,7 @@ select,
     }
   }
 
-  @media (orientation: landscape) {
+  @media #{$mobile-landscape} {
     top: auto;
     right: auto;
     left: max(0.75rem, env(safe-area-inset-left));
@@ -329,8 +333,8 @@ select,
   }
 }
 
-// Landscape: lift the homestead blurb above the district panel when one is open.
-@media (orientation: landscape) {
+// Mobile landscape: lift the homestead blurb above the district panel when one is open.
+@media #{$mobile-landscape} {
   body:has(.district-panel) .homestead-blurb {
     bottom: calc(min(46vh, 16rem) + 0.85rem);
   }
@@ -516,7 +520,7 @@ select,
       transform: translate(-50%, -50%);
     }
 
-    @media (orientation: landscape) {
+    @media #{$mobile-landscape} {
       &--site {
         top: 46%;
         width: min(58vw, 34rem);
@@ -854,7 +858,7 @@ select,
     }
   }
 
-  @media (orientation: landscape) {
+  @media #{$mobile-landscape} {
     z-index: 5;
     max-height: min(46vh, 16rem);
     padding: 0.15rem 0.4rem 0.2rem;
@@ -1436,7 +1440,7 @@ select,
     }
   }
 
-  @media (orientation: landscape) {
+  @media #{$mobile-landscape} {
     top: 12px;
     left: 0.7rem;
     right: 4.6rem;

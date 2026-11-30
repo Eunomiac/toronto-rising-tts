@@ -20,6 +20,7 @@ import {
   type DomainSelection,
 } from './domains';
 import { COTERIE_CATALOG, coterieMenu } from './coteries';
+import { isMobileLandscape } from './layoutMode';
 import {
   HOMESTEAD_BLURBS,
   HOMESTEAD_TRAITS,
@@ -403,7 +404,7 @@ export function IconRail({
       const top = column.getBoundingClientRect().top;
       const available = Math.max(180, window.innerHeight - top - 120);
       const natural = slots.length * (3.15 * 16 + 12); // rough px: button + gap
-      const landscape = window.matchMedia('(orientation: landscape)').matches;
+      const landscape = isMobileLandscape();
       const portraitPromote = !landscape && Boolean(openMenu);
       const needsCollapse = !landscape && natural > available && !expandedRail && !openMenu;
       column.classList.toggle('is-collapsed', needsCollapse);
