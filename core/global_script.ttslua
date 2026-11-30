@@ -1928,6 +1928,38 @@ function GlobalDashboardComplicationsApply(params)
     end
     local Rolls = require("core.complications_rolls")
     local target, err = Rolls.capture(color, rollId)
+    -- TTS history keeps only the last finished roll per seat. Long-lived web decks may outlive
+    -- that row; rebuild a confirmed target from the companion subject snapshot when present.
+    if not target then
+        local margin = tonumber(payload.margin)
+        local rollType = payload.rollType
+        if type(rollType) == "string" and rollType ~= "" and margin then
+            local result = {
+                margin = margin,
+                successes = 0,
+                pairs = 0,
+                hungerOnes = false,
+                hungerTens = false,
+            }
+            target = {
+                color = color,
+                rollId = rollId,
+                rollType = rollType,
+                result = result,
+                roll = {
+                    id = rollId,
+                    rollType = rollType,
+                    result = result,
+                    label = (type(payload.playerLabel) == "string" and payload.playerLabel ~= "")
+                        and payload.playerLabel
+                        or "Roll",
+                    difficulty = 0,
+                },
+                confirmed = true,
+            }
+            err = nil
+        end
+    end
     if not target then
         return JSON.encode({ ok = false, error = tostring(err) })
     end

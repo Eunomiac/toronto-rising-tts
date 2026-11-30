@@ -918,7 +918,14 @@ type FinishedDeck = {
   readonly sessionId: string;
   readonly roomId: string;
   readonly charKey: string;
-  readonly subject: { readonly playerLabel?: string; readonly color?: string; readonly rollId?: string };
+  readonly subject: {
+    readonly playerLabel?: string;
+    readonly color?: string;
+    readonly rollId?: string;
+    readonly rollType?: string;
+    readonly margin?: number;
+    readonly result?: string;
+  };
   readonly finalTotal: number | null;
 };
 
@@ -969,6 +976,12 @@ function FinishedDeckGames(): ReactElement | null {
         color: row.subject.color,
         rollId: row.subject.rollId,
         finalTotal: row.finalTotal,
+        // Companion subject snapshot — TTS only keeps the last history row per seat,
+        // so Apply can still rebuild the target when that roll has rolled off.
+        margin: row.subject.margin,
+        rollType: row.subject.rollType,
+        result: row.subject.result,
+        playerLabel: row.subject.playerLabel,
       }),
     })
       .then(async (response) => {
@@ -976,12 +989,22 @@ function FinishedDeckGames(): ReactElement | null {
           error?: string;
           warning?: string;
           timedOut?: boolean;
-          returnValue?: { ok?: boolean; error?: string | null };
+          returnValue?: string | { ok?: boolean; error?: string | null };
         };
-        if (!response.ok || body.error || body.timedOut || body.returnValue?.ok === false) {
+        let applied = typeof body.returnValue === "object" && body.returnValue
+          ? body.returnValue
+          : undefined;
+        if (typeof body.returnValue === "string") {
+          try {
+            applied = JSON.parse(body.returnValue) as { ok?: boolean; error?: string | null };
+          } catch {
+            applied = undefined;
+          }
+        }
+        if (!response.ok || body.error || body.timedOut || applied?.ok === false) {
           throw new Error(
             body.error
-              || body.returnValue?.error
+              || applied?.error
               || (body.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the total."),
           );
         }

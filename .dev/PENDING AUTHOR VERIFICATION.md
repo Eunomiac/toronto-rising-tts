@@ -33,7 +33,7 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 #### 🔴 TOR-826 — Dashboard Apply for web Deck of Complications
 
-**How to verify:** Save & Play so the new Global command is loaded. Start a Deck of Complications from an eligible finished PC roll on the Dashboard, play it to the end on the Storyteller board (Confirm End), then click Apply on the Dashboard. Success: the alert about a nil value does not appear, the roll margin updates with the deck total, and the game leaves the companion finished list after apply.
+**How to verify:** Save & Play so the Global apply command (and the companion-snapshot fallback) is loaded, then restart the Storyteller Dashboard so the Apply API fix is live. For the finished Black Caesar game already on the Rolls panel, click Apply. Success: you either see a clear error dialog, or the total lands in TTS (margin/broadcast) and the finished line disappears. If Apply used to seem to do nothing, that silent path is what this pass is checking.
 
 #### 🔴 TOR-827 — Companion Storyteller login for Games
 

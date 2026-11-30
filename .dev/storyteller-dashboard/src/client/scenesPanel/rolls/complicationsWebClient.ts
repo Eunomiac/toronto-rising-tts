@@ -9,6 +9,8 @@ export type PendingComplicationsGame = {
   color: string;
   rollId: string;
   playerLabel: string;
+  rollType?: string;
+  margin?: number;
 };
 
 export function readPendingComplications(): PendingComplicationsGame | null {
@@ -63,6 +65,8 @@ export async function startComplicationsWebGame(
     color: roll.color,
     rollId: roll.rollId,
     playerLabel: roll.name || roll.color,
+    rollType: roll.rollType,
+    margin: roll.result.margin,
   };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(pending));
   return pending;
@@ -95,18 +99,31 @@ export async function applyComplicationsWebResult(
       color: pending.color,
       rollId: pending.rollId,
       finalTotal: state.finalTotal,
+      margin: pending.margin,
+      rollType: pending.rollType,
+      playerLabel: pending.playerLabel,
     }),
   });
   const applyBody = (await applyRes.json()) as {
     error?: string;
     warning?: string;
     timedOut?: boolean;
-    returnValue?: { ok?: boolean; error?: string | null };
+    returnValue?: string | { ok?: boolean; error?: string | null };
   };
-  if (!applyRes.ok || applyBody.error || applyBody.timedOut || applyBody.returnValue?.ok === false) {
+  let applied = typeof applyBody.returnValue === "object" && applyBody.returnValue
+    ? applyBody.returnValue
+    : undefined;
+  if (typeof applyBody.returnValue === "string") {
+    try {
+      applied = JSON.parse(applyBody.returnValue) as { ok?: boolean; error?: string | null };
+    } catch {
+      applied = undefined;
+    }
+  }
+  if (!applyRes.ok || applyBody.error || applyBody.timedOut || applied?.ok === false) {
     throw new Error(
       applyBody.error
-        || applyBody.returnValue?.error
+        || applied?.error
         || (applyBody.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the Complications total."),
     );
   }

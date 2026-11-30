@@ -728,6 +728,10 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         color?: string;
         rollId?: string;
         finalTotal?: number;
+        margin?: number;
+        rollType?: string;
+        result?: string;
+        playerLabel?: string;
       } | null;
       if (!body?.roomId || !body.color || !body.rollId || typeof body.finalTotal !== "number") {
         sendJson(response, 400, { error: "roomId, color, rollId, and finalTotal are required." });
@@ -739,32 +743,47 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         rollId: body.rollId,
         finalTotal: Number(body.finalTotal),
         roomId: body.roomId,
+        ...(typeof body.margin === "number" ? { margin: body.margin } : {}),
+        ...(typeof body.rollType === "string" && body.rollType ? { rollType: body.rollType } : {}),
+        ...(typeof body.result === "string" && body.result ? { result: body.result } : {}),
+        ...(typeof body.playerLabel === "string" && body.playerLabel
+          ? { playerLabel: body.playerLabel }
+          : {}),
       });
       const script = `return GlobalDashboardComplicationsApply([===[${payloadJson}]===])`;
       const result = await dashboardTtsBridge.executeLua(script);
-      let appliedOk: boolean | undefined;
+      let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
         try {
-          const parsed = JSON.parse(result.returnValue) as { ok?: boolean };
-          appliedOk = parsed.ok;
+          applied = JSON.parse(result.returnValue) as { ok?: boolean; error?: string | null };
         } catch {
-          appliedOk = undefined;
+          applied = undefined;
         }
       } else if (result.returnValue && typeof result.returnValue === "object") {
-        appliedOk = (result.returnValue as { ok?: boolean }).ok;
+        applied = result.returnValue as { ok?: boolean; error?: string | null };
       }
+      const appliedOk = applied?.ok;
+      // Always return a structured returnValue so the browser can read `.ok` / `.error`
+      // (the TTS bridge delivers Global JSON as a string).
+      const normalized = {
+        ...result,
+        returnValue: applied ?? result.returnValue,
+        ...(appliedOk === false && applied?.error
+          ? { error: applied.error }
+          : {}),
+      };
       if (!result.error && !result.timedOut && appliedOk !== false && body.roomId) {
         try {
           await acknowledgeAppliedDeck(body.roomId);
         } catch (ackError: unknown) {
           sendJson(response, 200, {
-            ...result,
+            ...normalized,
             warning: ackError instanceof Error ? ackError.message : "Applied in Tabletop Simulator, but the companion still lists the game.",
           });
           return;
         }
       }
-      sendJson(response, 200, result);
+      sendJson(response, 200, normalized);
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not apply Complications result."
