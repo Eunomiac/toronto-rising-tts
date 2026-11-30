@@ -333,7 +333,7 @@ function IconRailItem({
   );
 }
 
-const HOMESTEAD_BLURB_PANEL_GAP_PX = 6;
+const HOMESTEAD_BLURB_PANEL_GAP_PX = 16;
 
 function HomesteadBlurb({
   trait,
