@@ -2,15 +2,18 @@ import {
   addSession,
   finishedSessions,
   finishSession,
-  publicSessions,
   removeSession,
-  type LibraryViewer,
   type SessionRecord,
 } from "./sessions";
 
 type FinishNotice = ReturnType<typeof finishedSessions>[number];
 
-export class SessionRegistry implements DurableObject {
+/**
+ * Session list storage. Public join shaping (`publicSessions`) runs in the Worker
+ * fetch handler so a deploy updates Storyteller joins even when this DO was kept
+ * warm by the dashboard host socket under an older class body.
+ */
+export class SessionRegistryV2 implements DurableObject {
   constructor(private readonly ctx: DurableObjectState) {}
 
   async fetch(request: Request): Promise<Response> {
@@ -26,11 +29,9 @@ export class SessionRegistry implements DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    if (request.method === "GET" && url.pathname === "/list") {
-      const asKey = url.searchParams.get("as");
-      const list = await this.read();
-      if (!asKey) return Response.json({ sessions: [] });
-      return Response.json({ sessions: publicSessions(list, asKey as LibraryViewer) });
+    if (request.method === "GET" && (url.pathname === "/list" || url.pathname === "/list-raw")) {
+      const sessions = await this.read();
+      return Response.json({ sessions, registryRev: 2, count: sessions.length });
     }
 
     if (request.method === "GET" && url.pathname === "/finished") {

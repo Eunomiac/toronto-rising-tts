@@ -19,11 +19,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "GameRoom", "class_name": "GameRoom" },
-      { "name": "SessionRegistry", "class_name": "SessionRegistry" }
+      { "name": "SessionRegistry", "class_name": "SessionRegistryV2" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["GameRoom", "SessionRegistry"] }
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom", "SessionRegistry"] },
+    {
+      "tag": "v2",
+      "renamed_classes": [{ "from": "SessionRegistry", "to": "SessionRegistryV2" }]
+    }
   ],
   "vars": {
     "PUBLIC_ORIGIN": "https://toronto-rising.player-companion-app.workers.dev"

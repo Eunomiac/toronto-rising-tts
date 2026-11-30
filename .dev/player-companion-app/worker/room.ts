@@ -81,7 +81,29 @@ export class GameRoom extends Server<RoomEnv> {
       if (!this.game) return Response.json({ error: "Room not found" }, { status: 404 });
       return Response.json(publicView(this.game));
     }
+    if (request.method === "GET" && new URL(request.url).pathname.endsWith("/host-meta")) {
+      return this.handleHostMeta(request);
+    }
     return new Response("Not found", { status: 404 });
+  }
+
+  async handleHostMeta(request: Request): Promise<Response> {
+    const secret = request.headers.get("x-host-secret") || "";
+    if (!this.env.HOST_SECRET || secret !== this.env.HOST_SECRET) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!this.game || !this.meta) {
+      return Response.json({ error: "Room not found" }, { status: 404 });
+    }
+    return Response.json({
+      sessionId: this.meta.sessionId,
+      stToken: this.meta.stToken,
+      playerToken: this.meta.playerToken,
+      observerToken: this.meta.observerToken,
+      target: this.game.target,
+      status: this.game.ended ? "finished" : "open",
+      finalTotal: this.game.finalTotal,
+    });
   }
 
   async handleInit(request: Request): Promise<Response> {
@@ -131,7 +153,7 @@ export class GameRoom extends Server<RoomEnv> {
 
   async notifyFinished() {
     if (!this.game?.ended || !this.meta?.sessionId || !this.env.SessionRegistry || !this.env.HOST_SECRET) return;
-    const id = this.env.SessionRegistry.idFromName("global");
+    const id = this.env.SessionRegistry.idFromName("registry-v3");
     const stub = this.env.SessionRegistry.get(id);
     await stub.fetch(
       new Request("https://registry/finish", {

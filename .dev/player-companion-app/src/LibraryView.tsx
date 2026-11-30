@@ -71,7 +71,15 @@ export function LibraryView({
             <li key={row.id} className={!storyteller && row.charKey === user ? "own" : undefined}>
               <button
                 type="button"
-                onClick={() => onOpen(`/g/${row.deckRoomId}?role=${row.join.role}&token=${encodeURIComponent(row.join.token)}&user=${user}${session ? `&session=${encodeURIComponent(session)}` : ""}`)}
+                onClick={() => {
+                  if (storyteller && row.join.role !== "storyteller") {
+                    setError(
+                      "This Games list did not return a Storyteller join link. Refresh the page; if it still fails, restart the Storyteller Dashboard and try again.",
+                    );
+                    return;
+                  }
+                  onOpen(`/g/${row.deckRoomId}?role=${row.join.role}&token=${encodeURIComponent(row.join.token)}&user=${user}${session ? `&session=${encodeURIComponent(session)}` : ""}`);
+                }}
               >
                 <strong>{title}</strong>
                 <span> · {row.subject.playerLabel}{row.status === "finished" ? " · finished" : ""}{roleNote}</span>
