@@ -16,7 +16,30 @@ Status:
 
 ## Where this UI lives
 
-This **player project dashboard** replaces the fields that currently appear when a player clicks the top-right **projects** icon on the companion. Clicking a project tile opens a modal with that project’s fields. The Storyteller uses the same companion surfaces (per-player project dashboards, e.g. with tabs); the Storyteller Dashboard on 8788 stays lean and only carries essentials (for example, a way to open a player’s companion project view)—not a full second project editor.
+This **player project dashboard** is what opens when a player taps the top-right **projects** icon on the companion map (not the Games token). It replaces the older projects panel content. Clicking a project tile opens a modal with that project’s fields.
+
+Each character’s dashboard uses a fixed header title:
+
+| Character | Header |
+| --- | --- |
+| Lord Lucien | Lucien’s Levers |
+| Aishe | Aishe’s Ambitions |
+| Fomorach | Fomórach’s Fixations |
+| Black Caesar | Caesar’s Conspiracies |
+| Rashid | Rashid’s Resolutions |
+
+The Storyteller uses the same companion project dashboards (for example with tabs to switch whose board they are viewing). The **Storyteller Dashboard** app (the local browser tool used during play) stays lean: only essentials there—not a full second project editor. Exact essentials for that app are still TBD.
+
+**Projects do not live in the Games list** (the screen opened by the map’s Games token, which lists Deck of Complications sessions and similar). Project work is on the projects icon → this dashboard.
+
+## Map token flash (projects + watching)
+
+The companion map token:
+
+- Flashes whenever **this character’s project dashboard has changed** since the last time they opened it (viewing the dashboard clears that “dirty” flag).
+- Uses the milder **observer** flash style whenever another player has a live Deck of Complications game in progress (unchanged watching cue).
+
+(Precise flash priority when both apply can follow existing companion CSS: awaiting-action vs observer-game.)
 
 ## Project Lifecycle
 
@@ -85,8 +108,13 @@ Below are the Storyteller controls for configuring the Project and preparing it 
   - a "decade" is precisely ten "years"
 - `incrementNum` — a multiplier applied to the `incrementUnit` to enable Projects with increments of, e.g., "4 days" or "2 weeks". Defaults to `1`
 - `startDate` — a calendar selector to choose the day on which the Project will begin. Defaults to the present-day in-game clock from the U7a chronicle snapshot
-- `projectDieModifier` — an integer that defaults to `0` and may be positive or negative. It is a **persistent** modifier added whenever the Project Die value is retrieved (the Project Die itself always counts down from 10 toward 0; this modifier is not a one-time bump). At launch, backdating or similar is usually handled by changing `startDate`; the field is still available here so the Storyteller can set it before Approve when needed (and later when complications or other effects change a live project’s die)
-- `endDate` — a non-editable field showing when the Project will resolve, calculated from `incrementUnit`, `incrementNum`, `startDate`, and `projectDieModifier`
+- `projectDie` — integer from **10 down to 0** (the die always moves along that track). Until play advances it, treat the value used at Approve / end-date preview as **10** unless a later rule says otherwise
+- `projectDieModifier` — an integer that defaults to `0` and may be positive or negative. It is a **persistent** modifier added whenever the effective Project Die is retrieved (not a one-time bump). At launch, backdating is usually handled by changing `startDate`; the field is still available here so the Storyteller can set it before Approve when needed (and later when complications or other effects change a live project’s die)
+- `endDate` — a non-editable field showing when the Project will resolve. Calculation:
+  1. Take `projectDie` (0–10)
+  2. Add `projectDieModifier`
+  3. Add that many blocks of (`incrementNum` × `incrementUnit`) of time to `startDate`
+  4. That calendar result is `endDate`
 
 #### Project Launch
 
@@ -94,7 +122,7 @@ Below are the Storyteller controls for configuring the Project and preparing it 
 - `difficulty` — the difficulty of the launch roll; defaults to `scope + 2`. **Whenever `scope` changes, difficulty is always overwritten with `scope + 2`**, even if the Storyteller had previously typed a custom difficulty
 - `launchSkill` — a dropdown list of every Skill in the game, with the player's value in that skill shown beside it in parentheses (from the U7a store; empty store ⇒ empty list)
 - `specialty` — a checkbox that, if toggled on, indicates that the player has a relevant Specialty for this Launch roll (+1 die when building the Launch pool)
-- `launchAdvantage` — a dropdown list of every non-Flaw Advantage the player has on their character, with the value of the Advantage (_not including_ staked or disabled dots, but _including_ temp dots)
+- `launchAdvantage` — a dropdown list of every non-Flaw Advantage the player has on their character, with the value of the Advantage (_not including_ staked or disabled dots, but _including_ temp dots). **Required for Approve** — may not be left empty
 - `launchModifier` — an integer field for the ST to enter a modifier to the Launch roll
 
 #### Project Contributors
@@ -119,7 +147,7 @@ The total number of contributors (the number of active PC buttons, plus the numb
 Beneath the above fields is a row of buttons:
 
 - **Save** — saves the Project as still a Submitted Project, without moving it to Ready for Launch
-- **Approve** — greyed out until the **configuration** fields required to launch are filled: Project Duration (`incrementUnit`, `incrementNum`, `startDate`, `projectDieModifier` may remain `0`), Project Launch (`scope`, `difficulty`, `launchSkill`, `specialty` as boolean, `launchAdvantage` may be empty for “none”, `launchModifier` may be `0`), Project Contributors (at least the owner), and Project Rewards (`rewards` non-empty). **`reviewNotes` and `isFinalDecision` are not part of this gate.** When clicked, moves the Project into that player’s **Ready for Launch** section (see §4). It does **not** auto-open the Launch dice UI; the player opens the tile and presses **Launch** when ready.
+- **Approve** — greyed out until the **configuration** fields required to launch are filled: Project Duration (`incrementUnit`, `incrementNum`, `startDate`; `projectDieModifier` may remain `0`), Project Launch (`scope`, `difficulty`, `launchSkill`, `specialty` as boolean, **`launchAdvantage` chosen**, `launchModifier` may be `0`), Project Contributors (at least the owner), and Project Rewards (**`rewards` non-empty** — blank rewards are not allowed). **`reviewNotes` and `isFinalDecision` are not part of this gate.** When clicked, moves the Project into that player’s **Ready for Launch** section (see §4). It does **not** auto-open the Launch dice UI; the player opens the tile and presses **Launch** when ready.
 - **Return** — greyed out unless `reviewNotes` is filled in; returns the Project to the **Draft Projects** section for the player to revise according to the instructions given
 - **Cancel** — closes the Project window without saving any changes. If changes have been made to the Project, the ST is asked to confirm
 
