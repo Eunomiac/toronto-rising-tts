@@ -165,11 +165,15 @@ test.describe('mobile mockup families', () => {
     const districtBox = await districtCard.boundingBox();
     expect(siteBox).not.toBeNull();
     expect(districtBox).not.toBeNull();
-    expect(Math.abs(siteBox!.x + siteBox!.width / 2 - (districtBox!.x + districtBox!.width / 2))).toBeLessThan(24);
-    const peek = (districtBox!.y + districtBox!.height) - (siteBox!.y + siteBox!.height);
-    // Portrait peeks a taller aspect band than landscape; keep the district under half-plus of the site.
+    // Same packed width; site bottom sits near the resonance row (~63% down the district).
+    expect(Math.abs(siteBox!.width - districtBox!.width)).toBeLessThan(4);
+    expect(Math.abs(siteBox!.x + siteBox!.width / 2 - (districtBox!.x + districtBox!.width / 2))).toBeLessThan(4);
+    const siteBottom = siteBox!.y + siteBox!.height;
+    const coverRatio = (siteBottom - districtBox!.y) / districtBox!.height;
+    expect(coverRatio).toBeGreaterThan(0.58);
+    expect(coverRatio).toBeLessThan(0.68);
+    const peek = (districtBox!.y + districtBox!.height) - siteBottom;
     expect(peek).toBeGreaterThan(24);
-    expect(peek).toBeLessThan(siteBox!.height * 0.7);
   });
 
   test('hub cards flip with a tap and close when tapping outside', async ({ page }, testInfo) => {

@@ -75,18 +75,21 @@ export function SiteCardModal({
         )
       ) : (
         <div className="card-modal__stack card-modal__stack--site-over-district">
-          <img
-            className="card-modal__image card-modal__image--district"
-            data-card-surface
-            src={districtCardUrl(districtKey)}
-            alt={`${districtName} district card`}
-          />
-          <img
-            className="card-modal__image card-modal__image--site"
-            data-card-surface
-            src={siteCardUrl(siteKey)}
-            alt={`${siteName} site card`}
-          />
+          {/* One packed unit (fixed site/district overlap); stack only scales it to the viewport. */}
+          <div className="card-modal__pack">
+            <img
+              className="card-modal__image card-modal__image--district"
+              data-card-surface
+              src={districtCardUrl(districtKey)}
+              alt={`${districtName} district card`}
+            />
+            <img
+              className="card-modal__image card-modal__image--site"
+              data-card-surface
+              src={siteCardUrl(siteKey)}
+              alt={`${siteName} site card`}
+            />
+          </div>
         </div>
       )}
     </CardModal>

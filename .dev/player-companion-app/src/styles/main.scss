@@ -1,3 +1,4 @@
+@use 'sass:math';
 @use 'tokens' as *;
 
 // Keep in sync with layoutMode.ts MOBILE_*_QUERY / MOBILE_MAX_WIDTH (64rem = 1024px).
@@ -420,10 +421,35 @@ select,
   // Box + object-fit:contain = as large as possible while showing the whole graphic.
   $card-inset: 0.25rem;
 
-  // Site over district: absolute stack with the district strip peeking under the site card.
+  // Site (1952×882) + district (1920×1080) packed at equal width. Site covers the
+  // district down to the resonance-flavor row (~63% of district height); the stack
+  // only scales that pack to fit the viewport — same overlap in every orientation.
+  $site-card-w: 1952;
+  $site-card-h: 882;
+  $district-card-w: 1920;
+  $district-card-h: 1080;
+  $district-cover: 0.63; // top of MERCURIAL+/PHLEGMATIC− row on district art
+  $site-h-over-w: math.div($site-card-h, $site-card-w);
+  $district-h-over-w: math.div($district-card-h, $district-card-w);
+  $overlap-over-w: $district-cover * $district-h-over-w;
+  $pack-h-over-w: $site-h-over-w + $district-h-over-w - $overlap-over-w;
+  $district-top-over-pack: math.div($site-h-over-w - $overlap-over-w, $pack-h-over-w);
+
   &__stack--site-over-district {
-    inset: 0;
+    inset: $card-inset;
+    display: grid;
+    place-items: center;
+    container-type: size;
     pointer-events: none;
+  }
+
+  &__pack {
+    position: relative;
+    // Fit width and height without changing the packed overlap.
+    width: min(100cqw, calc(100cqh / #{$pack-h-over-w}));
+    aspect-ratio: #{math.div(1, $pack-h-over-w)};
+    max-width: 100%;
+    max-height: 100%;
   }
 
   // Shrink-wraps the card image so empty modal chrome stays dismissible.
@@ -461,39 +487,26 @@ select,
     -webkit-user-drag: none;
     object-fit: contain;
 
-    &--site {
+    .card-modal__pack &--site {
       position: absolute;
-      top: 36%;
-      left: 50%;
+      top: 0;
+      left: 0;
       z-index: 2;
-      width: calc(100vw - #{$card-inset} * 2);
+      width: 100%;
       height: auto;
-      max-height: 62vh;
-      transform: translate(-50%, -50%);
+      transform: none;
+      max-height: none;
     }
 
-    &--district {
+    .card-modal__pack &--district {
       position: absolute;
-      // District resonance / aspects peek under the site card (intentional overlap).
-      top: calc(36% + 26vw);
-      left: 50%;
+      top: math.percentage($district-top-over-pack);
+      left: 0;
       z-index: 1;
-      width: calc(100vw - #{$card-inset} * 2);
+      width: 100%;
       height: auto;
-      max-height: 48vh;
-      transform: translate(-50%, -50%);
-    }
-
-    @media #{$mobile-landscape} {
-      &--site {
-        top: 38%;
-        max-height: 78vh;
-      }
-
-      &--district {
-        top: calc(38% + 14vw);
-        max-height: 58vh;
-      }
+      transform: none;
+      max-height: none;
     }
 
     &--hub {
