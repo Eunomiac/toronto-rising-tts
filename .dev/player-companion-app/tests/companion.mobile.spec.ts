@@ -168,12 +168,14 @@ test.describe('mobile companion flows', () => {
       const style = getComputedStyle(el);
       return {
         animationName: style.animationName,
-        backgroundColor: style.backgroundColor,
+        fill: style.fill,
+        filter: style.filter,
       };
     });
 
     expect(motion.animationName).toBe('none');
-    // Peak awaiting-action color held steady under reduced motion.
-    expect(motion.backgroundColor).toMatch(/rgb\(\s*255,\s*240,\s*144\s*\)|#fff090/i);
+    // Peak awaiting-action color + shaped glow held steady under reduced motion.
+    expect(motion.fill).toMatch(/rgb\(\s*255,\s*240,\s*144\s*\)|#fff090/i);
+    expect(motion.filter).toMatch(/drop-shadow/);
   });
 });
