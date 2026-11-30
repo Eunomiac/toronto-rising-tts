@@ -37,13 +37,13 @@
 }
 
 .companion-token__indicator {
-  background: #e1c66c;
+  background: #220000;
   mask-image: url('/assets/icons/left_panel/project-icon-indicator.svg');
   -webkit-mask-image: url('/assets/icons/left_panel/project-icon-indicator.svg');
 }
 
 .companion-token__glyph {
-  background: #220000;
+  background: #e1c66c;
   mask-image: url('/assets/icons/left_panel/project-icon-glyph.svg');
   -webkit-mask-image: url('/assets/icons/left_panel/project-icon-glyph.svg');
 }
