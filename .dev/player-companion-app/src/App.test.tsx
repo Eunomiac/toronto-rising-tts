@@ -225,10 +225,12 @@ describe('App district selection', () => {
     render(<App />);
     await user.click(await screen.findByRole('button', { name: /Map Layers/i }));
     await user.click(screen.getByRole('button', { name: 'P.A.T.H.' }));
-    expect(screen.getByTestId('selected-district')).toHaveTextContent('P.A.T.H.');
-    expect(screen.getByTestId('selected-district')).toHaveTextContent('4');
-    expect(screen.getByTestId('selected-district')).toHaveTextContent('Phlegmatic');
-    expect(screen.getByTestId('selected-district')).toHaveTextContent('Choleric');
+    const panel = screen.getByTestId('selected-district');
+    expect(panel).toHaveTextContent('P.A.T.H.');
+    expect(panel.querySelector('.district-panel__droplets')).toHaveAttribute('aria-label', 'Hunting difficulty 4');
+    expect(panel.querySelectorAll('img.district-panel__droplet')).toHaveLength(4);
+    expect(panel).toHaveTextContent('Phlegmatic');
+    expect(panel).toHaveTextContent('Choleric');
     expect(window.location.search).toBe('?district=PATH&layers=districts%2Cpath');
   });
 

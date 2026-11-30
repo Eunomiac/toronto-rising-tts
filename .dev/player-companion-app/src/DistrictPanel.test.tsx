@@ -48,7 +48,9 @@ describe('DistrictPanel', () => {
     expect(panel).toHaveTextContent('Rosedale');
     expect(panel).toHaveTextContent('Phlegmatic +');
     expect(panel).toHaveTextContent('Melancholic −');
-    expect(panel.querySelector('.district-panel__droplets')).toHaveAttribute('aria-label', 'Hunting difficulty 6');
+    const droplets = panel.querySelector('.district-panel__droplets');
+    expect(droplets).toHaveAttribute('aria-label', 'Hunting difficulty 6');
+    expect(droplets?.querySelectorAll('img.district-panel__droplet')).toHaveLength(6);
     expect(panel).not.toHaveTextContent('Hunting difficulty 6');
     expect(panel).toHaveTextContent('Think Of Me');
     expect(panel).toHaveTextContent('+2 Dominate for Lasombra.');

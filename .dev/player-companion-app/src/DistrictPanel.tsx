@@ -58,10 +58,11 @@ function HuntingDroplets({ count }: { count: number }) {
   return (
     <span className="district-panel__droplets" aria-label={`Hunting difficulty ${droplets}`}>
       {Array.from({ length: droplets }, (_, index) => (
-        <span
+        <img
           key={index}
           className="district-panel__droplet"
-          style={{ ['--index' as string]: index }}
+          src="/assets/icons/blood-droplet.svg"
+          alt=""
           aria-hidden="true"
         />
       ))}

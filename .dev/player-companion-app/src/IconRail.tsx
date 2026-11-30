@@ -70,6 +70,18 @@ const HOVER_SCALE = 1.25;
 const GLYPH_REST = '#e6c36a';
 const GLYPH_HOVER = '#ffffff';
 
+function resolveRailOpenSide(el: HTMLElement): 'left' | 'right' {
+  const rect = el.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  return (window.innerWidth - centerX) >= centerX ? 'right' : 'left';
+}
+
+function allowsRailHoverLift() {
+  // pointer:fine only — some mobile Chromium builds report hover:hover with coarse touch,
+  // which would otherwise leave a sticky scale + white glyph after tap.
+  return window.matchMedia('(pointer: fine)').matches;
+}
+
 function IconRailItem({
   menu,
   isOpen,
@@ -89,6 +101,7 @@ function IconRailItem({
   const playOpenRef = useRef<() => void>(() => {});
   const isOpenRef = useRef(isOpen);
   const shownRef = useRef(isOpen);
+  const openSideRef = useRef<'left' | 'right'>('right');
   const [openSide, setOpenSide] = useState<'left' | 'right'>('right');
   const [, setGeneration] = useState(0);
   isOpenRef.current = isOpen;
@@ -96,15 +109,6 @@ function IconRailItem({
   const skipMotion = import.meta.env.MODE === 'test'
     || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const shown = skipMotion ? isOpen : isOpen || shownRef.current;
-
-  useEffect(() => {
-    if (!isOpen || !itemRef.current) return;
-    const rect = itemRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const spaceLeft = centerX;
-    const spaceRight = window.innerWidth - centerX;
-    setOpenSide(spaceRight >= spaceLeft ? 'right' : 'left');
-  }, [isOpen]);
 
   useGSAP((_context, contextSafe) => {
     const item = itemRef.current;
@@ -120,121 +124,144 @@ function IconRailItem({
     const sheet = item.querySelector<HTMLElement>('.icon-rail__sheet');
     if (!button || !lift || !expand || !diamond || !glyph || !hoverLabel || !header || !panel || !sheet) return;
 
-    const wasHidden = panel.hidden;
-    panel.hidden = false;
-    const menuWidth = panel.offsetWidth;
-    const buttonWidth = button.offsetWidth;
-    panel.hidden = wasHidden;
-    if (menuWidth === 0 || buttonWidth === 0) return;
-
-    const headerWidth = Math.max(0, menuWidth - (buttonWidth * HOVER_SCALE));
     const finishClose = contextSafe(() => {
       if (isOpenRef.current) return;
       shownRef.current = false;
       setGeneration((value) => value + 1);
     });
     const busy = () => isOpenRef.current || (openTl.current?.totalProgress() ?? 0) > 0.001;
+    const hoverLift = allowsRailHoverLift();
+    const originFor = (side: 'left' | 'right') => (side === 'left' ? 'right center' : 'left center');
 
     gsap.set(hoverLabel, { xPercent: -100 });
+    gsap.set(glyph, { backgroundColor: GLYPH_REST });
     gsap.set(lift, { transformOrigin: 'left center', scale: 1 });
     gsap.set(expand, { transformOrigin: 'left center', scaleX: 1 });
     gsap.set(header, { width: 0 });
     gsap.set(panel, { height: 0, overflow: 'hidden' });
     gsap.set(sheet, { yPercent: -100 });
 
-    const liftScale = { scale: 1 };
-    const applyLiftScale = () => gsap.set(lift, { scale: liftScale.scale, transformOrigin: 'left center' });
-    const tl = gsap.timeline({
-      paused: true,
-      onReverseComplete: () => {
-        finishClose();
-        if (button.matches(':hover')) playHover();
-      },
-    });
-    tl.addLabel('spin', 0);
-    tl.to(diamond, {
-      rotation: -45,
-      scale: DIAMOND_SQUARE_SCALE,
-      duration: 0.26,
-      ease: 'power2.inOut',
-      transformOrigin: '50% 50%',
-    }, 'spin');
-    tl.addLabel('grow', 'spin+=0.26');
-    tl.fromTo(liftScale, { scale: 1 }, {
-      scale: HOVER_SCALE,
-      duration: 0.16,
-      ease: 'power2.out',
-      immediateRender: false,
-      onUpdate: applyLiftScale,
-    }, 'grow');
-    tl.addLabel('expand', 'grow+=0.16');
-    tl.to(expand, {
-      scaleX: menuWidth / (buttonWidth * HOVER_SCALE),
-      duration: 0.3,
-      ease: 'power2.out',
-      transformOrigin: 'left center',
-    }, 'expand');
-    tl.fromTo(header, { width: 0 }, {
-      width: headerWidth,
-      duration: 0.3,
-      ease: 'power2.out',
-      immediateRender: false,
-    }, 'expand');
-    tl.addLabel('menu', 'expand+=0.3');
-    tl.to(panel, { height: 'auto', duration: 0.36, ease: 'power2.inOut' }, 'menu');
-    tl.fromTo(sheet, { yPercent: -100 }, {
-      yPercent: 0,
-      duration: 0.36,
-      ease: 'power2.out',
-      immediateRender: false,
-    }, 'menu');
-    openTl.current = tl;
-
     const playHover = () => {
-      if (busy()) return;
-      gsap.to(lift, { scale: HOVER_SCALE, duration: 0.22, ease: 'power2.out', transformOrigin: 'left center', overwrite: 'auto' });
+      if (!hoverLift || busy()) return;
+      const origin = originFor(openSideRef.current);
+      gsap.to(lift, { scale: HOVER_SCALE, duration: 0.22, ease: 'power2.out', transformOrigin: origin, overwrite: 'auto' });
       gsap.to(glyph, { backgroundColor: GLYPH_HOVER, duration: 0.22, overwrite: 'auto' });
       gsap.to(hoverLabel, { xPercent: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
     };
     const stopHover = () => {
-      if (busy()) return;
-      gsap.to(lift, { scale: 1, duration: 0.2, ease: 'power2.inOut', transformOrigin: 'left center', overwrite: 'auto' });
+      if (!hoverLift || busy()) return;
+      const origin = originFor(openSideRef.current);
+      gsap.to(lift, { scale: 1, duration: 0.2, ease: 'power2.inOut', transformOrigin: origin, overwrite: 'auto' });
       gsap.to(glyph, { backgroundColor: GLYPH_REST, duration: 0.2, overwrite: 'auto' });
       gsap.to(hoverLabel, { xPercent: -100, duration: 0.22, ease: 'power2.in', overwrite: 'auto' });
     };
+
     const playOpen = contextSafe(() => {
-      const timeline = openTl.current;
-      if (!timeline) return;
+      const wasHidden = panel.hidden;
+      panel.hidden = false;
+      const menuWidth = panel.offsetWidth;
+      const buttonWidth = button.offsetWidth;
+      panel.hidden = wasHidden;
+      if (menuWidth === 0 || buttonWidth === 0) return;
+
+      const side = resolveRailOpenSide(item);
+      openSideRef.current = side;
+      setOpenSide(side);
+      const origin = originFor(side);
+      // Touch / coarse: keep rest scale so open never looks like a stuck hover lift.
+      const faceScale = hoverLift ? HOVER_SCALE : 1;
+      const headerWidth = Math.max(0, menuWidth - (buttonWidth * faceScale));
+      const expandScaleX = menuWidth / (buttonWidth * faceScale);
+
+      const alreadyBig = hoverLift && Number(gsap.getProperty(lift, 'scale')) > 1.08;
       entryTl.current?.kill();
-      gsap.killTweensOf([lift, glyph, hoverLabel]);
-      gsap.to(hoverLabel, { xPercent: -100, duration: 0.16, ease: 'power2.in', overwrite: 'auto' });
-      gsap.to(glyph, { backgroundColor: GLYPH_REST, duration: 0.16, overwrite: 'auto' });
-      const alreadyBig = Number(gsap.getProperty(lift, 'scale')) > 1.08;
-      timeline.invalidate().timeScale(1).pause(0);
-      const entry = timeline.tweenFromTo(0, 'grow', {
+      openTl.current?.kill();
+      gsap.killTweensOf([lift, expand, diamond, glyph, hoverLabel, header, panel, sheet]);
+      gsap.set(hoverLabel, { xPercent: -100 });
+      gsap.set(glyph, { backgroundColor: GLYPH_REST });
+      gsap.set(diamond, { rotation: 0, scale: 1, transformOrigin: '50% 50%' });
+      gsap.set(lift, { transformOrigin: origin, scale: alreadyBig ? faceScale : 1 });
+      gsap.set(expand, { transformOrigin: origin, scaleX: 1 });
+      gsap.set(header, { width: 0 });
+      gsap.set(panel, { height: 0, overflow: 'hidden' });
+      gsap.set(sheet, { yPercent: -100 });
+
+      const liftScale = { scale: alreadyBig ? faceScale : 1 };
+      const applyLiftScale = () => gsap.set(lift, { scale: liftScale.scale, transformOrigin: origin });
+      const tl = gsap.timeline({
+        paused: true,
+        onReverseComplete: () => {
+          finishClose();
+          // Never re-apply hover after close on touch — :hover sticks after tap.
+          if (hoverLift && button.matches(':hover')) playHover();
+        },
+      });
+      tl.addLabel('spin', 0);
+      tl.to(diamond, {
+        rotation: -45,
+        scale: DIAMOND_SQUARE_SCALE,
+        duration: 0.26,
+        ease: 'power2.inOut',
+        transformOrigin: '50% 50%',
+      }, 'spin');
+      tl.addLabel('grow', 'spin+=0.26');
+      if (hoverLift) {
+        tl.fromTo(liftScale, { scale: alreadyBig ? faceScale : 1 }, {
+          scale: faceScale,
+          duration: alreadyBig ? 0.01 : 0.16,
+          ease: 'power2.out',
+          immediateRender: false,
+          onUpdate: applyLiftScale,
+        }, 'grow');
+        tl.addLabel('expand', alreadyBig ? 'grow' : 'grow+=0.16');
+      } else {
+        tl.addLabel('expand', 'grow');
+      }
+      tl.to(expand, {
+        scaleX: expandScaleX,
+        duration: 0.3,
+        ease: 'power2.out',
+        transformOrigin: origin,
+      }, 'expand');
+      tl.fromTo(header, { width: 0 }, {
+        width: headerWidth,
+        duration: 0.3,
+        ease: 'power2.out',
+        immediateRender: false,
+      }, 'expand');
+      tl.addLabel('menu', 'expand+=0.3');
+      tl.to(panel, { height: 'auto', duration: 0.36, ease: 'power2.inOut' }, 'menu');
+      tl.fromTo(sheet, { yPercent: -100 }, {
+        yPercent: 0,
+        duration: 0.36,
+        ease: 'power2.out',
+        immediateRender: false,
+      }, 'menu');
+      openTl.current = tl;
+
+      const entry = tl.tweenFromTo(0, 'grow', {
         onComplete: () => {
           if (!isOpenRef.current) return;
           if (alreadyBig) {
-            timeline.seek('expand');
-            liftScale.scale = HOVER_SCALE;
+            tl.seek('expand');
+            liftScale.scale = faceScale;
             applyLiftScale();
           }
-          timeline.timeScale(1).play();
+          tl.timeScale(1).play();
         },
       });
       entryTl.current = entry;
     });
 
     playOpenRef.current = playOpen;
-    // Hover lift only on fine pointers — touch leaves sticky hover otherwise (pin 31).
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (finePointer) {
+    if (hoverLift) {
       button.addEventListener('pointerenter', playHover);
       button.addEventListener('pointerleave', stopHover);
     }
     return () => {
       entryTl.current?.kill();
-      if (finePointer) {
+      openTl.current?.kill();
+      if (hoverLift) {
         button.removeEventListener('pointerenter', playHover);
         button.removeEventListener('pointerleave', stopHover);
       }
@@ -242,13 +269,20 @@ function IconRailItem({
   }, { scope: itemRef });
 
   useEffect(() => {
-    if (skipMotion) return;
+    if (skipMotion) {
+      if (isOpen && itemRef.current) {
+        const side = resolveRailOpenSide(itemRef.current);
+        openSideRef.current = side;
+        setOpenSide(side);
+      }
+      return;
+    }
     const timeline = openTl.current;
-    if (!timeline) return;
     if (isOpen) {
       playOpenRef.current();
       return;
     }
+    if (!timeline) return;
     if (timeline.totalProgress() === 0 && !entryTl.current?.isActive()) return;
     entryTl.current?.kill();
     timeline.timeScale(2).reverse();
@@ -364,7 +398,8 @@ export function IconRail({
     const column = columnRef.current;
     if (!column) return undefined;
     const slots = [...column.querySelectorAll<HTMLElement>('.icon-rail__slot')];
-    const layout = () => {
+    let lastPromoteKey = '';
+    const layout = (animatePromote: boolean) => {
       const top = column.getBoundingClientRect().top;
       const available = Math.max(180, window.innerHeight - top - 120);
       const natural = slots.length * (3.15 * 16 + 12); // rough px: button + gap
@@ -381,29 +416,52 @@ export function IconRail({
       } else {
         column.style.removeProperty('--rail-overlap');
       }
-      // Portrait: slide the opened icon to the top of the column before the menu reads.
+      // Portrait: FLIP the opened icon to the top of the column before the menu reads.
       // Landscape: keep every diamond at a fixed top-row height and open by free space only.
+      const promoteKey = portraitPromote ? `open:${openMenu}` : 'rest';
+      const shouldFlip = animatePromote && promoteKey !== lastPromoteKey;
+      lastPromoteKey = promoteKey;
+      const firstRects = shouldFlip
+        ? new Map(slots.map((slot) => [slot, slot.getBoundingClientRect()]))
+        : null;
+
       if (portraitPromote) {
         const openSlot = slots.find((slot) => slot.dataset.menu === openMenu);
         const closed = slots.filter((slot) => slot !== openSlot);
-        if (openSlot) {
-          openSlot.style.order = '-1';
-          gsap.to(openSlot, { y: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
-        }
+        if (openSlot) openSlot.style.order = '-1';
         closed.forEach((slot, index) => {
           slot.style.order = String(index + 1);
-          gsap.to(slot, { y: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto' });
         });
       } else {
+        for (const slot of slots) slot.style.order = '';
+      }
+
+      if (firstRects) {
+        void column.offsetHeight;
         for (const slot of slots) {
-          slot.style.order = '';
-          gsap.set(slot, { clearProps: 'y' });
+          const first = firstRects.get(slot);
+          if (!first) continue;
+          const last = slot.getBoundingClientRect();
+          const dy = first.top - last.top;
+          if (Math.abs(dy) > 0.5) {
+            gsap.fromTo(slot, { y: dy }, {
+              y: 0,
+              duration: 0.38,
+              ease: 'power2.inOut',
+              overwrite: 'auto',
+            });
+          } else {
+            gsap.set(slot, { y: 0 });
+          }
         }
+      } else if (!portraitPromote) {
+        for (const slot of slots) gsap.set(slot, { clearProps: 'y' });
       }
     };
-    layout();
-    window.addEventListener('resize', layout);
-    return () => window.removeEventListener('resize', layout);
+    layout(true);
+    const onResize = () => layout(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, [expandedRail, openMenu]);
 
   const openMenuAndExpand = (id: IconRailMenuId) => {
@@ -677,7 +735,7 @@ export function IconRail({
               } as CSSProperties}
               aria-hidden="true"
             />
-            {HOMESTEAD_BLURBS[overlay.trait].title}
+            <span className="homestead-blurb__header">{HOMESTEAD_BLURBS[overlay.trait].title}</span>
           </h2>
           <p>{HOMESTEAD_BLURBS[overlay.trait].body}</p>
         </button>

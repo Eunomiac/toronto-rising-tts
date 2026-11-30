@@ -1273,6 +1273,18 @@ export function MapView({
     };
     const applyDistrictHoverAtPoint = (point: { x: number; y: number }, includeSites: boolean) => {
       if (!layerVisibilityRef.current.districts) return;
+      // Pan/center highlight only while district labels are visible (same zoom gate as labels).
+      if (map.getZoom() < DISTRICT_LABEL_MIN_ZOOM) {
+        rememberHoveredSite(null);
+        if (hoveredRef.current) {
+          if (hoveredRef.current !== 'PATH') clearDistrictHover(hoveredRef.current);
+          hoveredRef.current = null;
+          syncHoverBorders(map, districtsRef.current, null);
+          refreshDistrictHtmlLabelStates();
+        }
+        map.getCanvas().style.cursor = '';
+        return;
+      }
       const screenPoint: [number, number] = [point.x, point.y];
       if (includeSites && map.getLayer(SITE_LAYER_ID)) {
         const siteHit = map.queryRenderedFeatures(screenPoint, { layers: [SITE_LAYER_ID] })[0];

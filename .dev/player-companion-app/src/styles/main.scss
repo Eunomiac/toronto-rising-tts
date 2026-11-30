@@ -203,9 +203,9 @@ select,
 }
 
 .homestead-blurb {
-  // Fixed to the viewport — must not be positioned inside the narrow icon-rail box.
+  // Fixed to the viewport — above the Games token (z-index 40) and rail.
   position: fixed;
-  z-index: 7;
+  z-index: 50;
   top: max(0.75rem, env(safe-area-inset-top));
   left: 50%;
   width: min(22rem, calc(100vw - 5.5rem));
@@ -239,11 +239,15 @@ select,
     -webkit-mask: var(--glyph) center / contain no-repeat;
   }
 
+  &__header {
+    display: inline-block;
+  }
+
   p {
     display: none;
     margin: 0.4rem 0 0;
     color: #e7ddd4;
-    font: 400 0.88rem/1.2 'Cormorant Garamond', Georgia, serif;
+    font: 400 0.82rem/1.15 'Cormorant Garamond', Georgia, serif;
     text-align: justify;
     text-shadow:
       0 0 2px #000,
@@ -255,12 +259,80 @@ select,
 
   &.is-expanded p { display: block; }
 
-  @media (orientation: landscape) {
-    top: max(0.65rem, env(safe-area-inset-top));
-    right: max(4.4rem, calc(env(safe-area-inset-right) + 3.8rem));
+  // Mobile portrait — Inspector overrides from the Mobile Design Document.
+  @media (orientation: portrait) and (max-width: 52rem) {
+    top: 0.25rem;
+    right: 0.25rem;
     left: auto;
-    width: min(20rem, calc(100vw - 8rem));
+    width: min(18rem, calc(100vw - 4.5rem));
+    max-width: calc(100vw - 4.5rem);
+    padding: 0.35rem 0.2rem;
     transform: none;
+
+    h2 {
+      line-height: 1rem;
+      justify-content: flex-start;
+    }
+
+    .homestead-blurb__glyph {
+      width: 24px;
+      height: 24px;
+    }
+
+    .homestead-blurb__header {
+      font-size: 0.65rem;
+      white-space: nowrap;
+      transform: scaleX(0.75) scaleY(1.25);
+      transform-origin: left center;
+    }
+
+    p {
+      line-height: 1rem;
+      hyphens: auto;
+      padding: 0 0.25rem;
+    }
+  }
+
+  @media (orientation: landscape) {
+    top: auto;
+    right: auto;
+    left: max(0.75rem, env(safe-area-inset-left));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: min(28rem, calc(100vw - 6rem));
+    max-width: calc(100vw - 6rem);
+    padding: 0.35rem 0.45rem;
+    transform: none;
+    transform-origin: bottom left;
+
+    h2 {
+      line-height: 1rem;
+      justify-content: flex-start;
+    }
+
+    .homestead-blurb__glyph {
+      width: 24px;
+      height: 24px;
+    }
+
+    .homestead-blurb__header {
+      font-size: 0.7rem;
+      white-space: nowrap;
+      transform: scaleX(0.8) scaleY(1.15);
+      transform-origin: left center;
+    }
+
+    p {
+      line-height: 1rem;
+      hyphens: auto;
+      padding: 0 0.25rem;
+    }
+  }
+}
+
+// Landscape: lift the homestead blurb above the district panel when one is open.
+@media (orientation: landscape) {
+  body:has(.district-panel) .homestead-blurb {
+    bottom: calc(min(46vh, 16rem) + 0.85rem);
   }
 }
 
@@ -536,7 +608,7 @@ select,
   &__title {
     margin: 0 0 0.15rem;
     text-align: center;
-    font: 700 clamp(1rem, 4vw, 1.4rem)/1.05 $serif;
+    font: 700 clamp(1rem, 4vw, 1.4rem)/1.05 'Penumbra Flare', Georgia, serif;
   }
 
   &__title-inline { display: none; }
@@ -561,7 +633,7 @@ select,
     letter-spacing: 0.04em;
     text-transform: uppercase;
 
-    &--plus { color: $paper; text-align: left; }
+    &--plus { color: #e1c66c; text-align: left; }
     &--minus { color: #c22933; text-align: right; }
   }
 
@@ -573,12 +645,13 @@ select,
 
   &__droplet {
     display: block;
-    width: 0.85rem;
-    height: 0.85rem;
-    margin-left: calc(var(--index, 0) * -0.28rem);
-    background: #c22933;
-    mask: url('/assets/icons/blood-droplet.svg') center / contain no-repeat;
-    -webkit-mask: url('/assets/icons/blood-droplet.svg') center / contain no-repeat;
+    width: 14px;
+    height: 14px;
+    margin: 0 -7px 0 0;
+    filter:
+      drop-shadow(0 0 1px black)
+      drop-shadow(0 0 1px black)
+      drop-shadow(0 0 1px black);
   }
 
   &__body {
@@ -602,9 +675,9 @@ select,
 
   &__stat {
     display: grid;
-    grid-template-columns: 1rem 1rem;
+    grid-template-columns: 1.25rem auto;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.3rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -613,8 +686,8 @@ select,
   }
 
   &__stat-icon {
-    width: 1rem;
-    height: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     background: #e6c36a;
     mask: var(--glyph) center / contain no-repeat;
     -webkit-mask: var(--glyph) center / contain no-repeat;
@@ -622,7 +695,8 @@ select,
 
   &__stat-value {
     color: $paper;
-    font: 700 0.78rem/1 $serif;
+    font: 400 1.25rem/1 '0Adsans', Impact, sans-serif;
+    height: 1.25rem;
   }
 
   &__stat-popup {
@@ -660,9 +734,9 @@ select,
 
   &__aspect {
     display: grid;
-    gap: 0.18rem;
+    gap: 0;
     width: 100%;
-    padding: 0.28rem 0.4rem;
+    padding: 0.1rem 0.2rem;
     border: 1px solid rgba($paper, 0.16);
     border-radius: 0.15rem;
     background: rgba(#211013, 0.88);
@@ -673,14 +747,16 @@ select,
 
   &__aspect-title {
     color: #e0b34f;
-    font: 600 0.72rem/1.1 'Penumbra Flare', Georgia, serif;
+    font: 600 0.72rem/1.4 'Penumbra Flare', Georgia, serif;
     letter-spacing: 0.03em;
     text-transform: uppercase;
   }
 
   &__aspect-content {
     color: $paper;
-    font: 400 0.72rem/1.3 $serif;
+    font: 400 0.72rem/1.3 'Caudex', Georgia, serif;
+    hyphens: auto;
+    text-wrap: pretty;
   }
 
   &__empty {
@@ -732,6 +808,52 @@ select,
     white-space: nowrap;
   }
 
+  // Mobile portrait — Inspector overrides from the Mobile Design Document.
+  @media (orientation: portrait) and (max-width: 52rem) {
+    bottom: -2px;
+    left: -2px;
+    right: -2px;
+    padding-bottom: 24px;
+
+    .district-panel__domain-strip-wrap {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      margin: 0;
+      height: 18px;
+      overflow: hidden;
+    }
+
+    .district-panel__domain-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      width: 100%;
+      max-width: none;
+      border: none;
+      border-top: 1px solid #f4e8e233;
+      background: #14090bf0;
+      transform: none;
+      white-space: normal;
+    }
+
+    .district-panel__domain-strip-item {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+      font-style: italic;
+
+      & + & { border-left: 1px solid rgba($paper, 0.22); }
+
+      &:nth-child(1) { color: #880000; }
+      &:nth-child(2) { color: #bb0000; }
+      &:nth-child(3) { color: #ff0000; }
+    }
+  }
+
   @media (orientation: landscape) {
     z-index: 5;
     max-height: min(46vh, 16rem);
@@ -741,7 +863,7 @@ select,
 
     &__title-inline {
       display: inline;
-      font: 700 clamp(0.95rem, 2.4vw, 1.25rem)/1 $serif;
+      font: 700 clamp(0.95rem, 2.4vw, 1.25rem)/1 'Penumbra Flare', Georgia, serif;
       white-space: nowrap;
     }
 
@@ -783,6 +905,30 @@ select,
   font-family: 'Penumbra Flare';
   src: url('/assets/fonts/PENUMBRAFLARESTD-SEMIBOLD.OTF') format('opentype');
   font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: '0Adsans';
+  src: url('/assets/fonts/0ADSANS.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caudex';
+  src: url('/assets/fonts/CAUDEX-BOLD.TTF') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Caudex';
+  src: url('/assets/fonts/CAUDEX-BOLD.TTF') format('truetype');
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -1106,11 +1252,13 @@ select,
 
   &__slot {
     position: relative;
+
+    .icon-rail__item { position: relative; z-index: 1; }
   }
 
   &__overlay-chip {
     position: absolute;
-    z-index: -1;
+    z-index: 0;
     left: 2rem;
     top: 50%;
     transform: translateY(-50%);
@@ -1311,9 +1459,11 @@ select,
 
     &__overlay-chip {
       left: 50%;
-      top: calc(100% + 0.28rem);
+      // Sit just under the diamond so the tip slightly overlaps the chip.
+      top: calc(100% - 0.42rem);
       transform: translateX(-50%);
-      padding: 0.28rem 0.55rem;
+      padding: 0.2rem 0.48rem;
+      z-index: 0;
     }
 
     &__header {
@@ -1321,19 +1471,26 @@ select,
     }
 
     &__header-text {
-      padding-left: 0.3rem;
-      font-size: 0.95rem;
+      padding-left: 0.18rem;
+      padding-right: 0;
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+    }
+
+    &__item[data-open-side='left'] .icon-rail__header-text {
+      padding-left: 0;
+      padding-right: 0.18rem;
     }
 
     &__panel {
       top: calc(3.15rem * 1.05);
-      // Over the district panel when needed.
-      max-height: calc(100dvh - 4.2rem);
-      z-index: 8;
+      // Nearly full viewport height — may overlay the district panel.
+      max-height: calc(100dvh - 3.25rem);
+      z-index: 20;
     }
 
     &__list {
-      max-height: calc(100dvh - 6.5rem);
+      max-height: calc(100dvh - 4.75rem);
     }
 
     // Keep diamonds at a fixed top row — no vertical jump on open.
