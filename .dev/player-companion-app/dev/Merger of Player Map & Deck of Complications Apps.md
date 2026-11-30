@@ -1,7 +1,7 @@
 ---
 title: Player Companion - Plan
 type: feat
-date: 2026-11-28
+date: 2026-11-29
 artifact_contract: ce-unified-plan/v1
 product_contract_source: legacy-requirements
 execution: code
@@ -11,11 +11,11 @@ execution: code
 
 ## Goal Capsule
 
-- **Objective:** A player opens one phone site, chooses their character, and uses the map. A token at the top right opens a library of their unfinished projects, their deck games, and other players' decks they can watch. They can leave any of those and come back on a later night. The storyteller reads finished deck games. A project reaches Tabletop Simulator only after Lock & Begin, and it can wait there if the table is closed.
-- **Means:** One app at `.dev/player-companion-app` holds the map, every live session, and the project draft. The Storyteller Dashboard reads that app and keeps the last character stats it saw. Implementation is two phases. Phase 1's session list is already the list Phase 2's projects join. (KTD1, KTD4, KTD6)
-- **Authority:** This plan, then `.dev/player-map/data/public-data-policy.json` for what the map may show, then the current deck rules in `.dev/deck-of-complications/README.md` for how a card plays, then the current project fields in `.dev/storyteller-dashboard/src/client/pcSheet/projects.ts` and `core/projects.ttslua`.
+- **Objective:** A player opens one phone site, chooses their character, and uses the map. A token at the top right opens a library of their unfinished projects, their deck games, and other players' decks they can watch. They can leave any of those and come back on a later night. The storyteller reads finished deck games. A project reaches Tabletop Simulator only after Lock & Begin, and it can wait there if the table is closed. Mid-week, the Storyteller can run the Dashboard and those phone flows without Tabletop Simulator open.
+- **Means:** One app at `.dev/player-companion-app` holds the map, every live session, and the project draft. The Storyteller Dashboard reads that app, keeps last-good TTS snapshots and a DATA offline queue on the storyteller's computer, and is the only door into Tabletop Simulator. Implementation is three phases. Phase 1's session list is already the list Phase 2's projects join. Phase 3 adds queued card effects on that same deck. Offline Dashboard Sync is a Dashboard-owned prerequisite for Phase 2, not a companion phase. (KTD1, KTD4, KTD6, KTD7)
+- **Authority:** This plan, then `.dev/player-map/data/public-data-policy.json` for what the map may show, then the current deck rules in `.dev/deck-of-complications/README.md` for how a card plays, then the current project fields in `.dev/storyteller-dashboard/src/client/pcSheet/projects.ts` and `core/projects.ttslua`, then the Offline Dashboard and Deck Automation handoffs under Sources for those slices.
 - **Execution:** Code, in the phase order below. Build a phase when implementation of that phase is asked for. The author checks it on a phone and on the dashboard.
-- **Stop:** Do not add passwords. Do not redesign the map or the playmat. Do not let the public site call the dashboard or Tabletop Simulator. Do not delete a game on a timer. Do not draw deck games on the map. Do not cap a character at one session. Do not build the project form or the dice screen during Phase 1. Do not build a storyteller-only project form that the player-goal flow would replace.
+- **Stop:** Do not add passwords. Do not redesign the map or the playmat. Do not let the public site call the dashboard or Tabletop Simulator. Do not delete a game on a timer. Do not draw deck games on the map. Do not cap a character at one session. Do not build the project form or the dice screen during Phase 1. Do not build a storyteller-only project form that the player-goal flow would replace. Do not implement Offline Dashboard save-230 flush or TTS Apply from the companion — that path is Dashboard-only.
 
 ---
 
@@ -23,7 +23,7 @@ execution: code
 
 ### Summary
 
-The Player Map and the Deck of Complications become one phone site, the Player Companion, at `.dev/player-companion-app`. A player picks one of the five characters, or arrives already named in the address. The map is home. A token at the top right is always there. It opens a library. The library lists that character's unfinished Project Launches, then that character's Deck of Complications games, then other characters' in-progress decks to watch. The Storyteller Dashboard stays on the storyteller's computer. It starts ordinary deck games, fills project fields, reads results, and is the only door into Tabletop Simulator.
+The Player Map and the Deck of Complications become one phone site, the Player Companion, at `.dev/player-companion-app`. A player picks one of the five characters, or arrives already named in the address. The map is home. A token at the top right is always there. It opens a library. The library lists that character's unfinished Project Launches, then that character's Deck of Complications games, then other characters' in-progress decks to watch. The Storyteller Dashboard stays on the storyteller's computer. It starts ordinary deck games, fills project fields, reads results, keeps offline TTS snapshots for mid-week work, and is the only door into Tabletop Simulator. Phase 3 adds queued card effects on the same deck sessions.
 
 ### Problem Frame
 
@@ -41,7 +41,8 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - **A deck starts in two ways.** (session-settled: user-directed — the Dashboard sends a roll that already has a result and a margin, or the player chooses Deck of Complications after a failed launch. The phone has no other start control.) Governs R16, R23.
 - **The player writes the goal. The Storyteller fills the rest.** (session-settled: user-directed — this is the only project flow. The player starts it from the library. There is no earlier version where the Storyteller types the goal.) Governs R17, R20, R25.
 - **The project form lives on the companion.** (session-settled: user-directed — chosen over keeping the editor only on the Dashboard. The Storyteller opens it from the Dashboard.) Governs R17, R20.
-- **Lock & Begin is the first write into Tabletop Simulator.** (session-settled: user-directed — chosen over saving the draft into the table while it is still being filled. If the table is closed, the dashboard holds the project until the table is connected.) Governs R19, R22.
+- **Lock & Begin is the first write into Tabletop Simulator.** (session-settled: user-directed — chosen over saving the draft into the table while it is still being filled. If the table is closed, the dashboard holds the project until Send to TTS or a FULL merge writes it.) Governs R19, R22.
+- **Queued card effects finish on the Dashboard.** (session-settled: user-directed — the phone shows the player-visible queue and prompts; only the Dashboard turns finished instructions into table writes.) Governs R13, R26–R30.
 - **A critical is a pair of 10s, and it can still fail.** (session-settled: user-directed — a die showing 6 or higher is one success. A pair of 10s is four successes. The label comes from the launch roll. A negative margin still offers the failure choices. The deck does not change the label. The project stores the margin either way.) Governs R21, R24.
 - **The library shows the goal until the title exists, and Open Roll locks the title.** (session-settled: user-directed) Governs R8, R20.
 - **After a deck, the player still presses the button.** (session-settled: user-directed — a repaired margin asks for Confirm. A margin still below zero asks for Accept Failure.) Governs R24.
@@ -71,8 +72,9 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - R10. The companion stores the sessions. The dashboard reads them. The companion does not call the dashboard or Tabletop Simulator.
 - R11. When the dashboard starts, it loads every finished deck game that has not been applied, and every Project Launch that has been locked and begun and not yet collected. It offers the existing apply step for each finished deck.
 - R12. While the dashboard is running, a deck game that finishes shows up for that same apply step without a click. A locked-and-begun project shows up for the project queue the same way. A Check for finished games control loads both lists again.
-- R13. After a deck result is applied to Tabletop Simulator, that deck session leaves the open list. Discard does the same without sending a result. A deck that is a stage inside a Project Launch follows R24 instead of leaving on apply.
-- R14. Districts, sites, layers, and player pins keep their current behavior. The public map still publishes only what `.dev/player-map/data/public-data-policy.json` allows. The playmat, card art, and card rules stay as they are. Phone layouts stay as convenient as the current map and the current deck. Each moved behavior keeps unit tests, and the phone paths in R2, R8, and R9 gain Playwright coverage.
+- R13. After a deck result is applied to Tabletop Simulator, that deck session leaves the open list. Discard does the same without sending a result. A deck that is a stage inside a Project Launch follows R24 instead of leaving on apply. Through Phase 2, apply sends the room, seat color, roll id, and total. From Phase 3 (R29), apply also carries the finished queued-effect list and public broadcast lines; the Dashboard turns those into sheet and table writes. Queued lines from a launch-embedded deck still wait for that Dashboard apply even when R24 keeps the session for Confirm or Accept Failure.
+- R14. Districts, sites, layers, and player pins keep their current behavior. The public map still publishes only what `.dev/player-map/data/public-data-policy.json` allows. The playmat, card art, and card rules stay as they are. Phone layouts stay as convenient as the current map and the current deck. Each moved behavior keeps unit tests, and the phone paths in R2, R8, and R9 gain Playwright coverage. Offline Dashboard does not invent or overwrite pins: companion KV keeps the last live pin feed while TTS or the Dashboard is down.
+- R15. The Storyteller Dashboard may run without Tabletop Simulator. It persists last-good world, PC, and projects snapshots from successful live reads, and queues DATA edits (sheet, projects, session fields, and similar) while disconnected. Live game ACTIONs (rolls, phase changes, scene play, and similar) stay blocked until TTS is connected. The Storyteller presses **Send to TTS** to replay the queue when the bridge is up, or a FULL build merges the overlay into save 230 `LuaScriptState`. The companion never implements that flush and never talks to TTS.
 
 #### How a deck game starts
 
@@ -81,14 +83,22 @@ Players already have a public map and a separate deck page. A deck game is tied 
 #### Project Launch
 
 - R17. A player starts a Project Launch from New Project on the library. The only field is Goal. The session belongs to that character. The player can edit the goal until the Storyteller presses Open Roll, including while the other fields are being filled. After Open Roll, the goal is locked. The Storyteller opens the form from the Dashboard. The form is the current project modal, on the companion. There is no storyteller name on the phone's character list.
-- R18. The companion keeps the last stats snapshot the dashboard pushed: the character's skills and advantages, the coterie advantages the sheet can already stake, and the chronicle present day. The dashboard pushes a new snapshot when Tabletop Simulator is connected. Dropdowns and the default start date use that snapshot. If the dashboard has never seen the table, the lists are empty and the start date is blank until the Storyteller fills them.
-- R19. The draft is stored on the session. Tabletop Simulator receives nothing until Lock & Begin, and that write happens from the dashboard's queue when the table is connected.
-- R20. After the goal is saved, the Storyteller fills project title, increment, scope, start date, launch skill, launch advantage, difficulty, and contributors. The title is a short text name for the goal. The player does not edit it. The start date defaults to the snapshot's present day. Difficulty starts as scope plus two until someone changes it. Contributors default to 1. When those eight fields are filled, Open Roll lights. Open Roll locks the title with the goal. Open Roll is what lets the player roll. The owner is the character. The title is stored on the session and written onto the project at Lock & Begin. Later card effects that name other projects use this title. Those effects are not part of this plan.
+- R18. The companion keeps the last stats snapshot the dashboard pushed: the character's skills and advantages, the coterie advantages the sheet can already stake, and the chronicle present day. Phase 3 extends that same push with the prompt lists in `.dev/deck-of-complications/Prompt Lists.md` that the Dashboard already holds. The Dashboard refreshes the snapshot from a live TTS read when connected, or serves its last offline snapshot (R15) while the table is closed. Push direction is always Dashboard → companion, the same as pins. Dropdowns and the default start date use that snapshot. Lists are empty and the start date is blank only when the Dashboard has never captured a successful read, until the Storyteller fills them by hand.
+- R19. The draft is stored on the session. Tabletop Simulator receives nothing until Lock & Begin. That write leaves the companion when the Dashboard collects the session, then rides the Dashboard's local project wait-queue / offline DATA queue until **Send to TTS** or a FULL merge (R15) writes it onto the sheet.
+- R20. After the goal is saved, the Storyteller fills project title, increment, scope, start date, launch skill, launch advantage, difficulty, and contributors. The title is a short text name for the goal. The player does not edit it. The start date defaults to the snapshot's present day. Difficulty starts as scope plus two until someone changes it. Contributors default to 1. When those eight fields are filled, Open Roll lights. Open Roll locks the title with the goal. Open Roll is what lets the player roll. The owner is the character. The title is stored on the session and written onto the project at Lock & Begin. Phase 2 stores that title so Phase 3 card effects can name a project by title.
 - R21. The roll phase asks the player for a dice count, once, before the first roll. There are no hunger dice. A reroll uses that same count, and the player cannot add or remove dice. Each die showing 6 or higher is one success. A pair of 10s counts as four successes. Margin is successes minus difficulty. Margin zero or higher is a success. Margin below zero is a failure. The result label is Critical Win when that attempt has a pair of 10s, and Win otherwise. The label is stored even when the margin is negative. A reroll is a new attempt: new faces, the updated difficulty, and a new label and margin. The dice screen is part of this design and is built after the branch screens. Those screens consume an outcome with a label, a margin, and the dice count.
-- R22. On a success, the player presses Confirm. The Storyteller then fills the project die modifier, which defaults to zero, and the stakes. Stake requirements and dropdowns match the dashboard modal and use the snapshot from R18. Result and margin are already filled. Lock & Begin lights when those fields are filled. Lock & Begin is the same step the sheet uses today to make the project active. The sheet's later Complete action, for a project that is already in progress, stays that later action. The write includes the project title from R20. The sheet has no title field today, so this write adds one on the project record. After Lock & Begin the library row remains, marked finished, until the dashboard has collected it. The dashboard then holds it in a local queue and writes it onto the character sheet the next time Tabletop Simulator is connected. Collection is what removes the row.
+- R22. On a success, the player presses Confirm. The Storyteller then fills the project die modifier, which defaults to zero, and the stakes. Stake requirements and dropdowns match the dashboard modal and use the snapshot from R18. Result and margin are already filled. Lock & Begin lights when those fields are filled. Lock & Begin is the same step the sheet uses today to make the project active. The sheet's later Complete action, for a project that is already in progress, stays that later action. The write includes the project title from R20. The sheet has no title field today, so this write adds one on the project record. After Lock & Begin the library row remains, marked finished, until the dashboard has collected it. Collection removes the companion row; the Dashboard then holds the project in its local wait-queue / offline DATA queue and writes it onto the character sheet on **Send to TTS** or FULL merge (R15) when the table can accept it.
 - R23. On a failure, the player chooses one of three. Reroll at +1 Difficulty raises the current difficulty by one, leaves scope unchanged, stacks across attempts, and starts a fresh roll with the same locked dice count. Accept Failure deletes the session and writes nothing to Tabletop Simulator. Deck of Complications starts a deck inside this same session with the failed margin preloaded.
-- R24. When that deck ends, a margin of zero or more shows Confirm, and Confirm follows R22. The result label stays the label from the launch attempt that entered the deck. A margin still below zero shows only Accept Failure, and the player presses it. The deck does not award or remove a Critical Win.
-- R25. This player-goal flow is the only project flow. Phase 1 does not build it. Phase 2 builds it whole. There is no intermediate flow where the Storyteller types the goal, and no third phase that adds the library later. The library in R8 is the library.
+- R24. When that deck ends, a margin of zero or more shows Confirm, and Confirm follows R22. The result label stays the label from the launch attempt that entered the deck. A margin still below zero shows only Accept Failure, and the player presses it. The deck does not award or remove a Critical Win. From Phase 3, that same deck still collects the queued-effect list in R27–R29; those lines wait for Dashboard apply and do not auto-advance Confirm or Accept Failure.
+- R25. This player-goal flow is the only project flow. Phase 1 does not build it. Phase 2 builds it whole. There is no intermediate flow where the Storyteller types the goal. The library in R8 is the library. Phase 3 does not replace this flow; it extends deck apply and prompts on the same sessions.
+
+#### Deck automation (Phase 3)
+
+- R26. The phone catalog carries the queued-instruction and broadcast fields from Toronto Rising Decks `[CPL] Cards` columns AA–AD, through the sheet importer and `lib/complications_catalog.ttslua` into the companion catalog build. Immediate in-game card effects already on the sheet are not rewritten from those columns.
+- R27. While a card is face up, the session keeps its queued line. Enhancing a card replaces the base queued line with the enhanced line. Negating a card drops its queued line; the value still counts. The player can see that list on the phone for the whole game.
+- R28. Placeholders that can be filled from the roll, the project, or the R18 snapshot are filled on the phone (`<PC>`, project title, old/new end dates, session number, and the rest listed in the automation handoff). Where the card asks the player to choose, the phone shows a button row or dropdown from Prompt Lists. Where the card asks the Storyteller, the Dashboard shows the prompt. Choices the sheet leaves until after the public line stay notes until apply time.
+- R29. A finished game's payload includes the total and the resolved queued list (labels, after-the-pipe instructions, and broadcast lines). The Dashboard apply step adds the total as today, then turns after-the-pipe instructions into conditions, wounds, project changes, and the public line on the table. The companion never writes those itself.
+- R30. Prompt lists ride the same Dashboard → companion push as R18. The phone never fetches the Dashboard. Lists the Dashboard or sheet already hold are in scope for that push. Lists not stored anywhere yet (boons, chronicle tenet names, NPC projects, Domain Control tier, and any other gaps in Prompt Lists) stay explicit remaining data work and do not invent a second source of truth on the phone.
 
 ### Actors
 
@@ -96,8 +106,8 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - A2. Watcher — a signed-in character looking at someone else's deck.
 - A3. Storyteller — fills the project from the Dashboard, confirms a deck, and presses Lock & Begin. The Storyteller does this on the companion form, opened from the Dashboard.
 - A4. Player Companion — the public phone site.
-- A5. Storyteller Dashboard — the local app at `http://127.0.0.1:8788`. It opens companion sessions, stores the last stats snapshot, and holds the project queue. It does not host the project form.
-- A6. Tabletop Simulator — receives an applied deck total, and a project after the dashboard's queue is written. It is the source of live map pins and of the stats in R18. It may be closed during a launch.
+- A5. Storyteller Dashboard — the local app at `http://127.0.0.1:8788`. It opens companion sessions, stores last-good TTS snapshots and the offline DATA queue (R15), pushes the R18 snapshot (and Phase 3 prompt lists) to the companion, holds collected projects until Send to TTS or FULL, and applies finished decks into the table. It does not host the project form on itself; that form lives on the companion, opened from the Dashboard.
+- A6. Tabletop Simulator — receives an applied deck total (and, from Phase 3, resolved queued instructions from the Dashboard), and a project after the dashboard's queue is written. It is the source of live map pins and of live stats behind R18. It may be closed during a launch or a mid-week deck.
 
 ### Key Flows
 
@@ -116,14 +126,14 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - F3. Finish a deck while the dashboard is open
   - **Trigger:** The storyteller confirms the end of a table-roll deck.
   - **Actors:** A3, A5, A4, A6
-  - **Steps:** The companion tells the dashboard's open connection that the game has finished. The dashboard offers the apply step. Apply sends the total into Tabletop Simulator and clears that session.
-  - **Covered by:** R6, R10, R12, R13
+  - **Steps:** The companion tells the dashboard's open connection that the game has finished (total, and from Phase 3 the queued list). The dashboard offers the apply step. Apply sends the total into Tabletop Simulator, and from Phase 3 also applies queued instructions and broadcast lines, then clears that session when R13 says so.
+  - **Covered by:** R6, R10, R12, R13, R29
 
 - F4. Finish a deck while the dashboard is closed
   - **Trigger:** A table-roll deck ends, and the dashboard is not running.
   - **Actors:** A5, A4, A6
-  - **Steps:** The companion keeps the finished game. The next time the dashboard starts, it loads that game and offers the apply step.
-  - **Covered by:** R4, R11, R13
+  - **Steps:** The companion keeps the finished game (including the Phase 3 queue). The next time the dashboard starts, it loads that game and offers the apply step.
+  - **Covered by:** R4, R11, R13, R29
 
 - F5. Library
   - **Trigger:** The player taps the map token.
@@ -146,8 +156,14 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - F8. Launch roll fails
   - **Trigger:** The launch margin is below zero, including a Critical Win whose margin is below zero.
   - **Actors:** A1, A4
-  - **Steps:** The player chooses Reroll at +1 Difficulty, Accept Failure, or Deck of Complications. A reroll keeps the dice count locked. A deck that ends at zero or above asks for Confirm, then follows F7. The result label stays the launch attempt's label. A deck that ends still below zero offers only Accept Failure.
-  - **Covered by:** R21, R23, R24
+  - **Steps:** The player chooses Reroll at +1 Difficulty, Accept Failure, or Deck of Complications. A reroll keeps the dice count locked. A deck that ends at zero or above asks for Confirm, then follows F7. The result label stays the launch attempt's label. A deck that ends still below zero offers only Accept Failure. From Phase 3, the embedded deck still builds the queued list for Dashboard apply (F9).
+  - **Covered by:** R21, R23, R24, R27, R29
+
+- F9. Queued effects during a deck (Phase 3)
+  - **Trigger:** The player flips cards in any deck session.
+  - **Actors:** A1, A3, A4, A5
+  - **Steps:** Each face-up card contributes its queued line. Enhance replaces it; negate drops it. The player sees the list and answers player prompts. Storyteller prompts stay on the Dashboard. After Confirm End, F3 or F4 carries the finished list with the total.
+  - **Covered by:** R26, R27, R28, R29, R30
 
 ### Acceptance Examples
 
@@ -248,10 +264,10 @@ Players already have a public map and a separate deck page. A deck game is tied 
   - **Then:** The stored result is Critical Win, the stored margin is the deck's margin, and the player still presses Confirm.
 
 - AE17. The table is closed
-  - **Covers:** R18, R22
+  - **Covers:** R15, R18, R22
   - **Given:** The Storyteller presses Lock & Begin while Tabletop Simulator is closed, and the dashboard is also closed.
-  - **When:** The storyteller later opens the dashboard, and after that connects Tabletop Simulator.
-  - **Then:** The library row remains until the dashboard collects it. The dashboard holds the project until the table is connected, then writes it onto the sheet. The form's skill list is whatever snapshot was saved last.
+  - **When:** The storyteller later opens the dashboard, collects the project, then connects Tabletop Simulator and presses Send to TTS (or runs a FULL build that merges the offline overlay).
+  - **Then:** The library row remains until the dashboard collects it. The dashboard holds the project in its wait-queue / offline DATA queue until that write, then the sheet has the project. The form's skill list is whatever offline snapshot was saved last.
 
 - AE18. Goal locks
   - **Covers:** R17
@@ -259,16 +275,35 @@ Players already have a public map and a separate deck page. A deck game is tied 
   - **When:** The player opens the project and tries to edit the goal.
   - **Then:** The goal does not change.
 
+- AE19. Player-visible queue (Phase 3)
+  - **Covers:** R27, R28
+  - **Given:** Aishe is playing a deck and flips a card that has a queued line.
+  - **When:** She looks at the queue, then the Storyteller enhances that card.
+  - **Then:** The queue shows the card's label line, then replaces it with the enhanced line. Negating the card removes the line; the value still counts.
+
+- AE20. Apply carries the queue (Phase 3)
+  - **Covers:** R13, R29
+  - **Given:** A table-roll deck has ended with a total and at least one queued instruction.
+  - **When:** The Storyteller applies the finished game from the Dashboard.
+  - **Then:** The roll gains the total as today, and the Dashboard applies the after-the-pipe instructions toward the table. The companion does not call TTS.
+
+- AE21. Mid-week without TTS (offline Dashboard)
+  - **Covers:** R15, R18
+  - **Given:** TTS is closed, and the Dashboard has a prior successful snapshot.
+  - **When:** The Storyteller opens the Dashboard and a player starts a Project Launch goal.
+  - **Then:** The Storyteller form can use the last snapshot lists. Live roll ACTIONs stay blocked. Pins on the phone stay at the last live feed.
+
 ### Scope Boundaries
 
-- Phase 1 builds the map, login, deck sessions, the always-visible token, the library for deck rows, and the dashboard bridge. It does not build New Project, the project form, or the roll screen.
-- Phase 2 builds R17 through R25, on the library from Phase 1. The dice screen is the last slice inside Phase 2. Tests may feed the branch screens a finished outcome until that slice exists.
-- There is no Phase 3. The player-goal flow is the project flow.
+- Phase 1 builds the map, login, deck sessions, the always-visible token, the library for deck rows, and the dashboard bridge. It does not build New Project, the project form, or the roll screen. Treat Phase 1 as built; author smoke still validates live create/apply.
+- Phase 2 builds R17 through R25, on the library from Phase 1. The dice screen is the last slice inside Phase 2. Tests may feed the branch screens a finished outcome until that slice exists. Offline Dashboard Sync (R15) is a Dashboard-owned prerequisite for mid-week Phase 2 work; it is not a companion implementation unit.
+- Phase 3 builds R26 through R30 (queued card effects, prompt lists, finished payload beyond the total). It starts after Phase 2 so project titles exist for cards that name them. Immediate in-engine automation such as “flip another card and enhance it” stays out until a later expansion of the automation handoff; Phase 3 is the queued / apply path first.
 - The old folders `.dev/player-map` and `.dev/deck-of-complications` stay in the repo through Phase 1. U6 stops treating them as the published player address.
-- Deck card rules, rarity, and art do not change. The launch roll does not use hunger dice, messy criticals, or bestial failures. Card effects that name another project by its title are later work. Phase 2 stores the title so that work has a name to use.
+- Deck card rules, rarity, and art do not change. The launch roll does not use hunger dice, messy criticals, or bestial failures. Phase 2 stores project titles; Phase 3 is when card effects may use those titles.
 - The storyteller does not become a sixth character login. Storyteller deck controls stay on the storyteller board. The project form is a storyteller view on the companion, opened from the Dashboard.
-- Map pins stay an allowlist of those same five characters.
+- Map pins stay an allowlist of those same five characters. Offline Dashboard does not invent pins.
 - Debug notes stay on the local map server and stay out of the published site.
+- Companion agents must not implement save-230 offline flush, TTS Apply for offline DATA, or a phone fetch of the Dashboard.
 - The outline in `.dev/player-map/dev/Full-Resolution Implementation Plan.md` is the source of the project-flow wording. This plan is the one to implement.
 
 ### Sources
@@ -282,6 +317,12 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - Chronicle present day: the dashboard clock's present day, pushed as part of the stats snapshot
 - Pin publish from the dashboard: `.dev/storyteller-dashboard/src/server/playerMapPins.ts`
 - Project-flow outline: `.dev/player-map/dev/Full-Resolution Implementation Plan.md`
+- Offline Dashboard Sync handoff: `.dev/player-companion-app/dev/Offline Dashboard Sync — Handoff.md`
+- Offline mode author summary: `.dev/storyteller-dashboard/README.md` § Offline mode
+- Offline queue / FULL flush: `.dev/storyteller-dashboard/src/client/ttsOffline/`, `.dev/storyteller-dashboard/scripts/flush-offline-queue-to-save.mjs`, `.dev/scripts/run_export_build.js` (`--full`)
+- Deck of Complications Full Automation handoff: `.dev/player-companion-app/dev/Deck of Complications Full Automation - Handoff.md`
+- Prompt Lists inventory: `.dev/deck-of-complications/Prompt Lists.md`
+- Deck card rules README: `.dev/deck-of-complications/README.md`
 
 ---
 
@@ -295,7 +336,8 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - KTD4. **The dashboard opens the alert connection.** The companion cannot call `127.0.0.1`. The dashboard process opens a WebSocket to the companion's host channel and keeps it while the dashboard runs. When a table-roll deck ends, or Lock & Begin is pressed, the companion sends one notice down that socket: session id, character key, kind, and the payload that step needs. Connecting, and Check for finished games, both also `GET` the list so a dropped socket does not hide one. Startup uses that same GET. Collecting a project acknowledges it, which is what removes the library row.
 - KTD5. **Create carries the character key from the seat, and does not collapse sessions.** `PcRoll` has `color` and `name`, not a character key. The dashboard looks up the seated character for that color and sends the key. If that seat has no character, create fails with an error on the roll. A character who already has a session gets another session.
 - KTD6. **The registry is a list of sessions. The card engine stays a deck.** Each session has `id`, `charKey`, `kind` (`table-roll` or `project-launch`), `stage`, `subject`, an optional `deckRoomId`, and, for a project, the draft. The draft includes `title`, `diceCount`, `resultLabel`, and `margin`. Phase 1 writes only `kind: "table-roll"` and `stage: "complications"`. Card state stays on the deck room. The game engine does not import Project or dice types. A Project Launch that chooses the deck stores that deck on the same session, so the library shows one row. (session-settled: user-directed — many sessions per player, and the project path has to fit this list without a second model.)
-- KTD7. **Two waiting places, both on the storyteller's computer side of the door.** The companion holds a locked-and-begun project until the dashboard collects it. The dashboard holds a local queue until Tabletop Simulator accepts the write. The dashboard also stores the last stats snapshot and present day, and pushes them to the companion when the table is connected. The phone never opens that queue and never talks to the table. (session-settled: user-directed — launches have to be possible between sessions, while the table is closed.)
+- KTD7. **Two waiting places, both on the storyteller's computer side of the door.** The companion holds a locked-and-begun project until the dashboard collects it. The dashboard holds a local project wait-queue and the Offline Dashboard DATA queue until **Send to TTS** or a FULL merge into save 230 writes chronicle intent. The dashboard also persists last-good TTS snapshots (world / PCs / projects) and present day, and pushes the R18 snapshot (and Phase 3 prompt lists) to the companion from a live read or from that offline snapshot. The phone never opens those queues, never talks to the table, and never merges save 230. Pins stay last-live on companion KV; offline Dashboard does not invent them. (session-settled: user-directed — launches and decks have to be possible between sessions, while the table is closed.)
+- KTD8. **Queued effects finish on the Dashboard.** The companion owns the live deck, the player-visible queue, and player prompts. The Dashboard owns Storyteller prompts, list supply on the R18 push, and every write of after-the-pipe instructions into TTS. Immediate in-engine automation beyond today's manual Storyteller board controls is out of Phase 3. (session-settled: user-directed — from the Deck Automation handoff.)
 
 ### High-Level Design
 
@@ -306,27 +348,29 @@ flowchart TB
   dash[Storyteller Dashboard]
   tts[Tabletop Simulator]
   phone --> companion
-  dash -->|open the form, push stats, read, acknowledge| companion
-  dash -->|apply a deck total, or write the project queue| tts
+  dash -->|open the form, push stats and lists, read, acknowledge| companion
+  dash -->|apply deck total and queued lines, or write the project queue| tts
   tts -->|live scene pins and character stats| dash
+  dash -.->|offline snapshots and DATA queue on disk| dash
 ```
 
-The phone talks only to the companion. The dashboard talks to the companion and to Tabletop Simulator.
+The phone talks only to the companion. The dashboard talks to the companion and to Tabletop Simulator. When TTS is down, the Dashboard still serves snapshots and may queue DATA edits until Send or FULL.
 
 A Project Launch moves through `goal`, `open`, `roll`, `outcome`, then either `storyteller-finish` or `complications`. `complications` returns to `outcome`. Confirm moves a success to `storyteller-finish`. Lock & Begin moves that to `collected-pending`. The dashboard's acknowledgement removes the session. `goal` is in the library and does not flash the token. `open` means Open Roll has been pressed. From `roll` onward, the token flashes while the session is waiting on the player.
 
 ### Sequencing
 
-Phase 1 is U1 through U6. Phase 2 is U7, then U8, then U9. Do not build Phase 2's screens during Phase 1. U3's registry is already the list in KTD6, so Phase 2 adds a `kind` rather than replacing the store. U4's library is already the page Phase 2 adds projects to.
+Phase 1 is U1 through U6. Offline Dashboard Sync (R15 / KTD7) is a Dashboard prerequisite already mostly shipped; Phase 2 depends on it for mid-week launches without TTS. Phase 2 is U7, then U8, then U9. Phase 3 is U10, then U11, then U12. Do not build Phase 2's screens during Phase 1. Do not build Phase 3 queued apply during Phase 2. U3's registry is already the list in KTD6, so Phase 2 adds a `kind` rather than replacing the store. U4's library is already the page Phase 2 adds projects to.
 
-The project flow is not split into a storyteller-typed-goal release and a later player-goal release. Phase 2 is the player-goal flow. The dice screen is last inside that phase so the branch screens can be tested with a supplied outcome. (session-settled: user-directed for the final flow. The phase split is the implementation choice that avoids building a form Phase 2 would throw away.)
+The project flow is not split into a storyteller-typed-goal release and a later player-goal release. Phase 2 is the player-goal flow. The dice screen is last inside that phase so the branch screens can be tested with a supplied outcome. Phase 3 extends the same deck sessions with queued effects after project titles exist. (session-settled: user-directed for the final flow. The phase split is the implementation choice that avoids building a form Phase 2 would throw away.)
 
 ### Assumptions
 
 - The five character keys in `.dev/player-map/worker/index.js` are the full login list.
-- The storyteller's computer is the only place the dashboard runs. The project queue and the stats snapshot live there, in the dashboard's own storage.
+- The storyteller's computer is the only place the dashboard runs. The project wait-queue, offline DATA queue, TTS snapshots, and the stats snapshot for R18 live there, in the dashboard's own storage.
 - Durable Object storage holds the open sessions. There is no numeric cap.
-- The existing apply call in `.dev/storyteller-dashboard/src/server/index.ts` stays the way a deck total enters Tabletop Simulator. The project queue is a second dashboard write, not a second door from the phone.
+- The existing apply call in `.dev/storyteller-dashboard/src/server/index.ts` stays the way a deck total enters Tabletop Simulator through Phase 2. Phase 3 extends that apply with queued instructions. The project queue is a second dashboard write, not a second door from the phone.
+- FULL builds may merge `tts-offline-queue.json` into save 230 `LuaScriptState` before later tooling copies into 9001. There is no load-time pending-ops drain in TTS.
 - Messy critical and bestial failure belong to hunger rolls. The launch roll has no hunger dice, so they do not apply. Scoring is the locked rule in R21.
 
 ### Risks
@@ -405,19 +449,19 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 - **Goal:** A player can start a project with a goal, see it in the library, and wait while the Storyteller fills the pre-roll fields. Nothing is written to Tabletop Simulator.
 - **Requirements:** R17, R18, R19, R20, R25
 - **Files:** Companion library project section, goal form, storyteller project form, session registry, dashboard action that opens the companion storyteller view, stats snapshot push
-- **Approach:** Add `kind: "project-launch"` on the same registry. New Project creates `stage: "goal"`. The player can edit the goal until Open Roll. The Storyteller's form has the eight R20 fields, including the title. The library row shows the goal until a title is saved, then shows the title. Open Roll sets `stage: "open"` and locks the goal and the title. Stats and present day ride a dashboard push, the same direction as pins. The dashboard stores the last snapshot locally so a later launch can use it while the table is closed. Project rows sit above deck rows. A goal-stage row does not flash the token.
-- **Test scenarios:** AE10, AE11, AE18. A saved goal is still there the next day. Lock & Begin is not available yet, and Tabletop Simulator has no new project. An empty snapshot leaves the skill list empty.
+- **Approach:** Add `kind: "project-launch"` on the same registry. New Project creates `stage: "goal"`. The player can edit the goal until Open Roll. The Storyteller's form has the eight R20 fields, including the title. The library row shows the goal until a title is saved, then shows the title. Open Roll sets `stage: "open"` and locks the goal and the title. Stats and present day ride a dashboard push, the same direction as pins, reused from Offline Dashboard snapshots (R15 / KTD7) when TTS is closed. Project rows sit above deck rows. A goal-stage row does not flash the token.
+- **Test scenarios:** AE10, AE11, AE18, AE21. A saved goal is still there the next day. Lock & Begin is not available yet, and Tabletop Simulator has no new project. An empty snapshot leaves the skill list empty.
 - **Verification:** Companion Vitest for the stage change, plus a Playwright pass on New Project and the library
-- **Dependencies:** U3, U4, U5
+- **Dependencies:** U3, U4, U5; Offline Dashboard snapshots available on the storyteller machine
 
 ### U8. Success, failure, and the deck inside a launch
 
 - **Goal:** A recorded roll outcome drives Confirm, the three failure choices, the Storyteller's finish step, and the queue into Tabletop Simulator.
 - **Requirements:** R21, R22, R23, R24
-- **Files:** Companion outcome screens, deck stage on the project session, dashboard project queue, sheet write when Tabletop Simulator connects
-- **Approach:** Accept an outcome with `resultLabel`, `margin`, and `diceCount` before the dice screen exists. Tests supply that outcome. A negative margin on a Critical Win uses the failure choices. Reroll updates difficulty, keeps `diceCount`, and returns to `roll`. Accept Failure deletes the session. Deck of Complications sets `deckRoomId` on this session and moves to `complications`. When that deck ends, show Confirm or only Accept Failure. Do not advance either path on its own. Lock & Begin sets `collected-pending` and keeps the library row. The dashboard's acknowledgement deletes the session and appends the local queue. When Tabletop Simulator connects, the dashboard writes the queue and clears each item that the table accepted. The sheet write stores the project title, and the margin for a Critical Win.
+- **Files:** Companion outcome screens, deck stage on the project session, dashboard project queue / offline DATA queue, sheet write on Send to TTS or FULL
+- **Approach:** Accept an outcome with `resultLabel`, `margin`, and `diceCount` before the dice screen exists. Tests supply that outcome. A negative margin on a Critical Win uses the failure choices. Reroll updates difficulty, keeps `diceCount`, and returns to `roll`. Accept Failure deletes the session. Deck of Complications sets `deckRoomId` on this session and moves to `complications`. When that deck ends, show Confirm or only Accept Failure. Do not advance either path on its own. Lock & Begin sets `collected-pending` and keeps the library row. The dashboard's acknowledgement deletes the session and appends the local wait-queue / offline DATA queue. **Send to TTS** or FULL merge writes accepted items onto the sheet. The sheet write stores the project title, and the margin for a Critical Win.
 - **Test scenarios:** AE12, AE13, AE14, AE15, AE16, AE17. A Win with Confirm reaches Lock & Begin. A Critical Win with a negative margin does not.
-- **Verification:** Companion Vitest for the branch table, and a dashboard test that the queue survives a closed table and writes once the table is connected
+- **Verification:** Companion Vitest for the branch table, and a dashboard test that the queue survives a closed table and writes on Send to TTS or FULL
 - **Dependencies:** U7
 
 ### U9. Launch roll dice
@@ -430,6 +474,36 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 - **Verification:** Companion Vitest for the outcome mapping, plus one Playwright roll on a phone-sized viewport
 - **Dependencies:** U8
 
+### U10. Catalog and queue model
+
+- **Goal:** The phone catalog carries AA–AD fields, and a live deck keeps a player-visible queued-effect list that enhance and negate update.
+- **Requirements:** R26, R27
+- **Files:** Sheet importer / `lib/complications_catalog.ttslua`; companion catalog generate; deck room / engine session state; deck UI queue surface
+- **Approach:** Extend the importer and companion catalog build with queued instruction and broadcast fields. On flip, attach the card's queued line to the session. Enhance replaces; negate drops; value still counts. Show the list to the player. No TTS writes in this unit.
+- **Test scenarios:** AE19. Catalog fixtures include AA–AD sample rows. Enhance/negate unit tests update the queue.
+- **Verification:** Companion Vitest for catalog parse and queue rules; importer/catalog checks as already used for complications
+- **Dependencies:** U3; Phase 2 complete for sequencing (titles available for later units)
+
+### U11. Prompts and snapshot lists
+
+- **Goal:** Player and Storyteller prompts work from lists pushed Dashboard → companion on the R18 path.
+- **Requirements:** R18, R28, R30
+- **Files:** Dashboard snapshot push; companion session prompt UI; Dashboard Storyteller prompt surfaces; `.dev/deck-of-complications/Prompt Lists.md` as the inventory
+- **Approach:** Extend the R18 push with Prompt Lists the Dashboard or sheet already holds. Fill placeholders from roll, project, and snapshot. Player button rows and dropdowns on the phone; Storyteller prompts on the Dashboard. Leave after-broadcast choices as notes. Document remaining missing lists (boons, tenets, NPC projects, Domain Control tier) without inventing phone-side stores.
+- **Test scenarios:** AE19 with a player choice card. Empty snapshot leaves choice lists empty.
+- **Verification:** Companion Vitest for placeholder fill and prompt wiring; dashboard unit for list push shape
+- **Dependencies:** U7, U10
+
+### U12. Finished payload and Dashboard apply
+
+- **Goal:** A finished game carries total plus resolved queue; Dashboard apply writes both into the table.
+- **Requirements:** R13, R24, R29
+- **Files:** Companion finished-session notice; dashboard complications apply path; TTS apply bridges for queued instructions
+- **Approach:** Include the queued list and broadcast lines on the finished payload. Table-roll apply clears the session per R13. Launch-embedded decks keep R24 Confirm / Accept Failure on the session while queued lines still wait for Dashboard apply. Dashboard turns after-the-pipe instructions into sheet/table writes. Companion still does not call TTS.
+- **Test scenarios:** AE20, AE14 with a non-empty queue. Apply without TTS connected queues or waits per existing Dashboard offline rules for DATA vs ACTION.
+- **Verification:** Companion Vitest for finished payload shape; dashboard unit/browser for apply with queue; no second test runner
+- **Dependencies:** U8, U11
+
 ---
 
 ## Verification Contract
@@ -437,10 +511,10 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 | Check | Command | Proves |
 | --- | --- | --- |
 | Companion unit, type, and browser | `npm --prefix .dev/player-companion-app run check` | R2, R4, R5, R8, R9, R14, and the phase's new cases |
-| Dashboard unit | `npm --prefix .dev/storyteller-dashboard test` | R11, R12, R13, R22 |
+| Dashboard unit | `npm --prefix .dev/storyteller-dashboard test` | R11, R12, R13, R15, R22, offline queue/overlay |
 | Dashboard deck browser | `npm --prefix .dev/storyteller-dashboard run test:complications:browser` | F2, F3 |
 
-Run the companion check from U1 onward. Run the dashboard commands once U5 has changed those files. Phase 2 adds its cases to the same commands. It does not add a second test runner.
+Run the companion check from U1 onward. Run the dashboard commands once U5 has changed those files. Phase 2 and Phase 3 add their cases to the same commands. They do not add a second test runner.
 
 ## Definition of Done
 
@@ -461,5 +535,15 @@ Phase 2 is done when:
 - Open Roll uses the eight Storyteller fields, including the title. After that, the library row shows the title. The dice screen produces Win and Critical Win, including a critical whose margin is below zero.
 - A reroll raises difficulty by one, keeps the same dice count, and does not let her change that count.
 - Confirm, the three failure choices, and the deck's Confirm or Accept Failure button all behave as in AE12 through AE16.
-- Lock & Begin leaves the row until the dashboard collects it. If the table is closed, the project is on the sheet the next time the table is connected, and it is not written before that.
+- Lock & Begin leaves the row until the dashboard collects it. If the table is closed, the project reaches the sheet on **Send to TTS** or FULL merge (R15), and it is not written before that.
 - The sheet stores the project title, and a margin on a Critical Win.
+- Mid-week, the Dashboard can open with a prior snapshot while TTS is closed (AE21).
+
+Phase 3 is done when:
+
+- The phone catalog includes queued-instruction and broadcast fields from AA–AD.
+- During a deck, the player sees the queued list; enhance replaces a line and negate drops it (AE19).
+- Player prompts use lists from the R18-style push; Storyteller prompts stay on the Dashboard; the phone never fetches the Dashboard.
+- Apply carries more than a total: finished queue and broadcast lines reach the Dashboard, which writes them toward the table (AE20).
+- A deck inside a Project Launch still follows R24 for Confirm / Accept Failure, and its queued lines still wait for Dashboard apply.
+- The companion still does not call the Dashboard or Tabletop Simulator.

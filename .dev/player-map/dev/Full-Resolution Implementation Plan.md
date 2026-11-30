@@ -1,6 +1,17 @@
 # Full Resolution Implementation Plan
 
-Folded into [Merger of Player Map & Deck of Complications Apps.md](Merger%20of%20Player%20Map%20%26%20Deck%20of%20Complications%20Apps.md) on 2026-11-28. That plan is the one to implement. This note stays as the outline those decisions came from.
+Folded into [`.dev/player-companion-app/dev/Merger of Player Map & Deck of Complications Apps.md`](../../player-companion-app/dev/Merger%20of%20Player%20Map%20%26%20Deck%20of%20Complications%20Apps.md) on 2026-11-28 (stub left here 2026-11-29). That companion plan is the one to implement. This note stays as the outline those decisions came from.
+
+## Overview
+
+The full Project loop shall be decoupled from TTS, allowing all aspects of the Project system to be handled independent of a live TTS session (e.g. during the midweek break between session), via a mobile-friendly web interface accessible from the already-implemented player app.
+
+1. Players will be able to log in to their own Project Library, where they will be able to create a manage Projects from sketching preliminary ideas through proposing a Project Goal.
+2. Launch rolls, advantages, teamwork and modifiers will all be managed from persistent server-side client sessions with logins.
+3. Launch rolls will be resolved, transitioned into the Deck of Complications minigame (on player request), through to completion and transmission back to TTS through the Storyteller Dashboard when completed.
+4. The Deck of Complications game will be as automated as possible, allowing players to resolve Project launches on their own time without having to wait for repeated Storyteller intervention.
+5. Players will be able to observe ongoing Projects of other players at all stages, including as spectators to ongoing Deck of Complications minigames, from their own client sessions.
+6. Players will be able to assign and change Focus points directly on the player map.
 
 ## From the Map
 A single navigation token at the top right is always visible. Clicking this token brings the player into a Project Library landing page, which displays all incomplete Project Launch sessions and allows the player to select whichever one they wish to work on, bringing that player to whichever phase that session is in.
@@ -23,8 +34,9 @@ Once the player submits a new project with a goal, the Storyteller can access th
 6. Difficulty (pre-populated as Scope + 2)
 7. Contributors (defaults to 1)
 8. Project Title (a short name for the goal)
+9. Rewards (the mechanical rewards for finishing the project)
 
-Once all eight of the above fields are properly filled in, the "Open Roll" button should activate. Upon clicking it, the session should advance to the roll phase.
+Once all nine of the above fields are properly filled in, the "Open Roll" button should activate. Upon clicking it, the session should advance to the roll phase. Rewards is plain text. The player can read it and cannot edit it. Later Complication cards will use that text. Those cards are not part of this build.
 
 The Project Library shows the Project Title so the player can tell projects apart. Until the title is filled in, that row shows the goal. The title is kept with the project. Later card effects that name other projects use it. Those effects are not part of this build.
 
