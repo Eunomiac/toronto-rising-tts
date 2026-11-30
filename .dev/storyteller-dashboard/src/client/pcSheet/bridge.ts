@@ -202,8 +202,7 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
   };
 };
 
-const parseSnapshotJson = (raw: string): SheetSnapshot => {
-  const parsed: unknown = JSON.parse(raw);
+export const parseSheetSnapshot = (parsed: unknown): SheetSnapshot => {
   if (!isRecord(parsed)) {
     throw new Error("Sheet snapshot was not an object.");
   }
@@ -218,6 +217,8 @@ const parseSnapshotJson = (raw: string): SheetSnapshot => {
     ...(isRecord(parsed.coterieData) ? { coterieData: parsed.coterieData } : {}),
     courtPortraits: portraitOptions(parsed.courtPortraits) };
 };
+
+export const parseSnapshotJson = (raw: string): SheetSnapshot => parseSheetSnapshot(JSON.parse(raw));
 
 export const extractSnapshotJson = (result: { returnValue?: unknown; prints: readonly string[]; error?: string }): string => {
   if (typeof result.returnValue === "string" && result.returnValue.trim().startsWith("{")) {

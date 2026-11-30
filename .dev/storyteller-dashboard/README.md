@@ -133,6 +133,17 @@ npm run dev
 
 Open <http://127.0.0.1:8788> in a browser. `npm run dev` first refreshes Scenes catalogs from Lua and the live **STAGE_BOARD** object in your TTS save (`tts-assets.config.json`), then compiles the Node server and serves the Vite client with hot reload (`--dev`). After you resize or move STAGE_BOARD in-game, save the game and restart this server (or run `npm run scene-catalogs` here / `npm run dashboard:scene-catalogs` from the repo root). `npm run start` is the production build (no HMR). `npm run dev:open` also launches the Cursor Chrome profile with the local dashboard and live companion tabs; do not use it while the Playwright window is already running.
 
+## Offline mode (no TTS)
+
+The Dashboard can stay useful when Tabletop Simulator is closed:
+
+1. **Snapshots** — Successful TTS reads write last-good world / PC / projects JSON under `data/tts-snapshot-*.json`. When the bridge is down, the UI loads those instead of an empty sheet.
+2. **DATA queue** — Edits that update saved game data (PC stats, projects, session name, NPC trackers, and so on) are queued in `data/tts-offline-queue.json` with a `gameStateOverlay`. Live game actions (rolls, play scene, stage moves, soundscape) stay blocked until TTS is connected.
+3. **Send to TTS** — When the queue is non-empty and the bridge is usable, a centered **Send to TTS** button replays the queued Apply commands, then clears the queue.
+4. **FULL build** — `npm run build:full` (via `run_export_build.js --full`) merges `gameStateOverlay` into save **230**’s Global `LuaScriptState` and clears the queue. Dashboard-only files (scene library, NPC overrides) stay on disk and are not injected. You can also run `npm run dashboard:flush-offline-queue` alone.
+
+Scene library and other dashboard-owned catalogs already live on disk; they do not need a TTS connection.
+
 ## Chronicle vector store
 
 1. Create an OpenAI vector store and upload chronicle files (`.md`, `.json`, etc.).

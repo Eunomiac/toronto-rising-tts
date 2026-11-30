@@ -256,7 +256,7 @@ select {
 @keyframes tr-token-glow {
   0%,
   100% {
-    border-color: rgb(255 200 90 / 70%);
+    border-color: rgb(255 200 90 / 75%);
     box-shadow:
       0 0 0.35rem 0.08rem rgb(255 210 90 / 75%),
       0 0 0.95rem 0.22rem rgb(255 160 40 / 50%);
@@ -268,4 +268,55 @@ select {
       0 0 0.7rem 0.22rem rgb(255 235 160 / 100%),
       0 0 1.55rem 0.45rem rgb(255 190 60 / 80%);
   }
+}
+
+.tts-offline-badge {
+  position: fixed;
+  top: calc(var(--tab-bar-height) + 0.4rem);
+  right: 0.75rem;
+  z-index: 70;
+  max-width: min(28rem, 70vw);
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-left: 0.3rem solid #f5c75b;
+  border-radius: 0.35rem;
+  background: rgba(12, 12, 15, 0.92);
+  color: #f0e6c8;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.tts-offline-send-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 1.5rem;
+}
+
+.tts-offline-send-card {
+  width: min(28rem, 92vw);
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: rgba(16, 16, 20, 0.98);
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 45%);
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    color: #d5d5dc;
+  }
+}
+
+.tts-offline-send-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

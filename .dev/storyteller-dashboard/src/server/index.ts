@@ -25,6 +25,8 @@ import { createLabNoteStore, LabNoteError, parseLabNoteCreate, parseLabNotePatch
 import { createTermImageStore, MAX_TERM_IMAGE_BYTES, TERM_IMAGE_CONTENT_TYPES, TermImageError } from "./termImages.js";
 import { dashboardTtsBridge } from "./ttsExecuteLua.js";
 import { ttsEventHub } from "./ttsEvents.js";
+import { createTtsOfflineStore } from "./ttsOfflineStore.js";
+import type { OfflineOp } from "../shared/ttsOffline.js";
 import { playerMapPinConfigFromEnv, startPlayerMapPinRelay } from "./playerMapPins.js";
 import { parseGenerateImageRequest, parseGenerateNpcRequest, parseRerollFieldRequest } from "../shared/npc.js";
 import { stripJsonComments } from "../shared/compulsionText.js";
@@ -110,6 +112,7 @@ const npcStats = dashboardBackupDir.then((backupDir) => createDataFileStore<NpcS
   normalize: normalizeNpcStatsFile
 }));
 const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
+const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
 const publicDir = path.join(distDir, "public");
 const isDev = process.argv.includes("--dev");
 
@@ -538,6 +541,100 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
 
   if (request.method === "GET" && pathname === "/api/tts/cache") {
     sendJson(response, 200, ttsEventHub.cached());
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/tts-snapshots") {
+    sendJson(response, 200, await ttsOffline.readSnapshots());
+    return;
+  }
+
+  if (request.method === "PUT" && pathname === "/api/tts-snapshots/world") {
+    const body = await readRequestJson(request);
+    const world = typeof body === "object" && body !== null ? (body as { world?: unknown }).world : undefined;
+    const bridgeMode = typeof body === "object" && body !== null && typeof (body as { bridgeMode?: unknown }).bridgeMode === "string"
+      ? (body as { bridgeMode: string }).bridgeMode
+      : undefined;
+    if (world === undefined) {
+      sendJson(response, 400, { error: "Request must include a world payload." });
+      return;
+    }
+    await ttsOffline.writeWorld(world, bridgeMode !== undefined ? { bridgeMode } : {});
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  if (request.method === "PUT" && pathname === "/api/tts-snapshots/pcs") {
+    const body = await readRequestJson(request);
+    const pcs = typeof body === "object" && body !== null ? (body as { pcs?: unknown }).pcs : undefined;
+    const bridgeMode = typeof body === "object" && body !== null && typeof (body as { bridgeMode?: unknown }).bridgeMode === "string"
+      ? (body as { bridgeMode: string }).bridgeMode
+      : undefined;
+    if (pcs === undefined) {
+      sendJson(response, 400, { error: "Request must include a pcs payload." });
+      return;
+    }
+    await ttsOffline.writePcs(pcs, bridgeMode !== undefined ? { bridgeMode } : {});
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  if (request.method === "PUT" && pathname === "/api/tts-snapshots/projects") {
+    const body = await readRequestJson(request);
+    const projects = typeof body === "object" && body !== null ? (body as { projects?: unknown }).projects : undefined;
+    const bridgeMode = typeof body === "object" && body !== null && typeof (body as { bridgeMode?: unknown }).bridgeMode === "string"
+      ? (body as { bridgeMode: string }).bridgeMode
+      : undefined;
+    if (projects === undefined) {
+      sendJson(response, 400, { error: "Request must include a projects payload." });
+      return;
+    }
+    await ttsOffline.writeProjects(projects, bridgeMode !== undefined ? { bridgeMode } : {});
+    sendJson(response, 200, { ok: true });
+    return;
+  }
+
+  if (pathname === "/api/tts-offline-queue") {
+    if (request.method === "GET") {
+      sendJson(response, 200, await ttsOffline.readQueue());
+      return;
+    }
+    if (request.method === "DELETE") {
+      sendJson(response, 200, await ttsOffline.clearQueue());
+      return;
+    }
+    if (request.method === "POST") {
+      const body = await readRequestJson(request);
+      const opRaw = typeof body === "object" && body !== null ? (body as { op?: unknown }).op : undefined;
+      const overlayPatch = typeof body === "object" && body !== null && typeof (body as { overlayPatch?: unknown }).overlayPatch === "object"
+        && (body as { overlayPatch: unknown }).overlayPatch !== null
+        && !Array.isArray((body as { overlayPatch: unknown }).overlayPatch)
+        ? (body as { overlayPatch: Record<string, unknown> }).overlayPatch
+        : {};
+      if (typeof opRaw !== "object" || opRaw === null || Array.isArray(opRaw)) {
+        sendJson(response, 400, { error: "Request must include an op object." });
+        return;
+      }
+      const row = opRaw as Record<string, unknown>;
+      if (typeof row.domain !== "string" || typeof row.op !== "string") {
+        sendJson(response, 400, { error: "Op must include domain and op." });
+        return;
+      }
+      if (row.domain !== "pc" && row.domain !== "scenes" && row.domain !== "projects") {
+        sendJson(response, 400, { error: "Op domain must be pc, scenes, or projects." });
+        return;
+      }
+      const op: OfflineOp = {
+        id: typeof row.id === "string" ? row.id : `op-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        domain: row.domain,
+        op: row.op,
+        payload: row.payload,
+        createdAt: typeof row.createdAt === "string" ? row.createdAt : new Date().toISOString()
+      };
+      sendJson(response, 200, await ttsOffline.enqueue(op, overlayPatch));
+      return;
+    }
+    sendJson(response, 405, { error: "Method not allowed" });
     return;
   }
 

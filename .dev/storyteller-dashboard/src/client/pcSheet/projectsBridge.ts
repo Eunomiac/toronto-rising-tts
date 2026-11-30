@@ -1,4 +1,8 @@
 import { executeLua, luaJsonArg } from "../ttsBridge.js";
+import { ACTION_OFFLINE_MESSAGE, projectsOpKind } from "../ttsOffline/opKind.js";
+import { persistProjectsSnapshot, fetchTtsSnapshots } from "../ttsOffline/api.js";
+import { projectsCommandOverlay } from "../ttsOffline/overlayReduce.js";
+import { queueDataOp, shouldQueueDataEdits } from "../ttsOffline/store.js";
 import { extractSnapshotJson } from "./bridge.js";
 import { parseProjectsSnapshot, type ProjectCommand, type ProjectsSnapshot } from "./projects.js";
 
@@ -12,11 +16,52 @@ const run = async (script: string): Promise<ProjectsSnapshot> => {
   return parseProjectsSnapshot(JSON.parse(extractSnapshotJson(result)));
 };
 
-export const fetchProjectsSnapshot = (): Promise<ProjectsSnapshot> =>
-  run(["local json = GlobalDashboardProjectsSnapshot()", "return json"].join("\n"));
+export const fetchProjectsSnapshot = async (): Promise<ProjectsSnapshot> => {
+  try {
+    const snapshot = await run(["local json = GlobalDashboardProjectsSnapshot()", "return json"].join("\n"));
+    if (snapshot.ok) {
+      void persistProjectsSnapshot(snapshot).catch(() => undefined);
+    }
+    return snapshot;
+  } catch (error: unknown) {
+    const bundle = await fetchTtsSnapshots();
+    if (bundle.projects) {
+      return parseProjectsSnapshot(bundle.projects);
+    }
+    throw error;
+  }
+};
 
 /** Resolves with the fresh snapshot; throws the host error so the editor can show it. */
 export const applyProjectCommand = async (command: ProjectCommand): Promise<ProjectsSnapshot> => {
+  const kind = projectsOpKind(command.op);
+  if (kind === "action" && shouldQueueDataEdits()) {
+    throw new Error(ACTION_OFFLINE_MESSAGE);
+  }
+  if (kind === "data" && shouldQueueDataEdits()) {
+    await queueDataOp({
+      domain: "projects",
+      op: command.op,
+      payload: command,
+      overlayPatch: projectsCommandOverlay(command)
+    });
+    const bundle = await fetchTtsSnapshots();
+    if (bundle.projects) {
+      const parsed = parseProjectsSnapshot(bundle.projects);
+      return { ...parsed, ok: true, createdId: command.op === "create" ? "queued" : parsed.createdId };
+    }
+    return {
+      ok: true,
+      presentDayText: "",
+      presentDay: null,
+      sources: [],
+      advantages: {},
+      order: {},
+      projects: [],
+      increments: [],
+      ...(command.op === "create" ? { createdId: "queued" } : {})
+    };
+  }
   const snapshot = await run([
     `local json = GlobalDashboardProjectsApply(${luaJsonArg(command)})`,
     "return json"
@@ -24,5 +69,6 @@ export const applyProjectCommand = async (command: ProjectCommand): Promise<Proj
   if (!snapshot.ok) {
     throw new Error(snapshot.error ?? "Projects apply failed");
   }
+  void persistProjectsSnapshot(snapshot).catch(() => undefined);
   return snapshot;
 };

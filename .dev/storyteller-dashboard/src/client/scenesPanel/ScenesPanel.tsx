@@ -58,6 +58,9 @@ import { TransitionSeatingModal, type SeatingAsk } from "./transitionStrip";
 import { carryOverSeating } from "./transitionSeating";
 import { clockNow, refreshWorldSnapshot, useWorldState, WORLD_TOPICS, type WorldState } from "../worldState";
 import { useChronicleLocations } from "./chronicleSheets";
+import { ACTION_OFFLINE_MESSAGE, scenesOpKind } from "../ttsOffline/opKind";
+import { scenesCommandOverlay } from "../ttsOffline/overlayReduce";
+import { queueDataOp, shouldQueueDataEdits } from "../ttsOffline/store";
 import { sendScenesCommands, type ScenesReply } from "./bridge";
 import {
   GenericTiersContext,
@@ -236,8 +239,31 @@ const useScenesQueue = (): { send: ScenesSend; sendAll: (commands: readonly Scen
     onFailure: (failure) => setError(failure.message),
     onPendingChange: setPending
   }), []);
-  const send = useCallback((command: ScenesCommand) => queue.enqueue(command), [queue]);
-  const sendAll = useCallback((commands: readonly ScenesCommand[]) => queue.enqueueAll(commands), [queue]);
+  const route = useCallback((command: ScenesCommand): void => {
+    const kind = scenesOpKind(command.op);
+    if (kind === "action" && shouldQueueDataEdits()) {
+      setError(ACTION_OFFLINE_MESSAGE);
+      return;
+    }
+    if (kind === "data" && shouldQueueDataEdits()) {
+      void queueDataOp({
+        domain: "scenes",
+        op: command.op,
+        payload: command,
+        overlayPatch: scenesCommandOverlay(command)
+      }).catch((failure: unknown) => {
+        setError(failure instanceof Error ? failure.message : String(failure));
+      });
+      return;
+    }
+    queue.enqueue(command);
+  }, [queue]);
+  const send = useCallback((command: ScenesCommand) => route(command), [route]);
+  const sendAll = useCallback((commands: readonly ScenesCommand[]) => {
+    for (const command of commands) {
+      route(command);
+    }
+  }, [route]);
   const clearError = useCallback(() => setError(null), []);
   return { send, sendAll, pending, error, clearError };
 };

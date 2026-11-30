@@ -2,7 +2,11 @@ import { gsap } from "gsap";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
 import { fetchBridgeStatus, isBridgeConnected, reclaimEditorPort, releaseEditorPort } from "../ttsBridge.js";
 import { subscribeTtsEvents } from "../ttsEvents.js";
-import { applySheetCommands, fetchLiveSnapshot } from "./bridge.js";
+import { ACTION_OFFLINE_MESSAGE, pcOpKind } from "../ttsOffline/opKind.js";
+import { persistPcsSnapshot, fetchTtsSnapshots } from "../ttsOffline/api.js";
+import { pcCommandOverlay } from "../ttsOffline/overlayReduce.js";
+import { queueDataOp, setBridgeConnected, setUsingSnapshot, shouldQueueDataEdits } from "../ttsOffline/store.js";
+import { applySheetCommands, fetchLiveSnapshot, parseSheetSnapshot } from "./bridge.js";
 import { applyLocal } from "./applyLocal.js";
 import { createApplyQueue } from "../applyQueue.js";
 import { deepMerge } from "./deepMerge.js";
@@ -54,14 +58,37 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
   const applyingNow = useRef(false);
   const retryTimer = useRef<number | null>(null);
 
-  const showOffline = useCallback((message: string): void => {
+  const hydrateFromDisk = useCallback(async (fallbackMessage: string): Promise<void> => {
+    try {
+      const bundle = await fetchTtsSnapshots();
+      if (bundle.pcs) {
+        const snap = parseSheetSnapshot(bundle.pcs);
+        if (snap.ok && snap.seats.length > 0) {
+          setSnapshot(snap);
+          setLive(true);
+          setUsingSnapshot(true, bundle.meta);
+          setRing(null);
+          setStatus(
+            `Using saved sheet snapshot${bundle.meta?.capturedAt ? ` from ${new Date(bundle.meta.capturedAt).toLocaleString()}` : ""}. DATA edits will queue until you Send to TTS.`
+          );
+          return;
+        }
+      }
+    } catch {
+      // Fall through to empty offline.
+    }
     skipLive.current = true;
     setLive(false);
+    setUsingSnapshot(false);
     setSnapshot(emptyLiveSnapshot());
     setRing(null);
     setJsonOpen(false);
-    setStatus(friendlyBridgeMessage(message));
+    setStatus(friendlyBridgeMessage(fallbackMessage));
   }, []);
+
+  const showOffline = useCallback((message: string): void => {
+    void hydrateFromDisk(message);
+  }, [hydrateFromDisk]);
 
   const refresh = useCallback(async (force = false): Promise<void> => {
     if (force) {
@@ -78,8 +105,9 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
       const bridge = await fetchBridgeStatus();
       const holding = isBridgeConnected(bridge);
       setHoldingPort(holding);
+      setBridgeConnected(holding);
       if (!holding) {
-        showOffline(
+        await hydrateFromDisk(
           bridge.message ||
             "Dashboard is not connected to Tabletop Simulator. Click Claim Port to connect."
         );
@@ -89,7 +117,7 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
         return;
       }
       if (!bridge.usable) {
-        showOffline(bridge.message);
+        await hydrateFromDisk(bridge.message);
         return;
       }
       const result = await fetchLiveSnapshot();
@@ -99,10 +127,12 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
       if (result.live) {
         setSnapshot(result.snapshot);
         setLive(true);
+        setUsingSnapshot(false);
         setStatus(result.message);
+        void persistPcsSnapshot(result.snapshot, bridge.mode).catch(() => undefined);
         return;
       }
-      showOffline(result.message);
+      await hydrateFromDisk(result.message);
       if (result.loading && retryTimer.current === null) {
         retryTimer.current = window.setTimeout(() => {
           retryTimer.current = null;
@@ -110,11 +140,11 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
         }, LOADING_RETRY_MS);
       }
     } catch (error: unknown) {
-      showOffline(error instanceof Error ? error.message : "Could not reach TTS.");
+      await hydrateFromDisk(error instanceof Error ? error.message : "Could not reach TTS.");
     } finally {
       inFlight.current = false;
     }
-  }, [showOffline]);
+  }, [hydrateFromDisk]);
 
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
@@ -235,6 +265,29 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
     if (closeRing) {
       setRing(null);
     }
+    if (pcOpKind(command.op) === "action") {
+      if (shouldQueueDataEdits()) {
+        setStatus(ACTION_OFFLINE_MESSAGE);
+        return;
+      }
+    }
+    if (pcOpKind(command.op) === "data" && shouldQueueDataEdits()) {
+      setSnapshot((current) => {
+        const next = applyLocal(current, command);
+        const seat = next.seats.find((row) => row.color === command.color);
+        void queueDataOp({
+          domain: "pc",
+          op: command.op,
+          payload: command,
+          overlayPatch: pcCommandOverlay(command, seat)
+        }).catch((error: unknown) => {
+          setStatus(error instanceof Error ? error.message : String(error));
+        });
+        return next;
+      });
+      setStatus("Queued for TTS (offline data edit).");
+      return;
+    }
     setSnapshot((current) => applyLocal(current, command));
     applyQueue.enqueue(command);
   };
@@ -243,6 +296,22 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
   const applyNow = async (command: ApplyCommand): Promise<void> => {
     if (!live) {
       throw new Error("No live sheet to apply into.");
+    }
+    if (pcOpKind(command.op) === "action" && shouldQueueDataEdits()) {
+      throw new Error(ACTION_OFFLINE_MESSAGE);
+    }
+    if (pcOpKind(command.op) === "data" && shouldQueueDataEdits()) {
+      const next = applyLocal(snapshot, command);
+      setSnapshot(next);
+      const seat = next.seats.find((row) => row.color === command.color);
+      await queueDataOp({
+        domain: "pc",
+        op: command.op,
+        payload: command,
+        overlayPatch: pcCommandOverlay(command, seat)
+      });
+      setStatus("Queued for TTS (offline data edit).");
+      return;
     }
     setBusy(true);
     applyingNow.current = true;
@@ -257,7 +326,9 @@ export const PcSheetTab = ({ active, selected, onSelect }: Props): ReactElement 
       }
       setSnapshot(next);
       setLive(true);
+      setUsingSnapshot(false);
       setStatus("Live from Tabletop Simulator.");
+      void persistPcsSnapshot(next).catch(() => undefined);
     } finally {
       applyingNow.current = false;
       setBusy(false);

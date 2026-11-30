@@ -11,10 +11,19 @@ import { App } from "./App";
 
 describe("App shell", () => {
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ usable: false, message: "TTS bridge offline." })
-    })));
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo) => {
+      const url = String(input);
+      if (url.includes("/api/tts-offline-queue")) {
+        return { ok: true, json: async () => ({ version: 1, updatedAt: "", ops: [], gameStateOverlay: {} }) };
+      }
+      if (url.includes("/api/tts-snapshots")) {
+        return { ok: true, json: async () => ({ meta: null, world: null, pcs: null, projects: null }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({ usable: false, message: "TTS bridge offline." })
+      };
+    }));
   });
 
   it("shows Storyteller tabs with Scenes selected", () => {
@@ -52,6 +61,12 @@ describe("App shell", () => {
           })
         };
       }
+      if (url.includes("/api/tts-offline-queue")) {
+        return { ok: true, json: async () => ({ version: 1, updatedAt: "", ops: [], gameStateOverlay: {} }) };
+      }
+      if (url.includes("/api/tts-snapshots")) {
+        return { ok: true, json: async () => ({ meta: null, world: null, pcs: null, projects: null }) };
+      }
       return {
         ok: true,
         json: async () => ({ prints: [], error: "stand-in" })
@@ -64,6 +79,42 @@ describe("App shell", () => {
     await user.click(pcsTab!);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Release Port" })).toBeInTheDocument();
+    });
+  });
+
+  it("shows Send to TTS when the bridge is up and the offline queue has work", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo) => {
+      const url = String(input);
+      if (url.includes("/api/tts-bridge-status")) {
+        return {
+          ok: true,
+          json: async () => ({
+            usable: true,
+            mode: "gateway",
+            editorPort: "via_gateway",
+            message: "Connected through the TTS Tools gateway (Cursor)."
+          })
+        };
+      }
+      if (url.includes("/api/tts-offline-queue")) {
+        return {
+          ok: true,
+          json: async () => ({
+            version: 1,
+            updatedAt: "2026-11-29T00:00:00.000Z",
+            ops: [{ id: "1", domain: "pc", op: "hunger", payload: {}, createdAt: "2026-11-29T00:00:00.000Z" }],
+            gameStateOverlay: { playerData: {} }
+          })
+        };
+      }
+      if (url.includes("/api/tts-snapshots")) {
+        return { ok: true, json: async () => ({ meta: null, world: null, pcs: null, projects: null }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    }));
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Send to TTS" })).toBeInTheDocument();
     });
   });
 });

@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Offline Dashboard: last-good TTS snapshots for world / PCs / projects; DATA vs ACTION gating; durable offline queue with gameState overlay; centered Send to TTS when the bridge returns; FULL build merges overlay into save 230 only (no load-time pending ops). Dashboard-only files stay on disk.
+
 - ✔️ Pin 6. The roll column lists every project ending within seven days of the present-day clock. If that is fewer than five, it adds the next active projects to finish until five are shown, or until active projects run out.
 
 - ✔️ Pin 5. The Feedback, Team Play, Compulsion Roleplay, and Compulsion Resolution seat buttons stay on one line. A long name ellipsizes instead of wrapping the row.

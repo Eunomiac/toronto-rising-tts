@@ -52,6 +52,8 @@ async function main() {
   if (full && check) throw new Error("--full and --check cannot be combined");
   // Write-back must finish before we read formula-derived exports. It is a no-op without pending edits.
   if (full) run(".dev/storyteller-dashboard/scripts/npc-stats/push.ts", process.env);
+  // Offline Dashboard DATA queue → merge gameState overlay into save 230 (no-op when empty).
+  if (full) run(".dev/storyteller-dashboard/scripts/flush-offline-queue-to-save.mjs", process.env);
   const liveFetch = !process.env.TR_EXPORT_SNAPSHOT;
   const snapshot = liveFetch ? await fetchSnapshot() : validateSnapshot(JSON.parse(fs.readFileSync(process.env.TR_EXPORT_SNAPSHOT, "utf8")));
   const { validateExportData } = require("./lib/validate_export_data.js");

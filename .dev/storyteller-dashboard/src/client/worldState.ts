@@ -577,6 +577,26 @@ const setState = (next: WorldState): void => {
   }
 };
 
+/** Persist the live world store (or a fresh snapshot payload) for offline reopen. */
+export const persistWorldToDisk = async (snapshot?: Record<string, unknown>): Promise<void> => {
+  const { persistWorldSnapshot } = await import("./ttsOffline/api.js");
+  await persistWorldSnapshot(snapshot ?? current);
+};
+
+/** Fill the world store from the last durable snapshot when TTS is unavailable. */
+export const hydrateWorldFromDisk = async (): Promise<boolean> => {
+  const { fetchTtsSnapshots } = await import("./ttsOffline/api.js");
+  const { setUsingSnapshot } = await import("./ttsOffline/store.js");
+  const bundle = await fetchTtsSnapshots();
+  if (!isRecord(bundle.world)) {
+    setUsingSnapshot(false, bundle.meta);
+    return false;
+  }
+  setState(mergeWorldSnapshot({}, bundle.world, Date.now()));
+  setUsingSnapshot(true, bundle.meta);
+  return true;
+};
+
 const subscribeStore = (listener: () => void): (() => void) => {
   listeners.add(listener);
   unsubscribeEvents ??= subscribeTtsEvents((event) => setState(applyWorldEvent(current, event)));
@@ -592,8 +612,28 @@ const subscribeStore = (listener: () => void): (() => void) => {
 
 /** Fill slices no push has delivered yet from a one-shot TTS snapshot. */
 export const refreshWorldSnapshot = async (): Promise<void> => {
-  const snapshot = await loadWorldSnapshot();
-  setState(mergeWorldSnapshot(current, snapshot, Date.now()));
+  const { setUsingSnapshot, setBridgeConnected } = await import("./ttsOffline/store.js");
+  const { fetchBridgeStatus, isBridgeConnected } = await import("./ttsBridge.js");
+  try {
+    const status = await fetchBridgeStatus();
+    setBridgeConnected(isBridgeConnected(status));
+    if (!isBridgeConnected(status)) {
+      const ok = await hydrateWorldFromDisk();
+      if (!ok) {
+        throw new Error(status.message || "TTS is not connected and no world snapshot is stored yet.");
+      }
+      return;
+    }
+    const snapshot = await loadWorldSnapshot();
+    setState(mergeWorldSnapshot(current, snapshot, Date.now()));
+    setUsingSnapshot(false);
+    void persistWorldToDisk(snapshot).catch(() => undefined);
+  } catch (error: unknown) {
+    const ok = await hydrateWorldFromDisk();
+    if (!ok) {
+      throw error;
+    }
+  }
 };
 
 /**

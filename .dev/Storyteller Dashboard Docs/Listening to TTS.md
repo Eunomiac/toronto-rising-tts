@@ -28,6 +28,8 @@ Status:
 
 All game state lives in TTS (`gameState`). TTS pushes small one-way messages whenever something the dashboard cares about changes; the dashboard server relays them to every open tab over Server-Sent Events and keeps the latest one per topic (per seat for `pcSeat`). **The dashboard never polls TTS.** A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) at most one execute-lua fetch when it opens or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
 
+**Offline:** successful world / PC / projects reads also write durable snapshots under `.dev/storyteller-dashboard/data/tts-snapshot-*.json`. When the TTS bridge is down, the Dashboard hydrates from those files. DATA edits queue in `tts-offline-queue.json` (with a `gameStateOverlay` for FULL-build merge into save 230); live ACTIONs stay blocked. See the Offline mode section in [`.dev/storyteller-dashboard/README.md`](../storyteller-dashboard/README.md).
+
 ## 2. What TTS broadcasts
 
 Every event reaching a tab has the shape `{ topic, color?, data?, at }`, where `at` is the server receive time in epoch milliseconds.

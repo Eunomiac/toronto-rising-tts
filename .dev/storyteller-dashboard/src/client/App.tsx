@@ -8,6 +8,8 @@ import type { SeatColor } from "./pcSheet/types";
 import { ScenesPanel } from "./scenesPanel/ScenesPanel";
 import { DisciplineTipLayer } from "./disciplines/DisciplineTipLayer";
 import { TermImageLayer } from "./termImages/TermImageLayer";
+import { OfflineChrome } from "./ttsOffline/OfflineChrome";
+import { hydrateOfflineBootstrap } from "./ttsOffline/store";
 
 const DEFAULT_TAB_ID = "tab-scenes";
 
@@ -69,6 +71,7 @@ export const App = (): ReactElement => {
     started.current = true;
     initLuaTab();
     initGenerateNpc();
+    void hydrateOfflineBootstrap();
   }, []);
 
   useLayoutEffect(() => {
@@ -185,6 +188,7 @@ export const App = (): ReactElement => {
       </section>
 
       <div id="modal-root"></div>
+      <OfflineChrome />
       <TermImageLayer />
       <DisciplineTipLayer />
     </>
