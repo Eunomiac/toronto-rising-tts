@@ -10,7 +10,7 @@ Source of truth:
 - Card rules: [README.md](README.md)
 - How the phone, the library, and the dashboard meet: [`.dev/player-companion-app/dev/Merger of Player Map & Deck of Complications Apps.md`](../player-companion-app/dev/Merger%20of%20Player%20Map%20%26%20Deck%20of%20Complications%20Apps.md)
 - The queued lines themselves: Toronto Rising Decks, `[CPL] Cards`, columns AA–AD
-- Which lists those lines ask for, and where the data lives today: [Prompt Lists.md](Prompt%20Lists.md)
+- Which lists those lines ask for, and where the data lives today: [Prompt Lists.md](Prompt%20Lists.md), [Prompt Lists Response.md](Prompt%20Lists%20Response.md)
 
 Status:
 - current (2026-11-29)
@@ -45,7 +45,7 @@ A few rules settle how those lines combine:
 
 The tokens inside those cells (`<PC>`, `<PROJECT TITLE>`, `<DROPDOWN: …>`, `<BUTTON-ROW: …>`, `<ST NOTE>`, and the rest) are placeholders. Nothing fills them yet.
 
-[Prompt Lists.md](Prompt%20Lists.md) is the inventory of every button row, dropdown, typed field, and Storyteller-note list, and whether the dashboard can already read that list.
+[Prompt Lists.md](Prompt%20Lists.md) is the inventory of every button row, dropdown, typed field, and Storyteller-note list, and whether the dashboard can already read that list. [Prompt Lists Response.md](Prompt%20Lists%20Response.md) completes the reference, filling in all missing data required to process card mechanics automatically.
 
 ## What has been implemented
 
@@ -57,9 +57,9 @@ When the Storyteller confirms the end, the companion marks that session finished
 
 The sheet columns for queued instructions and broadcasts are filled for the cards whose design is finished. A few cards were left blank on purpose. The importer that builds `lib/complications_catalog.ttslua` does not read columns AA–AD. The companion catalog is generated from that Lua file, so the phone catalog has the name, category, rarity, value, pause flag, roll types, and art. It does not have the queued line or the broadcast.
 
-The project editor on the dashboard already has the lists named in the first half of [Prompt Lists.md](Prompt%20Lists.md): free advantage dots, player and coterie projects, and the five characters. The character sheet already has convictions, disciplines and powers, conditions, touchstones, and clan. The Compulsion catalog already has compulsion names. Those lists are not pushed to the phone for card prompts.
+The project editor on the dashboard already has the lists named in the first half of [Prompt Lists.md](Prompt%20Lists.md): free advantage dots, player and coterie projects, and the five characters. The character sheet already has convictions, disciplines and powers, conditions, touchstones, and clan. The Compulsion catalog already has compulsion names. Domain control and chronicle tenets are specified in [Prompt Lists Response.md](Prompt%20Lists%20Response.md); named NPCs, prey, boons, and NPC projects are not companion pickers. Merger Phase 2 **U7a** pushes that full chronicle snapshot Dashboard → companion; Phase 3 only wires prompt UI to that store. Together, these two documents plus Merger R18 are the reference for list supply.
 
-Project Launch on the phone (a goal, Open Roll, the launch dice, and Lock & Begin) is specified in the merger plan and is not built. The library only lists `table-roll` deck games. There is no New Project button.
+Project Launch on the phone (a goal, Open Roll, the launch dice, and Lock & Begin) is specified in the merger plan after U7a. The library today only lists `table-roll` deck games. There is no New Project button yet.
 
 ## What remains
 
@@ -68,9 +68,9 @@ Project Launch on the phone (a goal, Open Roll, the launch dice, and Lock & Begi
 3. Fill the placeholders that can be filled from the roll and the project: the player’s name, the project title, the old end date, the session number.
 4. Show a player button row or dropdown where the card asks the player to choose, and a Storyteller prompt where the card asks the Storyteller. Leave the “after the broadcast” choices as notes.
 5. Send the finished list with the total. Apply today sends only the number. The dashboard is the place that turns the after-the-pipe instruction into a condition, a wound, a project change, or a public line on the table.
-6. Supply the lists in [Prompt Lists.md](Prompt%20Lists.md). Free dots and player projects can come from the dashboard’s project snapshot. Several lists are not stored anywhere yet: boons, chronicle tenet names, NPC projects, and which tier of Domain Control the coterie holds.
+6. Consume the lists already stored on the companion from Merger Phase 2 U7a ([Prompt Lists.md](Prompt%20Lists.md) + [Prompt Lists Response.md](Prompt%20Lists%20Response.md)). Do not invent a second Dashboard fetch. Free dots, projects, sheet fields, domain control, and tenets ride that snapshot; typed/ST-managed fields stay out of the store.
 
-The merger plan’s Phase 2 is separate remaining work. It stores a project title so a later card can name one. It does not implement these card effects. Its own note says effects that name another project by title are later work.
+The merger plan’s Phase 2 also builds Project Launch (after U7a) and stores project titles so a later card can name one. It does not implement these card effects. Phase 3 is the queued / apply / prompt-UI path.
 
 ## How the three apps meet
 

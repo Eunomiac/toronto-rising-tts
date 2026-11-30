@@ -13,9 +13,11 @@ Verification:
 - Compare a row below with the current card text in columns AA–AD before treating the list as closed
 
 Status:
-- current (2026-11-28)
+- current (2026-11-29) — Response decisions applied; companion store scope is Merger R18 / U7a
 
 The queued lines on the Complications sheet ask for these lists. “Available” means the Storyteller Dashboard can already read it from the live project snapshot or the character sheet. A sheet tab that has not been imported does not count as available.
+
+**Companion Phase 2 (U7a):** Everything in “What the project editor already has,” “Lists the project snapshot can fill,” “Lists on the character sheet,” plus **domain control** and **chronicle tenets** from [Prompt Lists Response.md](Prompt%20Lists%20Response.md), rides the Dashboard → companion chronicle snapshot. Named NPCs, prey classes, boons, and NPC projects are **not** companion-stored pickers (Response: typed or Storyteller-managed). See Merger R18 / R30 / U7a.
 
 ## What the project editor already has
 
@@ -44,7 +46,7 @@ A project’s owner, goal, end date, scope, increment, and die are on the same r
 
 ## Lists on the character sheet, not in the project popup
 
-The seat snapshot the dashboard already keeps for the character sheet has these. They are not part of the project snapshot.
+The seat snapshot the dashboard already keeps for the character sheet has these. They are not part of the project snapshot. **Phase 2 U7a:** include these in the same Dashboard → companion chronicle push as the project snapshot fields (Merger R18).
 
 | What the card asks for | Where it is | Cards |
 | --- | --- | --- |
@@ -55,22 +57,24 @@ The seat snapshot the dashboard already keeps for the character sheet has these.
 | The player’s clan, and from it the clan Compulsion | Clan is on the seat. Compulsion names, including which Compulsion belongs to which clan, are in the dashboard’s Compulsion catalog | Blood Rush, base |
 | Every Compulsion, for a Storyteller to pick one | That same Compulsion catalog | Blood Rush, enhanced |
 
-## Written down, but not a live picker
+## Written down — Response decisions
 
-| What the card asks for | Where it is | Cards |
+Author Response: [Prompt Lists Response.md](Prompt%20Lists%20Response.md). Only **domain control** becomes stored gameState + companion snapshot data; the other two stay typed answers.
+
+| What the card asks for | Decision | Cards |
 | --- | --- | --- |
-| Domain Control benefits over a district, and the tier (minor, major, full) | The district export has the three benefit texts: Domain Control Minor, Major, and Full. No live record was found of which tier the coterie holds over which district | Prolonged Absence |
-| Named NPCs, with a tier such as Ancilla or Elder | The character export has a Tier column. A “group of equal strength” is not a field on that row | Friction, Tangled Webs |
-| Prey classes | The chronicle sheet has a PREY tab. It is not imported into the dashboard or the table | The Beast Despotic |
+| Domain Control benefits over a district, and the tier (minor, major, full) | **Store** coterie and personal `{ district, tier, isSuspended }` in gameState; Dashboard/TTS write; companion replicates in U7a. Display via `EXPORT_LOCATIONS_DISTRICTS`. Suspended claims are not Deck-picker eligible | Prolonged Absence |
+| Named NPCs, with a tier such as Ancilla or Elder | **Do not store** as a companion picker — typed when the card prompts (Response: Unnecessary) | Friction, Tangled Webs |
+| Prey classes | **Do not store** as a companion picker — typed when the card prompts (Response: Unnecessary) | The Beast Despotic |
 
-## Not found as data
+## Not found as data — Response decisions
 
-| What the card asks for | What is missing | Cards |
+| What the card asks for | Decision | Cards |
 | --- | --- | --- |
-| Minor Boons and Major Boons the player holds | Page 5 has a Boons divider. There is no list of boons owed or held | Favors |
-| Chronicle Tenets, as names that can be discarded | The tenets reference is a panel image. There is no list of tenet names | Immortal Clay, enhanced |
-| NPC projects, including undiscovered ones and ones a player knows about | Projects in the snapshot are player and coterie projects. There is no NPC project record, and no mark for who knows one | Fan the Flames, Silent Beneficiary, Loose Lips, Irresistible Opportunity, Espionage |
-| Which NPC does not yet know a project | Depends on the NPC project record above | Loose Lips |
+| Minor Boons and Major Boons the player holds | **Do not store** — Favors does not need advance boon knowledge (Response: Unnecessary) | Favors |
+| Chronicle Tenets, as names that can be discarded | **Store** named `chronicleTenets` map (`title` + `description`) in gameState per Response; companion replicates in U7a | Immortal Clay, enhanced |
+| NPC projects, including undiscovered ones and ones a player knows about | **Do not store** — Storyteller-managed; not required to process those cards (Response: Unnecessary) | Fan the Flames, Silent Beneficiary, Loose Lips, Irresistible Opportunity, Espionage |
+| Which NPC does not yet know a project | **Do not store** — same as NPC projects (Response: Unnecessary) | Loose Lips |
 
 ## Typed answers
 
