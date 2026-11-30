@@ -10,6 +10,7 @@ import {
 import { LoginView } from "./LoginView";
 import { LibraryView } from "./LibraryView";
 import { fetchLibrary, roomNeedsPlayer } from "./sessions";
+import { Atmosphere } from "./deck/components/Atmosphere";
 import type { ClientRole } from "./deck/engine/types";
 import "./companion.css";
 
@@ -104,31 +105,47 @@ export function CompanionShell() {
 
   if (route.kind === "game") {
     if (!route.token) {
-      return <main className="companion-login"><h1>This game link is missing its token.</h1></main>;
+      return (
+        <>
+          <Atmosphere />
+          <main className="companion-login"><h1>This game link is missing its token.</h1></main>
+        </>
+      );
     }
     return (
-      <Suspense fallback={<main className="companion-login"><p>Opening the game…</p></main>}>
-        <DeckScreen roomId={route.roomId} role={route.role} token={route.token} />
-      </Suspense>
+      <>
+        <Atmosphere />
+        <Suspense fallback={<main className="companion-login"><p>Opening the game…</p></main>}>
+          <DeckScreen roomId={route.roomId} role={route.role} token={route.token} />
+        </Suspense>
+      </>
     );
   }
 
   if (!identity.user) {
     return (
-      <LoginView
-        onChoose={(user) => {
-          const session = identity.session;
-          rememberIdentity(user, session);
-          go(`/${identitySearch(user, session)}`);
-        }}
-      />
+      <>
+        <Atmosphere />
+        <LoginView
+          onChoose={(user) => {
+            const session = identity.session;
+            rememberIdentity(user, session);
+            go(`/${identitySearch(user, session)}`);
+          }}
+        />
+      </>
     );
   }
 
   const companionUser = identity.user as CompanionUser;
 
   if (route.kind === "library") {
-    return <LibraryView user={companionUser} session={identity.session} onOpen={go} />;
+    return (
+      <>
+        <Atmosphere />
+        <LibraryView user={companionUser} session={identity.session} onOpen={go} />
+      </>
+    );
   }
 
   const tokenClass = [

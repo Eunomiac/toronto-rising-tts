@@ -22,15 +22,16 @@ body {
   overflow-x: hidden;
 }
 
-/* Full-bleed animated atmosphere — always the whole window, not the board. */
+/* Full-bleed animated atmosphere — always the whole window, not the board.
+   Keep z-index at 0 (not -1): companion shell mounts this beside login/library/game
+   content, and a negative z-index can fall behind #root’s opaque map ink fill. */
 .atmosphere {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  /* Behind #root content — z-index:0 covered the home page text and looked empty. */
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   overflow: hidden;
   background: #050203;
