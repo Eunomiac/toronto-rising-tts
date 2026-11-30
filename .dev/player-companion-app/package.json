@@ -23,6 +23,7 @@
     "test:debug-notes:browser": "playwright test --config playwright.debug.config.ts",
     "check": "npm run data:check && npm run typecheck && npm run test && npm run build && npm run test:browser && npm run test:debug-notes:browser",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
+    "build:publish": "npm run build && npm run publish",
     "publish": "wrangler deploy",
     "deploy": "npm run check && npm run publish"
   },

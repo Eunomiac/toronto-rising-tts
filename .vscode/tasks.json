@@ -83,7 +83,7 @@
       }
     },
     {
-      "label": "tts-save:clear-asset-decisions --yes",
+      "label": "CLEAR ASSET DECISIONS",
       "type": "shell",
       "command": "npm run tts-save:clear-asset-decisions -- --yes",
       "options": {
@@ -200,6 +200,32 @@
         "panel": "dedicated",
         "showReuseMessage": false,
         "clear": true
+      }
+    },
+    {
+      "label": "PLAYER COMPANION (Build + Publish)",
+      "type": "shell",
+      "command": "npm run player-companion:build-publish",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated",
+        "showReuseMessage": true,
+        "clear": false
       }
     },
     {

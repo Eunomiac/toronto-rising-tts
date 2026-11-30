@@ -108,6 +108,7 @@
     "player-map:deploy": "npm --prefix .dev/player-companion-app run deploy",
     "player-companion:dev": "npm --prefix .dev/player-companion-app run dev",
     "player-companion:check": "npm --prefix .dev/player-companion-app run check",
+    "player-companion:build-publish": "npm --prefix .dev/player-companion-app run build:publish",
     "player-companion:deploy": "npm --prefix .dev/player-companion-app run deploy",
     "tts:smoke": "node .tools/tts-bridge/scripts/smoke-test.mjs",
     "code-review:build": "tsc -p .tools/code-review/tsconfig.build.json",
