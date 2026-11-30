@@ -16,7 +16,18 @@ Status:
 
 ## Where this UI lives
 
-This **player project dashboard** is what opens when a player taps the top-right **projects** icon on the companion map (not the Games token). It replaces the older projects panel content. Clicking a project tile opens a modal with that project’s fields.
+### Two different companion entry points (do not mix them)
+
+On the companion map there are (or will be) two separate ways into “work”:
+
+| Control | Opens | Holds |
+| --- | --- | --- |
+| **Games token** (top-right winged token today) | The **Games** screen (`/library`) | Deck of Complications sessions: your decks, decks you can watch, Storyteller deck joins |
+| **Projects icon** (dedicated control for this design) | This **project dashboard** (e.g. “Caesar’s Conspiracies”) | Draft / Submitted / Ready for Launch / later In Progress, Complete, Abandoned |
+
+**Projects do not appear as rows on the Games screen.** The short-lived U7 prototype that put “New Project” on Games is superseded; that was a temporary stand-in before this dashboard existed.
+
+Clicking a project **tile** on the project dashboard opens a modal with that project’s fields.
 
 Each character’s dashboard uses a fixed header title:
 
@@ -30,16 +41,15 @@ Each character’s dashboard uses a fixed header title:
 
 The Storyteller uses the same companion project dashboards (for example with tabs to switch whose board they are viewing). The **Storyteller Dashboard** app (the local browser tool used during play) stays lean: only essentials there—not a full second project editor. Exact essentials for that app are still TBD.
 
-**Projects do not live in the Games list** (the screen opened by the map’s Games token, which lists Deck of Complications sessions and similar). Project work is on the projects icon → this dashboard.
+## Token / icon flash (projects + decks)
 
-## Map token flash (projects + watching)
+Flash cues on the companion map:
 
-The companion map token:
+- **Project dirty:** flash while **this character’s project dashboard has changed** and the player has **not yet made a change of their own** on that dashboard (merely opening it does **not** clear the flash). Clearing happens when they perform an edit/action there (save, submit, launch, withdraw, etc.—exact set can match “any mutating control”).
+- **Own deck waiting:** stronger **awaiting-action** flash when this character’s own Deck of Complications game is waiting on them (card flip / stop / confirm as today). A later, even stronger “someone is waiting on you right now” style may be added; not required yet.
+- **Watching another deck:** milder **observer** flash when another player has a live deck in progress.
 
-- Flashes whenever **this character’s project dashboard has changed** since the last time they opened it (viewing the dashboard clears that “dirty” flag).
-- Uses the milder **observer** flash style whenever another player has a live Deck of Complications game in progress (unchanged watching cue).
-
-(Precise flash priority when both apply can follow existing companion CSS: awaiting-action vs observer-game.)
+(When more than one applies, prefer the strongest: awaiting-action over observer; project-dirty can stack with CSS as already used.)
 
 ## Project Lifecycle
 
@@ -108,10 +118,10 @@ Below are the Storyteller controls for configuring the Project and preparing it 
   - a "decade" is precisely ten "years"
 - `incrementNum` — a multiplier applied to the `incrementUnit` to enable Projects with increments of, e.g., "4 days" or "2 weeks". Defaults to `1`
 - `startDate` — a calendar selector to choose the day on which the Project will begin. Defaults to the present-day in-game clock from the U7a chronicle snapshot
-- `projectDie` — integer from **10 down to 0** (the die always moves along that track). Until play advances it, treat the value used at Approve / end-date preview as **10** unless a later rule says otherwise
+- `projectDie` — starts at **10**. After each full `incrementNum × incrementUnit` of in-world time elapses, it decreases by 1 (10 → 9 → …). It **may go negative**: the project resolves when `projectDie + projectDieModifier` equals **0**, so a positive modifier means the raw die can pass below zero before that sum hits zero. At Approve / end-date preview before the project is underway, `projectDie` is **10**.
 - `projectDieModifier` — an integer that defaults to `0` and may be positive or negative. It is a **persistent** modifier added whenever the effective Project Die is retrieved (not a one-time bump). At launch, backdating is usually handled by changing `startDate`; the field is still available here so the Storyteller can set it before Approve when needed (and later when complications or other effects change a live project’s die)
 - `endDate` — a non-editable field showing when the Project will resolve. Calculation:
-  1. Take `projectDie` (0–10)
+  1. Take `projectDie`
   2. Add `projectDieModifier`
   3. Add that many blocks of (`incrementNum` × `incrementUnit`) of time to `startDate`
   4. That calendar result is `endDate`
