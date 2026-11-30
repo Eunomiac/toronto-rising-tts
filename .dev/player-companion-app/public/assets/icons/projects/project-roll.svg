@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Map_Layers" xmlns="http://www.w3.org/2000/svg" width="129" height="129" version="1.1" viewBox="0 0 129 129">
+  <!-- Generator: Adobe Illustrator 29.3.1, SVG Export Plug-In . SVG Version: 2.1.0 Build 151)  -->
+  <g>
+    <path d="M109.5804,9.7568c-4.4497,3.5287-6.8952,6.4537-7.4903,12.3822l-.1665,87.5725c-6.7274,12.8182-18.2176,3.9069-17.0901-7.7163H26.3408V19.1307c0-2.3073,5.6108-9.3738,7.874-9.3738h75.3656Z" fill="#caa659" stroke="#000" stroke-miterlimit="10"/>
+    <path d="M6.8432,104.9949c-1.2997,4.271,4.3215,14.2482,8.6239,14.2482h75.3656c-.5902-1.3089-2.4435-1.3863-3.7771-2.598-3.3919-3.082-5.0243-7.0452-4.4719-11.6503H6.8432Z" fill="#59401f" stroke="#000" stroke-miterlimit="10"/>
+    <path d="M105.0809,24.0051h17.2478c.6646-15.5535-16.7197-15.0089-17.2478,0Z" fill="#59401f" stroke="#000" stroke-miterlimit="10"/>
+  </g>
+  <g>
+    <polygon points="30.4932 51.4152 29.7644 48.3493 69.7553 24.4428 74.6058 24.2692 78.6404 26.9678 99.8694 68.4422 97.896 70.7987 55.8872 95.1197 52.9294 94.3104 30.4932 51.4152" fill="#caa659" stroke="#000" stroke-miterlimit="10" stroke-width=".75"/>
+    <polygon points="85.5297 63.6342 97.896 70.7987 55.8872 95.1197 63.915 67.0215 83.0087 64.0227 85.5297 63.6342" fill="#260003" stroke="#000" stroke-linecap="round" stroke-linejoin="bevel" stroke-width=".75"/>
+    <polygon points="44.425 51.8051 30.4932 51.4152 52.9294 94.3104 61.0004 66.1849 46.4074 53.5194 44.425 51.8051" fill="#330004" stroke="#000" stroke-linecap="round" stroke-linejoin="bevel" stroke-width=".75"/>
+    <polygon points="74.6058 24.2692 47.4382 50.4635 63.1743 64.1057 83.7609 60.8868 74.6058 24.2692" fill="#bf000f" stroke="#000" stroke-linecap="round" stroke-linejoin="bevel" stroke-width=".75"/>
+    <polygon points="46.2236 47.4613 69.7553 24.4428 53.7892 33.9796 51.5388 35.3153 29.7644 48.3493 44.9071 48.7513 46.2236 47.4613" fill="#80000a" stroke="#000" stroke-linecap="round" stroke-linejoin="bevel" stroke-width=".75"/>
+    <polygon points="86.8177 60.7534 99.8694 68.4422 88.3197 45.8454 87.12 43.5197 78.6404 26.9678 86.3856 58.9616 86.8177 60.7534" fill="#590007" stroke="#000" stroke-linecap="round" stroke-linejoin="bevel" stroke-width=".75"/>
+  </g>
+</svg>
