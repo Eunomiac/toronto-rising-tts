@@ -53,4 +53,15 @@ describe('CardModal pinch zoom', () => {
     fireEvent.click(getByTestId('card-modal-close'));
     expect(closed).toBe(true);
   });
+
+  it('closes when clicking the dimmed backdrop away from the card', () => {
+    let closed = false;
+    const { getByRole } = render(
+      <CardModal open onClose={() => { closed = true; }} ariaLabel="Test card">
+        <img data-card-surface src="about:blank" alt="card" />
+      </CardModal>,
+    );
+    fireEvent.mouseDown(getByRole('dialog'), { clientX: 4, clientY: 4 });
+    expect(closed).toBe(true);
+  });
 });

@@ -10,6 +10,7 @@ import {
   toggleDoubleTapZoom,
   type CardZoomTransform,
 } from './cardZoom';
+import { eventOnCardSurface } from './cardSurface';
 
 interface CardModalProps {
   readonly open: boolean;
@@ -31,9 +32,9 @@ function localPoint(event: PointerEvent<HTMLDivElement>, el: HTMLElement) {
 }
 
 /**
- * Full-screen dimmed overlay. Clicks outside any `[data-card-surface]` close
- * without forwarding through to the map. Card images (and flip controls) mark
- * themselves as the only interactive surface. Pinch and drag zoom the cards.
+ * Full-screen dimmed overlay. Clicks outside the painted card graphic close
+ * without forwarding through to the map (letterboxed padding counts as outside).
+ * The top-right X is an alternate dismiss. Pinch and drag zoom the cards.
  */
 export function CardModal({ open, onClose, ariaLabel, marker, children }: CardModalProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,16 +84,6 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
   }, { dependencies: [open], revertOnUpdate: true });
 
   if (!open) return null;
-
-  const eventOnCardSurface = (event: MouseEvent<HTMLDivElement>) => {
-    const native = event.nativeEvent;
-    const path = typeof native.composedPath === 'function' ? native.composedPath() : [];
-    for (const node of path) {
-      if (node instanceof Element && node.hasAttribute('data-card-surface')) return true;
-    }
-    const target = event.target;
-    return target instanceof Element && Boolean(target.closest('[data-card-surface]'));
-  };
 
   const onBackdrop = (event: MouseEvent<HTMLDivElement>) => {
     if (suppressClickRef.current) {
