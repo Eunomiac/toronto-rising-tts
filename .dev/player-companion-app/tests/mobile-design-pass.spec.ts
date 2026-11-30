@@ -100,17 +100,21 @@ test.describe('Mobile design document pass', () => {
     const geometry = await page.evaluate(() => {
       const open = document.querySelector('.icon-rail__item.is-open') as HTMLElement | null;
       const hdr = open?.querySelector('.icon-rail__header') as HTMLElement | null;
+      const label = open?.querySelector('.icon-rail__header-text') as HTMLElement | null;
       const pnl = open?.querySelector('.icon-rail__panel') as HTMLElement | null;
       const button = open?.querySelector('.icon-rail__button') as HTMLElement | null;
-      if (!open || !hdr || !pnl || !button) return null;
+      if (!open || !hdr || !label || !pnl || !button) return null;
       const openSide = open.dataset.openSide ?? 'right';
       const headerBox = hdr.getBoundingClientRect();
+      const labelBox = label.getBoundingClientRect();
       const panelBox = pnl.getBoundingClientRect();
       const diamond = button.getBoundingClientRect();
       return {
         openSide,
         headerLeft: headerBox.left,
         headerRight: Math.max(headerBox.right, diamond.right),
+        labelLeft: labelBox.left,
+        labelRight: labelBox.right,
         panelLeft: panelBox.left,
         panelRight: panelBox.right,
         panelTop: panelBox.top,
@@ -121,6 +125,8 @@ test.describe('Mobile design document pass', () => {
         panelWidth: panelBox.width,
         stripLeft: Math.min(diamond.left, headerBox.left),
         stripRight: Math.max(diamond.right, headerBox.right),
+        diamondLeft: diamond.left,
+        diamondRight: diamond.right,
       };
     });
     expect(geometry).not.toBeNull();
@@ -129,8 +135,13 @@ test.describe('Mobile design document pass', () => {
     expect(Math.abs(geometry.panelTop - geometry.headerBottom)).toBeLessThan(10);
     if (geometry.openSide === 'left') {
       expect(Math.abs(geometry.panelRight - geometry.stripRight)).toBeLessThan(14);
+      // Label sits against the diamond, not stranded on the far edge of the bar.
+      expect(geometry.diamondLeft - geometry.labelRight).toBeLessThan(20);
+      expect(geometry.diamondLeft - geometry.labelRight).toBeGreaterThan(-4);
     } else {
       expect(Math.abs(geometry.panelLeft - geometry.stripLeft)).toBeLessThan(14);
+      expect(geometry.labelLeft - geometry.diamondRight).toBeLessThan(20);
+      expect(geometry.labelLeft - geometry.diamondRight).toBeGreaterThan(-4);
     }
     expect(geometry.panelRight).toBeLessThanOrEqual(geometry.viewportWidth + 2);
     expect(geometry.panelLeft).toBeGreaterThanOrEqual(-2);

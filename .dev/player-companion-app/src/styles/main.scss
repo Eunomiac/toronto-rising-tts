@@ -1387,17 +1387,20 @@ body:has(.district-panel) .homestead-blurb {
   &__header {
     position: absolute;
     z-index: 3;
+    // Default assumes hover-scale open (1.25). Touch / no-hover overrides below.
     left: calc(3.15rem * 1.25);
     top: 0;
     display: flex;
     width: 0;
     height: 100%;
     align-items: center;
+    justify-content: flex-start;
     overflow: hidden;
     pointer-events: none;
   }
 
   &__header-text {
+    flex: 0 0 auto;
     padding-left: 0.45rem;
     color: #f6efe6;
     font: 600 1.12rem/1 'Penumbra Flare', Georgia, serif;
@@ -1433,7 +1436,8 @@ body:has(.district-panel) .homestead-blurb {
     .icon-rail__hover-window,
     .icon-rail__header {
       left: auto;
-      right: calc(3.15rem * 1.25 + 0.4rem);
+      right: calc(3.15rem * 1.25);
+      justify-content: flex-end; // label sits against the diamond, not the far edge
     }
 
     .icon-rail__header-text {
@@ -1450,6 +1454,17 @@ body:has(.district-panel) .homestead-blurb {
     .icon-rail__lift,
     .icon-rail__expand {
       transform-origin: right center;
+    }
+  }
+
+  // Touch / phone: open face stays at scale 1 — header must start at the button edge.
+  @media (hover: none), (pointer: coarse), #{$mobile-viewport} {
+    .icon-rail__header {
+      left: 3.15rem;
+    }
+
+    .icon-rail__item[data-open-side='left'] .icon-rail__header {
+      right: 3.15rem;
     }
   }
 
@@ -1488,7 +1503,7 @@ body:has(.district-panel) .homestead-blurb {
     }
 
     &__header-text {
-      padding-left: 0.18rem;
+      padding-left: 0.35rem;
       padding-right: 0;
       font-size: 0.7rem;
       letter-spacing: 0.04em;
@@ -1496,7 +1511,7 @@ body:has(.district-panel) .homestead-blurb {
 
     &__item[data-open-side='left'] .icon-rail__header-text {
       padding-left: 0;
-      padding-right: 0.18rem;
+      padding-right: 0.35rem;
     }
 
     &__panel {
