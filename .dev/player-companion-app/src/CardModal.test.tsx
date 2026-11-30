@@ -42,4 +42,15 @@ describe('CardModal pinch zoom', () => {
     );
     expect(getByTestId('card-zoom-stage').getAttribute('data-scale')).toBe('1.00');
   });
+
+  it('closes when the top-right X is clicked', () => {
+    let closed = false;
+    const { getByTestId } = render(
+      <CardModal open onClose={() => { closed = true; }} ariaLabel="Test card">
+        <img data-card-surface src="about:blank" alt="card" />
+      </CardModal>,
+    );
+    fireEvent.click(getByTestId('card-modal-close'));
+    expect(closed).toBe(true);
+  });
 });

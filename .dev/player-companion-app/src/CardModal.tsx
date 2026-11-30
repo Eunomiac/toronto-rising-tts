@@ -228,6 +228,12 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
     zoomToPoint(event.clientX, event.clientY);
   };
 
+  const onCloseButton = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  };
+
   return (
     <div
       ref={rootRef}
@@ -257,6 +263,21 @@ export function CardModal({ open, onClose, ariaLabel, marker, children }: CardMo
           {children}
         </div>
       </div>
+      {/* Outside the zoom stage so pinch/pan never moves the dismiss affordance. */}
+      <button
+        type="button"
+        className="card-modal__close"
+        aria-label="Close"
+        data-testid="card-modal-close"
+        data-card-surface
+        onMouseDown={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+        onClick={onCloseButton}
+      >
+        ×
+      </button>
     </div>
   );
 }
