@@ -228,3 +228,50 @@
   font-weight: 500;
   margin: 0;
 }
+
+.companion-muted {
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+.companion-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+
+.companion-field input,
+.companion-field textarea,
+.companion-field select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 244, 230, 0.3);
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+}
+
+.companion-new-project,
+.companion-project-form,
+.companion-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.companion-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.companion-tenet {
+  white-space: pre-wrap;
+  font: inherit;
+  opacity: 0.85;
+  margin: 4px 0 12px;
+}
+
+.companion-inspector details {
+  margin-bottom: 10px;
+}

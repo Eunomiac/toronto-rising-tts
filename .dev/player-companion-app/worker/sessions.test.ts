@@ -4,10 +4,13 @@
 import { describe, expect, it } from "vitest";
 import {
   addSession,
+  emptyProjectDraft,
   finishedSessions,
   finishSession,
   publicSessions,
+  r20Complete,
   removeSession,
+  sortLibraryForPlayer,
   type SessionRecord,
 } from "./sessions";
 
@@ -70,5 +73,50 @@ describe("session registry", () => {
     expect(rows.map((row) => row.id)).toEqual(["a", "b"]);
     expect(rows.every((row) => row.join.role === "storyteller")).toBe(true);
     expect(rows[0]?.join.token).toBe("st-a");
+  });
+
+  it("hides project launches from watchers and sorts own projects before decks", () => {
+    const project: SessionRecord = {
+      id: "p1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "goal",
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 0,
+      },
+      draft: emptyProjectDraft("Secure the haven"),
+      playerToken: "pp",
+      observerToken: "po",
+      stToken: "ps",
+      status: "open",
+      finalTotal: null,
+      createdAt: 2,
+    };
+    const deck = session("d1", "aishe");
+    const other = session("d2", "rashid");
+    // Watchers see others' decks, not project drafts; own decks stay visible.
+    expect(publicSessions([project, deck, other], "rashid").map((row) => row.id)).toEqual(["d1", "d2"]);
+    const own = publicSessions([project, deck, other], "aishe");
+    expect(sortLibraryForPlayer(own, "aishe").map((row) => row.id)).toEqual(["p1", "d1", "d2"]);
+  });
+
+  it("requires R20 fields before Open Roll", () => {
+    const draft = emptyProjectDraft("goal");
+    expect(r20Complete(draft)).toBe(false);
+    expect(r20Complete({
+      ...draft,
+      title: "Haven",
+      increment: "week",
+      scope: 3,
+      startDate: { year: 2026, month: 11, day: 30 },
+      launchSkill: "awareness",
+      launchAdvantage: "",
+      difficulty: 5,
+      contributors: 1,
+    })).toBe(true);
   });
 });

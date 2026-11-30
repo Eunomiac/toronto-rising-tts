@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { App } from "./App";
+import { ChronicleInspector } from "./ChronicleInspector";
 import {
   identitySearch,
   isStoryteller,
@@ -9,7 +10,13 @@ import {
 } from "./identity";
 import { LoginView } from "./LoginView";
 import { LibraryView } from "./LibraryView";
-import { fetchLibrary, roomNeedsPlayer } from "./sessions";
+import { ProjectLaunchView } from "./ProjectLaunchView";
+import {
+  fetchLibrary,
+  libraryRowNeedsPlayerAction,
+  roomNeedsPlayer,
+  type LibrarySession,
+} from "./sessions";
 import { Atmosphere } from "./deck/components/Atmosphere";
 import type { ClientRole } from "./deck/engine/types";
 import "./companion.css";
@@ -19,6 +26,8 @@ const DeckScreen = lazy(() => import("./deck/DeckScreen").then((mod) => ({ defau
 type Route =
   | { kind: "map" }
   | { kind: "library" }
+  | { kind: "chronicle" }
+  | { kind: "project"; sessionId: string; role: string; token: string }
   | { kind: "game"; roomId: string; role: ClientRole; token: string };
 
 function parseRoute(pathname: string, search: string): Route {
@@ -35,8 +44,26 @@ function parseRoute(pathname: string, search: string): Route {
       token,
     };
   }
+  const project = pathname.match(/^\/project\/([^/]+)\/?$/);
+  if (project?.[1]) {
+    const params = new URLSearchParams(search);
+    return {
+      kind: "project",
+      sessionId: decodeURIComponent(project[1]),
+      role: params.get("role") || "player",
+      token: params.get("token") || "",
+    };
+  }
   if (pathname === "/library") return { kind: "library" };
+  if (pathname === "/chronicle") return { kind: "chronicle" };
   return { kind: "map" };
+}
+
+async function rowNeedsPlayer(row: LibrarySession): Promise<boolean> {
+  if (!libraryRowNeedsPlayerAction(row)) return false;
+  if (row.kind === "project-launch") return true;
+  if (!row.deckRoomId) return false;
+  return roomNeedsPlayer(row.deckRoomId);
 }
 
 export function CompanionShell() {
@@ -66,7 +93,7 @@ export function CompanionShell() {
   }, [identity.user, identity.session]);
 
   useEffect(() => {
-    if (!identity.user || route.kind === "game") return;
+    if (!identity.user || route.kind === "game" || route.kind === "project") return;
     let active = true;
     const user = identity.user as CompanionUser;
     const tick = () => {
@@ -75,8 +102,7 @@ export function CompanionShell() {
           const open = rows.filter((row) => row.status === "open");
           if (isStoryteller(user)) {
             if (!active) return;
-            // Storyteller token highlights when any open game is waiting on its player.
-            const flags = await Promise.all(open.map((row) => roomNeedsPlayer(row.deckRoomId)));
+            const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row)));
             if (!active) return;
             setAwaitingAction(flags.some(Boolean));
             setObserverGame(false);
@@ -84,7 +110,7 @@ export function CompanionShell() {
           }
           const mine = open.filter((row) => row.charKey === user && row.join.role === "player");
           const watching = open.some((row) => row.join.role === "observer");
-          const flags = await Promise.all(mine.map((row) => roomNeedsPlayer(row.deckRoomId)));
+          const flags = await Promise.all(mine.map((row) => rowNeedsPlayer(row)));
           if (!active) return;
           setAwaitingAction(flags.some(Boolean));
           setObserverGame(watching);
@@ -122,7 +148,7 @@ export function CompanionShell() {
     );
   }
 
-  if (!identity.user) {
+  if (!identity.user && route.kind !== "project") {
     return (
       <>
         <Atmosphere />
@@ -137,7 +163,54 @@ export function CompanionShell() {
     );
   }
 
+  if (route.kind === "project") {
+    if (!route.token) {
+      return (
+        <>
+          <Atmosphere />
+          <main className="companion-login"><h1>This project link is missing its token.</h1></main>
+        </>
+      );
+    }
+    const companionUser = (identity.user ?? (route.role === "storyteller" ? "storyteller" : "aishe")) as CompanionUser;
+    return (
+      <>
+        <Atmosphere />
+        <ProjectLaunchView
+          sessionId={route.sessionId}
+          role={route.role}
+          token={route.token}
+          user={companionUser}
+          sessionCode={identity.session}
+          onOpen={go}
+        />
+      </>
+    );
+  }
+
   const companionUser = identity.user as CompanionUser;
+
+  if (route.kind === "chronicle") {
+    if (!isStoryteller(companionUser)) {
+      return (
+        <>
+          <Atmosphere />
+          <main className="companion-library">
+            <p>Only the Storyteller can open the chronicle snapshot inspector.</p>
+            <button type="button" onClick={() => go(`/library${identitySearch(companionUser, identity.session)}`)}>
+              Games
+            </button>
+          </main>
+        </>
+      );
+    }
+    return (
+      <>
+        <Atmosphere />
+        <ChronicleInspector user={companionUser} session={identity.session} onOpen={go} />
+      </>
+    );
+  }
 
   if (route.kind === "library") {
     return (

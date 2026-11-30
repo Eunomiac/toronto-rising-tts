@@ -10,11 +10,16 @@ For a local worker, copy `.dev.vars.example` to `.dev.vars` and put the same `HO
 
 Dashboard environment, aimed at this app once it is deployed:
 
-- `COMPLICATIONS_API_URL` — companion origin
+- `COMPLICATIONS_API_URL` — companion origin (preferred for deck + chronicle push)
 - `COMPLICATIONS_HOST_SECRET` — same value as the companion `HOST_SECRET`
-- `PLAYER_MAP_ENDPOINT` — companion origin
-- `PLAYER_MAP_SESSION_CODE`
-- `PLAYER_MAP_PUSH_SECRET`
+- `PLAYER_MAP_ENDPOINT` — companion origin (pins; also a chronicle-push fallback origin)
+- `PLAYER_MAP_SESSION_CODE` — e.g. `tts-tr` (pins + chronicle path)
+- `PLAYER_MAP_PUSH_SECRET` — live map pins only (not chronicle)
+
+Chronicle snapshot (Merger U7a):
+
+- `GET /api/session/:code/chronicle` — public read of the last Dashboard push (404 until first push)
+- `POST /api/session/:code/chronicle` — host write; header `x-host-secret` = `HOST_SECRET`
 
 Create the worker secrets with `wrangler secret put HOST_SECRET` and `wrangler secret put PLAYER_MAP_PUSH_SECRET`.
 

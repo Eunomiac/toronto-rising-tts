@@ -1,5 +1,7 @@
 /**
- * Pushes the companion chronicle snapshot (Merger U7a) using HOST_SECRET.
+ * Pushes the companion chronicle snapshot (Merger U7a).
+ * Auth: Dashboard `COMPLICATIONS_HOST_SECRET` sent as `x-host-secret`
+ * (must match the companion Worker's `HOST_SECRET`).
  * Builds from offline disk snapshots (live reads persist there first).
  */
 

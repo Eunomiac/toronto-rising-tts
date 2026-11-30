@@ -46,6 +46,7 @@ import {
   listFinishedDeckSessions,
   startComplicationsFeed,
 } from "./complicationsFeed.js";
+import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 
 loadEnvFile();
 const config = getConfig();
@@ -694,6 +695,18 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     }
     const result = await dashboardTtsBridge.executeLua(script);
     sendJson(response, 200, result);
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/project-launches") {
+    try {
+      const sessions = await listOpenProjectLaunches();
+      sendJson(response, 200, { sessions });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not list Project Launches.",
+      });
+    }
     return;
   }
 

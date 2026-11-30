@@ -3,6 +3,7 @@ import {
   finishedSessions,
   finishSession,
   removeSession,
+  updateSession,
   type SessionRecord,
 } from "./sessions";
 
@@ -43,6 +44,28 @@ export class SessionRegistryV2 implements DurableObject {
       const list = addSession(await this.read(), session);
       await this.ctx.storage.put("sessions", list);
       return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/update") {
+      const body = (await request.json()) as { sessionId?: string; patch?: Partial<SessionRecord> };
+      if (!body.sessionId || !body.patch || typeof body.patch !== "object") {
+        return Response.json({ error: "Missing sessionId or patch" }, { status: 400 });
+      }
+      const before = await this.read();
+      if (!before.some((session) => session.id === body.sessionId)) {
+        return Response.json({ error: "Unknown session" }, { status: 404 });
+      }
+      const list = updateSession(before, body.sessionId, body.patch);
+      await this.ctx.storage.put("sessions", list);
+      const session = list.find((row) => row.id === body.sessionId) ?? null;
+      return Response.json({ ok: true, session });
+    }
+
+    if (request.method === "GET" && url.pathname.startsWith("/session/")) {
+      const sessionId = decodeURIComponent(url.pathname.slice("/session/".length));
+      const session = (await this.read()).find((row) => row.id === sessionId) ?? null;
+      if (!session) return Response.json({ error: "Unknown session" }, { status: 404 });
+      return Response.json({ session });
     }
 
     if (request.method === "POST" && url.pathname === "/finish") {

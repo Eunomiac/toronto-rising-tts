@@ -41,6 +41,8 @@ export default defineConfig(({ command }) => ({
     port: 5174,
     proxy: {
       "/api/create": "http://127.0.0.1:8789",
+      "/api/projects": "http://127.0.0.1:8789",
+      "/api/sessions": "http://127.0.0.1:8789",
       "/api/host": { target: "http://127.0.0.1:8789", ws: true },
       "/parties": { target: "http://127.0.0.1:8789", ws: true },
     },

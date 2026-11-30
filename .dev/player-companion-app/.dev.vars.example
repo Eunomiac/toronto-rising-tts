@@ -1,2 +1,5 @@
+# Must match the Dashboard COMPLICATIONS_HOST_SECRET (deck host + chronicle POST).
 HOST_SECRET=replace-me-with-a-long-random-string
+# Live map pin POSTs only (Dashboard PLAYER_MAP_PUSH_SECRET).
+PLAYER_MAP_PUSH_SECRET=replace-me-with-a-long-random-string
 PUBLIC_ORIGIN=http://127.0.0.1:5174

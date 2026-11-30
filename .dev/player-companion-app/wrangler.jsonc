@@ -8,8 +8,11 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  // Create with: wrangler secret put PLAYER_MAP_PUSH_SECRET
-  // SESSION_PINS keeps the last live pin snapshot indefinitely (until the next live POST).
+  // Secrets: wrangler secret put HOST_SECRET
+  //          wrangler secret put PLAYER_MAP_PUSH_SECRET
+  // HOST_SECRET: deck host APIs + POST /api/session/:code/chronicle (x-host-secret).
+  // PLAYER_MAP_PUSH_SECRET: live map pin POSTs only (Authorization Bearer).
+  // SESSION_PINS KV also stores chronicle snapshots under chronicle:{sessionCode}.
   "kv_namespaces": [
     {
       "binding": "SESSION_PINS",

@@ -3,10 +3,17 @@ import {
   characterLabel,
   forgetCharacter,
   identitySearch,
+  isCharacterKey,
   isStoryteller,
   type CompanionUser,
 } from "./identity";
-import { fetchLibrary, type LibrarySession } from "./sessions";
+import {
+  createProjectLaunch,
+  fetchLibrary,
+  projectHref,
+  projectLabel,
+  type LibrarySession,
+} from "./sessions";
 
 export function LibraryView({
   user,
@@ -19,20 +26,15 @@ export function LibraryView({
 }) {
   const [rows, setRows] = useState<LibrarySession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [goalDraft, setGoalDraft] = useState("");
+  const [creating, setCreating] = useState(false);
   const storyteller = isStoryteller(user);
 
   useEffect(() => {
     let active = true;
     fetchLibrary(user)
       .then((list) => {
-        if (!active) return;
-        if (storyteller) {
-          setRows(list);
-          return;
-        }
-        const own = list.filter((row) => row.charKey === user);
-        const watching = list.filter((row) => row.charKey !== user);
-        setRows([...own, ...watching]);
+        if (active) setRows(list);
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Could not load games.");
@@ -40,7 +42,22 @@ export function LibraryView({
     return () => {
       active = false;
     };
-  }, [user, storyteller]);
+  }, [user]);
+
+  const onNewProject = async () => {
+    if (!isCharacterKey(user) || !goalDraft.trim()) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const created = await createProjectLaunch(user, goalDraft.trim());
+      setGoalDraft("");
+      onOpen(projectHref(created, user, session));
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Could not start the project.");
+    } finally {
+      setCreating(false);
+    }
+  };
 
   return (
     <main className="companion-library">
@@ -57,16 +74,41 @@ export function LibraryView({
       >
         Switch character
       </button>
+      {storyteller && (
+        <button type="button" onClick={() => onOpen(`/chronicle${identitySearch(user, session)}`)}>
+          Chronicle snapshot
+        </button>
+      )}
+      {!storyteller && isCharacterKey(user) && (
+        <section className="companion-new-project">
+          <h2>New Project</h2>
+          <label className="companion-field">
+            Goal
+            <textarea
+              value={goalDraft}
+              rows={3}
+              onChange={(event) => setGoalDraft(event.target.value)}
+              placeholder="What are you trying to accomplish?"
+            />
+          </label>
+          <button type="button" disabled={creating || !goalDraft.trim()} onClick={() => void onNewProject()}>
+            Start project
+          </button>
+        </section>
+      )}
       {error && <p>{error}</p>}
       {rows && rows.length === 0 && <p>No games are open.</p>}
       <ul>
         {rows?.map((row) => {
-          const title = storyteller
-            ? `${characterLabel(row.charKey)}'s game`
-            : row.charKey === user
-              ? "Your game"
-              : `${characterLabel(row.charKey)}'s game`;
+          const label = row.kind === "project-launch"
+            ? projectLabel(row)
+            : storyteller
+              ? `${characterLabel(row.charKey)}'s game`
+              : row.charKey === user
+                ? "Your game"
+                : `${characterLabel(row.charKey)}'s game`;
           const roleNote = storyteller ? " · Storyteller" : row.join.role === "observer" ? " · watching" : "";
+          const kindNote = row.kind === "project-launch" ? ` · project · ${row.stage}` : "";
           return (
             <li key={row.id} className={!storyteller && row.charKey === user ? "own" : undefined}>
               <button
@@ -78,11 +120,20 @@ export function LibraryView({
                     );
                     return;
                   }
-                  onOpen(`/g/${row.deckRoomId}?role=${row.join.role}&token=${encodeURIComponent(row.join.token)}&user=${user}${session ? `&session=${encodeURIComponent(session)}` : ""}`);
+                  if (row.kind === "table-roll" && !row.deckRoomId) {
+                    setError("This deck is missing a room id.");
+                    return;
+                  }
+                  onOpen(projectHref(row, user, session));
                 }}
               >
-                <strong>{title}</strong>
-                <span> · {row.subject.playerLabel}{row.status === "finished" ? " · finished" : ""}{roleNote}</span>
+                <strong>{label}</strong>
+                <span>
+                  {row.kind === "table-roll" ? ` · ${row.subject.playerLabel}` : ""}
+                  {row.status === "finished" ? " · finished" : ""}
+                  {kindNote}
+                  {roleNote}
+                </span>
               </button>
             </li>
           );

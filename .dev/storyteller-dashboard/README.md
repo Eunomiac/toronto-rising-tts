@@ -102,7 +102,21 @@ cd .dev/storyteller-dashboard
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set:
+Edit `.env` and set OpenAI keys (and the companion vars below when using the Player Companion):
+
+**Companion Worker (Deck, pins, chronicle snapshot push)**
+
+| Variable | Role |
+| --- | --- |
+| `COMPLICATIONS_API_URL` | Companion origin (preferred). Production: `https://toronto-rising.player-companion-app.workers.dev`. Local Worker: `http://127.0.0.1:8789`. |
+| `COMPLICATIONS_HOST_SECRET` | Must match the companion `HOST_SECRET` (`.dev.vars` or `wrangler secret`). Used for deck host calls and chronicle `POST` (`x-host-secret`). |
+| `PLAYER_MAP_ENDPOINT` | Companion origin for live map pins (and chronicle-push fallback if `COMPLICATIONS_API_URL` is unset). |
+| `PLAYER_MAP_SESSION_CODE` | Session path segment, usually `tts-tr`. |
+| `PLAYER_MAP_PUSH_SECRET` | Live map pins only — not used for chronicle push. |
+
+On a successful start with chronicle configured, the server logs `Companion chronicle push → …`. You can also `POST /api/chronicle-snapshot/push` after PC/projects snapshots exist on disk.
+
+Also set:
 
 ```text
 OPENAI_API_KEY=sk-...

@@ -929,6 +929,65 @@ type FinishedDeck = {
   readonly finalTotal: number | null;
 };
 
+type OpenProjectLaunch = {
+  readonly sessionId: string;
+  readonly charKey: string;
+  readonly stage: string;
+  readonly label: string;
+  readonly stUrl: string;
+};
+
+function OpenProjectLaunches(): ReactElement | null {
+  const [rows, setRows] = useState<OpenProjectLaunch[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      void fetch("/api/project-launches")
+        .then(async (response) => {
+          const body = (await response.json()) as { sessions?: OpenProjectLaunch[]; error?: string };
+          if (!response.ok) throw new Error(body.error || "Could not list projects.");
+          if (active) {
+            setRows(body.sessions ?? []);
+            setError(null);
+          }
+        })
+        .catch((reason: unknown) => {
+          if (active) {
+            setRows([]);
+            setError(reason instanceof Error ? reason.message : "Could not list projects.");
+          }
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (rows.length === 0 && !error) return null;
+  return (
+    <div className="roll-project-launches">
+      <p className="lab-note">Project Launches (companion form)</p>
+      {error && <p className="lab-note">{error}</p>}
+      {rows.map((row) => (
+        <p key={row.sessionId}>
+          {row.charKey}: {row.label} · {row.stage}{" "}
+          <button
+            type="button"
+            className="lab-btn"
+            onClick={() => window.open(row.stUrl, "_blank", "noopener,noreferrer")}
+          >
+            Open form
+          </button>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function FinishedDeckGames(): ReactElement | null {
   const [rows, setRows] = useState<FinishedDeck[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -1178,6 +1237,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   };
   return (
     <div className="roll-cell">
+      <OpenProjectLaunches />
       <FinishedDeckGames />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
