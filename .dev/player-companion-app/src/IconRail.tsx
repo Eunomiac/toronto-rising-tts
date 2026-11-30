@@ -129,6 +129,7 @@ function IconRailItem({
 
     const finishClose = contextSafe(() => {
       if (isOpenRef.current) return;
+      panel.style.removeProperty('min-width');
       shownRef.current = false;
       setGeneration((value) => value + 1);
     });
@@ -162,17 +163,25 @@ function IconRailItem({
     const playOpen = contextSafe(() => {
       const wasHidden = panel.hidden;
       panel.hidden = false;
-      const menuWidth = panel.offsetWidth;
       const buttonWidth = button.offsetWidth;
-      panel.hidden = wasHidden;
-      if (menuWidth === 0 || buttonWidth === 0) return;
-
+      // Short option lists (Hunting, etc.) can be narrower than the header label —
+      // grow the panel so "HUNTING" / "HOMESTEAD" are never cropped.
+      const headerText = item.querySelector<HTMLElement>('.icon-rail__header-text');
+      const labelWidth = headerText?.scrollWidth ?? 0;
       const side = resolveRailOpenSide(item);
       openSideRef.current = side;
       setOpenSide(side);
       const origin = originFor(side);
       // Touch / coarse: keep rest scale so open never looks like a stuck hover lift.
       const faceScale = hoverLift ? HOVER_SCALE : 1;
+      const minForLabel = buttonWidth * faceScale + labelWidth;
+      if (buttonWidth > 0 && panel.offsetWidth < minForLabel) {
+        panel.style.minWidth = `${Math.ceil(minForLabel)}px`;
+      }
+      const menuWidth = panel.offsetWidth;
+      panel.hidden = wasHidden;
+      if (menuWidth === 0 || buttonWidth === 0) return;
+
       const headerWidth = Math.max(0, menuWidth - (buttonWidth * faceScale));
       const expandScaleX = menuWidth / (buttonWidth * faceScale);
 
