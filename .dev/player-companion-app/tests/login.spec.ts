@@ -20,6 +20,7 @@ test('a named address opens the map and keeps the Project Dashboard token', asyn
 test('an unknown name asks for a character', async ({ page }) => {
   await page.goto('/?user=someone');
   await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aishe' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Project Dashboard' })).toHaveCount(0);
 });
 
@@ -39,8 +40,7 @@ test('cold login without session= still opens the map as the chosen character', 
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
-  await page.getByLabel('Character').selectOption('aishe');
-  await page.getByRole('button', { name: 'Enter' }).click();
+  await page.getByRole('button', { name: 'Aishe' }).click();
   await expect(page).toHaveURL(/user=aishe/);
   await expect(page).not.toHaveURL(/session=/);
   await expect(page.getByRole('button', { name: 'Project Dashboard' })).toBeVisible();
