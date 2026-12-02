@@ -256,15 +256,15 @@ test.describe("Project Dashboard hub", () => {
       "/projects?user=storyteller&session=tts-tr&token=st-token&char=aishe&focus=proj-1",
     );
     await expect(page.locator(".project-modal h2")).toHaveText("Haven Watch");
-    await expect(page.getByLabel("Launch skill")).toContainText("awareness (3)");
-    await expect(page.getByLabel("Launch skill")).toContainText("politics (2)");
+    await expect(page.getByLabel("Skill")).toContainText("awareness (3)");
+    await expect(page.getByLabel("Skill")).toContainText("politics (2)");
 
-    await page.getByLabel("Increment unit").selectOption("weeks");
-    await page.getByLabel("Start date").fill("2026-11-30");
+    await page.getByLabel("Unit").selectOption("weeks");
+    await page.getByLabel("Start").fill("2026-11-30");
     await page.getByLabel("Scope").fill("3");
-    await page.getByLabel("Launch skill").selectOption("awareness");
-    await page.getByLabel("Launch advantage").selectOption("Resources");
-    await page.getByLabel("Rewards").fill("Major Influence in the Ward");
+    await page.getByLabel("Skill").selectOption("awareness");
+    await page.getByLabel("Advantage").selectOption("Resources");
+    await page.getByLabel("Rewards", { exact: true }).fill("Major Influence in the Ward");
     await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled();
     await page.getByRole("button", { name: "Approve" }).click();
 

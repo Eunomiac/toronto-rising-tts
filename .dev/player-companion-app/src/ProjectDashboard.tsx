@@ -90,7 +90,7 @@ function HoldButton({
   return (
     <button
       type="button"
-      className={`hold-btn${holding ? " holding" : ""}`}
+      className={`project-modal__btn project-modal__btn--danger hold-btn${holding ? " holding" : ""}`}
       disabled={disabled}
       onPointerDown={() => setHolding(true)}
       onPointerUp={() => setHolding(false)}
@@ -544,11 +544,39 @@ export function ProjectDashboard({
       )}
 
       {modal === "stub-roll" && (
-        <div className="project-modal-backdrop">
-          <div className="project-modal">
-            <h2>Launch roll</h2>
-            <p>Dice roller coming next. Your project stays Ready to Launch.</p>
-            <button type="button" onClick={() => setModal("ready")}>Back</button>
+        <div className="project-modal-backdrop" role="presentation" onClick={() => setModal("ready")}>
+          <div
+            className="project-modal project-modal--compact"
+            role="dialog"
+            aria-modal="true"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="project-modal__header">
+              <span className="project-modal__stage project-modal__stage--ready">Launch</span>
+              <h2>Dice roller</h2>
+              <button
+                type="button"
+                className="project-modal__close"
+                aria-label="Close"
+                onClick={() => setModal("ready")}
+              >
+                ×
+              </button>
+            </header>
+            <div className="project-modal__body">
+              <p className="project-modal__hint">
+                Dice roller coming next. Your project stays Ready to Launch.
+              </p>
+            </div>
+            <footer className="project-modal__actions">
+              <button
+                type="button"
+                className="project-modal__btn project-modal__btn--ghost"
+                onClick={() => setModal("ready")}
+              >
+                Back
+              </button>
+            </footer>
           </div>
         </div>
       )}
@@ -660,371 +688,547 @@ function ProjectModal({
     }
   };
 
+  const stageLabel =
+    mode === "draft" ? "Draft" : mode === "submitted" ? "Submitted" : "Ready to Launch";
+
   return (
-    <div className="project-modal-backdrop">
-      <div className="project-modal">
-        <h2>{projectLabel(row)}</h2>
-        {(mode === "draft" || (storyteller && mode === "submitted")) && (
-          <>
-            <label className="companion-field">
-              Title
-              <input
-                value={draft.title}
-                disabled={busy || (lockedPlayer && !stEdit)}
-                onChange={(event) => setDraft({...draft, title: event.target.value})}
-              />
-            </label>
-            {mode === "draft" && !storyteller && (
-              <label className="companion-field">
-                Notes
-                <textarea
-                  rows={4}
-                  value={draft.notes}
-                  disabled={busy}
-                  onChange={(event) => setDraft({...draft, notes: event.target.value})}
+    <div className="project-modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className={`project-modal${stEdit ? " project-modal--storyteller" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="project-modal__header">
+          <span className={`project-modal__stage project-modal__stage--${mode}`}>{stageLabel}</span>
+          <h2 id="project-modal-title">{projectLabel(row)}</h2>
+          <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </header>
+
+        <div className="project-modal__body">
+          {(mode === "draft" || stEdit) && (
+            <section className="project-modal__section">
+              <label className="project-modal__field">
+                <span>Title</span>
+                <input
+                  value={draft.title}
+                  disabled={busy || (lockedPlayer && !stEdit)}
+                  onChange={(event) => setDraft({ ...draft, title: event.target.value })}
                 />
               </label>
-            )}
-            <label className="companion-field">
-              Goal
-              <textarea
-                rows={2}
-                className="goal-field"
-                value={draft.goal}
-                disabled={busy || (lockedPlayer && !stEdit)}
-                onChange={(event) => setDraft({...draft, goal: event.target.value})}
-              />
-            </label>
-          </>
-        )}
+              <label className="project-modal__field project-modal__field--goal">
+                <span>Goal</span>
+                <textarea
+                  rows={2}
+                  value={draft.goal}
+                  disabled={busy || (lockedPlayer && !stEdit)}
+                  onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
+                />
+              </label>
+            </section>
+          )}
 
-        {mode === "draft" && !storyteller && (
-          <div className="three-col">
-            <label className="companion-field">
-              Proposed stake
-              <textarea rows={3} value={draft.proposedStake} disabled={busy} onChange={(event) => setDraft({...draft, proposedStake: event.target.value})} />
-            </label>
-            <label className="companion-field">
-              Proposed traits
-              <textarea rows={3} value={draft.proposedTraits} disabled={busy} onChange={(event) => setDraft({...draft, proposedTraits: event.target.value})} />
-            </label>
-            <label className="companion-field">
-              Proposed rewards
-              <textarea rows={3} value={draft.proposedRewards} disabled={busy} onChange={(event) => setDraft({...draft, proposedRewards: event.target.value})} />
-            </label>
-          </div>
-        )}
+          {mode === "draft" && !storyteller && (
+            <>
+              <section className="project-modal__section">
+                <label className="project-modal__field">
+                  <span>Private notes</span>
+                  <textarea
+                    rows={3}
+                    value={draft.notes}
+                    disabled={busy}
+                    onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                  />
+                </label>
+              </section>
+              <section className="project-modal__section">
+                <h3 className="project-modal__section-title">Proposals</h3>
+                <div className="project-modal__row project-modal__row--3">
+                  <label className="project-modal__field">
+                    <span>Stake</span>
+                    <textarea
+                      rows={2}
+                      value={draft.proposedStake}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Traits</span>
+                    <textarea
+                      rows={2}
+                      value={draft.proposedTraits}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })}
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Rewards</span>
+                    <textarea
+                      rows={2}
+                      value={draft.proposedRewards}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, proposedRewards: event.target.value })}
+                    />
+                  </label>
+                </div>
+                <label className="project-modal__field">
+                  <span>Launch notes</span>
+                  <textarea
+                    rows={2}
+                    value={draft.launchNotes}
+                    disabled={busy}
+                    onChange={(event) => setDraft({ ...draft, launchNotes: event.target.value })}
+                  />
+                </label>
+              </section>
+              {draft.reviewNotes && (
+                <section className="project-modal__section project-modal__callout">
+                  <h3 className="project-modal__section-title">Storyteller review</h3>
+                  <p>{draft.reviewNotes}</p>
+                </section>
+              )}
+            </>
+          )}
 
-        {(mode === "draft" && !storyteller) && (
-          <label className="companion-field">
-            Launch notes
-            <textarea rows={3} value={draft.launchNotes} disabled={busy} onChange={(event) => setDraft({...draft, launchNotes: event.target.value})} />
-          </label>
-        )}
+          {(mode === "submitted" || mode === "ready") && !stEdit && (
+            <section className="project-modal__section">
+              {!storyteller && (
+                <>
+                  <div className="project-modal__readonly">
+                    <span>Goal</span>
+                    <p className="project-modal__goal-text">{draft.goal || "—"}</p>
+                  </div>
+                  {(draft.proposedStake || draft.proposedTraits || draft.proposedRewards) && (
+                    <div className="project-modal__row project-modal__row--3">
+                      <div className="project-modal__readonly">
+                        <span>Stake</span>
+                        <p>{draft.proposedStake || "—"}</p>
+                      </div>
+                      <div className="project-modal__readonly">
+                        <span>Traits</span>
+                        <p>{draft.proposedTraits || "—"}</p>
+                      </div>
+                      <div className="project-modal__readonly">
+                        <span>Rewards</span>
+                        <p>{draft.proposedRewards || "—"}</p>
+                      </div>
+                    </div>
+                  )}
+                  {draft.launchNotes && (
+                    <div className="project-modal__readonly">
+                      <span>Launch notes</span>
+                      <p>{draft.launchNotes}</p>
+                    </div>
+                  )}
+                </>
+              )}
+              {storyteller && mode === "ready" && (
+                <ReadySummary draft={draft} end={end} />
+              )}
+            </section>
+          )}
 
-        {draft.reviewNotes && mode === "draft" && (
-          <label className="companion-field">
-            Storyteller review notes
-            <textarea rows={3} value={draft.reviewNotes} readOnly />
-          </label>
-        )}
+          {stEdit && (
+            <>
+              <section className="project-modal__section project-modal__callout project-modal__callout--muted">
+                <h3 className="project-modal__section-title">Player proposals</h3>
+                {draft.forReview && (
+                  <div className="project-modal__readonly">
+                    <span>For review</span>
+                    <p>{draft.forReview}</p>
+                  </div>
+                )}
+                <div className="project-modal__row project-modal__row--3">
+                  <div className="project-modal__readonly">
+                    <span>Stake</span>
+                    <p>{draft.proposedStake || "—"}</p>
+                  </div>
+                  <div className="project-modal__readonly">
+                    <span>Traits</span>
+                    <p>{draft.proposedTraits || "—"}</p>
+                  </div>
+                  <div className="project-modal__readonly">
+                    <span>Rewards</span>
+                    <p>{draft.proposedRewards || "—"}</p>
+                  </div>
+                </div>
+                {draft.launchNotes && (
+                  <div className="project-modal__readonly">
+                    <span>Launch notes</span>
+                    <p>{draft.launchNotes}</p>
+                  </div>
+                )}
+              </section>
 
-        {(mode === "submitted" || mode === "ready") && (
-          <>
-            {!storyteller && (
-              <>
-                <p><strong>Goal:</strong> {draft.goal}</p>
-                <p className="companion-muted">{draft.launchNotes}</p>
-              </>
-            )}
-            {storyteller && mode === "submitted" && (
-              <>
-                {draft.forReview && <p><strong>Player forReview:</strong> {draft.forReview}</p>}
-                <p className="companion-muted">Proposed stake: {draft.proposedStake || "—"}</p>
-                <p className="companion-muted">Proposed traits: {draft.proposedTraits || "—"}</p>
-                <p className="companion-muted">Proposed rewards: {draft.proposedRewards || "—"}</p>
-                <p className="companion-muted">Launch notes: {draft.launchNotes || "—"}</p>
-              </>
-            )}
-          </>
-        )}
+              <section className="project-modal__section">
+                <h3 className="project-modal__section-title">Duration</h3>
+                <div className="project-modal__row project-modal__row--duration">
+                  <label className="project-modal__field">
+                    <span>Unit</span>
+                    <select
+                      value={draft.incrementUnit}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          incrementUnit: event.target.value as ProjectDraft["incrementUnit"],
+                        })
+                      }
+                    >
+                      <option value="">—</option>
+                      {["days", "weeks", "fortnights", "months", "seasons", "years", "decades"].map(
+                        (unit) => (
+                          <option key={unit} value={unit}>
+                            {unit}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label className="project-modal__field project-modal__field--num">
+                    <span>× Num</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={draft.incrementNum}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          incrementNum: Math.max(1, Number(event.target.value) || 1),
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Start</span>
+                    <input
+                      type="date"
+                      disabled={busy}
+                      value={
+                        draft.startDate
+                          ? `${draft.startDate.year}-${String(draft.startDate.month).padStart(2, "0")}-${String(draft.startDate.day).padStart(2, "0")}`
+                          : ""
+                      }
+                      onChange={(event) => {
+                        const raw = event.target.value;
+                        if (!raw) {
+                          setDraft({ ...draft, startDate: null });
+                          return;
+                        }
+                        const [year, month, day] = raw.split("-").map(Number);
+                        setDraft({
+                          ...draft,
+                          startDate: { year: year!, month: month!, day: day! },
+                        });
+                      }}
+                    />
+                  </label>
+                  <label className="project-modal__field project-modal__field--num">
+                    <span>Die mod</span>
+                    <input
+                      type="number"
+                      value={draft.projectDieModifier}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          projectDieModifier: Number(event.target.value) || 0,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                <p className="project-modal__hint">
+                  End {end ? `${end.year}-${end.month}-${end.day}` : "—"} · die {draft.projectDie}
+                  {draft.projectDieModifier ? ` ${draft.projectDieModifier >= 0 ? "+" : ""}${draft.projectDieModifier}` : ""}
+                </p>
+              </section>
 
-        {stEdit && (
-          <>
-            <h3>Duration</h3>
-            <label className="companion-field">
-              Increment unit
-              <select
-                value={draft.incrementUnit}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, incrementUnit: event.target.value as ProjectDraft["incrementUnit"]})}
-              >
-                <option value="">—</option>
-                {["days", "weeks", "fortnights", "months", "seasons", "years", "decades"].map((unit) => (
-                  <option key={unit} value={unit}>{unit}</option>
-                ))}
-              </select>
-            </label>
-            <label className="companion-field">
-              Increment number
-              <input
-                type="number"
-                min={1}
-                value={draft.incrementNum}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, incrementNum: Math.max(1, Number(event.target.value) || 1)})}
-              />
-            </label>
-            <label className="companion-field">
-              Start date
-              <input
-                type="date"
-                disabled={busy}
-                value={draft.startDate ? `${draft.startDate.year}-${String(draft.startDate.month).padStart(2, "0")}-${String(draft.startDate.day).padStart(2, "0")}` : ""}
-                onChange={(event) => {
-                  const raw = event.target.value;
-                  if (!raw) {
-                    setDraft({...draft, startDate: null});
-                    return;
-                  }
-                  const [year, month, day] = raw.split("-").map(Number);
-                  setDraft({...draft, startDate: {year: year!, month: month!, day: day!}});
-                }}
-              />
-            </label>
-            <label className="companion-field">
-              Project die modifier
-              <input
-                type="number"
-                value={draft.projectDieModifier}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, projectDieModifier: Number(event.target.value) || 0})}
-              />
-            </label>
-            <p className="companion-muted">
-              End date: {end ? `${end.year}-${end.month}-${end.day}` : "—"} (die {draft.projectDie} + modifier {draft.projectDieModifier})
-            </p>
-            <h3>Launch</h3>
-            <label className="companion-field">
-              Scope
-              <input
-                type="number"
-                value={draft.scope ?? ""}
-                disabled={busy}
-                onChange={(event) => {
-                  const scope = event.target.value === "" ? null : Number(event.target.value);
-                  setDraft({
-                    ...draft,
-                    scope,
-                    difficulty: scope === null ? draft.difficulty : scope + 2,
-                  });
-                }}
-              />
-            </label>
-            <label className="companion-field">
-              Difficulty
-              <input
-                type="number"
-                value={draft.difficulty ?? ""}
-                disabled={busy}
-                onChange={(event) => setDraft({
-                  ...draft,
-                  difficulty: event.target.value === "" ? null : Number(event.target.value),
-                })}
-              />
-            </label>
-            <label className="companion-field">
-              Launch skill
-              <select
-                value={draft.launchSkill}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, launchSkill: event.target.value})}
-              >
-                <option value="">—</option>
-                {skills.map(({skill, value}) => (
-                  <option key={skill} value={skill}>{skill} ({value})</option>
-                ))}
-              </select>
-            </label>
-            <label className="companion-field">
-              <input
-                type="checkbox"
-                checked={draft.specialty}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, specialty: event.target.checked})}
-              />
-              {" "}Specialty (+1)
-            </label>
-            <label className="companion-field">
-              Launch advantage
-              <select
-                value={draft.launchAdvantage}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, launchAdvantage: event.target.value})}
-              >
-                <option value="">—</option>
-                {advantages.map((row) => {
-                  const value = row.focus ? `${row.name}|${row.focus}` : row.name;
-                  return <option key={value} value={value}>{row.label || row.name}</option>;
-                })}
-              </select>
-            </label>
-            <label className="companion-field">
-              Launch modifier
-              <input
-                type="number"
-                value={draft.launchModifier}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, launchModifier: Number(event.target.value) || 0})}
-              />
-            </label>
-            <h3>Contributors</h3>
-            <div className="pc-toggles">
-              {CHARACTERS.map((character) => {
-                const on = draft.pcContributors.includes(character.key);
-                const owner = character.key === row.charKey;
-                return (
-                  <button
-                    key={character.key}
-                    type="button"
-                    className={on ? "on" : undefined}
-                    disabled={busy || owner}
-                    onClick={() => {
-                      if (owner) return;
+              <section className="project-modal__section">
+                <h3 className="project-modal__section-title">Launch</h3>
+                <div className="project-modal__row project-modal__row--launch">
+                  <label className="project-modal__field project-modal__field--num">
+                    <span>Scope</span>
+                    <input
+                      type="number"
+                      value={draft.scope ?? ""}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const scope = event.target.value === "" ? null : Number(event.target.value);
+                        setDraft({
+                          ...draft,
+                          scope,
+                          difficulty: scope === null ? draft.difficulty : scope + 2,
+                        });
+                      }}
+                    />
+                  </label>
+                  <label className="project-modal__field project-modal__field--num">
+                    <span>Difficulty</span>
+                    <input
+                      type="number"
+                      value={draft.difficulty ?? ""}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          difficulty: event.target.value === "" ? null : Number(event.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Skill</span>
+                    <select
+                      value={draft.launchSkill}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, launchSkill: event.target.value })}
+                    >
+                      <option value="">—</option>
+                      {skills.map(({ skill, value }) => (
+                        <option key={skill} value={skill}>
+                          {skill} ({value})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="project-modal__check">
+                    <input
+                      type="checkbox"
+                      checked={draft.specialty}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, specialty: event.target.checked })}
+                    />
+                    <span>Specialty +1</span>
+                  </label>
+                </div>
+                <div className="project-modal__row project-modal__row--2">
+                  <label className="project-modal__field">
+                    <span>Advantage</span>
+                    <select
+                      value={draft.launchAdvantage}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({ ...draft, launchAdvantage: event.target.value })
+                      }
+                    >
+                      <option value="">—</option>
+                      {advantages.map((entry) => {
+                        const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
+                        return (
+                          <option key={value} value={value}>
+                            {entry.label || entry.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                  <label className="project-modal__field project-modal__field--num">
+                    <span>Modifier</span>
+                    <input
+                      type="number"
+                      value={draft.launchModifier}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          launchModifier: Number(event.target.value) || 0,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="project-modal__section">
+                <h3 className="project-modal__section-title">
+                  Contributors
+                  <em>
+                    {draft.pcContributors.length + draft.otherContributors.length}
+                  </em>
+                </h3>
+                <div className="project-modal__pc-toggles">
+                  {CHARACTERS.map((character) => {
+                    const on = draft.pcContributors.includes(character.key);
+                    const owner = character.key === row.charKey;
+                    return (
+                      <button
+                        key={character.key}
+                        type="button"
+                        className={on ? "on" : undefined}
+                        disabled={busy || owner}
+                        onClick={() => {
+                          if (owner) return;
+                          setDraft({
+                            ...draft,
+                            pcContributors: on
+                              ? draft.pcContributors.filter((key) => key !== character.key)
+                              : [...draft.pcContributors, character.key],
+                          });
+                        }}
+                      >
+                        {character.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <label className="project-modal__field">
+                  <span>Other contributors</span>
+                  <input
+                    value={draft.otherContributors.join(", ")}
+                    disabled={busy}
+                    placeholder="Comma-separated names"
+                    onChange={(event) =>
                       setDraft({
                         ...draft,
-                        pcContributors: on
-                          ? draft.pcContributors.filter((key) => key !== character.key)
-                          : [...draft.pcContributors, character.key],
-                      });
-                    }}
-                  >
-                    {character.label}
-                  </button>
-                );
-              })}
-            </div>
-            <label className="companion-field">
-              Other contributors
-              <input
-                value={draft.otherContributors.join(", ")}
-                disabled={busy}
-                onChange={(event) => setDraft({
-                  ...draft,
-                  otherContributors: event.target.value.split(",").map((part) => part.trim()).filter(Boolean),
-                })}
-              />
-            </label>
-            <p className="companion-muted">
-              Total: {draft.pcContributors.length + draft.otherContributors.length}
-            </p>
-            <label className="companion-field">
-              Rewards
-              <textarea
-                rows={3}
-                value={draft.rewards}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, rewards: event.target.value})}
-              />
-            </label>
-            <label className="companion-field">
-              Review notes
-              <textarea
-                rows={3}
-                value={draft.reviewNotes}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, reviewNotes: event.target.value})}
-              />
-            </label>
-            <label className="companion-field">
-              <input
-                type="checkbox"
-                checked={draft.isFinalDecision}
-                disabled={busy}
-                onChange={(event) => setDraft({...draft, isFinalDecision: event.target.checked})}
-              />
-              {" "}Final decision (no player Return)
-            </label>
-          </>
-        )}
+                        otherContributors: event.target.value
+                          .split(",")
+                          .map((part) => part.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                  />
+                </label>
+              </section>
 
-        {mode === "ready" && !storyteller && !draft.isFinalDecision && (
-          <label className="companion-field">
-            For review
-            <textarea
-              rows={3}
-              value={draft.forReview}
-              disabled={busy}
-              onChange={(event) => setDraft({...draft, forReview: event.target.value})}
-            />
-          </label>
-        )}
+              <section className="project-modal__section">
+                <div className="project-modal__row project-modal__row--2">
+                  <label className="project-modal__field">
+                    <span>Rewards</span>
+                    <textarea
+                      rows={2}
+                      value={draft.rewards}
+                      disabled={busy}
+                      onChange={(event) => setDraft({ ...draft, rewards: event.target.value })}
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Review notes</span>
+                    <textarea
+                      rows={2}
+                      value={draft.reviewNotes}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setDraft({ ...draft, reviewNotes: event.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                <label className="project-modal__check">
+                  <input
+                    type="checkbox"
+                    checked={draft.isFinalDecision}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setDraft({ ...draft, isFinalDecision: event.target.checked })
+                    }
+                  />
+                  <span>Final decision (no player Return)</span>
+                </label>
+              </section>
+            </>
+          )}
 
-        {mode === "ready" && (
-          <p className="companion-muted">
-            Pool preview: skill + specialty {draft.specialty ? "+1" : ""} + advantage + modifier {draft.launchModifier}
-            {" "}vs difficulty {(draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0)}
-          </p>
-        )}
+          {mode === "ready" && !storyteller && (
+            <section className="project-modal__section">
+              <ReadySummary draft={draft} end={end} />
+              {!draft.isFinalDecision && (
+                <label className="project-modal__field">
+                  <span>For review</span>
+                  <textarea
+                    rows={2}
+                    value={draft.forReview}
+                    disabled={busy}
+                    onChange={(event) => setDraft({ ...draft, forReview: event.target.value })}
+                  />
+                </label>
+              )}
+              <p className="project-modal__hint">
+                Pool: {draft.launchSkill || "skill"}
+                {draft.specialty ? " + specialty" : ""}
+                {draft.launchAdvantage ? ` + ${draft.launchAdvantage.split("|")[0]}` : ""}
+                {draft.launchModifier ? ` ${draft.launchModifier >= 0 ? "+" : ""}${draft.launchModifier}` : ""}
+                {" "}vs difficulty{" "}
+                {(draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0)}
+              </p>
+            </section>
+          )}
+        </div>
 
-        <div className="companion-actions">
+        <footer className="project-modal__actions">
           {mode === "draft" && !storyteller && (
             <>
               <button
                 type="button"
+                className="project-modal__btn project-modal__btn--primary"
                 disabled={busy}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, {
-                    title: draft.title,
-                    notes: draft.notes,
-                    goal: draft.goal,
-                    proposedStake: draft.proposedStake,
-                    proposedTraits: draft.proposedTraits,
-                    proposedRewards: draft.proposedRewards,
-                    launchNotes: draft.launchNotes,
-                  });
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(row.id, join.role, join.token, {
+                      title: draft.title,
+                      notes: draft.notes,
+                      goal: draft.goal,
+                      proposedStake: draft.proposedStake,
+                      proposedTraits: draft.proposedTraits,
+                      proposedRewards: draft.proposedRewards,
+                      launchNotes: draft.launchNotes,
+                    });
+                    onClose();
+                  })
+                }
               >
                 Save
               </button>
               <button
                 type="button"
+                className="project-modal__btn project-modal__btn--accent"
                 disabled={busy || !draft.goal.trim()}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, {
-                    title: draft.title,
-                    notes: draft.notes,
-                    goal: draft.goal,
-                    proposedStake: draft.proposedStake,
-                    proposedTraits: draft.proposedTraits,
-                    proposedRewards: draft.proposedRewards,
-                    launchNotes: draft.launchNotes,
-                  });
-                  await projectAction(row.id, join.role, join.token, "submit");
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(row.id, join.role, join.token, {
+                      title: draft.title,
+                      notes: draft.notes,
+                      goal: draft.goal,
+                      proposedStake: draft.proposedStake,
+                      proposedTraits: draft.proposedTraits,
+                      proposedRewards: draft.proposedRewards,
+                      launchNotes: draft.launchNotes,
+                    });
+                    await projectAction(row.id, join.role, join.token, "submit");
+                    onClose();
+                  })
+                }
               >
                 Submit
               </button>
               <HoldButton
                 label="Delete"
                 disabled={busy}
-                onComplete={() => void run(async () => {
-                  await projectAction(row.id, join.role, join.token, "delete");
-                  onClose();
-                })}
+                onComplete={() =>
+                  void run(async () => {
+                    await projectAction(row.id, join.role, join.token, "delete");
+                    onClose();
+                  })
+                }
               />
             </>
           )}
           {mode === "submitted" && !storyteller && (
             <button
               type="button"
+              className="project-modal__btn"
               disabled={busy}
-              onClick={() => void run(async () => {
-                await projectAction(row.id, join.role, join.token, "withdraw");
-                onClose();
-              })}
+              onClick={() =>
+                void run(async () => {
+                  await projectAction(row.id, join.role, join.token, "withdraw");
+                  onClose();
+                })
+              }
             >
               Withdraw
             </button>
@@ -1033,32 +1237,53 @@ function ProjectModal({
             <>
               <button
                 type="button"
+                className="project-modal__btn"
                 disabled={busy}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, draft as unknown as Record<string, unknown>);
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(
+                      row.id,
+                      join.role,
+                      join.token,
+                      draft as unknown as Record<string, unknown>,
+                    );
+                  })
+                }
               >
                 Save
               </button>
               <button
                 type="button"
+                className="project-modal__btn project-modal__btn--accent"
                 disabled={busy || !approveComplete(draft)}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, draft as unknown as Record<string, unknown>);
-                  await projectAction(row.id, join.role, join.token, "approve");
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(
+                      row.id,
+                      join.role,
+                      join.token,
+                      draft as unknown as Record<string, unknown>,
+                    );
+                    await projectAction(row.id, join.role, join.token, "approve");
+                    onClose();
+                  })
+                }
               >
                 Approve
               </button>
               <button
                 type="button"
+                className="project-modal__btn"
                 disabled={busy || !draft.reviewNotes.trim()}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, {reviewNotes: draft.reviewNotes});
-                  await projectAction(row.id, join.role, join.token, "return");
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(row.id, join.role, join.token, {
+                      reviewNotes: draft.reviewNotes,
+                    });
+                    await projectAction(row.id, join.role, join.token, "return");
+                    onClose();
+                  })
+                }
               >
                 Return
               </button>
@@ -1066,53 +1291,133 @@ function ProjectModal({
           )}
           {mode === "ready" && !storyteller && (
             <>
-              <button type="button" disabled={busy} onClick={onStubRoll}>Launch</button>
               <button
                 type="button"
+                className="project-modal__btn project-modal__btn--accent"
+                disabled={busy}
+                onClick={onStubRoll}
+              >
+                Launch
+              </button>
+              <button
+                type="button"
+                className="project-modal__btn"
                 disabled={busy || draft.isFinalDecision || !draft.forReview.trim()}
-                onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, {forReview: draft.forReview});
-                  await projectAction(row.id, join.role, join.token, "return");
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await patchProject(row.id, join.role, join.token, {
+                      forReview: draft.forReview,
+                    });
+                    await projectAction(row.id, join.role, join.token, "return");
+                    onClose();
+                  })
+                }
               >
                 Return
               </button>
               <button
                 type="button"
+                className="project-modal__btn"
                 disabled={busy}
-                onClick={() => void run(async () => {
-                  await projectAction(row.id, join.role, join.token, "withdraw");
-                  onClose();
-                })}
+                onClick={() =>
+                  void run(async () => {
+                    await projectAction(row.id, join.role, join.token, "withdraw");
+                    onClose();
+                  })
+                }
               >
                 Withdraw
               </button>
               <HoldButton
                 label="Abandon"
                 disabled={busy}
-                onComplete={() => void run(async () => {
-                  await projectAction(row.id, join.role, join.token, "abandon");
-                  onClose();
-                })}
+                onComplete={() =>
+                  void run(async () => {
+                    await projectAction(row.id, join.role, join.token, "abandon");
+                    onClose();
+                  })
+                }
               />
             </>
           )}
           {mode === "ready" && storyteller && (
             <button
               type="button"
+              className="project-modal__btn"
               disabled={busy}
-              onClick={() => void run(async () => {
-                await projectAction(row.id, join.role, join.token, "withdraw");
-                onClose();
-              })}
+              onClick={() =>
+                void run(async () => {
+                  await projectAction(row.id, join.role, join.token, "withdraw");
+                  onClose();
+                })
+              }
             >
               Withdraw
             </button>
           )}
-          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" className="project-modal__btn project-modal__btn--ghost" onClick={onClose}>
+            Cancel
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function ReadySummary({
+  draft,
+  end,
+}: {
+  draft: ProjectDraft;
+  end: ReturnType<typeof endDateFrom>;
+}) {
+  return (
+    <div className="project-modal__summary-grid">
+      <div className="project-modal__readonly">
+        <span>Goal</span>
+        <p className="project-modal__goal-text">{draft.goal || "—"}</p>
+      </div>
+      <div className="project-modal__row project-modal__row--duration">
+        <div className="project-modal__readonly">
+          <span>Duration</span>
+          <p>
+            {draft.incrementNum} {draft.incrementUnit || "—"}
+          </p>
+        </div>
+        <div className="project-modal__readonly">
+          <span>Start → End</span>
+          <p>
+            {draft.startDate
+              ? `${draft.startDate.year}-${draft.startDate.month}-${draft.startDate.day}`
+              : "—"}
+            {" → "}
+            {end ? `${end.year}-${end.month}-${end.day}` : "—"}
+          </p>
+        </div>
+        <div className="project-modal__readonly">
+          <span>Scope / Diff</span>
+          <p>
+            {draft.scope ?? "—"} / {draft.difficulty ?? "—"}
+          </p>
+        </div>
+        <div className="project-modal__readonly">
+          <span>Pool</span>
+          <p>
+            {draft.launchSkill || "—"}
+            {draft.specialty ? " +spec" : ""}
+            {draft.launchAdvantage ? ` + ${draft.launchAdvantage.split("|")[0]}` : ""}
+            {draft.launchModifier
+              ? ` ${draft.launchModifier >= 0 ? "+" : ""}${draft.launchModifier}`
+              : ""}
+          </p>
         </div>
       </div>
+      {draft.rewards && (
+        <div className="project-modal__readonly">
+          <span>Rewards</span>
+          <p>{draft.rewards}</p>
+        </div>
+      )}
     </div>
   );
 }

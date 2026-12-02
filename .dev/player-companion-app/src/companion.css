@@ -276,60 +276,7 @@
   margin-bottom: 10px;
 }
 
-.project-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: rgba(0, 0, 0, 0.72);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 24px 12px;
-  overflow: auto;
-}
-
-.project-modal {
-  width: min(720px, 100%);
-  background: #1a1816;
-  border: 1px solid rgba(255, 244, 230, 0.25);
-  border-radius: 12px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: #fff4e6;
-}
-
-.goal-field {
-  font-weight: 700;
-  color: #ffe6b0;
-}
-
-.three-col {
-  display: grid;
-  gap: 10px;
-}
-
-@media (min-width: 700px) {
-  .three-col {
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-}
-
-.pc-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pc-toggles button.on {
-  border-color: rgba(196, 60, 48, 0.9);
-  background: rgba(196, 60, 48, 0.25);
-}
-
-.hold-btn.holding {
-  outline: 2px solid #c43c30;
-}
+/* Project modal chrome lives in styles/_project-dashboard.scss */
 
 .companion-token.project-dirty .companion-token__indicator {
   animation: companion-token-flash 1.6s ease-in-out infinite;
