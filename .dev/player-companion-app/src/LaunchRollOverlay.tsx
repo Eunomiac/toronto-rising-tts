@@ -92,11 +92,15 @@ export function LaunchRollOverlay({
       if (!tray) return;
 
       const dice = tray.querySelectorAll<HTMLElement>(".launch-roll__die");
+      const blanks = tray.querySelectorAll<HTMLElement>(".launch-roll__die--blank");
+      const dieShadow = "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65))";
+      const blankDim = `brightness(0.48) ${dieShadow}`;
       const reduced = prefersReducedMotion();
 
       if (reduced) {
         gsap.set([rollBtn, resultActions, summaryInner].filter(Boolean), { clearProps: "all" });
         gsap.set(dice, { clearProps: "all" });
+        if (blanks.length > 0) gsap.set(blanks, { filter: blankDim });
         if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
         if (summaryInner) gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
         if (resultActions) gsap.set(resultActions, { autoAlpha: 1, y: 0 });
@@ -111,7 +115,7 @@ export function LaunchRollOverlay({
         y: -80,
         rotation: () => gsap.utils.random(-40, 40),
         scale: 0.55,
-        filter: "blur(4px)",
+        filter: `blur(4px) ${dieShadow}`,
       });
 
       const tl = gsap.timeline({
@@ -137,12 +141,24 @@ export function LaunchRollOverlay({
             y: 0,
             rotation: 0,
             scale: 1,
-            filter: "blur(0px)",
+            filter: `blur(0px) ${dieShadow}`,
             duration: 0.55,
             stagger: { each: 0.06, from: "random" },
             ease: "back.out(1.4)",
           },
           rollBtn ? "-=0.12" : 0,
+        );
+      }
+
+      if (blanks.length > 0) {
+        tl.to(
+          blanks,
+          {
+            filter: blankDim,
+            duration: 0.45,
+            ease: "power1.inOut",
+          },
+          "-=0.05",
         );
       }
 
@@ -154,7 +170,7 @@ export function LaunchRollOverlay({
             y: 0,
             duration: 0.35,
           },
-          dice.length > 0 ? "-=0.1" : "+=0.05",
+          dice.length > 0 ? "-=0.2" : "+=0.05",
         );
       }
 
