@@ -27,6 +27,8 @@ export type LaunchRollOverlayProps = LaunchPoolInput & {
   onClose: () => void;
 };
 
+type LaunchPhase = "idle" | "rolling" | "done";
+
 export function LaunchRollOverlay({
   title,
   skillName,
@@ -45,17 +47,12 @@ export function LaunchRollOverlay({
 }: LaunchRollOverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLElement>(null);
+  const summaryInnerRef = useRef<HTMLDivElement>(null);
+  const rollBtnRef = useRef<HTMLButtonElement>(null);
+  const resultActionsRef = useRef<HTMLDivElement>(null);
 
-  const [outcome] = useState(() =>
-    performLaunchRoll({
-      skillDots,
-      specialty,
-      advantageDots,
-      launchModifier,
-      difficulty,
-    }),
-  );
+  const [phase, setPhase] = useState<LaunchPhase>("idle");
+  const [outcome, setOutcome] = useState<LaunchRollOutcome | null>(null);
 
   const poolLine = formatLaunchPoolSummary({
     skillName,
@@ -67,25 +64,48 @@ export function LaunchRollOverlay({
     difficulty,
   });
 
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    import.meta.env.MODE === "test";
+
+  const startRoll = () => {
+    if (phase !== "idle" || busy) return;
+    const next = performLaunchRoll({
+      skillDots,
+      specialty,
+      advantageDots,
+      launchModifier,
+      difficulty,
+    });
+    setOutcome(next);
+    setPhase("rolling");
+  };
+
   useGSAP(
     () => {
-      const root = rootRef.current;
+      if (phase !== "rolling" || !outcome) return;
+
       const tray = trayRef.current;
-      const summary = summaryRef.current;
-      if (!root || !tray || !summary) return;
+      const summaryInner = summaryInnerRef.current;
+      const rollBtn = rollBtnRef.current;
+      const resultActions = resultActionsRef.current;
+      if (!tray) return;
 
       const dice = tray.querySelectorAll<HTMLElement>(".launch-roll__die");
-      const reduced =
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        import.meta.env.MODE === "test";
+      const reduced = prefersReducedMotion();
 
-      if (dice.length === 0 || reduced) {
+      if (reduced) {
+        gsap.set([rollBtn, resultActions, summaryInner].filter(Boolean), { clearProps: "all" });
         gsap.set(dice, { clearProps: "all" });
-        gsap.set(summary, { autoAlpha: 1, y: 0 });
+        if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
+        if (summaryInner) gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
+        if (resultActions) gsap.set(resultActions, { autoAlpha: 1, y: 0 });
+        setPhase("done");
         return;
       }
 
-      gsap.set(summary, { autoAlpha: 0, y: 12 });
+      if (summaryInner) gsap.set(summaryInner, { autoAlpha: 0, y: 12 });
+      if (resultActions) gsap.set(resultActions, { autoAlpha: 0, y: 10 });
       gsap.set(dice, {
         autoAlpha: 0,
         y: -80,
@@ -94,44 +114,82 @@ export function LaunchRollOverlay({
         filter: "blur(4px)",
       });
 
-      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-
-      tl.to(dice, {
-        autoAlpha: 1,
-        y: 0,
-        rotation: 0,
-        scale: 1,
-        filter: "blur(0px)",
-        duration: 0.55,
-        stagger: { each: 0.06, from: "random" },
-        ease: "back.out(1.4)",
+      const tl = gsap.timeline({
+        defaults: { ease: "power2.out" },
+        onComplete: () => setPhase("done"),
       });
 
-      tl.to(
-        summary,
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.35,
-        },
-        "-=0.1",
-      );
+      if (rollBtn) {
+        tl.to(rollBtn, {
+          autoAlpha: 0,
+          y: 8,
+          scale: 0.92,
+          duration: 0.28,
+          ease: "power2.in",
+        });
+      }
+
+      if (dice.length > 0) {
+        tl.to(
+          dice,
+          {
+            autoAlpha: 1,
+            y: 0,
+            rotation: 0,
+            scale: 1,
+            filter: "blur(0px)",
+            duration: 0.55,
+            stagger: { each: 0.06, from: "random" },
+            ease: "back.out(1.4)",
+          },
+          rollBtn ? "-=0.12" : 0,
+        );
+      }
+
+      if (summaryInner) {
+        tl.to(
+          summaryInner,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.35,
+          },
+          dice.length > 0 ? "-=0.1" : "+=0.05",
+        );
+      }
+
+      if (resultActions) {
+        tl.to(
+          resultActions,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.35,
+            ease: "power2.out",
+          },
+          "-=0.05",
+        );
+      }
 
       return () => {
         tl.kill();
       };
     },
-    { dependencies: [outcome.poolSize], scope: rootRef },
+    { dependencies: [phase, outcome], scope: rootRef },
   );
 
-  const headline = formatLaunchResultHeadline(outcome);
-  const tone = resultTone(outcome);
+  const tone = outcome ? resultTone(outcome) : "idle";
+  const headline = outcome ? formatLaunchResultHeadline(outcome) : "";
+  const showDice = phase !== "idle" && outcome != null;
+  const showResultCopy = phase !== "idle" && outcome != null;
+  const showResultActions = phase !== "idle" && outcome != null;
+  const showRollButton = phase === "idle" || phase === "rolling";
 
   return (
     <div className="launch-roll-backdrop" role="presentation">
       <div
         ref={rootRef}
-        className="launch-roll"
+        className={`launch-roll launch-roll--${phase}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="launch-roll-title"
@@ -153,56 +211,88 @@ export function LaunchRollOverlay({
 
           <div
             ref={trayRef}
-            className="launch-roll__tray"
-            aria-label={`${outcome.poolSize} dice`}
+            className={`launch-roll__tray${phase === "idle" ? " launch-roll__tray--idle" : ""}`}
+            aria-label={
+              showDice ? `${outcome.poolSize} dice` : "Dice tray — waiting to roll"
+            }
           >
-            {outcome.dice.length === 0 ? (
+            {showDice && outcome.dice.length === 0 ? (
               <p className="launch-roll__empty">No dice in the pool.</p>
-            ) : (
-              outcome.dice.map((die, index) => (
-                <LaunchDieToken
-                  key={index}
-                  face={die.face}
-                  value={die.value}
-                  paired={outcome.pairedCrit[index] === true}
-                />
-              ))
-            )}
+            ) : null}
+            {showDice
+              ? outcome.dice.map((die, index) => (
+                  <LaunchDieToken
+                    key={index}
+                    face={die.face}
+                    value={die.value}
+                    paired={outcome.pairedCrit[index] === true}
+                  />
+                ))
+              : null}
           </div>
 
           <aside
-            ref={summaryRef}
             className={`launch-roll__summary launch-roll__summary--${tone}`}
             aria-live="polite"
+            aria-hidden={!showResultCopy}
           >
-            {outcome.label === "Total Failure" ? (
-              <p className="launch-roll__headline launch-roll__headline--fill">{headline}</p>
-            ) : (
-              <>
-                <p className="launch-roll__successes">
-                  {outcome.successes} success{outcome.successes === 1 ? "" : "es"}
-                </p>
-                <p
-                  className={`launch-roll__headline${
-                    outcome.label === "Critical Win" ? " launch-roll__headline--neon" : ""
-                  }`}
-                >
-                  {headline}
-                </p>
-              </>
-            )}
+            {showResultCopy ? (
+              <div
+                ref={summaryInnerRef}
+                className={`launch-roll__summary-inner${
+                  phase === "rolling" ? " launch-roll__summary-inner--pending" : ""
+                }`}
+              >
+                {outcome.label === "Total Failure" ? (
+                  <p className="launch-roll__headline launch-roll__headline--fill">{headline}</p>
+                ) : (
+                  <>
+                    <p className="launch-roll__successes">
+                      {outcome.successes} success{outcome.successes === 1 ? "" : "es"}
+                    </p>
+                    <p
+                      className={`launch-roll__headline${
+                        outcome.label === "Critical Win" ? " launch-roll__headline--neon" : ""
+                      }`}
+                    >
+                      {headline}
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : null}
           </aside>
         </div>
 
         <footer className="launch-roll__actions">
-          <LaunchResultActions
-            outcome={outcome}
-            busy={busy}
-            onConfirm={() => onConfirm(outcome)}
-            onRetry={() => onRetry(outcome)}
-            onAbandon={() => onAbandon(outcome)}
-            onComplicate={() => onComplicate(outcome)}
-          />
+          {showRollButton ? (
+            <button
+              ref={rollBtnRef}
+              type="button"
+              className="project-modal__btn project-modal__btn--gold launch-roll__roll-btn"
+              disabled={busy || phase !== "idle"}
+              onClick={startRoll}
+            >
+              Roll
+            </button>
+          ) : null}
+          {showResultActions ? (
+            <div
+              ref={resultActionsRef}
+              className={`launch-roll__result-actions${
+                phase === "rolling" ? " launch-roll__result-actions--pending" : ""
+              }`}
+            >
+              <LaunchResultActions
+                outcome={outcome}
+                busy={busy || phase !== "done"}
+                onConfirm={() => onConfirm(outcome)}
+                onRetry={() => onRetry(outcome)}
+                onAbandon={() => onAbandon(outcome)}
+                onComplicate={() => onComplicate(outcome)}
+              />
+            </div>
+          ) : null}
         </footer>
       </div>
     </div>

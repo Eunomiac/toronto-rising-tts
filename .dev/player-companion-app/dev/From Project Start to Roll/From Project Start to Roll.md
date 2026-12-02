@@ -187,7 +187,7 @@ Controls:
 
 #### Display (v1 — 2D theater)
 
-**Launch** opens a full-viewport leather overlay (`LaunchRollOverlay`). Dice are **2D GSAP theater** (cascade into a tray), not 3D physics. A “flicker faces until settle” timeline is reserved as a fallback if tumble feels wrong — not built in v1. `prefers-reduced-motion` skips the tumble and shows settled faces + summary immediately.
+**Launch** opens a full-viewport leather overlay (`LaunchRollOverlay`). The tray and result panel start **black and empty** with a single gold **Roll** button. Clicking **Roll** runs the **2D GSAP theater** (dice cascade into the tray; Roll fades out; result copy then result buttons fade in). Not 3D physics. `prefers-reduced-motion` skips the tumble and reveals settled faces + summary + buttons immediately.
 
 Faces (normal dice only; no hunger) — body + stacked glyph:
 
