@@ -987,6 +987,14 @@ select,
 }
 
 @font-face {
+  font-family: 'Bebas Neue';
+  src: url('/assets/fonts/BebasNeue/BebasNeue%20Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Penumbra Flare';
   src: url('/assets/fonts/PENUMBRAFLARESTD-SEMIBOLD.OTF') format('opentype');
   font-weight: 600;
