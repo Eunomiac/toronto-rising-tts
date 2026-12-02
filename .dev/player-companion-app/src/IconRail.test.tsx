@@ -86,6 +86,8 @@ describe('IconRail', () => {
     await user.click(screen.getByRole('button', { name: /Map Layers/i }));
     await user.click(screen.getByRole('button', { name: 'The Rack' }));
     expect(onToggleRegion).toHaveBeenCalledWith('TheRack');
+    // Selecting a row closes the menu — reopen for the next pick.
+    await user.click(screen.getByRole('button', { name: /Map Layers/i }));
     await user.click(screen.getByRole('button', { name: 'Rosedale' }));
     expect(onSelectDistrict).toHaveBeenCalledWith('Rosedale');
   });
@@ -202,6 +204,7 @@ describe('IconRail', () => {
     await user.click(screen.getByRole('button', { name: 'Casa Loma' }));
     expect(onFocusHub).toHaveBeenCalledWith('CasaLoma');
     expect(onToggleSite).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Sites/i }));
     await user.click(screen.getByRole('button', { name: 'The Annex Library' }));
     expect(onToggleSite).toHaveBeenCalledWith('Annex');
     expect(onFocusHub).toHaveBeenCalledWith('Annex');
@@ -278,10 +281,11 @@ describe('IconRail', () => {
     expect(names).toContain('the Harpies');
     expect(names.indexOf('the Good Doctors')).toBeLessThan(names.indexOf('Color Blitz'));
     const fiveKeys = menu.getByRole('button', { name: 'Five Keys' });
+    expect(fiveKeys.className).not.toContain('is-selected');
     await user.click(fiveKeys);
     expect(onOpenCoterie).toHaveBeenCalledWith('fiveKeys');
+    // Opening a coterie picture closes the menu; no selected styling on the row.
     expect(fiveKeys.className).not.toContain('is-selected');
-    expect(menu.getByText('Camarilla')).toBeVisible();
   });
 
   it('toggles an affiliation, keeps the matching domain lit, and clears every domain from the chip', async () => {
@@ -322,6 +326,7 @@ describe('IconRail', () => {
         onDomainSelectionChange={onDomainSelectionChange}
       />,
     );
+    await user.click(screen.getByRole('button', { name: 'Domains' }));
     expect(screen.getByRole('button', { name: 'Independent' })).toHaveClass('is-selected');
     expect(screen.getByRole('button', { name: 'Bertrice' })).toHaveClass('is-selected');
 
