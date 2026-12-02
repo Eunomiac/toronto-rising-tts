@@ -945,7 +945,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.65rem;
-    padding: 0.85rem 1rem 0.55rem;
+    padding: 0 0 0 1rem;
     border-bottom: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
@@ -992,7 +992,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       align-items: center;
       border-bottom: none;
       background: transparent;
-      padding-bottom: 0.15rem;
 
       h2 {
         text-align: center;
@@ -1015,9 +1014,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     height: 2.15rem;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    // Square; modal overflow clips it to the top-right corner radius.
+    border-radius: 0;
     background: #6e1319;
-    box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.65);
+    box-shadow: none;
     color: #ffffff !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 1.85rem !important;
@@ -1046,23 +1046,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     overscroll-behavior: contain;
   }
 
-  // Player Ready-to-Launch: flush chrome; body top pad not needed for this layout.
-  &--ready-player &__header {
-    padding: 0 0 0 1rem;
-  }
-
-  &--ready-player button#{&}__close,
-  &--ready-player &__close {
-    border-radius: 0;
-    box-shadow: none;
-  }
-
+  // Player Ready-to-Launch does not need the top glow gutter.
   &--ready-player &__body {
-    padding: 0 1rem 1.5rem;
-  }
-
-  &--ready-player &__actions {
-    padding: 0 1rem;
+    padding-top: 0;
   }
 
   &--roomy &__body {
@@ -1860,7 +1846,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem 1rem;
+    padding: 0 1rem;
     border-top: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
@@ -1870,7 +1856,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       border-top: none;
       background: transparent;
       gap: 1.25rem;
-      padding-top: 0.75rem;
     }
   }
 
@@ -2022,21 +2007,22 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       max-height: var(--modal-max-height);
     }
 
+    &__header {
+      padding-left: 0.85rem;
+    }
+
     &__body {
       padding: 0.75rem 0.85rem 1rem;
       gap: 1rem;
     }
 
     &--ready-player &__body {
-      padding: 0 0.85rem 1rem;
+      padding-top: 0;
     }
 
-    &--ready-player &__header {
-      padding: 0 0 0 0.85rem;
-    }
-
-    &--ready-player &__actions {
-      padding: 0 0.85rem;
+    &__actions {
+      padding-left: 0.85rem;
+      padding-right: 0.85rem;
     }
 
     &--roomy &__field textarea {
