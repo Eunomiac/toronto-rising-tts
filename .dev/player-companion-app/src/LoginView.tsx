@@ -17,7 +17,8 @@ const LOGIN_FIGURES: ReadonlyArray<{
     src: "/assets/images/pcs/fomorach.webp",
     seat: "brown",
     title: "Primogen",
-    firstName: "Fomórach",
+    // Unaccented on login — Penumbra Flare’s Ó metrics shove the line off-center.
+    firstName: "Fomorach",
     surName: "",
   },
   {

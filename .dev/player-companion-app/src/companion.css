@@ -285,8 +285,6 @@
 
 .companion-login__pick--brown {
   --character-color: #d8bd8b; /* Fomorach */
-  /* Art sits heavy on the right of the webp; nudge so the silhouette reads centered. */
-  --figure-nudge-x: -7%;
 }
 
 .companion-login__pick--purple {
@@ -294,8 +292,6 @@
 }
 
 .companion-login__figure {
-  --figure-nudge-x: 0%;
-
   display: block;
   height: 100%;
   width: auto;
@@ -305,7 +301,6 @@
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
-  transform: translateX(var(--figure-nudge-x));
   transition:
     transform 0.22s ease,
     filter 0.22s ease;
@@ -316,6 +311,9 @@
   z-index: 2;
   left: 50%;
   top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: max-content;
   max-width: min(90%, 14rem);
   transform: translate(-50%, -50%);
@@ -327,10 +325,12 @@
   span {
     transition: color 0.22s ease, text-shadow 0.22s ease;
     display: block;
+    width: 100%;
     color: var(--character-color);
     font-family: "Penumbra Flare", serif;
     font-size: 2rem;
     line-height: 1.05;
+    text-align: center;
     text-transform: uppercase;
 
     &.companion-login-button-label-small {
@@ -360,7 +360,7 @@
 .companion-login__pick:is(:hover, :focus-visible, .is-emphasized) {
 
   .companion-login__figure {
-    transform: translateX(var(--figure-nudge-x)) translateY(-0.4rem) scale(1.035);
+    transform: translateY(-0.4rem) scale(1.035);
     filter:
       drop-shadow(0 14px 22px var(--character-color))
       drop-shadow(0 0 12px var(--character-color));
@@ -450,7 +450,7 @@
   }
 
   .companion-login__pick:is(:hover, :focus-visible, .is-emphasized) .companion-login__figure {
-    transform: translateX(var(--figure-nudge-x));
+    transform: none;
   }
 }
 
