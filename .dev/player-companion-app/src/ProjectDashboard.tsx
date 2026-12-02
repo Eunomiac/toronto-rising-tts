@@ -98,6 +98,66 @@ function titleCaseWords(value: string): string {
     .join(" ");
 }
 
+/** Controlled integer field that allows typing `-` / incomplete negatives. */
+function SignedIntInput({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: number;
+  disabled?: boolean;
+  onChange: (next: number) => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [text, setText] = useState(String(value));
+
+  useEffect(() => {
+    if (!focused) setText(String(value));
+  }, [value, focused]);
+
+  const commit = (raw: string) => {
+    if (raw.trim() === "" || raw === "-" || raw === "+") {
+      onChange(0);
+      setText("0");
+      return;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) {
+      setText(String(value));
+      return;
+    }
+    const next = Math.trunc(n);
+    onChange(next);
+    setText(String(next));
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      disabled={disabled}
+      value={focused ? text : String(value)}
+      onFocus={() => {
+        setFocused(true);
+        setText(String(value));
+      }}
+      onBlur={() => {
+        setFocused(false);
+        commit(text);
+      }}
+      onChange={(event) => {
+        const raw = event.target.value.trim();
+        if (raw !== "" && raw !== "-" && raw !== "+" && !/^-?\d+$/.test(raw)) return;
+        setText(raw);
+        if (raw !== "" && raw !== "-" && raw !== "+") {
+          const n = Number(raw);
+          if (Number.isFinite(n)) onChange(Math.trunc(n));
+        }
+      }}
+    />
+  );
+}
+
 /** Projects the Storyteller can still act on (not draft / complete / abandoned). */
 function storytellerCanAct(row: LibrarySession): boolean {
   if (row.kind !== "project-launch") return false;
@@ -1481,15 +1541,11 @@ function ProjectModal({
                   </div>
                   <label className="project-modal__field project-modal__field--num">
                     <span>Mod</span>
-                    <input
-                      type="number"
+                    <SignedIntInput
                       value={draft.projectDieModifier}
                       disabled={busy}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          projectDieModifier: Number(event.target.value) || 0,
-                        })
+                      onChange={(projectDieModifier) =>
+                        setDraft({ ...draft, projectDieModifier })
                       }
                     />
                   </label>
@@ -1575,16 +1631,10 @@ function ProjectModal({
                   </label>
                   <label className="project-modal__field project-modal__field--num">
                     <span>Modifier</span>
-                    <input
-                      type="number"
+                    <SignedIntInput
                       value={draft.launchModifier}
                       disabled={busy}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          launchModifier: Number(event.target.value) || 0,
-                        })
-                      }
+                      onChange={(launchModifier) => setDraft({ ...draft, launchModifier })}
                     />
                   </label>
                 </div>
