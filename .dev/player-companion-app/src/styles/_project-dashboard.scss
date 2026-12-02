@@ -127,7 +127,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   @media #{$mobile-portrait} {
     --card-height: clamp(8rem, 18vh, 10.5rem);
     --section-pad-left: 0.75rem;
-    --new-card-shift: 0px;
+    --new-card-shift: 0.35rem;
     padding-inline: 0.5rem;
   }
 
@@ -493,7 +493,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     .project-card-top-banner {
-      display: block;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       box-sizing: border-box;
       height: 80%;
       width: 80%;
@@ -502,9 +504,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       background: rgba(0, 0, 0, 0.25);
       font-family: 'Penumbra Flare', $serif;
       font-size: calc(var(--card-font-size) * 0.72);
-      line-height: 1.2;
+      line-height: 1;
       text-align: center;
-      padding-top: 1%;
+      padding: 0 0.25em;
       text-shadow:
         0.5px 0.5px 0px #ffffff,
         -0.5px -0.5px 0px #000000;
@@ -554,43 +556,22 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     &.card-type-new {
+      // Sit left of the draft pack (into the section pad gutter).
       margin-left: calc(0.5rem - var(--new-card-shift));
-      margin-right: calc(0.5rem + var(--new-card-shift));
-      background: transparent !important;
-      outline-color: transparent !important;
-      box-shadow: none !important;
-      grid-template-rows: 0 minmax(0, 1fr) var(--card-text-height);
+      margin-right: calc(0.5rem + var(--new-card-shift) + 0.75rem);
 
       .project-card-top-banner {
-        display: none;
-      }
-
-      img {
-        margin-top: calc(var(--card-height) * -0.06);
-        max-height: calc(var(--card-height) * 0.72);
+        visibility: hidden;
       }
 
       h3 {
         display: flex;
         justify-content: center;
         align-items: center;
-        height: auto;
-        margin-top: calc(var(--card-height) * -0.02);
         font-family: 'Penumbra Flare', $serif;
-        font-size: calc(var(--card-height) * 0.14);
-        color: #ffffff;
+        font-size: calc(var(--card-font-size) * 1.05);
         -webkit-line-clamp: unset;
         line-clamp: unset;
-        text-shadow:
-          1px 1px 0 #000,
-          -1px 1px 0 #000,
-          1px -1px 0 #000,
-          -1px -1px 0 #000;
-      }
-
-      &:hover {
-        transform: scale(1.05);
-        --card-cast-alpha: 0;
       }
     }
 
@@ -759,10 +740,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   inset: 0;
   z-index: 90;
   display: flex;
-  align-items: safe center;
+  align-items: center;
   justify-content: center;
-  padding: clamp(0.5rem, 2vh, 1.25rem) 0.75rem;
-  overflow: auto;
+  padding: 0.75rem;
+  overflow: hidden;
   background: rgba(4, 1, 2, 0.72);
   backdrop-filter: blur(10px) saturate(0.75);
   -webkit-backdrop-filter: blur(10px) saturate(0.75);
@@ -781,13 +762,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     1px 1px 0 #000,
     -1px -1px 0 rgba(0, 0, 0, 0.85),
     0 2px 4px rgba(0, 0, 0, 0.65);
+  --modal-max-height: calc(100dvh - 1.5rem);
 
   width: min(42rem, calc(100vw - 1.5rem));
-  max-height: calc(100vh - 1.5rem);
-  max-height: calc(100dvh - 1.5rem);
+  max-height: var(--modal-max-height);
   display: flex;
   flex-direction: column;
-  margin: auto;
+  flex-shrink: 1;
+  margin: 0;
   border: 2px solid var(--modal-gold);
   border-radius: 6px;
   background-color: #0a0708;
@@ -802,11 +784,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   color: var(--modal-paper);
   overflow: hidden;
 
-  // Draft / ST review forms with long notes — fill most of the viewport.
+  // Draft / ST review forms with long notes — fill most of the viewport,
+  // but never taller than the screen (body scrolls inside).
   &--roomy {
-    width: min(72rem, calc(100vw - 1.25rem));
-    height: min(92vh, calc(100dvh - 1.25rem));
-    max-height: min(92vh, calc(100dvh - 1.25rem));
+    width: min(72rem, calc(100vw - 1.5rem));
+    height: min(90dvh, var(--modal-max-height));
+    max-height: var(--modal-max-height);
   }
 
   &--storyteller {
@@ -814,17 +797,19 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &--storyteller.project-modal--roomy {
-    width: min(78rem, calc(100vw - 1.25rem));
+    width: min(78rem, calc(100vw - 1.5rem));
   }
 
   &--compact {
     width: min(24rem, 100%);
     height: auto;
+    max-height: var(--modal-max-height);
   }
 
   &--prompt {
     width: min(28rem, 100%);
     height: auto;
+    max-height: var(--modal-max-height);
   }
 
   &__header {
@@ -835,7 +820,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.65rem;
     padding: 0.85rem 1rem 0.55rem;
     border-bottom: 1px solid rgba(219, 199, 114, 0.35);
-    background: rgba(0, 0, 0, 0.28);
+    background: rgba(0, 0, 0, 0.16);
 
     h2,
     .project-modal__title-input {
@@ -962,12 +947,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     height: 100%;
   }
 
-  &--roomy &__field--goal textarea {
-    min-height: 9rem;
-  }
-
   &--roomy &__field--notes textarea {
     min-height: 11rem;
+  }
+
+  &--roomy &__field--goal input {
+    flex: 0 0 auto;
   }
 
   &__section {
@@ -1106,7 +1091,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       }
     }
 
-    &--goal textarea {
+    &--goal input {
       font-weight: 700;
       color: #fff4d8;
     }
@@ -1249,7 +1234,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
     border-top: 1px solid rgba(219, 199, 114, 0.35);
-    background: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.18);
 
     &--pair {
       justify-content: center;

@@ -942,8 +942,8 @@ function ProjectModal({
             <section className="project-modal__section">
               <label className="project-modal__field project-modal__field--goal">
                 <span>Goal</span>
-                <textarea
-                  rows={5}
+                <input
+                  type="text"
                   value={draft.goal}
                   disabled={busy || (lockedPlayer && !stEdit)}
                   onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
