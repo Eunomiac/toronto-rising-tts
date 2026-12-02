@@ -828,7 +828,6 @@ export function ProjectDashboard({
             aria-modal="true"
           >
             <header className="project-modal__header">
-              <span className="project-modal__stage project-modal__stage--ready">Launch</span>
               <h2>Dice roller</h2>
               <button
                 type="button"
@@ -1032,8 +1031,6 @@ function ProjectModal({
     }
   };
 
-  const stageLabel =
-    mode === "draft" ? "Draft" : mode === "submitted" ? "Submitted" : "Ready to Launch";
   const titleText = draft.title.trim() || projectLabel(row);
 
   return (
@@ -1043,6 +1040,7 @@ function ProjectModal({
           "project-modal",
           stEdit ? "project-modal--storyteller" : "",
           roomy ? "project-modal--roomy" : "",
+          mode === "ready" && !storyteller ? "project-modal--ready-player" : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -1051,7 +1049,6 @@ function ProjectModal({
         aria-labelledby="project-modal-title"
       >
         <header className="project-modal__header">
-          <span className={`project-modal__stage project-modal__stage--${mode}`}>{stageLabel}</span>
           {canEditTitle && editingTitle ? (
             <input
               id="project-modal-title"
@@ -1763,7 +1760,7 @@ function ReadyLaunchPanel({
 }) {
   const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
   const skillName = skillEntry?.label || titleCaseWords(draft.launchSkill || "—");
-  const skillPart = `${skillName} (${formatDots(skillEntry?.value ?? 0)}${draft.specialty ? "+" : ""})`;
+  const skillDots = formatDots(skillEntry?.value ?? 0);
 
   const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
   const adv = advantages.find((entry) => {
@@ -1773,67 +1770,83 @@ function ReadyLaunchPanel({
   const advName = titleCaseWords(adv?.name || advNameRaw || "—");
   const advFocus = (adv?.focus || advFocusRaw || "").trim();
   const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
-  const advPart = `${advLabel} (${formatDots(adv?.free ?? 0)})`;
+  const advDots = formatDots(adv?.free ?? 0);
   const mod = draft.launchModifier || 0;
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
-  const launchRoll = `${skillPart} + ${advPart}${mod ? ` + ${mod}` : ""} vs. Difficulty ${difficulty}`;
   const goalText = draft.goal.trim() || "—";
+  const scopeCount = Math.max(0, Math.floor(draft.scope ?? 0));
 
   return (
     <section className="project-modal__section project-modal__ready-launch">
-      <div className="project-modal__ready-row project-modal__ready-row--goal-scope">
-        <div className="project-modal__ready-pair project-modal__ready-pair--goal">
-          <span className="project-modal__ready-label">Goal:</span>
-          <span className="project-modal__ready-goal" tabIndex={0}>
-            <span className="project-modal__ready-goal-text">{goalText}</span>
-            <span className="project-modal__ready-goal-tip" role="tooltip">
-              {goalText}
-            </span>
-          </span>
-        </div>
-        <div className="project-modal__ready-pair project-modal__ready-pair--scope">
-          <span className="project-modal__ready-label">Scope:</span>
-          <span className="project-modal__ready-scope">{draft.scope ?? "—"}</span>
-        </div>
-      </div>
+      <p className="project-ready-goal">{goalText}</p>
 
-      <div className="project-modal__ready-row project-modal__ready-row--duration">
-        <div className="project-modal__ready-pair">
-          <span className="project-modal__ready-label">Start Date:</span>
-          <span className="project-modal__ready-value">{formatShortDate(draft.startDate)}</span>
+      <div className="project-ready-scope-increment">
+        <div className="project-ready-scope">
+          <span className="project-ready-tiny-label">Scope:</span>
+          <div className="project-ready-hexes" aria-label={`Scope ${scopeCount}`}>
+            {Array.from({ length: scopeCount }, (_, index) => (
+              <span key={index} className="project-ready-hex">
+                <img
+                  className="project-ready-hex-fill"
+                  src="/assets/icons/projects/hex-fill.webp"
+                  alt=""
+                  draggable={false}
+                />
+                <img
+                  className="project-ready-hex-border"
+                  src="/assets/icons/projects/hex-border.webp"
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="project-modal__ready-pair">
-          <span className="project-modal__ready-label">Increment:</span>
-          <span className="project-modal__ready-value">
+        <div className="project-ready-increment">
+          <span className="project-ready-tiny-label">Increment:</span>
+          <span className="project-ready-increment-value">
             {formatIncrementLabel(draft.incrementNum, draft.incrementUnit)}
           </span>
         </div>
-        <div className="project-modal__ready-pair">
-          <span className="project-modal__ready-label">End Date:</span>
-          <span className="project-modal__ready-chip">{formatShortDate(end)}</span>
+      </div>
+
+      <div className="project-ready-dates">
+        <span className="project-ready-date-start">{formatShortDate(draft.startDate)}</span>
+        <span className="project-ready-date-dash" aria-hidden="true">
+          —
+        </span>
+        <span className="project-ready-date-end">{formatShortDate(end)}</span>
+      </div>
+
+      <div className="project-ready-rewards">
+        <div className="project-ready-rewards-heading">
+          <span className="project-ready-rewards-label">Rewards</span>
         </div>
+        <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
       </div>
 
-      <div className="project-modal__ready-row project-modal__ready-row--rewards">
-        <span className="project-modal__ready-label">Rewards:</span>
-        <p className="project-modal__ready-rewards">{draft.rewards.trim() || "—"}</p>
-      </div>
-
-      <div className="project-modal__ready-row project-modal__ready-row--roll">
-        <span className="project-modal__ready-label">Launch Roll:</span>
-        <p className="project-modal__ready-roll">{launchRoll}</p>
-      </div>
-
-      <div className="project-modal__ready-launch-action">
-        <button
-          type="button"
-          className="project-modal__btn project-modal__btn--gold project-modal__ready-launch-btn"
-          disabled={busy}
-          onClick={onLaunch}
-        >
-          Launch
-        </button>
-      </div>
+      <button
+        type="button"
+        className="project-launch-pool"
+        aria-label="Launch"
+        disabled={busy}
+        onClick={onLaunch}
+      >
+        <span className="project-launch-trait">{skillName}</span>
+        <span className="project-launch-trait-dots">{skillDots}</span>
+        {draft.specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+        <span className="project-launch-sign">+</span>
+        <span className="project-launch-trait">{advLabel}</span>
+        <span className="project-launch-trait-dots">{advDots}</span>
+        {mod !== 0 ? (
+          <>
+            <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
+            <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
+          </>
+        ) : null}
+        <span className="project-launch-vs">vs.</span>
+        <span className="project-launch-difficulty">{difficulty}</span>
+      </button>
 
       <hr className="project-modal__ready-break" />
 
