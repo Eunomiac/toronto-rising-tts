@@ -1844,10 +1844,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__actions {
     flex: 0 0 auto;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
-    gap: 0.5rem;
-    padding: 0 1rem 0.4rem;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 0.65rem 0.4rem;
     border-top: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
@@ -1856,7 +1857,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       justify-content: center;
       border-top: none;
       background: transparent;
-      gap: 1.25rem;
+      gap: 0.85rem;
     }
   }
 
@@ -1866,9 +1867,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__btn {
+    flex: 0 1 auto;
     margin: 0;
-    min-height: 2.15rem;
-    padding: 0.4rem 0.95rem;
+    min-width: 0;
+    min-height: 2rem;
+    padding: 0.32rem 0.7rem;
     border: 1px solid #000;
     border-radius: 999px;
     background: linear-gradient(180deg, #f0dfa0, #dbc772 55%, #b9a04e);
@@ -1877,11 +1880,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       1px 3px 8px rgba(0, 0, 0, 0.55);
     color: #111;
     font-family: 'Penumbra Flare', $serif;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: normal;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     text-shadow: none;
+    white-space: nowrap;
     cursor: pointer;
 
     &:hover:not(:disabled) {
@@ -2022,8 +2026,15 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     &__actions {
-      padding-left: 0.85rem;
-      padding-right: 0.85rem;
+      gap: 0.28rem;
+      padding-left: 0.45rem;
+      padding-right: 0.45rem;
+    }
+
+    &__btn {
+      padding: 0.3rem 0.55rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
     }
 
     &--roomy &__field textarea {
