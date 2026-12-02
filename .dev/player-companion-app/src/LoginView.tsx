@@ -202,8 +202,8 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
           0.2,
         );
 
-        // Tight wave gaps so rings overlap and the spread reads as one motion.
-        const waveStarts = [1.25, 1.52, 1.78];
+        // ~1s after logo settle, then tight overlapping rings.
+        const waveStarts = [3.3, 3.58, 3.86];
         INTRO_WAVES.forEach((keys, waveIndex) => {
           const els = keys
             .map((key) => stage.querySelector<HTMLElement>(`[data-login-key="${key}"]`))
@@ -211,8 +211,8 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
           if (els.length === 0) return;
           const at = waveStarts[waveIndex] ?? 1;
           // Ease-out only: full speed as they appear, then settle into place.
-          introTl!.to(els, { x: 0, duration: 1.45, ease: "power2.out" }, at);
-          introTl!.to(els, { autoAlpha: 1, duration: 1.45, ease: "power2.out" }, at);
+          introTl!.to(els, { x: 0, duration: 1.95, ease: "power2.out" }, at);
+          introTl!.to(els, { autoAlpha: 1, duration: 1.95, ease: "power2.out" }, at);
         });
 
         if (storyteller) {
