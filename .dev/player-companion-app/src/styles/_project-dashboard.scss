@@ -838,20 +838,22 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   color: var(--modal-paper);
   overflow: hidden;
 
-  // Draft / ST review forms with long notes — fill most of the viewport,
-  // but never taller than the screen (body scrolls inside).
+  // Draft / ST review / Ready Launch — size to content; cap to the viewport.
   &--roomy {
-    width: min(72rem, calc(100vw - 1.5rem));
-    height: min(86dvh, var(--modal-max-height));
+    width: auto;
+    height: auto;
+    max-width: min(72rem, calc(100vw - 1.5rem));
     max-height: var(--modal-max-height);
   }
 
   &--storyteller {
-    width: min(56rem, calc(100vw - 1.5rem));
+    width: auto;
+    max-width: min(56rem, calc(100vw - 1.5rem));
   }
 
   &--storyteller.project-modal--roomy {
-    width: min(78rem, calc(100vw - 1.5rem));
+    width: auto;
+    max-width: min(78rem, calc(100vw - 1.5rem));
   }
 
   &--compact {
@@ -1017,10 +1019,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     min-height: 11rem;
   }
 
-  &--roomy &__field--goal input {
-    flex: 0 0 auto;
-  }
-
   &__section {
     display: flex;
     flex-direction: column;
@@ -1169,6 +1167,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       flex-direction: row;
       align-items: center;
       gap: 0.65rem;
+      width: 100%;
       min-width: 0;
 
       > span {
@@ -1180,6 +1179,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       textarea,
       select {
         flex: 1 1 auto;
+        width: auto;
         min-width: 0;
         max-width: 100%;
       }
