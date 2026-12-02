@@ -940,6 +940,7 @@ function ProjectModal({
   const stEdit = storyteller && mode === "submitted";
   const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
   const roomy = mode === "draft" || mode === "ready" || stEdit;
+  const contributorCount = draft.pcContributors.length + draft.otherContributors.length;
 
   useEffect(() => {
     const next = row.draft ?? emptyProjectDraft("", row.charKey);
@@ -1449,10 +1450,8 @@ function ProjectModal({
 
               <section className="project-modal__section">
                 <h3 className="project-modal__section-title">
-                  Contributors
-                  <em>
-                    {draft.pcContributors.length + draft.otherContributors.length}
-                  </em>
+                  {contributorCount}{" "}
+                  {contributorCount === 1 ? "Contributor" : "Contributors"}
                 </h3>
                 <div className="project-modal__contributors-row">
                   <div className="project-modal__pc-toggles">

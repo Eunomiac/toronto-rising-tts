@@ -1026,10 +1026,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__section-title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
     margin: 0;
     font-family: 'Penumbra Flare', $serif;
     font-size: 0.86rem;
@@ -1038,16 +1034,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     text-transform: uppercase;
     color: var(--modal-gold);
     text-shadow: var(--modal-gold-shadow);
-
-    em {
-      font-style: normal;
-      font-family: 'Caudex', $serif;
-      font-size: 0.78rem;
-      letter-spacing: 0.02em;
-      text-transform: none;
-      color: var(--modal-muted);
-      text-shadow: none;
-    }
   }
 
   &__row {
