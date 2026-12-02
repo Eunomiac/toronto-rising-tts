@@ -2177,6 +2177,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem;
+    // Match the close X so hiding it never shrinks the modal.
+    min-height: 2.15rem;
     padding: 0 0 0 1rem;
 
     h2 {
@@ -2193,6 +2195,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       overflow: hidden;
       text-overflow: ellipsis;
     }
+  }
+
+  &__close--hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   &__body {

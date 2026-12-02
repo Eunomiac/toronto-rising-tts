@@ -131,8 +131,8 @@ export function LaunchRollOverlay({
         });
         gsap.set(dice, { clearProps: "all" });
         if (blanks.length > 0) gsap.set(blanks, { filter: blankBlack });
-        if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0, display: "none" });
-        if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
+        if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0 });
+        if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0 });
         if (trayVeil) gsap.set(trayVeil, { autoAlpha: 0 });
         if (tray) gsap.set(tray, { borderColor: trayBorderLit });
         if (summary) gsap.set(summary, { borderColor: summaryBorder });
@@ -275,8 +275,8 @@ export function LaunchRollOverlay({
   const showResultCopy = phase !== "idle" && outcome != null;
   const showResultActions = phase !== "idle" && outcome != null;
   const showRollButton = phase === "idle" || phase === "rolling";
-  // Close stays mounted through the roll exit tween, then unmounts once settled.
-  const showCloseButton = phase === "idle" || phase === "rolling";
+  // Keep the close X mounted (hidden after settle) so the header never loses height.
+  const closeInteractive = phase === "idle" && !recording;
   const trayLit = phase === "done";
   const actionsBusy = busy || recording || phase === "rolling";
 
@@ -291,18 +291,20 @@ export function LaunchRollOverlay({
       >
         <header className="launch-roll__header">
           <h2 id="launch-roll-title">{title || "Launch Roll"}</h2>
-          {showCloseButton ? (
-            <button
-              ref={closeBtnRef}
-              type="button"
-              className="project-modal__close"
-              aria-label="Close"
-              disabled={phase !== "idle" || recording}
-              onClick={onClose}
-            >
-              ×
-            </button>
-          ) : null}
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className={`project-modal__close${
+              phase === "done" ? " launch-roll__close--hidden" : ""
+            }`}
+            aria-label="Close"
+            aria-hidden={phase !== "idle"}
+            tabIndex={closeInteractive ? 0 : -1}
+            disabled={!closeInteractive}
+            onClick={onClose}
+          >
+            ×
+          </button>
         </header>
 
         <div className="launch-roll__body">
