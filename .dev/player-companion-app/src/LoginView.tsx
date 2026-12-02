@@ -172,8 +172,7 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
           autoAlpha: 0,
           scale: 0.68,
           filter: "blur(1.4rem)",
-          xPercent: -50,
-          yPercent: -50,
+          transformOrigin: "50% 50%",
         });
 
         for (const pick of picks) {
@@ -190,10 +189,11 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
 
         introTl = gsap.timeline({ onComplete: finishIntro });
 
+        const logoOpacity = window.matchMedia(MOBILE_LOGIN_QUERY).matches ? 0.85 : 0.92;
         introTl.to(
           logo,
           {
-            autoAlpha: 0.92,
+            autoAlpha: logoOpacity,
             scale: 1,
             filter: "blur(0px)",
             duration: 2.05,
@@ -302,14 +302,15 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
 
   return (
     <main ref={rootRef} className="companion-login">
-      <img
-        ref={logoRef}
-        className="companion-login__logo"
-        src="/assets/images/toronto-rising-logo.webp"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-      />
+      <div className="companion-login__logo-wrap" aria-hidden="true">
+        <img
+          ref={logoRef}
+          className="companion-login__logo"
+          src="/assets/images/toronto-rising-logo.webp"
+          alt=""
+          draggable={false}
+        />
+      </div>
       <h1 className="companion-login__title">Toronto Rising</h1>
 
       <div

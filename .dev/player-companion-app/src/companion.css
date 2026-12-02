@@ -197,17 +197,28 @@
   overflow: hidden;
 }
 
-.companion-login__logo {
+/* Wrapper owns centering so GSAP can animate scale/blur on the img without
+   overwriting translate(-50%, -50%) (that clash shoved the logo left on mobile). */
+.companion-login__logo-wrap {
   position: absolute;
   z-index: 0;
   top: 48%;
   left: 50%;
   width: min(72vw, 56rem);
   max-height: 70dvh;
-  object-fit: contain;
-  transform: translate(-50%, -50%) scale(0.68);
-  filter: blur(1.4rem);
+  transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.companion-login__logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70dvh;
+  object-fit: contain;
+  transform: scale(0.68);
+  transform-origin: center center;
+  filter: blur(1.4rem);
   user-select: none;
   /* Hidden until GSAP intro (or is-intro-complete for reduced motion). */
   opacity: 0;
@@ -221,7 +232,7 @@
 .companion-login.is-intro-complete .companion-login__logo {
   opacity: 0.92;
   filter: none;
-  transform: translate(-50%, -50%);
+  transform: none;
 }
 
 .companion-login:not(.is-intro-complete) .companion-login__pick {
@@ -250,6 +261,7 @@
 }
 
 .companion-login__stage {
+  opacity: 0 !important;
   position: relative;
   z-index: 1;
   box-sizing: border-box;
@@ -448,10 +460,17 @@
 
 /* Phone / narrow: tall cutouts, pan sideways (do not center-justify — that blocks scroll). */
 @media (max-width: 64rem) {
-  .companion-login__logo {
+  .companion-login__logo-wrap {
     top: 42%;
     width: min(118vw, 34rem);
     max-height: 48dvh;
+  }
+
+  .companion-login__logo {
+    max-height: 48dvh;
+  }
+
+  .companion-login.is-intro-complete .companion-login__logo {
     opacity: 0.85;
   }
 
