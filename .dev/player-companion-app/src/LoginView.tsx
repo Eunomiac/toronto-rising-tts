@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import { STORYTELLER_KEY, type CharacterKey, type CompanionUser } from "./identity";
+
+gsap.registerPlugin(useGSAP);
 
 /** Left→right order matching the login hero art. */
 const LOGIN_FIGURES: ReadonlyArray<{
@@ -58,6 +62,13 @@ const LOGIN_FIGURES: ReadonlyArray<{
   },
 ];
 
+/** Center first, then next ring out, then outer pair — emerge from behind Lucien. */
+const INTRO_WAVES: ReadonlyArray<ReadonlyArray<CharacterKey>> = [
+  ["lordLucien"],
+  ["aishe", "rashid"],
+  ["fomorach", "blackCaesar"],
+];
+
 const MOBILE_LOGIN_QUERY = "(max-width: 64rem)";
 
 function closestPickToStageCenter(stage: HTMLElement): HTMLElement | null {
@@ -94,8 +105,150 @@ function scrollStageToCenterPick(stage: HTMLElement) {
   setEmphasizedPick(stage, target);
 }
 
+function waveZIndex(key: CharacterKey): number {
+  if (key === "lordLucien") return 5;
+  if (key === "aishe" || key === "rashid") return 4;
+  return 3;
+}
+
 export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => void }) {
+  const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLImageElement>(null);
+  const storytellerRef = useRef<HTMLButtonElement>(null);
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      const stage = stageRef.current;
+      const logo = logoRef.current;
+      const storyteller = storytellerRef.current;
+      if (!root || !stage || !logo) return;
+
+      const reduced =
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        import.meta.env.MODE === "test";
+
+      const finishIntro = () => {
+        root.classList.remove("is-introducing");
+        root.classList.add("is-intro-complete");
+        const picks = stage.querySelectorAll(".companion-login__pick");
+        gsap.set([logo, ...picks, storyteller].filter(Boolean), {
+          clearProps: "transform,opacity,visibility,filter,zIndex",
+        });
+        if (window.matchMedia(MOBILE_LOGIN_QUERY).matches) {
+          scrollStageToCenterPick(stage);
+        }
+      };
+
+      if (reduced) {
+        finishIntro();
+        return;
+      }
+
+      root.classList.add("is-introducing");
+      root.classList.remove("is-intro-complete");
+
+      let cancelled = false;
+      let introTl: gsap.core.Timeline | null = null;
+
+      const runIntro = () => {
+        if (cancelled) return;
+
+        if (window.matchMedia(MOBILE_LOGIN_QUERY).matches) {
+          scrollStageToCenterPick(stage);
+        }
+
+        const lucien = stage.querySelector<HTMLElement>('[data-login-key="lordLucien"]');
+        const picks = [...stage.querySelectorAll<HTMLElement>(".companion-login__pick")];
+        if (!lucien || picks.length === 0) {
+          finishIntro();
+          return;
+        }
+
+        const lucienCenter = lucien.offsetLeft + lucien.offsetWidth / 2;
+
+        gsap.set(logo, {
+          autoAlpha: 0,
+          scale: 0.68,
+          filter: "blur(1.4rem)",
+          xPercent: -50,
+          yPercent: -50,
+        });
+
+        for (const pick of picks) {
+          const key = pick.dataset.loginKey as CharacterKey | undefined;
+          const pickCenter = pick.offsetLeft + pick.offsetWidth / 2;
+          gsap.set(pick, {
+            x: lucienCenter - pickCenter,
+            autoAlpha: 0,
+            zIndex: key ? waveZIndex(key) : 1,
+          });
+        }
+
+        if (storyteller) gsap.set(storyteller, { autoAlpha: 0 });
+
+        introTl = gsap.timeline({ onComplete: finishIntro });
+
+        introTl.to(
+          logo,
+          {
+            autoAlpha: 0.92,
+            scale: 1,
+            filter: "blur(0px)",
+            duration: 1.35,
+            ease: "power2.out",
+          },
+          0.12,
+        );
+
+        const waveStarts = [0.95, 1.38, 1.78];
+        INTRO_WAVES.forEach((keys, waveIndex) => {
+          const els = keys
+            .map((key) => stage.querySelector<HTMLElement>(`[data-login-key="${key}"]`))
+            .filter((el): el is HTMLElement => Boolean(el));
+          if (els.length === 0) return;
+          introTl!.to(
+            els,
+            {
+              x: 0,
+              autoAlpha: 1,
+              duration: 0.9,
+              ease: "power3.out",
+            },
+            waveStarts[waveIndex] ?? 1,
+          );
+        });
+
+        if (storyteller) {
+          introTl.to(storyteller, { autoAlpha: 1, duration: 0.35, ease: "power1.out" }, ">-0.15");
+        }
+      };
+
+      const images = [logo, ...stage.querySelectorAll<HTMLImageElement>("img")];
+      const pending = images.filter((image) => !image.complete);
+
+      if (pending.length === 0) {
+        runIntro();
+      } else {
+        let remaining = pending.length;
+        const onSettled = () => {
+          remaining -= 1;
+          if (remaining <= 0) runIntro();
+        };
+        for (const image of pending) {
+          image.addEventListener("load", onSettled, { once: true });
+          image.addEventListener("error", onSettled, { once: true });
+        }
+      }
+
+      return () => {
+        cancelled = true;
+        introTl?.kill();
+      };
+    },
+    { scope: rootRef },
+  );
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -126,7 +279,10 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
       scrollStageToCenterPick(stage);
     };
 
-    centerDefault();
+    // Intro owns the first center; this keeps pan/resize in sync afterward.
+    if (rootRef.current?.classList.contains("is-intro-complete")) {
+      centerDefault();
+    }
 
     const images = [...stage.querySelectorAll("img")];
     for (const image of images) {
@@ -150,8 +306,9 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
   }, []);
 
   return (
-    <main className="companion-login">
+    <main ref={rootRef} className="companion-login">
       <img
+        ref={logoRef}
         className="companion-login__logo"
         src="/assets/images/toronto-rising-logo.webp"
         alt=""
@@ -169,6 +326,7 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
           <button
             key={figure.key}
             type="button"
+            data-login-key={figure.key}
             className={`companion-login__pick companion-login__pick--${figure.seat}`}
             aria-label={figure.label}
             onClick={() => onChoose(figure.key)}
@@ -194,6 +352,7 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
 
       {/* Discreet Storyteller entry — keep visually quiet; aria-label stays clear for assistive tech. */}
       <button
+        ref={storytellerRef}
         type="button"
         className="companion-login__storyteller"
         aria-label="Storyteller"

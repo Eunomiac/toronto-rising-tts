@@ -205,10 +205,36 @@
   width: min(72vw, 56rem);
   max-height: 70dvh;
   object-fit: contain;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(0.68);
+  filter: blur(1.4rem);
   pointer-events: none;
   user-select: none;
+  /* Hidden until GSAP intro (or is-intro-complete for reduced motion). */
+  opacity: 0;
+}
+
+.companion-login.is-introducing .companion-login__stage,
+.companion-login.is-introducing .companion-login__storyteller {
+  pointer-events: none;
+}
+
+.companion-login.is-intro-complete .companion-login__logo {
   opacity: 0.92;
+  filter: none;
+  transform: translate(-50%, -50%);
+}
+
+.companion-login:not(.is-intro-complete) .companion-login__pick {
+  opacity: 0;
+}
+
+.companion-login:not(.is-intro-complete) .companion-login__storyteller {
+  opacity: 0;
+}
+
+.companion-login.is-intro-complete .companion-login__pick,
+.companion-login.is-intro-complete .companion-login__storyteller {
+  opacity: 1;
 }
 
 .companion-login__title {
@@ -282,8 +308,8 @@
 
 .companion-login__pick--pink {
   --character-color: #ff6cff; /* Aishe */
-  /* Art sits heavy on the left of the webp; ~30px at desktop figure width. */
-  --figure-nudge-x: 10.7%;
+  /* Art sits heavy on the left of the webp; scales with figure width. */
+  --figure-nudge-x: 5.7%;
 }
 
 .companion-login__pick--brown {
