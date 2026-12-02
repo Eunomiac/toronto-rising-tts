@@ -945,7 +945,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.65rem;
-    padding: 0 0 0 1rem;
+    padding: 0.85rem 1rem 0.55rem;
     border-bottom: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
@@ -992,6 +992,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       align-items: center;
       border-bottom: none;
       background: transparent;
+      padding-bottom: 0.15rem;
 
       h2 {
         text-align: center;
@@ -1014,10 +1015,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     height: 2.15rem;
     padding: 0;
     border: none;
-    // Square; modal overflow clips it to the top-right corner radius.
-    border-radius: 0;
+    border-radius: 4px;
     background: #6e1319;
-    box-shadow: none;
+    box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.65);
     color: #ffffff !important;
     font-family: Arial, Helvetica, sans-serif !important;
     font-size: 1.85rem !important;
@@ -1037,13 +1037,32 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    // Glow room stays inside the scrollport — do not negative-margin under
-    // header/footer or their controls will sit on top of scrolling content.
-    padding: 0 1rem 1.5rem;
+    // Vertical padding gives pulse/glow room inside overflow:auto.
+    // Do not negative-margin under header/footer or controls overlay content.
+    padding: 1.5rem 1rem;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+  }
+
+  // Player Ready-to-Launch: flush chrome; body top pad not needed for this layout.
+  &--ready-player &__header {
+    padding: 0 0 0 1rem;
+  }
+
+  &--ready-player button#{&}__close,
+  &--ready-player &__close {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  &--ready-player &__body {
+    padding: 0 1rem 1.5rem;
+  }
+
+  &--ready-player &__actions {
+    padding: 0 1rem;
   }
 
   &--roomy &__body {
@@ -1840,7 +1859,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0 1rem;
+    padding: 0.75rem 1rem 1rem;
     border-top: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
@@ -1850,6 +1869,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       border-top: none;
       background: transparent;
       gap: 1.25rem;
+      padding-top: 0.75rem;
     }
   }
 
@@ -2002,8 +2022,20 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     &__body {
-      padding: 0 0.85rem 1rem;
+      padding: 0.75rem 0.85rem 1rem;
       gap: 1rem;
+    }
+
+    &--ready-player &__body {
+      padding: 0 0.85rem 1rem;
+    }
+
+    &--ready-player &__header {
+      padding: 0 0 0 0.85rem;
+    }
+
+    &--ready-player &__actions {
+      padding: 0 0.85rem;
     }
 
     &--roomy &__field textarea {
