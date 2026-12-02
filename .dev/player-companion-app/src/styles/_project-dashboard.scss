@@ -1611,13 +1611,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   .project-ready-rewards-text {
-    margin: 0;
-    width: 100%;
+    margin: 0 1.35rem;
+    width: auto;
+    max-width: calc(100% - 2.7rem);
     font-family: 'Caudex', $serif;
     font-size: 0.95rem;
     line-height: 1.45;
     color: #fff;
-    text-align: center;
+    text-align: left;
     white-space: pre-wrap;
     overflow-wrap: break-word;
   }
@@ -1846,7 +1847,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0 1rem;
+    padding: 0 1rem 0.4rem;
     border-top: none;
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
