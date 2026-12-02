@@ -114,10 +114,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   display: flex;
   flex-direction: column;
   gap: 0;
+  // Keep transparent so Atmosphere’s red-particle loop shows through.
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(120, 20, 28, 0.55), transparent 55%),
-    radial-gradient(ellipse at 80% 10%, rgba(80, 10, 16, 0.4), transparent 50%),
-    #12080a;
+    radial-gradient(ellipse at 20% 0%, rgba(120, 20, 28, 0.22), transparent 55%),
+    radial-gradient(ellipse at 80% 10%, rgba(80, 10, 16, 0.16), transparent 50%),
+    transparent;
 
   &.has-st-strip {
     --st-strip-height: 2rem;
@@ -758,9 +759,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   inset: 0;
   z-index: 90;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
-  padding: clamp(0.75rem, 3vh, 1.75rem) 0.75rem;
+  padding: clamp(0.5rem, 2vh, 1.25rem) 0.75rem;
   overflow: auto;
   background: rgba(4, 1, 2, 0.72);
   backdrop-filter: blur(10px) saturate(0.75);
@@ -781,8 +782,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     -1px -1px 0 rgba(0, 0, 0, 0.85),
     0 2px 4px rgba(0, 0, 0, 0.65);
 
-  width: min(36rem, 100%);
-  max-height: calc(100vh - 2rem);
+  width: min(42rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
   display: flex;
   flex-direction: column;
   margin: auto;
@@ -800,19 +802,33 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   color: var(--modal-paper);
   overflow: hidden;
 
+  // Draft / ST review forms with long notes — fill most of the viewport.
+  &--roomy {
+    width: min(72rem, calc(100vw - 1.25rem));
+    height: min(92vh, calc(100dvh - 1.25rem));
+    max-height: min(92vh, calc(100dvh - 1.25rem));
+  }
+
   &--storyteller {
-    width: min(44rem, 100%);
+    width: min(56rem, calc(100vw - 1.5rem));
+  }
+
+  &--storyteller.project-modal--roomy {
+    width: min(78rem, calc(100vw - 1.25rem));
   }
 
   &--compact {
     width: min(24rem, 100%);
+    height: auto;
   }
 
   &--prompt {
     width: min(28rem, 100%);
+    height: auto;
   }
 
   &__header {
+    flex: 0 0 auto;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -821,9 +837,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     border-bottom: 1px solid rgba(219, 199, 114, 0.35);
     background: rgba(0, 0, 0, 0.28);
 
-    h2 {
+    h2,
+    .project-modal__title-input {
       margin: 0;
       min-width: 0;
+      width: 100%;
       font-family: 'Penumbra Flare', $serif;
       font-size: clamp(1.05rem, 2.8vw, 1.45rem);
       font-weight: normal;
@@ -834,6 +852,26 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    h2.project-modal__title-editable {
+      cursor: text;
+      border-radius: 3px;
+
+      &:hover {
+        background: rgba(219, 199, 114, 0.08);
+      }
+    }
+
+    .project-modal__title-input {
+      box-sizing: border-box;
+      padding: 0.15rem 0.35rem;
+      border: 1px solid var(--modal-gold);
+      border-radius: 3px;
+      background: #000;
+      box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.55);
+      text-shadow: none;
+      outline: none;
     }
 
     &--solo {
@@ -895,11 +933,41 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__body {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
     padding: 0.85rem 1rem;
     overflow: auto;
+  }
+
+  &--roomy &__body {
+    gap: 1rem;
+  }
+
+  &--roomy &__section {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  &--roomy &__field {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  &--roomy &__field textarea {
+    flex: 1 1 auto;
+    min-height: 8rem;
+    height: 100%;
+  }
+
+  &--roomy &__field--goal textarea {
+    min-height: 9rem;
+  }
+
+  &--roomy &__field--notes textarea {
+    min-height: 11rem;
   }
 
   &__section {
@@ -1175,6 +1243,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__actions {
+    flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;

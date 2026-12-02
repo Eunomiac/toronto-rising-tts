@@ -853,8 +853,10 @@ function ProjectModal({
   const [draft, setDraft] = useState<ProjectDraft>(
     () => row.draft ?? emptyProjectDraft("", row.charKey),
   );
+  const [editingTitle, setEditingTitle] = useState(false);
   useEffect(() => {
     setDraft(row.draft ?? emptyProjectDraft("", row.charKey));
+    setEditingTitle(false);
   }, [row]);
 
   const skills = V5_SKILLS.map((skill) => {
@@ -865,6 +867,8 @@ function ProjectModal({
   const end = endDateFrom(draft);
   const lockedPlayer = mode !== "draft";
   const stEdit = storyteller && mode === "submitted";
+  const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
+  const roomy = mode === "draft" || stEdit;
 
   const run = async (fn: () => Promise<unknown>) => {
     onBusy(true);
@@ -881,18 +885,53 @@ function ProjectModal({
 
   const stageLabel =
     mode === "draft" ? "Draft" : mode === "submitted" ? "Submitted" : "Ready to Launch";
+  const titleText = draft.title.trim() || projectLabel(row);
 
   return (
     <div className="project-modal-backdrop" role="presentation">
       <div
-        className={`project-modal${stEdit ? " project-modal--storyteller" : ""}`}
+        className={[
+          "project-modal",
+          stEdit ? "project-modal--storyteller" : "",
+          roomy ? "project-modal--roomy" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
       >
         <header className="project-modal__header">
           <span className={`project-modal__stage project-modal__stage--${mode}`}>{stageLabel}</span>
-          <h2 id="project-modal-title">{projectLabel(row)}</h2>
+          {canEditTitle && editingTitle ? (
+            <input
+              id="project-modal-title"
+              className="project-modal__title-input"
+              value={draft.title}
+              aria-label="Project title"
+              disabled={busy}
+              autoFocus
+              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+              onBlur={() => setEditingTitle(false)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === "Escape") {
+                  event.preventDefault();
+                  setEditingTitle(false);
+                }
+              }}
+            />
+          ) : (
+            <h2
+              id="project-modal-title"
+              className={canEditTitle ? "project-modal__title-editable" : undefined}
+              title={canEditTitle ? "Click to edit title" : undefined}
+              onClick={() => {
+                if (canEditTitle && !busy) setEditingTitle(true);
+              }}
+            >
+              {titleText}
+            </h2>
+          )}
           <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>
             ×
           </button>
@@ -901,18 +940,10 @@ function ProjectModal({
         <div className="project-modal__body">
           {(mode === "draft" || stEdit) && (
             <section className="project-modal__section">
-              <label className="project-modal__field">
-                <span>Title</span>
-                <input
-                  value={draft.title}
-                  disabled={busy || (lockedPlayer && !stEdit)}
-                  onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-                />
-              </label>
               <label className="project-modal__field project-modal__field--goal">
                 <span>Goal</span>
                 <textarea
-                  rows={2}
+                  rows={5}
                   value={draft.goal}
                   disabled={busy || (lockedPlayer && !stEdit)}
                   onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
@@ -924,10 +955,10 @@ function ProjectModal({
           {mode === "draft" && !storyteller && (
             <>
               <section className="project-modal__section">
-                <label className="project-modal__field">
+                <label className="project-modal__field project-modal__field--notes">
                   <span>Private notes</span>
                   <textarea
-                    rows={3}
+                    rows={6}
                     value={draft.notes}
                     disabled={busy}
                     onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
@@ -940,7 +971,7 @@ function ProjectModal({
                   <label className="project-modal__field">
                     <span>Stake</span>
                     <textarea
-                      rows={2}
+                      rows={4}
                       value={draft.proposedStake}
                       disabled={busy}
                       onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
@@ -949,7 +980,7 @@ function ProjectModal({
                   <label className="project-modal__field">
                     <span>Traits</span>
                     <textarea
-                      rows={2}
+                      rows={4}
                       value={draft.proposedTraits}
                       disabled={busy}
                       onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })}
@@ -958,17 +989,17 @@ function ProjectModal({
                   <label className="project-modal__field">
                     <span>Rewards</span>
                     <textarea
-                      rows={2}
+                      rows={4}
                       value={draft.proposedRewards}
                       disabled={busy}
                       onChange={(event) => setDraft({ ...draft, proposedRewards: event.target.value })}
                     />
                   </label>
                 </div>
-                <label className="project-modal__field">
+                <label className="project-modal__field project-modal__field--notes">
                   <span>Launch notes</span>
                   <textarea
-                    rows={2}
+                    rows={5}
                     value={draft.launchNotes}
                     disabled={busy}
                     onChange={(event) => setDraft({ ...draft, launchNotes: event.target.value })}
@@ -1545,9 +1576,11 @@ function ProjectModal({
               Withdraw
             </button>
           )}
-          <button type="button" className="project-modal__btn project-modal__btn--ghost" onClick={onClose}>
-            Cancel
-          </button>
+          {mode !== "draft" && (
+            <button type="button" className="project-modal__btn project-modal__btn--ghost" onClick={onClose}>
+              Cancel
+            </button>
+          )}
         </footer>
       </div>
     </div>
