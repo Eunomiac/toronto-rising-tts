@@ -251,6 +251,7 @@
 
 .companion-login__pick {
   --character-color: #ff2e2e;
+  --figure-nudge-x: 0%;
 
   position: relative;
   box-sizing: border-box;
@@ -281,6 +282,8 @@
 
 .companion-login__pick--pink {
   --character-color: #ff6cff; /* Aishe */
+  /* Art sits heavy on the left of the webp; ~30px at desktop figure width. */
+  --figure-nudge-x: 10.7%;
 }
 
 .companion-login__pick--brown {
@@ -301,6 +304,8 @@
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  /* Percentage nudge is of the figure itself, so it scales on mobile. */
+  transform: translateX(var(--figure-nudge-x));
   transition:
     transform 0.22s ease,
     filter 0.22s ease;
@@ -362,7 +367,7 @@
 .companion-login__pick:is(:hover, :focus-visible, .is-emphasized) {
 
   .companion-login__figure {
-    transform: translateY(-0.4rem) scale(1.035);
+    transform: translateX(var(--figure-nudge-x)) translateY(-0.4rem) scale(1.035);
     filter:
       drop-shadow(0 14px 22px var(--character-color))
       drop-shadow(0 0 12px var(--character-color));
@@ -452,7 +457,7 @@
   }
 
   .companion-login__pick:is(:hover, :focus-visible, .is-emphasized) .companion-login__figure {
-    transform: none;
+    transform: translateX(var(--figure-nudge-x));
   }
 }
 
