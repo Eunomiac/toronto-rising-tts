@@ -1680,8 +1680,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     text-align: right;
   }
 
-  .project-launch-trait-dots,
-  .project-launch-specialty-dot {
+  .project-launch-trait-dots {
     display: inline-block;
     flex-grow: 0;
     margin-top: -0.25rem;
@@ -1692,7 +1691,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   .project-launch-specialty-dot {
-    margin-left: -0.15rem;
     color: #fff;
   }
 

@@ -1842,8 +1842,10 @@ function LaunchPoolButton({
         style={{ transform: `scaleX(${scale})` }}
       >
         <span className="project-launch-trait">{skillName}</span>
-        <span className="project-launch-trait-dots">{skillDots}</span>
-        {specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+        <span className="project-launch-trait-dots">
+          {skillDots}
+          {specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+        </span>
         <span className="project-launch-sign">+</span>
         <span className="project-launch-trait">{advLabel}</span>
         <span className="project-launch-trait-dots">{advDots}</span>
@@ -1853,16 +1855,39 @@ function LaunchPoolButton({
             <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
           </>
         ) : null}
-        <span className="project-launch-vs">vs.</span>
+        <span className="project-launch-vs">vs. Difficulty</span>
         <span className="project-launch-difficulty">{difficulty}</span>
       </span>
     </button>
   );
 }
 
+/** DEV-only: pad a Ready draft so layout/length can be checked without ST authoring. */
+function debugFillReadyDraft(draft: ProjectDraft): ProjectDraft {
+  if (!import.meta.env.DEV) return draft;
+  return {
+    ...draft,
+    goal:
+      draft.goal.trim() ||
+      "Allow two lines of Goal text, pretty-wrapped, ellipsis overflow for layout checks.",
+    scope: draft.scope ?? 5,
+    incrementUnit: draft.incrementUnit || "fortnights",
+    incrementNum: draft.incrementNum > 0 ? draft.incrementNum : 2,
+    startDate: draft.startDate ?? { year: 2026, month: 9, day: 22 },
+    launchSkill: draft.launchSkill || "etiquette",
+    specialty: true,
+    launchAdvantage: "Influence|Muslim Community",
+    launchModifier: draft.launchModifier || 4,
+    difficulty: draft.difficulty ?? 6,
+    rewards:
+      draft.rewards.trim() ||
+      "Background: Allies •\nBackground: Contacts •\nBackground: Resources •",
+  };
+}
+
 function ReadyLaunchPanel({
-  draft,
-  end,
+  draft: draftIn,
+  end: endIn,
   skills,
   advantages,
   busy,
@@ -1877,9 +1902,14 @@ function ReadyLaunchPanel({
   onLaunch: () => void;
   onForReviewChange: (value: string) => void;
 }) {
+  const draft = debugFillReadyDraft(draftIn);
+  const end = endDateFrom(draft) ?? endIn;
   const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
   const skillName = skillEntry?.label || titleCaseWords(draft.launchSkill || "—");
-  const skillDots = formatDots(skillEntry?.value ?? 0);
+  const skillDots =
+    import.meta.env.DEV && (skillEntry?.value ?? 0) <= 0
+      ? "••"
+      : formatDots(skillEntry?.value ?? 0);
 
   const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
   const adv = advantages.find((entry) => {
@@ -1889,7 +1919,8 @@ function ReadyLaunchPanel({
   const advName = titleCaseWords(adv?.name || advNameRaw || "—");
   const advFocus = (adv?.focus || advFocusRaw || "").trim();
   const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
-  const advDots = formatDots(adv?.free ?? 0);
+  const advDots =
+    import.meta.env.DEV && (adv?.free ?? 0) <= 0 ? "•••" : formatDots(adv?.free ?? 0);
   const mod = draft.launchModifier || 0;
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   const goalText = draft.goal.trim() || "—";
