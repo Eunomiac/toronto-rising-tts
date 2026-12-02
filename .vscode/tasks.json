@@ -242,7 +242,46 @@
       }
     },
     {
-      "label": "PLAYER COMPANION",
+      "label": "PLAYER COMPANION Worker",
+      "type": "shell",
+      "command": "npm run dev:worker",
+      "options": {
+        "cwd": "${workspaceFolder}/.dev/player-companion-app"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "player-companion-worker",
+        "pattern": {
+          "regexp": "^(.*Ready on\\s+http://\\S+.*)$",
+          "line": 1,
+          "column": 1,
+          "message": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Ready on\\s+http://"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "PLAYER COMPANION Vite",
       "type": "shell",
       "command": "npm run player-map:dev",
       "options": {
@@ -279,6 +318,12 @@
         "showReuseMessage": false,
         "clear": true
       }
+    },
+    {
+      "label": "PLAYER COMPANION",
+      "dependsOn": ["PLAYER COMPANION Worker", "PLAYER COMPANION Vite"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
     },
     {
       "label": "PLAYER COMPANION (Build + Publish)",

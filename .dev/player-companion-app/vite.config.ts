@@ -8,6 +8,20 @@ import { sessionPinsPlugin } from './scripts/session-pins-plugin.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
+const WORKER_DOWN_JSON = JSON.stringify({
+  error:
+    "Companion API worker is not running on port 8789. From .dev/player-companion-app run: npm run dev:worker",
+});
+
+function attachWorkerDownHandler(proxy: { on: (event: string, listener: (...args: unknown[]) => void) => void }) {
+  proxy.on("error", (_err, _req, res) => {
+    const response = res as ServerResponse | undefined;
+    if (!response || typeof response.writeHead !== "function" || response.headersSent) return;
+    response.writeHead(503, { "Content-Type": "application/json" });
+    response.end(WORKER_DOWN_JSON);
+  });
+}
+
 function sessionList(req: IncomingMessage, res: ServerResponse, next: () => void) {
   const path = req.url?.split('?')[0] ?? '';
   if (req.method !== 'GET' || path !== '/api/sessions') {
@@ -41,12 +55,21 @@ export default defineConfig(({ command }) => ({
     host: "127.0.0.1",
     port: 5174,
     proxy: {
-      "/api/create": "http://127.0.0.1:8789",
-      "/api/projects": "http://127.0.0.1:8789",
-      "/api/sessions": "http://127.0.0.1:8789",
+      "/api/create": {
+        target: "http://127.0.0.1:8789",
+        configure: attachWorkerDownHandler,
+      },
+      "/api/projects": {
+        target: "http://127.0.0.1:8789",
+        configure: attachWorkerDownHandler,
+      },
+      "/api/sessions": {
+        target: "http://127.0.0.1:8789",
+        configure: attachWorkerDownHandler,
+      },
       // /api/session/*/chronicle and /pins stay on sessionPinsPlugin (local Vite store + offline fixture).
-      "/api/host": { target: "http://127.0.0.1:8789", ws: true },
-      "/parties": { target: "http://127.0.0.1:8789", ws: true },
+      "/api/host": { target: "http://127.0.0.1:8789", ws: true, configure: attachWorkerDownHandler },
+      "/parties": { target: "http://127.0.0.1:8789", ws: true, configure: attachWorkerDownHandler },
     },
   },
   // Preview is the built site without the worker. An empty proxy stops Vite from

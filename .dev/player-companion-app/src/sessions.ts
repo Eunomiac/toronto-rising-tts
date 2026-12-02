@@ -101,6 +101,29 @@ export function hubHref(user: CompanionUser, extra?: Record<string, string>): st
   return `/projects?${qs.toString()}`;
 }
 
+const WORKER_DOWN_HINT =
+  "Companion API worker is not running on port 8789. From .dev/player-companion-app run: npm run dev:worker";
+
+async function readApiJson<T extends { error?: string }>(response: Response): Promise<T> {
+  const text = await response.text();
+  if (!text.trim()) {
+    throw new Error(
+      response.status === 502 || response.status === 503 || response.status === 504
+        ? WORKER_DOWN_HINT
+        : `Empty response from the API (HTTP ${response.status}).`,
+    );
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      response.status >= 500
+        ? WORKER_DOWN_HINT
+        : `The API returned a non-JSON response (HTTP ${response.status}).`,
+    );
+  }
+}
+
 async function projectJson(
   path: string,
   init: RequestInit & { role: string; token: string },
@@ -115,7 +138,7 @@ async function projectJson(
       ...(init.headers ?? {}),
     },
   });
-  const body = (await response.json()) as { session?: LibrarySession; error?: string; ok?: boolean };
+  const body = await readApiJson<{ session?: LibrarySession; error?: string; ok?: boolean }>(response);
   if (path.endsWith("/delete") || init.method === "DELETE") {
     if (!response.ok) throw new Error(body.error || "Could not delete.");
     return body.session as LibrarySession;
@@ -132,7 +155,7 @@ export async function createProject(charKey: CharacterKey, title: string): Promi
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ charKey, title }),
   });
-  const body = (await response.json()) as { session?: LibrarySession; error?: string };
+  const body = await readApiJson<{ session?: LibrarySession; error?: string }>(response);
   if (!response.ok || !body.session) {
     throw new Error(body.error || "Could not start the project.");
   }
