@@ -189,15 +189,15 @@ Controls:
 
 **Launch** opens a full-viewport leather overlay (`LaunchRollOverlay`). Dice are **2D GSAP theater** (cascade into a tray), not 3D physics. A “flicker faces until settle” timeline is reserved as a fallback if tumble feels wrong — not built in v1. `prefers-reduced-motion` skips the tumble and shows settled faces + summary immediately.
 
-Faces (normal dice only; no hunger):
+Faces (normal dice only; no hunger) — body + stacked glyph:
 
-| Face asset | Values | Glyph |
+| Asset | Values | Role |
 | --- | --- | --- |
-| `launch-die-blank.svg` | 1–5 | Blank |
-| `launch-die-success.svg` | 6–9 | Single ankh |
-| `launch-die-crit.svg` | 10 | Brighter ankh / crit |
+| `standard-die-body.svg` | 1–5 (alone) | Shared d10 body |
+| `standard-die-glyph-success.svg` | 6–9 | Ankh stacked on body |
+| `standard-die-glyph-crit.svg` | 10 | Ankh + stars stacked on body |
 
-Assets live under `public/assets/icons/dice/launch/`.
+Assets live under `public/assets/icons/dice/standard/`. Glyphs can be styled (glow, color) independently of the body.
 
 #### Pool and scoring
 

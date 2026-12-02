@@ -28,10 +28,12 @@ export type LaunchPoolInput = {
   launchModifier: number;
 };
 
-export const LAUNCH_DIE_FACE_SRC: Record<LaunchDieFace, string> = {
-  blank: "/assets/icons/dice/launch/launch-die-blank.svg",
-  success: "/assets/icons/dice/launch/launch-die-success.svg",
-  crit: "/assets/icons/dice/launch/launch-die-crit.svg",
+/** Shared normal-die body + face glyphs (stacked in the UI). */
+export const STANDARD_DIE_BODY_SRC = "/assets/icons/dice/standard/standard-die-body.svg";
+
+export const STANDARD_DIE_GLYPH_SRC: Record<Exclude<LaunchDieFace, "blank">, string> = {
+  success: "/assets/icons/dice/standard/standard-die-glyph-success.svg",
+  crit: "/assets/icons/dice/standard/standard-die-glyph-crit.svg",
 };
 
 export function faceForValue(value: number): LaunchDieFace {

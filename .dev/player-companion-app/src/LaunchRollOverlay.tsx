@@ -2,8 +2,10 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useRef, useState } from "react";
 import {
-  LAUNCH_DIE_FACE_SRC,
+  STANDARD_DIE_BODY_SRC,
+  STANDARD_DIE_GLYPH_SRC,
   performLaunchRoll,
+  type LaunchDieFace,
   type LaunchPoolInput,
   type LaunchRollOutcome,
 } from "./launchRoll";
@@ -183,12 +185,26 @@ function LaunchDieToken({
   face,
   value,
 }: {
-  face: LaunchRollOutcome["dice"][number]["face"];
+  face: LaunchDieFace;
   value: number;
 }) {
+  const glyphSrc = face === "blank" ? null : STANDARD_DIE_GLYPH_SRC[face];
   return (
     <span className={`launch-roll__die launch-roll__die--${face}`} title={`${value}`}>
-      <img src={LAUNCH_DIE_FACE_SRC[face]} alt="" draggable={false} />
+      <img
+        className="launch-roll__die-body"
+        src={STANDARD_DIE_BODY_SRC}
+        alt=""
+        draggable={false}
+      />
+      {glyphSrc ? (
+        <img
+          className={`launch-roll__die-glyph launch-roll__die-glyph--${face}`}
+          src={glyphSrc}
+          alt=""
+          draggable={false}
+        />
+      ) : null}
     </span>
   );
 }
