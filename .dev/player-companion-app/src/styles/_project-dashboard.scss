@@ -447,11 +447,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     box-sizing: content-box !important;
     display: grid;
     gap: var(--card-gap);
+    // One full-width track — otherwise auto columns shrink to the title and
+    // ongoing date banners only go edge-to-edge when the title wraps.
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--card-banner-height) minmax(0, 1fr) var(--card-text-height);
     align-items: stretch;
     justify-items: center;
     align-content: center;
-    justify-content: center;
+    justify-content: stretch;
     color: inherit;
     cursor: pointer;
     text-align: center;
@@ -673,20 +676,23 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       order: calc(var(--progress, 0) * -1);
 
       .project-card-top-banner {
-        position: relative;
+        // Pin to the card padding box so width never depends on title content.
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1;
         isolation: isolate;
         justify-self: stretch;
-        background: #000;
-        // Bleed through side padding so the date/progress bar meets both card edges.
-        width: calc(100% + (2 * var(--card-side-padding)));
+        width: auto;
         max-width: none;
-        margin-top: 0;
-        margin-left: calc(-1 * var(--card-side-padding));
-        margin-right: calc(-1 * var(--card-side-padding));
+        height: var(--card-banner-height);
+        margin: 0;
+        padding: 0;
+        background: #000;
         border-radius: 0;
         border-top-left-radius: var(--card-border-radius);
         border-top-right-radius: var(--card-border-radius);
-        padding-inline: 0;
 
         &::before,
         &::after {
@@ -726,9 +732,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
         left: 0;
         right: 0;
         top: 0;
-        width: calc(100% + (2 * var(--card-side-padding)));
+        z-index: 2;
+        width: auto;
         max-width: none;
-        margin-left: calc(-1 * var(--card-side-padding));
+        margin: 0;
         box-sizing: border-box;
         transform: none;
         display: flex;
