@@ -940,8 +940,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__header {
-    position: relative;
-    z-index: 10;
     flex: 0 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -949,7 +947,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.65rem;
     padding: 0.85rem 1rem 0.55rem;
     border-bottom: none;
-    // Transparent so body glow gutter shows through; z-index keeps title/close above it.
+    // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
 
     h2,
@@ -1039,11 +1037,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    // Extra vertical padding gives pulse/glow room inside overflow:auto;
-    // matching negative margin keeps the body flush with header/footer chrome.
-    padding: 2.5rem 1rem;
-    margin-top: -1.25rem;
-    margin-bottom: -1.25rem;
+    // Glow room stays inside the scrollport — do not negative-margin under
+    // header/footer or their controls will sit on top of scrolling content.
+    padding: 1.5rem 1rem;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -1839,8 +1835,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__actions {
-    position: relative;
-    z-index: 10;
     flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
@@ -1848,7 +1842,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
     border-top: none;
-    // Transparent so body glow gutter shows through; z-index keeps actions above it.
+    // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
 
     &--pair {
@@ -1856,7 +1850,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       border-top: none;
       background: transparent;
       gap: 1.25rem;
-      padding-top: 0.25rem;
+      padding-top: 0.75rem;
     }
   }
 
