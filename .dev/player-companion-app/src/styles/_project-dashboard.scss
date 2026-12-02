@@ -1637,7 +1637,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       0 0 0 1px rgba(0, 0, 0, 0.55),
       0 4px 14px rgba(0, 0, 0, 0.45);
     color: #111;
-    font-family: 'Penumbra Flare', $serif;
+    font: inherit;
     cursor: pointer;
     text-align: center;
     overflow: hidden;
@@ -1668,7 +1668,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   .project-launch-dice-mod,
   .project-launch-vs,
   .project-launch-difficulty {
-    font-family: 'Penumbra Flare', $serif;
+    font-family: 'Bebas Neue', $sans;
     font-size: 1.05rem;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -1711,6 +1711,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex-grow: 1;
     margin-top: -0.2rem;
     margin-bottom: -0.06rem;
+    font-family: '0Adsans', $sans;
     font-size: 1.5rem;
     text-align: left;
   }

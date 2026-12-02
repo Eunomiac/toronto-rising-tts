@@ -183,7 +183,7 @@
 
 .companion-library button,
 .companion-column button {
-  font-family: "Penumbra Flare", Georgia, serif;
+  font: inherit;
 }
 
 /* Character cutout login — desktop fits all five; phone pans at ~90dvh. */
