@@ -6,6 +6,7 @@ import {
   addSession,
   approveComplete,
   baseRequiredStake,
+  coerceLaunchOutcome,
   emptyProjectDraft,
   endDateFrom,
   finishedSessions,
@@ -244,5 +245,26 @@ describe("session registry", () => {
     const list = finishSession([session("a", "aishe")], "a", 4);
     expect(finishedSessions(list)[0]?.finalTotal).toBe(4);
     expect(removeSession(list, "a")).toEqual([]);
+  });
+
+  it("coerces a persisted Launch roll outcome", () => {
+    const outcome = coerceLaunchOutcome({
+      dice: [
+        { value: 10, face: "crit" },
+        { value: 10, face: "crit" },
+        { value: 3, face: "blank" },
+      ],
+      pairedCrit: [true, true, false],
+      poolSize: 3,
+      difficulty: 4,
+      successes: 6,
+      tens: 2,
+      margin: 2,
+      label: "Critical Win",
+      hasCriticalPair: true,
+    });
+    expect(outcome?.label).toBe("Critical Win");
+    expect(outcome?.dice).toHaveLength(3);
+    expect(coerceLaunchOutcome({ label: "Win" })).toBeNull();
   });
 });

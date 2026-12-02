@@ -20,6 +20,10 @@ export type LaunchRollOverlayProps = LaunchPoolInput & {
   advLabel: string;
   difficulty: number;
   busy?: boolean;
+  /** When set, skip idle Roll and show the settled decision UI (reload recovery). */
+  initialOutcome?: LaunchRollOutcome | null;
+  /** Persist the roll as soon as dice are generated (before / during theater). */
+  onRecordRoll?: (outcome: LaunchRollOutcome) => Promise<void>;
   onConfirm: (outcome: LaunchRollOutcome) => void;
   onRetry: (outcome: LaunchRollOutcome) => void;
   onAbandon: (outcome: LaunchRollOutcome) => void;
@@ -39,6 +43,8 @@ export function LaunchRollOverlay({
   launchModifier,
   difficulty,
   busy = false,
+  initialOutcome = null,
+  onRecordRoll,
   onConfirm,
   onRetry,
   onAbandon,
@@ -54,8 +60,10 @@ export function LaunchRollOverlay({
   const rollBtnRef = useRef<HTMLButtonElement>(null);
   const resultActionsRef = useRef<HTMLDivElement>(null);
 
-  const [phase, setPhase] = useState<LaunchPhase>("idle");
-  const [outcome, setOutcome] = useState<LaunchRollOutcome | null>(null);
+  const recovered = initialOutcome != null;
+  const [phase, setPhase] = useState<LaunchPhase>(recovered ? "done" : "idle");
+  const [outcome, setOutcome] = useState<LaunchRollOutcome | null>(initialOutcome);
+  const [recording, setRecording] = useState(false);
 
   const poolLine = formatLaunchPoolSummary({
     skillName,
@@ -71,8 +79,8 @@ export function LaunchRollOverlay({
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     import.meta.env.MODE === "test";
 
-  const startRoll = () => {
-    if (phase !== "idle" || busy) return;
+  const startRoll = async () => {
+    if (phase !== "idle" || busy || recording) return;
     const next = performLaunchRoll({
       skillDots,
       specialty,
@@ -80,6 +88,16 @@ export function LaunchRollOverlay({
       launchModifier,
       difficulty,
     });
+    if (onRecordRoll) {
+      setRecording(true);
+      try {
+        await onRecordRoll(next);
+      } catch {
+        setRecording(false);
+        return;
+      }
+      setRecording(false);
+    }
     setOutcome(next);
     setPhase("rolling");
   };
@@ -100,7 +118,8 @@ export function LaunchRollOverlay({
       const dice = tray.querySelectorAll<HTMLElement>(".launch-roll__die");
       const blanks = tray.querySelectorAll<HTMLElement>(".launch-roll__die--blank");
       const dieShadow = "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65))";
-      const blankDim = `brightness(0.48) ${dieShadow}`;
+      const blankBright = `brightness(1) ${dieShadow}`;
+      const blankBlack = `brightness(0) ${dieShadow}`;
       const exitChrome = [closeBtn, rollBtn].filter(Boolean);
       const summaryBorder = summaryBorderColor(outcome);
       const trayBorderLit = "rgba(219, 199, 114, 0.45)";
@@ -111,7 +130,7 @@ export function LaunchRollOverlay({
           clearProps: "all",
         });
         gsap.set(dice, { clearProps: "all" });
-        if (blanks.length > 0) gsap.set(blanks, { filter: blankDim });
+        if (blanks.length > 0) gsap.set(blanks, { filter: blankBlack });
         if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0, display: "none" });
         if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
         if (trayVeil) gsap.set(trayVeil, { autoAlpha: 0 });
@@ -183,7 +202,7 @@ export function LaunchRollOverlay({
             y: 0,
             rotation: 0,
             scale: 1,
-            filter: `blur(0px) ${dieShadow}`,
+            filter: blankBright,
             duration: 0.55,
             stagger: { each: 0.06, from: "random" },
             ease: "back.out(1.4)",
@@ -193,12 +212,14 @@ export function LaunchRollOverlay({
       }
 
       if (blanks.length > 0) {
-        tl.to(
+        // Explicit brightness(1) → brightness(0) so GSAP does not invent a black start.
+        tl.fromTo(
           blanks,
+          { filter: blankBright },
           {
-            filter: blankDim,
-            duration: 0.45,
-            ease: "power1.inOut",
+            filter: blankBlack,
+            duration: 0.55,
+            ease: "power2.in",
           },
           "-=0.05",
         );
@@ -257,6 +278,7 @@ export function LaunchRollOverlay({
   // Close stays mounted through the roll exit tween, then unmounts once settled.
   const showCloseButton = phase === "idle" || phase === "rolling";
   const trayLit = phase === "done";
+  const actionsBusy = busy || recording || phase === "rolling";
 
   return (
     <div className="launch-roll-backdrop" role="presentation">
@@ -275,7 +297,7 @@ export function LaunchRollOverlay({
               type="button"
               className="project-modal__close"
               aria-label="Close"
-              disabled={phase !== "idle"}
+              disabled={phase !== "idle" || recording}
               onClick={onClose}
             >
               ×
@@ -300,7 +322,12 @@ export function LaunchRollOverlay({
               aria-hidden
               draggable={false}
             />
-            <div ref={trayVeilRef} className="launch-roll__tray-veil" aria-hidden />
+            <div
+              ref={trayVeilRef}
+              className="launch-roll__tray-veil"
+              aria-hidden
+              style={phase === "done" ? { opacity: 0 } : undefined}
+            />
             {showDice && outcome.dice.length === 0 ? (
               <p className="launch-roll__empty">No dice in the pool.</p>
             ) : null}
@@ -311,6 +338,7 @@ export function LaunchRollOverlay({
                     face={die.face}
                     value={die.value}
                     paired={outcome.pairedCrit[index] === true}
+                    dimBlank={phase === "done"}
                   />
                 ))
               : null}
@@ -322,66 +350,98 @@ export function LaunchRollOverlay({
             aria-live="polite"
             aria-hidden={!showResultCopy}
           >
-            {showResultCopy ? (
-              <div
-                ref={summaryInnerRef}
-                className={`launch-roll__summary-inner${
-                  phase === "rolling" ? " launch-roll__summary-inner--pending" : ""
-                }`}
-              >
-                {outcome.label === "Total Failure" ? (
-                  <p className="launch-roll__headline launch-roll__headline--fill">{headline}</p>
-                ) : (
-                  <>
-                    <p className="launch-roll__successes">
-                      {outcome.successes} success{outcome.successes === 1 ? "" : "es"}
-                    </p>
-                    <p
-                      className={`launch-roll__headline${
-                        outcome.label === "Critical Win" ? " launch-roll__headline--neon" : ""
-                      }`}
-                    >
-                      {headline}
-                    </p>
-                  </>
-                )}
-              </div>
-            ) : null}
+            {/* Always mount copy so the panel height is reserved before the fade-in. */}
+            <div
+              ref={summaryInnerRef}
+              className={`launch-roll__summary-inner${
+                showResultCopy
+                  ? phase === "rolling"
+                    ? " launch-roll__summary-inner--pending"
+                    : ""
+                  : " launch-roll__summary-inner--placeholder"
+              }`}
+            >
+              {outcome && outcome.label === "Total Failure" ? (
+                <p className="launch-roll__headline launch-roll__headline--fill">{headline}</p>
+              ) : (
+                <>
+                  <p className="launch-roll__successes">
+                    {outcome
+                      ? `${outcome.successes} success${outcome.successes === 1 ? "" : "es"}`
+                      : "0 successes"}
+                  </p>
+                  <p
+                    className={`launch-roll__headline${
+                      outcome?.label === "Critical Win" ? " launch-roll__headline--neon" : ""
+                    }`}
+                  >
+                    {outcome ? headline : "CRITICAL WIN +0"}
+                  </p>
+                </>
+              )}
+            </div>
           </aside>
         </div>
 
         <footer className="launch-roll__actions">
-          {showRollButton ? (
-            <button
-              ref={rollBtnRef}
-              type="button"
-              className="project-modal__btn project-modal__btn--gold launch-roll__roll-btn"
-              disabled={busy || phase !== "idle"}
-              onClick={startRoll}
-            >
-              Roll
-            </button>
-          ) : null}
-          {showResultActions ? (
-            <div
-              ref={resultActionsRef}
-              className={`launch-roll__result-actions${
-                phase === "rolling" ? " launch-roll__result-actions--pending" : ""
-              }`}
-            >
+          {/* Both slots stay mounted so footer height never jumps mid-animation. */}
+          <button
+            ref={rollBtnRef}
+            type="button"
+            className={`project-modal__btn project-modal__btn--gold launch-roll__roll-btn${
+              showRollButton ? "" : " launch-roll__roll-btn--hidden"
+            }`}
+            disabled={busy || recording || phase !== "idle"}
+            aria-hidden={!showRollButton}
+            tabIndex={showRollButton ? 0 : -1}
+            onClick={() => void startRoll()}
+          >
+            Roll
+          </button>
+          <div
+            ref={resultActionsRef}
+            className={`launch-roll__result-actions${
+              showResultActions
+                ? phase === "rolling"
+                  ? " launch-roll__result-actions--pending"
+                  : ""
+                : " launch-roll__result-actions--placeholder"
+            }`}
+            aria-hidden={!showResultActions || phase !== "done"}
+          >
+            {outcome ? (
               <LaunchResultActions
                 outcome={outcome}
-                busy={busy || phase !== "done"}
+                busy={actionsBusy || phase !== "done"}
                 onConfirm={() => onConfirm(outcome)}
                 onRetry={() => onRetry(outcome)}
                 onAbandon={() => onAbandon(outcome)}
                 onComplicate={() => onComplicate(outcome)}
               />
-            </div>
-          ) : null}
+            ) : (
+              <LaunchResultActionsSpacer />
+            )}
+          </div>
         </footer>
       </div>
     </div>
+  );
+}
+
+/** Invisible Failure-width row so the footer reserves max button width/height from idle. */
+function LaunchResultActionsSpacer() {
+  return (
+    <>
+      <button type="button" className="project-modal__btn project-modal__btn--retry" tabIndex={-1} aria-hidden>
+        Retry <span className="project-modal__btn-plus">+1</span>
+      </button>
+      <button type="button" className="project-modal__btn project-modal__btn--danger" tabIndex={-1} aria-hidden>
+        Abandon
+      </button>
+      <button type="button" className="project-modal__btn project-modal__btn--complicate" tabIndex={-1} aria-hidden>
+        Complicate
+      </button>
+    </>
   );
 }
 
@@ -518,14 +578,25 @@ function LaunchDieToken({
   face,
   value,
   paired,
+  dimBlank,
 }: {
   face: LaunchDieFace;
   value: number;
   paired: boolean;
+  dimBlank?: boolean;
 }) {
   const glyphSrc = face === "blank" ? null : STANDARD_DIE_GLYPH_SRC[face];
   return (
-    <span className={`launch-roll__die launch-roll__die--${face}`} title={`${value}`}>
+    <span
+      className={[
+        "launch-roll__die",
+        `launch-roll__die--${face}`,
+        face === "blank" && dimBlank ? "launch-roll__die--blank-dim" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      title={`${value}`}
+    >
       <img
         className="launch-roll__die-body"
         src={STANDARD_DIE_BODY_SRC}

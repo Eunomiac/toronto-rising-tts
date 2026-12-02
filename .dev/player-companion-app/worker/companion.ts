@@ -7,6 +7,7 @@ import {
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
+  coerceLaunchOutcome,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
@@ -90,7 +91,7 @@ export default {
     }
 
     const projectMatch = url.pathname.match(
-      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch))?$/,
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch|record-roll))?$/,
     );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
@@ -687,7 +688,45 @@ async function projectAction(
     if (auth !== "player" && auth !== "host" && auth !== "storyteller") {
       return json({ error: "Unauthorized" }, 401);
     }
-    return respond({ stage: "abandoned", status: "abandoned" });
+    return respond({
+      stage: "abandoned",
+      status: "abandoned",
+      draft: { ...draft, launchOutcome: null },
+    });
+  }
+
+  if (action === "record-roll") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Record roll only from Ready / pending Launch decision" }, 400);
+    }
+    let body: { outcome?: unknown } = {};
+    try {
+      body = (await request.json()) as { outcome?: unknown };
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const outcome = coerceLaunchOutcome(body.outcome);
+    if (!outcome) return json({ error: "Invalid launch outcome" }, 400);
+    const subject: TableRollSubject = {
+      ...session.subject,
+      rollId: session.subject.rollId || session.id,
+      color: session.subject.color || CHARACTER_SEAT_COLOR[session.charKey],
+      rollType: session.subject.rollType || "project-launch",
+      playerLabel: session.subject.playerLabel || CHARACTER_LABEL[session.charKey],
+      margin: outcome.margin,
+      result: outcome.label,
+    };
+    return respond({
+      stage: "outcome",
+      status: "open",
+      subject,
+      finalTotal: outcome.margin,
+      draft: {
+        ...draft,
+        launchOutcome: outcome,
+      },
+    });
   }
 
   if (action === "retry") {
@@ -699,6 +738,7 @@ async function projectAction(
       stage: "ready",
       draft: {
         ...draft,
+        launchOutcome: null,
         retryDifficultyBonus: Math.max(0, Math.floor(draft.retryDifficultyBonus || 0)) + 1,
       },
     });
@@ -733,6 +773,7 @@ async function projectAction(
         status: "finished",
         subject,
         finalTotal: margin,
+        draft: { ...draft, launchOutcome: null },
       });
     }
     return respond({
@@ -742,6 +783,7 @@ async function projectAction(
       finalTotal: margin,
       draft: {
         ...draft,
+        launchOutcome: null,
         stakeRows: draft.stakeRows ?? [],
       },
     });
@@ -769,6 +811,7 @@ async function projectAction(
     if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
       return json({ error: "Complicate only after a failed Launch roll" }, 400);
     }
+    // Clear pending Launch outcome once the project leaves the roll decision.
     let body: { resultLabel?: string; margin?: number } = {};
     try {
       body = (await request.json()) as { resultLabel?: string; margin?: number };
@@ -819,6 +862,7 @@ async function projectAction(
       stToken,
       subject: target,
       status: "open",
+      draft: { ...draft, launchOutcome: null },
     });
   }
 

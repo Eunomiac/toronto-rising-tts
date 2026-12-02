@@ -2224,7 +2224,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     justify-content: center;
     align-content: center;
     gap: 0.45rem;
-    min-height: 7.5rem;
+    // Fixed height so dice landing never grows the modal.
+    height: 8.75rem;
+    min-height: 8.75rem;
+    max-height: 8.75rem;
     padding: 0.85rem 0.65rem;
     // Always 1px — only border-color is animated (avoids vertical layout jumps).
     border: 1px solid #000;
@@ -2279,6 +2282,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex: 0 0 auto;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 
+    &--blank-dim {
+      filter: brightness(0) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+    }
+
     img {
       display: block;
       width: 100%;
@@ -2324,10 +2331,13 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     border-radius: 4px;
     background: #000;
     text-align: center;
-    min-height: 3.4rem;
+    // Tall enough for successes + CRITICAL WIN headline (or Total Failure fill).
+    min-height: 5.5rem;
+    height: 5.5rem;
     display: grid;
     place-items: center;
     box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
+    overflow: hidden;
 
     &--win,
     &--crit {
@@ -2351,15 +2361,17 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__summary-inner {
     width: 100%;
 
-    &--pending {
+    &--pending,
+    &--placeholder {
       opacity: 0;
+      pointer-events: none;
     }
   }
 
   &__summary--total-fail &__summary-inner {
     display: grid;
     place-items: center;
-    min-height: 3.4rem;
+    min-height: 100%;
   }
 
   &__successes {
@@ -2400,13 +2412,22 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
     place-items: center;
-    min-height: 2.5rem;
-    padding: 0 0.65rem 0.4rem;
+    // Reserve Failure's three-button row so Roll → results never grows the footer.
+    min-height: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.65rem 0.55rem;
+    overflow: hidden;
   }
 
   &__roll-btn,
   &__result-actions {
     grid-area: 1 / 1;
+  }
+
+  &__roll-btn--hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
   }
 
   &__result-actions {
@@ -2415,10 +2436,13 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     justify-content: center;
     align-items: center;
     gap: 0.35rem;
+    max-width: 100%;
 
-    &--pending {
+    &--pending,
+    &--placeholder {
       opacity: 0;
       pointer-events: none;
+      visibility: hidden;
     }
   }
 }

@@ -65,6 +65,20 @@ export type ProjectStakeRow = {
   customLabel?: string;
 };
 
+export type ProjectLaunchDieFace = "blank" | "success" | "crit";
+
+export type ProjectLaunchOutcome = {
+  dice: { value: number; face: ProjectLaunchDieFace }[];
+  pairedCrit: boolean[];
+  poolSize: number;
+  difficulty: number;
+  successes: number;
+  tens: number;
+  margin: number;
+  label: "Critical Win" | "Win" | "Failure" | "Total Failure";
+  hasCriticalPair: boolean;
+};
+
 /** Full project fields (From Project Start to Roll). */
 export type ProjectDraft = {
   title: string;
@@ -93,6 +107,8 @@ export type ProjectDraft = {
   forReview: string;
   retryDifficultyBonus: number;
   stakeRows: ProjectStakeRow[];
+  /** Persisted Launch roll result while awaiting Confirm / Retry / etc. */
+  launchOutcome: ProjectLaunchOutcome | null;
 };
 
 export type SessionStage =
@@ -219,6 +235,57 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey): ProjectDraf
     forReview: "",
     retryDifficultyBonus: 0,
     stakeRows: [],
+    launchOutcome: null,
+  };
+}
+
+const LAUNCH_RESULT_LABELS = new Set([
+  "Critical Win",
+  "Win",
+  "Failure",
+  "Total Failure",
+]);
+
+const LAUNCH_DIE_FACES = new Set(["blank", "success", "crit"]);
+
+export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o.dice) || !Array.isArray(o.pairedCrit)) return null;
+  if (typeof o.label !== "string" || !LAUNCH_RESULT_LABELS.has(o.label)) return null;
+  const dice = o.dice.map((die) => {
+    if (!die || typeof die !== "object") return null;
+    const d = die as Record<string, unknown>;
+    const value = typeof d.value === "number" && Number.isFinite(d.value) ? Math.floor(d.value) : NaN;
+    const face = typeof d.face === "string" && LAUNCH_DIE_FACES.has(d.face)
+      ? (d.face as ProjectLaunchDieFace)
+      : null;
+    if (!Number.isFinite(value) || value < 1 || value > 10 || !face) return null;
+    return { value, face };
+  });
+  if (dice.some((die) => die === null)) return null;
+  const pairedCrit = o.pairedCrit.map((flag) => Boolean(flag));
+  const poolSize = typeof o.poolSize === "number" && Number.isFinite(o.poolSize)
+    ? Math.max(0, Math.floor(o.poolSize))
+    : dice.length;
+  const difficulty = typeof o.difficulty === "number" && Number.isFinite(o.difficulty)
+    ? Math.max(0, Math.floor(o.difficulty))
+    : 0;
+  const successes = typeof o.successes === "number" && Number.isFinite(o.successes)
+    ? Math.floor(o.successes)
+    : 0;
+  const tens = typeof o.tens === "number" && Number.isFinite(o.tens) ? Math.floor(o.tens) : 0;
+  const margin = typeof o.margin === "number" && Number.isFinite(o.margin) ? Math.floor(o.margin) : 0;
+  return {
+    dice: dice as ProjectLaunchOutcome["dice"],
+    pairedCrit,
+    poolSize,
+    difficulty,
+    successes,
+    tens,
+    margin,
+    label: o.label as ProjectLaunchOutcome["label"],
+    hasCriticalPair: Boolean(o.hasCriticalPair),
   };
 }
 
@@ -409,6 +476,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     forReview: typeof raw.forReview === "string" ? raw.forReview : "",
     retryDifficultyBonus: Number.isFinite(raw.retryDifficultyBonus) ? raw.retryDifficultyBonus : 0,
     stakeRows: coerceStakeRows(raw.stakeRows),
+    launchOutcome: coerceLaunchOutcome(raw.launchOutcome),
   };
 }
 
@@ -749,6 +817,10 @@ export function mergeProjectDraft(
   }
   if (patch.stakeRows !== undefined) {
     next.stakeRows = coerceStakeRows(patch.stakeRows);
+  }
+  if (patch.launchOutcome === null) next.launchOutcome = null;
+  else if (patch.launchOutcome !== undefined) {
+    next.launchOutcome = coerceLaunchOutcome(patch.launchOutcome);
   }
   return next;
 }

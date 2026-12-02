@@ -46,6 +46,7 @@ import {
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
+import type { LaunchRollOutcome } from "./launchRoll";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 
@@ -489,8 +490,23 @@ export function ProjectDashboard({
           const hit = list.find((row) => row.id === focusId);
           if (hit?.kind === "project-launch") {
             setActive(hit);
-            const section = projectSection(hit);
-            setModal(section === "draft" ? "draft" : section === "submitted" ? "submitted" : section === "ready" ? "ready" : "draft");
+            if (
+              (hit.stage === "outcome" || hit.stage === "roll") &&
+              hit.draft?.launchOutcome
+            ) {
+              setModal("launch-roll");
+            } else {
+              const section = projectSection(hit);
+              setModal(
+                section === "draft"
+                  ? "draft"
+                  : section === "submitted"
+                    ? "submitted"
+                    : section === "ready"
+                      ? "ready"
+                      : "draft",
+              );
+            }
             if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
           }
         }
@@ -623,6 +639,14 @@ export function ProjectDashboard({
     }
     if (row.stage === "ongoing") {
       setModal("ongoing");
+      return;
+    }
+    // Pending Launch decision after a roll — reopen the settled theater.
+    if (
+      (row.stage === "outcome" || row.stage === "roll") &&
+      row.draft?.launchOutcome
+    ) {
+      setModal("launch-roll");
       return;
     }
     setModal(
@@ -1469,6 +1493,21 @@ function ProjectLaunchRoll({
     }
   };
 
+  const recordRoll = async (outcome: LaunchRollOutcome) => {
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "record-roll", { outcome });
+      await onRefresh();
+    } catch (reason: unknown) {
+      const message = reason instanceof Error ? reason.message : "Could not save the Launch roll.";
+      onError(message);
+      throw reason instanceof Error ? reason : new Error(message);
+    } finally {
+      onBusy(false);
+    }
+  };
+
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
@@ -1480,6 +1519,8 @@ function ProjectLaunchRoll({
       launchModifier={draft.launchModifier || 0}
       difficulty={difficulty}
       busy={busy}
+      initialOutcome={draft.launchOutcome ?? null}
+      onRecordRoll={(outcome) => recordRoll(outcome)}
       onConfirm={(outcome) => void runAction("confirm", outcome)}
       onRetry={(outcome) => void runAction("retry", outcome)}
       onAbandon={(outcome) => void runAction("abandon", outcome)}

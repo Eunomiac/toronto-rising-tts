@@ -220,7 +220,8 @@ export type ProjectActionName =
   | "confirm"
   | "retry"
   | "complicate"
-  | "launch";
+  | "launch"
+  | "record-roll";
 
 export async function projectAction(
   sessionId: string,
