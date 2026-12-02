@@ -136,6 +136,7 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
     }
     if (path.endsWith("/approve") && request.method() === "POST") {
       store.stage = "ready";
+      if (store.draft) store.draft = { ...store.draft, forReview: "" };
       await route.fulfill({
         status: 200,
         contentType: "application/json",

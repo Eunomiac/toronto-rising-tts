@@ -1408,7 +1408,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
   &__ready-row--rewards,
   &__ready-row--roll {
-    align-items: flex-start;
+    // Match label baseline to the first line of the rewards / roll text.
+    align-items: baseline;
   }
 
   &__ready-pair {
@@ -1504,12 +1505,18 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__ready-scope {
+    box-sizing: border-box;
     font-family: '0Adsans', Impact, sans-serif;
     font-weight: 400;
-    font-size: 1.15rem;
+    font-size: 1.55rem;
+    width: 1.85rem;
+    height: 1.85rem;
     min-width: 1.85rem;
     min-height: 1.85rem;
-    padding: 0.1rem 0.35rem;
+    max-width: 1.85rem;
+    max-height: 1.85rem;
+    padding: 0;
+    overflow: hidden;
   }
 
   &__ready-rewards {
