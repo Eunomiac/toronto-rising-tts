@@ -242,6 +242,45 @@
       }
     },
     {
+      "label": "PLAYER COMPANION",
+      "type": "shell",
+      "command": "npm run player-map:dev",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "player-companion",
+        "pattern": {
+          "regexp": "^(.*Local:\\s+(https?://\\S+).*)$",
+          "line": 1,
+          "column": 1,
+          "message": 1
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Local:\\s+https?://"
+        }
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
       "label": "PLAYER COMPANION (Build + Publish)",
       "type": "shell",
       "command": "npm run player-companion:build-publish",
