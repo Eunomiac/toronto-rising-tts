@@ -675,12 +675,18 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       .project-card-top-banner {
         position: relative;
         isolation: isolate;
+        justify-self: stretch;
         background: #000;
+        // Bleed through side padding so the date/progress bar meets both card edges.
         width: calc(100% + (2 * var(--card-side-padding)));
+        max-width: none;
         margin-top: 0;
+        margin-left: calc(-1 * var(--card-side-padding));
+        margin-right: calc(-1 * var(--card-side-padding));
         border-radius: 0;
         border-top-left-radius: var(--card-border-radius);
         border-top-right-radius: var(--card-border-radius);
+        padding-inline: 0;
 
         &::before,
         &::after {
@@ -717,13 +723,23 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
       .project-ongoing-end-date {
         position: absolute;
-        left: 50%;
-        top: 2px;
-        transform: translate(-50%, 0);
-        max-width: calc(100% - 0.5rem);
+        left: 0;
+        right: 0;
+        top: 0;
+        width: calc(100% + (2 * var(--card-side-padding)));
+        max-width: none;
+        margin-left: calc(-1 * var(--card-side-padding));
+        box-sizing: border-box;
+        transform: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--card-banner-height);
+        padding: 0 0.35rem;
         color: #fff;
         font-family: 'Bebas Neue', $sans;
         font-size: calc(var(--card-height) * 0.09);
+        text-align: center;
         text-shadow: var(--header-text-shadow);
         pointer-events: none;
         white-space: nowrap;
