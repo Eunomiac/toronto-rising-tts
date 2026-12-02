@@ -45,6 +45,57 @@ function formatSkillLabel(skill: string): string {
     .replace(/^./, (char) => char.toUpperCase());
 }
 
+const SHORT_MONTHS = [
+  "Jan.",
+  "Feb.",
+  "Mar.",
+  "Apr.",
+  "May",
+  "Jun.",
+  "Jul.",
+  "Aug.",
+  "Sep.",
+  "Oct.",
+  "Nov.",
+  "Dec.",
+] as const;
+
+function formatShortDate(
+  day: { year: number; month: number; day: number } | null | undefined,
+): string {
+  if (!day) return "—";
+  const month = SHORT_MONTHS[Math.max(0, Math.min(11, day.month - 1))] ?? "—";
+  return `${month} ${day.day}, ${day.year}`;
+}
+
+function formatIncrementLabel(num: number, unit: string): string {
+  if (!unit) return "—";
+  const n = Math.max(1, num || 1);
+  const singular = unit.replace(/s$/i, "");
+  const word =
+    n === 1
+      ? singular
+      : singular.endsWith("y") && !/[aeiou]y$/i.test(singular)
+        ? `${singular.slice(0, -1)}ies`
+        : `${singular}s`;
+  const titled = word.replace(/^./, (char) => char.toUpperCase());
+  return `${n} ${titled}`;
+}
+
+function formatDots(value: number): string {
+  const n = Math.max(0, Math.floor(value));
+  return n > 0 ? "•".repeat(n) : "○";
+}
+
+function titleCaseWords(value: string): string {
+  return value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .split(/[\s_|-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
 /** Projects the Storyteller can still act on (not draft / complete / abandoned). */
 function storytellerCanAct(row: LibrarySession): boolean {
   if (row.kind !== "project-launch") return false;
@@ -888,7 +939,7 @@ function ProjectModal({
   const lockedPlayer = mode !== "draft";
   const stEdit = storyteller && mode === "submitted";
   const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
-  const roomy = mode === "draft" || stEdit;
+  const roomy = mode === "draft" || mode === "ready" || stEdit;
 
   useEffect(() => {
     const next = row.draft ?? emptyProjectDraft("", row.charKey);
@@ -1125,42 +1176,53 @@ function ProjectModal({
             </>
           )}
 
-          {(mode === "submitted" || mode === "ready") && !stEdit && (
+          {mode === "submitted" && !storyteller && (
             <section className="project-modal__section">
-              {!storyteller && (
-                <>
-                  <p className="project-modal__goal-inline">
-                    <span className="project-modal__goal-inline-label">Goal:</span>{" "}
-                    <span className="project-modal__goal-text">{draft.goal || "—"}</span>
-                  </p>
-                  {(draft.proposedStake || draft.proposedTraits || draft.proposedRewards) && (
-                    <div className="project-modal__proposals-plain">
-                      <div>
-                        <span>Proposed Stake</span>
-                        <p>{draft.proposedStake || "—"}</p>
-                      </div>
-                      <div>
-                        <span>Proposed Traits</span>
-                        <p>{draft.proposedTraits || "—"}</p>
-                      </div>
-                      <div>
-                        <span>Proposed Rewards</span>
-                        <p>{draft.proposedRewards || "—"}</p>
-                      </div>
-                    </div>
-                  )}
-                  {draft.launchNotes && (
-                    <div className="project-modal__plain">
-                      <span>Launch notes</span>
-                      <p>{draft.launchNotes}</p>
-                    </div>
-                  )}
-                </>
+              <p className="project-modal__goal-inline">
+                <span className="project-modal__goal-inline-label">Goal:</span>{" "}
+                <span className="project-modal__goal-text">{draft.goal || "—"}</span>
+              </p>
+              {(draft.proposedStake || draft.proposedTraits || draft.proposedRewards) && (
+                <div className="project-modal__proposals-plain">
+                  <div>
+                    <span>Proposed Stake</span>
+                    <p>{draft.proposedStake || "—"}</p>
+                  </div>
+                  <div>
+                    <span>Proposed Traits</span>
+                    <p>{draft.proposedTraits || "—"}</p>
+                  </div>
+                  <div>
+                    <span>Proposed Rewards</span>
+                    <p>{draft.proposedRewards || "—"}</p>
+                  </div>
+                </div>
               )}
-              {storyteller && mode === "ready" && (
-                <ReadySummary draft={draft} end={end} />
+              {draft.launchNotes && (
+                <div className="project-modal__plain">
+                  <span>Launch notes</span>
+                  <p>{draft.launchNotes}</p>
+                </div>
               )}
             </section>
+          )}
+
+          {mode === "ready" && storyteller && (
+            <section className="project-modal__section">
+              <ReadySummary draft={draft} end={end} />
+            </section>
+          )}
+
+          {mode === "ready" && !storyteller && (
+            <ReadyLaunchPanel
+              draft={draft}
+              end={end}
+              skills={skills}
+              advantages={advantages}
+              busy={busy}
+              onLaunch={onStubRoll}
+              onForReviewChange={(value) => setDraft({ ...draft, forReview: value })}
+            />
           )}
 
           {stEdit && (
@@ -1475,30 +1537,6 @@ function ProjectModal({
             </>
           )}
 
-          {mode === "ready" && !storyteller && (
-            <section className="project-modal__section">
-              <ReadySummary draft={draft} end={end} />
-              {!draft.isFinalDecision && (
-                <label className="project-modal__field">
-                  <span>For review</span>
-                  <textarea
-                    rows={2}
-                    value={draft.forReview}
-                    disabled={busy}
-                    onChange={(event) => setDraft({ ...draft, forReview: event.target.value })}
-                  />
-                </label>
-              )}
-              <p className="project-modal__hint">
-                Pool: {draft.launchSkill || "skill"}
-                {draft.specialty ? " + specialty" : ""}
-                {draft.launchAdvantage ? ` + ${draft.launchAdvantage.split("|")[0]}` : ""}
-                {draft.launchModifier ? ` ${draft.launchModifier >= 0 ? "+" : ""}${draft.launchModifier}` : ""}
-                {" "}vs difficulty{" "}
-                {(draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0)}
-              </p>
-            </section>
-          )}
         </div>
 
         <footer className="project-modal__actions">
@@ -1635,14 +1673,6 @@ function ProjectModal({
               <button
                 type="button"
                 className="project-modal__btn project-modal__btn--gold"
-                disabled={busy}
-                onClick={onStubRoll}
-              >
-                Launch
-              </button>
-              <button
-                type="button"
-                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy || draft.isFinalDecision || !draft.forReview.trim()}
                 onClick={() =>
                   void run(async () => {
@@ -1702,6 +1732,115 @@ function ProjectModal({
   );
 }
 
+function ReadyLaunchPanel({
+  draft,
+  end,
+  skills,
+  advantages,
+  busy,
+  onLaunch,
+  onForReviewChange,
+}: {
+  draft: ProjectDraft;
+  end: ReturnType<typeof endDateFrom>;
+  skills: readonly { skill: string; value: number; label: string }[];
+  advantages: readonly { name: string; focus: string; label: string; free: number }[];
+  busy: boolean;
+  onLaunch: () => void;
+  onForReviewChange: (value: string) => void;
+}) {
+  const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
+  const skillName = skillEntry?.label || titleCaseWords(draft.launchSkill || "—");
+  const skillPart = `${skillName} (${formatDots(skillEntry?.value ?? 0)}${draft.specialty ? "+" : ""})`;
+
+  const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
+  const adv = advantages.find((entry) => {
+    const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
+    return value === draft.launchAdvantage;
+  });
+  const advName = titleCaseWords(adv?.name || advNameRaw || "—");
+  const advFocus = (adv?.focus || advFocusRaw || "").trim();
+  const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
+  const advPart = `${advLabel} (${formatDots(adv?.free ?? 0)})`;
+  const mod = draft.launchModifier || 0;
+  const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
+  const launchRoll = `${skillPart} + ${advPart}${mod ? ` + ${mod}` : ""} vs. Difficulty ${difficulty}`;
+  const goalText = draft.goal.trim() || "—";
+
+  return (
+    <section className="project-modal__section project-modal__ready-launch">
+      <div className="project-modal__ready-row project-modal__ready-row--goal-scope">
+        <div className="project-modal__ready-pair project-modal__ready-pair--goal">
+          <span className="project-modal__ready-label">Goal:</span>
+          <span className="project-modal__ready-goal" tabIndex={0}>
+            <span className="project-modal__ready-goal-text">{goalText}</span>
+            <span className="project-modal__ready-goal-tip" role="tooltip">
+              {goalText}
+            </span>
+          </span>
+        </div>
+        <div className="project-modal__ready-pair project-modal__ready-pair--scope">
+          <span className="project-modal__ready-label">Scope:</span>
+          <span className="project-modal__ready-scope">{draft.scope ?? "—"}</span>
+        </div>
+      </div>
+
+      <div className="project-modal__ready-row project-modal__ready-row--duration">
+        <div className="project-modal__ready-pair">
+          <span className="project-modal__ready-label">Start Date:</span>
+          <span className="project-modal__ready-value">{formatShortDate(draft.startDate)}</span>
+        </div>
+        <div className="project-modal__ready-pair">
+          <span className="project-modal__ready-label">Increment:</span>
+          <span className="project-modal__ready-value">
+            {formatIncrementLabel(draft.incrementNum, draft.incrementUnit)}
+          </span>
+        </div>
+        <div className="project-modal__ready-pair">
+          <span className="project-modal__ready-label">End Date:</span>
+          <span className="project-modal__ready-chip">{formatShortDate(end)}</span>
+        </div>
+      </div>
+
+      <div className="project-modal__ready-row project-modal__ready-row--rewards">
+        <span className="project-modal__ready-label">Rewards:</span>
+        <p className="project-modal__ready-rewards">{draft.rewards.trim() || "—"}</p>
+      </div>
+
+      <div className="project-modal__ready-row project-modal__ready-row--roll">
+        <span className="project-modal__ready-label">Launch Roll:</span>
+        <p className="project-modal__ready-roll">{launchRoll}</p>
+      </div>
+
+      <div className="project-modal__ready-launch-action">
+        <button
+          type="button"
+          className="project-modal__btn project-modal__btn--gold project-modal__ready-launch-btn"
+          disabled={busy}
+          onClick={onLaunch}
+        >
+          Launch
+        </button>
+      </div>
+
+      <hr className="project-modal__ready-break" />
+
+      {!draft.isFinalDecision && (
+        <textarea
+          className="project-modal__ready-review"
+          rows={4}
+          value={draft.forReview}
+          disabled={busy}
+          placeholder={
+            'Or, if you would like the Storyteller to make any changes to the above, explain why here then “Return”.  You may also “Withdraw” the Project to make changes before submitting it again, or “Abandon” the Project entirely.'
+          }
+          onChange={(event) => onForReviewChange(event.target.value)}
+        />
+      )}
+    </section>
+  );
+}
+
 function ReadySummary({
   draft,
   end,
@@ -1725,11 +1864,9 @@ function ReadySummary({
         <div>
           <span>Start → End</span>
           <p>
-            {draft.startDate
-              ? `${draft.startDate.year}-${draft.startDate.month}-${draft.startDate.day}`
-              : "—"}
+            {formatShortDate(draft.startDate)}
             {" → "}
-            {end ? `${end.year}-${end.month}-${end.day}` : "—"}
+            {formatShortDate(end)}
           </p>
         </div>
         <div>

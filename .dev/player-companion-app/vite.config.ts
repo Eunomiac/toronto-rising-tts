@@ -38,6 +38,7 @@ function sessionList(req: IncomingMessage, res: ServerResponse, next: () => void
 
 export default defineConfig(({ command }) => ({
   server: {
+    host: "127.0.0.1",
     port: 5174,
     proxy: {
       "/api/create": "http://127.0.0.1:8789",

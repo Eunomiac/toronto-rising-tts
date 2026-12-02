@@ -171,17 +171,17 @@ Each Project in this section is represented by a tile comprising the `assets/ico
 
 The Storyteller can open and view any Projects in this section, though they may not make any edits to the Project. Instead, they can choose to **Withdraw** the Project (as with players viewing Submitted Projects), or **Cancel** their way out of the modal.
 
-Players can open and view any of these Projects, but they cannot edit any existing fields. They are, however, presented with a new field **unless** `isFinalDecision` was set to `true` by the Storyteller:
+Players can open and view any of these Projects, but they cannot edit any existing fields. Layout reference: [`READY TO LAUNCH PLAYER MODAL.jpg`](READY%20TO%20LAUNCH%20PLAYER%20MODAL.jpg) (desired half). Body rows: Goal (ellipsis + hover tip) | Scope (0Adsans on gold); Start / Increment / End (short dates; End on gold); Rewards (multiline as authored); Launch Roll (gold banner: skill dots, specialty `+`, Advantage: Focus free dots, optional modifier, vs Difficulty); centered **Launch**; thin section break matching the title rule; then `forReview` unless `isFinalDecision`.
 
-- `forReview` — a multiline text field where the player can request changes or push back on Storyteller decisions before returning the Project for another look
+- `forReview` — multiline review notes. Placeholder explains Return / Withdraw / Abandon. **Return** stays disabled until this is filled (and stays unavailable when `isFinalDecision`).
 
-Finally, a row of button controls at the bottom:
+Controls:
 
-- **Launch** — Takes the player to the dice roller section of the project life cycle, with dice pool and difficulty pre-populated from `launchSkill`, `specialty` (+1 if true), `launchAdvantage`, and `launchModifier`, against `difficulty` (plus any `retryDifficultyBonus` when that applies).
+- **Launch** — centered in the body (not the footer). Opens the dice-roller stub with pool/difficulty from `launchSkill`, `specialty` (+1 if true), `launchAdvantage` (available/free dots only), `launchModifier`, and `difficulty` (+ `retryDifficultyBonus` when that applies).
+- Footer (centered): **Return** / **Withdraw** / **Abandon** (hold-to-fill). Close is the red **X** only (no Cancel).
 - **Return** — Greyed out unless `forReview` has been filled in (which cannot be done if `isFinalDecision` is `true`). When clicked, returns the Project to **Submitted Projects** for the Storyteller to reconsider. The Storyteller form then opens with **prior Storyteller configuration values intact** (duration, launch, contributors, rewards, `projectDieModifier`, etc.).
 - **Withdraw** — the Project is returned to the **Draft Projects** section as an unsubmitted draft for the player to edit (or subsequently delete). All values entered by the Storyteller are retained, though they will not be displayed to the player while the project is in Draft Projects (that display does not show those fields). When the player Submits again, the Storyteller form reopens with those Storyteller values still filled in.
 - **Abandon** — A click-and-hold-to-fill button that, when full, moves the project to the **Abandoned Projects** section.
-- **Cancel** — simply closes the modal
 
 ### 5. Project Launch Roll
 

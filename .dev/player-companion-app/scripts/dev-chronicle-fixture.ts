@@ -63,6 +63,7 @@ const ADVANTAGES: Record<CharKey, { name: string; focus: string; label: string; 
     { name: "Status", focus: "", label: "Status", free: 2 },
     { name: "Allies", focus: "Pack", label: "Allies (Pack)", free: 2 },
     { name: "Haven", focus: "", label: "Haven", free: 1 },
+    { name: "Influence", focus: "City Hall", label: "Influence (City Hall)", free: 4 },
   ],
   blackCaesar: [
     { name: "Influence", focus: "Docks", label: "Influence (Docks)", free: 2 },
