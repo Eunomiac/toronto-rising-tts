@@ -1819,27 +1819,74 @@ function LaunchPoolButton({
     const fit = fitRef.current;
     if (!button || !fit) return;
 
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let orientTimer = 0;
+
     const measure = () => {
+      if (cancelled) return;
       // Reset before measuring so a prior scale does not shrink scrollWidth.
       fit.style.transform = "scaleX(1)";
+      void fit.offsetWidth;
+
       const styles = getComputedStyle(button);
       const padX =
         (Number.parseFloat(styles.paddingLeft) || 0) +
         (Number.parseFloat(styles.paddingRight) || 0);
       const available = Math.max(0, button.clientWidth - padX);
-      const needed = fit.scrollWidth;
+      // Modal/orientation layout can report 0 briefly — wait for the next pass.
+      if (available <= 0) return;
+
+      const needed = Math.max(fit.scrollWidth, fit.getBoundingClientRect().width);
       const next = needed > 0 ? Math.min(1, available / needed) : 1;
-      setScale(Number.isFinite(next) ? next : 1);
+      const clamped = Number.isFinite(next) ? next : 1;
+      // Apply immediately so a skipped React render cannot leave scaleX(1) stuck.
+      fit.style.transform = `scaleX(${clamped})`;
+      setScale(clamped);
     };
 
-    measure();
-    const observer = new ResizeObserver(measure);
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      raf1 = requestAnimationFrame(() => {
+        measure();
+        // Second frame catches post-orientation / font-settled layout.
+        raf2 = requestAnimationFrame(measure);
+      });
+    };
+
+    const onOrientationChange = () => {
+      window.clearTimeout(orientTimer);
+      orientTimer = window.setTimeout(scheduleMeasure, 180);
+    };
+
+    scheduleMeasure();
+
+    const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(button);
     observer.observe(fit);
-    window.addEventListener("resize", measure);
+    const modal = button.closest(".project-modal");
+    if (modal) observer.observe(modal);
+
+    window.addEventListener("resize", scheduleMeasure);
+    window.addEventListener("orientationchange", onOrientationChange);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", scheduleMeasure);
+
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) scheduleMeasure();
+    });
+
     return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(orientTimer);
       observer.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", scheduleMeasure);
+      window.removeEventListener("orientationchange", onOrientationChange);
+      viewport?.removeEventListener("resize", scheduleMeasure);
     };
   }, [skillName, skillDots, specialty, advLabel, advDots, mod, difficulty]);
 
