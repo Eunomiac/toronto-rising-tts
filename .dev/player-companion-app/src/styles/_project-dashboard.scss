@@ -1570,10 +1570,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     -webkit-appearance: none;
     box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem 0.4rem;
     width: calc(100% + 0.5rem);
     margin: 0.15rem -0.25rem 0;
     padding: 0.55rem 0.85rem;
@@ -1587,11 +1585,25 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     font: inherit;
     cursor: pointer;
     text-align: center;
+    overflow: hidden;
 
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
+  }
+
+  .project-launch-pool__fit {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 0.4rem;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    transform-origin: center center;
+    will-change: transform;
   }
 
   .project-launch-trait,
@@ -1610,6 +1622,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
   .project-launch-difficulty {
     font-size: 1.25rem;
+    font-family: '0Adsans', $sans;
   }
 
   &__review-banner {

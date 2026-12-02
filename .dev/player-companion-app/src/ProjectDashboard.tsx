@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {
   characterLabel,
   characterSeatHex,
@@ -1741,6 +1741,93 @@ function ProjectModal({
   );
 }
 
+function LaunchPoolButton({
+  busy,
+  onLaunch,
+  skillName,
+  skillDots,
+  specialty,
+  advLabel,
+  advDots,
+  mod,
+  difficulty,
+}: {
+  busy: boolean;
+  onLaunch: () => void;
+  skillName: string;
+  skillDots: string;
+  specialty: boolean;
+  advLabel: string;
+  advDots: string;
+  mod: number;
+  difficulty: number;
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const fitRef = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    const fit = fitRef.current;
+    if (!button || !fit) return;
+
+    const measure = () => {
+      // Reset before measuring so a prior scale does not shrink scrollWidth.
+      fit.style.transform = "scaleX(1)";
+      const styles = getComputedStyle(button);
+      const padX =
+        (Number.parseFloat(styles.paddingLeft) || 0) +
+        (Number.parseFloat(styles.paddingRight) || 0);
+      const available = Math.max(0, button.clientWidth - padX);
+      const needed = fit.scrollWidth;
+      const next = needed > 0 ? Math.min(1, available / needed) : 1;
+      setScale(Number.isFinite(next) ? next : 1);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(button);
+    observer.observe(fit);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [skillName, skillDots, specialty, advLabel, advDots, mod, difficulty]);
+
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className="project-launch-pool"
+      aria-label="Launch"
+      disabled={busy}
+      onClick={onLaunch}
+    >
+      <span
+        ref={fitRef}
+        className="project-launch-pool__fit"
+        style={{ transform: `scaleX(${scale})` }}
+      >
+        <span className="project-launch-trait">{skillName}</span>
+        <span className="project-launch-trait-dots">{skillDots}</span>
+        {specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+        <span className="project-launch-sign">+</span>
+        <span className="project-launch-trait">{advLabel}</span>
+        <span className="project-launch-trait-dots">{advDots}</span>
+        {mod !== 0 ? (
+          <>
+            <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
+            <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
+          </>
+        ) : null}
+        <span className="project-launch-vs">vs.</span>
+        <span className="project-launch-difficulty">{difficulty}</span>
+      </span>
+    </button>
+  );
+}
+
 function ReadyLaunchPanel({
   draft,
   end,
@@ -1825,28 +1912,17 @@ function ReadyLaunchPanel({
         <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
       </div>
 
-      <button
-        type="button"
-        className="project-launch-pool"
-        aria-label="Launch"
-        disabled={busy}
-        onClick={onLaunch}
-      >
-        <span className="project-launch-trait">{skillName}</span>
-        <span className="project-launch-trait-dots">{skillDots}</span>
-        {draft.specialty ? <span className="project-launch-specialty-dot">•</span> : null}
-        <span className="project-launch-sign">+</span>
-        <span className="project-launch-trait">{advLabel}</span>
-        <span className="project-launch-trait-dots">{advDots}</span>
-        {mod !== 0 ? (
-          <>
-            <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
-            <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
-          </>
-        ) : null}
-        <span className="project-launch-vs">vs.</span>
-        <span className="project-launch-difficulty">{difficulty}</span>
-      </button>
+      <LaunchPoolButton
+        busy={busy}
+        onLaunch={onLaunch}
+        skillName={skillName}
+        skillDots={skillDots}
+        specialty={draft.specialty}
+        advLabel={advLabel}
+        advDots={advDots}
+        mod={mod}
+        difficulty={difficulty}
+      />
 
       <hr className="project-modal__ready-break" />
 
