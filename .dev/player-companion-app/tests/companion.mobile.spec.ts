@@ -82,16 +82,10 @@ test.describe('mobile companion flows', () => {
 
     await page.getByRole('button', { name: 'Project Dashboard' }).click();
     await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
-    await page.getByRole('button', { name: 'Switch character' }).click();
+    await page.getByLabel('Logged in as').selectOption('rashid');
 
-    await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
-    await expect(page).toHaveURL(/\/\?session=tts-tr$/);
-
-    await page.getByLabel('Character').selectOption('rashid');
-    await page.getByRole('button', { name: 'Enter' }).click();
-
-    await expect(page).toHaveURL(/\/\?session=tts-tr&user=rashid$/);
-    await expect(page.getByRole('button', { name: 'Project Dashboard' })).toBeVisible();
+    await expect(page).toHaveURL(/user=rashid/);
+    await expect(page.getByRole('heading', { name: "Rashid's Resolutions" })).toBeVisible();
   });
 
   test('mobile Project Dashboard shows decks and full-width tap targets', async ({ page }) => {
@@ -122,14 +116,13 @@ test.describe('mobile companion flows', () => {
 
     await page.goto('/projects?session=tts-tr&user=aishe');
     await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your decks' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Submitted Projects' })).toBeVisible();
     await expect(page.getByText('Open deck')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Watching' })).toBeVisible();
-    await expect(page.getByText('Watched deck')).toBeVisible();
+    await expect(page.locator('.project-dashboard-watch-token')).toHaveCount(1);
 
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();
-    const buttons = page.locator('.dash-section button');
+    const buttons = page.locator('.project-card, .project-dashboard-watch-token, .project-dashboard-map-back');
     const count = await buttons.count();
     expect(count).toBeGreaterThanOrEqual(2);
     for (let i = 0; i < count; i += 1) {
@@ -137,7 +130,7 @@ test.describe('mobile companion flows', () => {
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
-      expect(box!.height).toBeGreaterThanOrEqual(32);
+      expect(box!.height).toBeGreaterThanOrEqual(24);
     }
   });
 

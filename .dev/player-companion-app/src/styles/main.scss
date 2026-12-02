@@ -1,5 +1,6 @@
 @use 'sass:math';
 @use 'tokens' as *;
+@use 'project-dashboard';
 
 // Keep in sync with layoutMode.ts MOBILE_*_QUERY / MOBILE_MAX_WIDTH (64rem = 1024px).
 // Phone chrome only below the width ceiling — never full-screen desktop.
@@ -9,7 +10,9 @@ $mobile-portrait: '(orientation: portrait) and (max-width: #{$mobile-max-width})
 $mobile-landscape: '(orientation: landscape) and (max-width: #{$mobile-max-width})';
 $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 html,
 body,
@@ -25,7 +28,9 @@ body,
 
 button,
 input,
-select { font: inherit; }
+select {
+  font: inherit;
+}
 
 button,
 input,
@@ -55,8 +60,15 @@ select,
       radial-gradient(circle at 50% 40%, rgba($blood, 0.22), transparent 38%),
       $ink;
 
-    h1 { font: 700 clamp(2.4rem, 8vw, 5rem)/0.9 $serif; }
-    pre { max-width: min(44rem, 90vw); white-space: pre-wrap; color: #f0a3a8; }
+    h1 {
+      font: 700 clamp(2.4rem, 8vw, 5rem)/0.9 $serif;
+    }
+
+    pre {
+      max-width: min(44rem, 90vw);
+      white-space: pre-wrap;
+      color: #f0a3a8;
+    }
   }
 }
 
@@ -75,7 +87,10 @@ select,
   position: absolute;
   inset: 0;
 
-  &__canvas { position: absolute; inset: 0; }
+  &__canvas {
+    position: absolute;
+    inset: 0;
+  }
 
   &__status {
     position: absolute;
@@ -115,7 +130,9 @@ select,
     text-shadow: 0 0 6px rgba(#14080a, 0.9);
   }
 
-  .maplibregl-canvas { outline: none; }
+  .maplibregl-canvas {
+    outline: none;
+  }
 
   .maplibregl-ctrl-group {
     overflow: hidden;
@@ -128,7 +145,9 @@ select,
       height: 2.75rem;
       background-color: transparent;
 
-      .maplibregl-ctrl-icon { filter: invert(1) sepia(0.2); }
+      .maplibregl-ctrl-icon {
+        filter: invert(1) sepia(0.2);
+      }
     }
   }
 
@@ -137,7 +156,9 @@ select,
     color: #665b59;
     background: rgba($ink, 0.72);
 
-    a { color: #8c7e7a; }
+    a {
+      color: #8c7e7a;
+    }
   }
 }
 
@@ -155,7 +176,9 @@ select,
   overflow: hidden;
   pointer-events: none;
 
-  &--distant { display: none; }
+  &--distant {
+    display: none;
+  }
 
   &__veil {
     position: absolute;
@@ -165,46 +188,38 @@ select,
     // Union of vertical + horizontal "outside" masks → blur everywhere except
     // the chronicle rectangle, with a soft feather on each edge (including corners).
     -webkit-mask-image:
-      linear-gradient(
-        to bottom,
+      linear-gradient(to bottom,
         #000 0,
         #000 max(0px, calc(var(--chronicle-north) - var(--feather))),
         transparent var(--chronicle-north),
         transparent var(--chronicle-south),
         #000 min(100%, calc(var(--chronicle-south) + var(--feather))),
-        #000 100%
-      ),
-      linear-gradient(
-        to right,
+        #000 100%),
+      linear-gradient(to right,
         #000 0,
         #000 max(0px, calc(var(--chronicle-west) - var(--feather))),
         transparent var(--chronicle-west),
         transparent var(--chronicle-east),
         #000 min(100%, calc(var(--chronicle-east) + var(--feather))),
-        #000 100%
-      );
+        #000 100%);
     -webkit-mask-size: 100% 100%, 100% 100%;
     -webkit-mask-repeat: no-repeat, no-repeat;
     -webkit-mask-composite: source-over;
     mask-image:
-      linear-gradient(
-        to bottom,
+      linear-gradient(to bottom,
         #000 0,
         #000 max(0px, calc(var(--chronicle-north) - var(--feather))),
         transparent var(--chronicle-north),
         transparent var(--chronicle-south),
         #000 min(100%, calc(var(--chronicle-south) + var(--feather))),
-        #000 100%
-      ),
-      linear-gradient(
-        to right,
+        #000 100%),
+      linear-gradient(to right,
         #000 0,
         #000 max(0px, calc(var(--chronicle-west) - var(--feather))),
         transparent var(--chronicle-west),
         transparent var(--chronicle-east),
         #000 min(100%, calc(var(--chronicle-east) + var(--feather))),
-        #000 100%
-      );
+        #000 100%);
     mask-size: 100% 100%, 100% 100%;
     mask-repeat: no-repeat, no-repeat;
     mask-composite: add;
@@ -288,9 +303,13 @@ select,
   &.is-expanded {
     justify-content: flex-start;
 
-    h2 { transform: none; }
+    h2 {
+      transform: none;
+    }
 
-    p { margin-top: 0.35rem; }
+    p {
+      margin-top: 0.35rem;
+    }
   }
 }
 
@@ -305,7 +324,9 @@ select,
   pointer-events: auto;
   overflow: visible;
 
-  &[hidden] { display: none !important; }
+  &[hidden] {
+    display: none !important;
+  }
 
   // MapLibre owns transform on `.toronto-locator`; rotate only this layer when off-screen.
   &__spin {
@@ -323,7 +344,9 @@ select,
     pointer-events: none;
   }
 
-  &__inner { z-index: 1; }
+  &__inner {
+    z-index: 1;
+  }
 }
 
 .district-chrome {
@@ -410,7 +433,9 @@ select,
     pointer-events: none;
   }
 
-  &__title { display: none; }
+  &__title {
+    display: none;
+  }
 
   // Layout-only shell — never a hit target. Card images / hit buttons own clicks.
   &__stack {
@@ -621,7 +646,9 @@ select,
   box-shadow: $shadow;
   backdrop-filter: blur(16px);
 
-  &__content { padding: 0; }
+  &__content {
+    padding: 0;
+  }
 
   &__title {
     margin: 0 0 0.15rem;
@@ -629,7 +656,9 @@ select,
     font: 700 clamp(1rem, 4vw, 1.4rem)/1.05 'Penumbra Flare', Georgia, serif;
   }
 
-  &__title-inline { display: none; }
+  &__title-inline {
+    display: none;
+  }
 
   &__meta {
     display: grid;
@@ -651,8 +680,15 @@ select,
     letter-spacing: 0.04em;
     text-transform: uppercase;
 
-    &--plus { color: #e1c66c; text-align: left; }
-    &--minus { color: #c22933; text-align: right; }
+    &--plus {
+      color: #e1c66c;
+      text-align: left;
+    }
+
+    &--minus {
+      color: #c22933;
+      text-align: right;
+    }
   }
 
   &__droplets {
@@ -667,9 +703,7 @@ select,
     height: 14px;
     margin: 0 -7px 0 0;
     filter:
-      drop-shadow(0 0 1px black)
-      drop-shadow(0 0 1px black)
-      drop-shadow(0 0 1px black);
+      drop-shadow(0 0 1px black) drop-shadow(0 0 1px black) drop-shadow(0 0 1px black);
   }
 
   &__body {
@@ -689,7 +723,9 @@ select,
     align-content: start;
   }
 
-  &__stats li { position: relative; }
+  &__stats li {
+    position: relative;
+  }
 
   &__stat {
     display: grid;
@@ -783,7 +819,9 @@ select,
     font-size: 0.72rem;
   }
 
-  &__domain-side { display: none; }
+  &__domain-side {
+    display: none;
+  }
 
   &__domain-strip-wrap {
     display: flex;
@@ -811,7 +849,9 @@ select,
     letter-spacing: 0.03em;
     text-transform: uppercase;
 
-    & + & { border-left: 1px solid rgba($paper, 0.22); }
+    &+& {
+      border-left: 1px solid rgba($paper, 0.22);
+    }
   }
 
   &__sr-close {
@@ -864,11 +904,21 @@ select,
       justify-content: center;
       font-style: italic;
 
-      & + & { border-left: 1px solid rgba($paper, 0.22); }
+      &+& {
+        border-left: 1px solid rgba($paper, 0.22);
+      }
 
-      &:nth-child(1) { color: #880000; }
-      &:nth-child(2) { color: #bb0000; }
-      &:nth-child(3) { color: #ff0000; }
+      &:nth-child(1) {
+        color: #880000;
+      }
+
+      &:nth-child(2) {
+        color: #bb0000;
+      }
+
+      &:nth-child(3) {
+        color: #ff0000;
+      }
     }
   }
 
@@ -877,7 +927,9 @@ select,
     max-height: min(46vh, 16rem);
     padding: 0.15rem 0.4rem 0.2rem;
 
-    &__title { display: none; }
+    &__title {
+      display: none;
+    }
 
     &__title-inline {
       display: inline;
@@ -889,7 +941,9 @@ select,
       grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr);
     }
 
-    &__meta-center { gap: 0.35rem; }
+    &__meta-center {
+      gap: 0.35rem;
+    }
 
     &__body {
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -915,7 +969,9 @@ select,
       white-space: nowrap;
     }
 
-    &__domain-strip-wrap { display: none; }
+    &__domain-strip-wrap {
+      display: none;
+    }
   }
 }
 
@@ -1128,11 +1184,18 @@ select,
     border-width: 0.08em;
     border-radius: 0.4em;
 
-    &::before { content: none; }
+    &::before {
+      content: none;
+    }
   }
 
-  &--site-right { padding-left: calc(0.55em + var(--site-underlap, 0px)); }
-  &--site-left { padding-right: calc(0.55em + var(--site-underlap, 0px)); }
+  &--site-right {
+    padding-left: calc(0.55em + var(--site-underlap, 0px));
+  }
+
+  &--site-left {
+    padding-right: calc(0.55em + var(--site-underlap, 0px));
+  }
 
   &--coterie {
     // The glow is already full size and only its color fades in. Starting
@@ -1142,31 +1205,26 @@ select,
     pointer-events: auto;
     cursor: pointer;
     transition: text-shadow 0.15s ease, box-shadow 0.15s ease;
-    text-shadow:
-      0 0 0.35em #{$glow-clear},
-      0 0 0.85em #{$glow-clear};
+    text-shadow: 0 0 0.35em #{$glow-clear},
+    0 0 0.85em #{$glow-clear};
 
     &:hover,
     &:focus-visible {
-      text-shadow:
-        0 0 0.35em #{$glow-full},
-        0 0 0.85em #{$glow-full};
+      text-shadow: 0 0 0.35em #{$glow-full},
+      0 0 0.85em #{$glow-full};
     }
   }
 
   &--badge#{&}--coterie {
-    box-shadow:
-      0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
-      0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
+    box-shadow: 0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
+    0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
 
     &:hover,
     &:focus-visible {
-      text-shadow:
-        0 0 0.35em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
-        0 0 0.85em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
-      box-shadow:
-        0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'},
-        0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'};
+      text-shadow: 0 0 0.35em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'},
+      0 0 0.85em #{'rgb(from var(--label-glow, currentColor) r g b / 0)'};
+      box-shadow: 0 0 0.4em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'},
+      0 0 1em #{'rgb(from var(--label-glow, currentColor) r g b / 1)'};
     }
   }
 }
@@ -1254,24 +1312,38 @@ select,
 
     &.is-collapsed {
       gap: 0;
-      .icon-rail__slot { margin-top: calc(var(--rail-overlap, 0.9rem) * -1); }
-      .icon-rail__slot:first-child { margin-top: 0; }
+
+      .icon-rail__slot {
+        margin-top: calc(var(--rail-overlap, 0.9rem) * -1);
+      }
+
+      .icon-rail__slot:first-child {
+        margin-top: 0;
+      }
     }
 
     &.is-expanded {
       gap: 0.75rem;
-      .icon-rail__slot { margin-top: 0; }
+
+      .icon-rail__slot {
+        margin-top: 0;
+      }
     }
 
     &.is-portrait-promote {
-      .icon-rail__slot.is-open { z-index: 4; }
+      .icon-rail__slot.is-open {
+        z-index: 4;
+      }
     }
   }
 
   &__slot {
     position: relative;
 
-    .icon-rail__item { position: relative; z-index: 1; }
+    .icon-rail__item {
+      position: relative;
+      z-index: 1;
+    }
   }
 
   &__overlay-chip {
@@ -1301,8 +1373,12 @@ select,
   }
 
   // Mobile / touch: never keep sticky :hover chrome after a tap.
-  @media (hover: none), (pointer: coarse), #{$mobile-viewport} {
-    .icon-rail__hover-window { display: none !important; }
+  @media (hover: none),
+  (pointer: coarse),
+  #{$mobile-viewport} {
+    .icon-rail__hover-window {
+      display: none !important;
+    }
 
     .icon-rail__overlay-chip:hover,
     .icon-rail__option:hover {
@@ -1319,8 +1395,13 @@ select,
   &__item {
     position: relative;
 
-    &.is-open { z-index: 30; }
-    &.is-open .icon-rail__diamond { background: #8d1c28; }
+    &.is-open {
+      z-index: 30;
+    }
+
+    &.is-open .icon-rail__diamond {
+      background: #8d1c28;
+    }
   }
 
   &__slot.is-open {
@@ -1448,11 +1529,15 @@ select,
     pointer-events: auto;
     z-index: 40;
 
-    &--wide { max-width: min(22rem, calc(100vw - 0.75rem)); }
+    &--wide {
+      max-width: min(22rem, calc(100vw - 0.75rem));
+    }
+
     &--sites {
       width: min(22rem, calc(100vw - 0.75rem));
       max-width: min(22rem, calc(100vw - 0.75rem));
     }
+
     // Wide enough that Independent / Contested stay on one line in each column.
     &--domains {
       width: min(28rem, calc(100vw - 0.75rem));
@@ -1461,6 +1546,7 @@ select,
   }
 
   &__item[data-open-side='left'] {
+
     .icon-rail__hover-window,
     .icon-rail__header {
       left: auto;
@@ -1486,7 +1572,9 @@ select,
   }
 
   // Touch / phone: open face stays at scale 1 — header must start at the button edge.
-  @media (hover: none), (pointer: coarse), #{$mobile-viewport} {
+  @media (hover: none),
+  (pointer: coarse),
+  #{$mobile-viewport} {
     .icon-rail__header {
       left: 3.15rem;
     }
@@ -1610,13 +1698,19 @@ select,
     }
   }
 
-  &__column { min-width: 0; }
-
-  &__group {
-    & + & { margin-top: 0.4rem; }
+  &__column {
+    min-width: 0;
   }
 
-  &__gap { height: 0.35rem; }
+  &__group {
+    &+& {
+      margin-top: 0.4rem;
+    }
+  }
+
+  &__gap {
+    height: 0.35rem;
+  }
 
   &__option {
     display: block;
@@ -1634,20 +1728,33 @@ select,
     overflow-wrap: anywhere;
     cursor: pointer;
 
-    &--region { color: #d5d0cb; }
+    &--region {
+      color: #d5d0cb;
+    }
+
     &--affiliation {
       color: #f2cc6e;
       font-size: 0.84rem;
       white-space: nowrap;
       overflow-wrap: normal;
     }
+
     &--heading {
       cursor: default;
     }
+
     &--district,
-    &--site { color: #e0b34f; }
-    &--domain { white-space: pre-line; }
-    &--hub { color: #f6efe6; }
+    &--site {
+      color: #e0b34f;
+    }
+
+    &--domain {
+      white-space: pre-line;
+    }
+
+    &--hub {
+      color: #f6efe6;
+    }
 
     &.is-selected {
       color: #fff;
@@ -1743,7 +1850,9 @@ select,
     gap: 1rem;
 
     p,
-    h2 { margin: 0; }
+    h2 {
+      margin: 0;
+    }
 
     p {
       color: $blood-bright;
@@ -1793,7 +1902,9 @@ select,
     }
   }
 
-  &__copy { background: $blood !important; }
+  &__copy {
+    background: $blood !important;
+  }
 
   &__status {
     min-height: 1.1rem;
@@ -1807,8 +1918,14 @@ select,
     color: $muted;
     font-size: 0.72rem;
 
-    summary { cursor: pointer; }
-    p { line-height: 1.4; }
+    summary {
+      cursor: pointer;
+    }
+
+    p {
+      line-height: 1.4;
+    }
+
     pre {
       overflow: auto;
       padding: 0.7rem;
@@ -1826,7 +1943,7 @@ select,
   gap: 0.35rem;
   margin-top: 0.75rem;
 
-  > span {
+  >span {
     color: $muted;
     font-size: 0.67rem;
     font-weight: 800;
@@ -1836,14 +1953,16 @@ select,
 }
 
 .calibration-control {
-  > div {
+  >div {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 6.5rem;
     align-items: center;
     gap: 0.7rem;
   }
 
-  input[type='range'] { accent-color: $blood-bright; }
+  input[type='range'] {
+    accent-color: $blood-bright;
+  }
 
   input[type='number'] {
     min-height: 2.35rem;
@@ -1909,11 +2028,16 @@ select,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
-  *::after { scroll-behavior: auto !important; }
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
 
 @supports not ((backdrop-filter: blur(1px))) {
-  .chronicle-boundary-shade__veil { background: rgba(#030304, 0.18); }
+  .chronicle-boundary-shade__veil {
+    background: rgba(#030304, 0.18);
+  }
 }

@@ -12,7 +12,9 @@ test('a named address opens the map and keeps the Project Dashboard token', asyn
   await expect(page.getByRole('button', { name: 'Project Dashboard' })).toBeVisible();
   await page.getByRole('button', { name: 'Project Dashboard' }).click();
   await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
-  await expect(page.locator('button.new-project-btn')).toBeVisible();
+  await expect(page.locator('button.project-card.card-type-new')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to map' })).toBeVisible();
+  await expect(page.getByLabel('Logged in as')).toBeVisible();
 });
 
 test('an unknown name asks for a character', async ({ page }) => {

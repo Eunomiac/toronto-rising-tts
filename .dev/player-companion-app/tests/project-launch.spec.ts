@@ -225,10 +225,10 @@ test.describe("Project Dashboard hub", () => {
 
     await token.click();
     await expect(page.getByRole("heading", { name: "Aishe's Ambitions" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Watching" })).toBeVisible();
-    await expect(page.getByText("Watched deck")).toBeVisible();
+    await expect(page.getByText("Watch", { exact: true })).toBeVisible();
+    await expect(page.locator(".project-dashboard-watch-token")).toHaveCount(1);
 
-    await page.locator("button.new-project-btn").click();
+    await page.locator("button.project-card.card-type-new").click();
     await page.getByLabel("Project title").fill("Second Watch");
     await page.getByRole("button", { name: "Create" }).click();
     await expect(page.getByLabel("Goal")).toBeVisible();
@@ -236,7 +236,7 @@ test.describe("Project Dashboard hub", () => {
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByRole("heading", { name: "Submitted Projects" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Map" }).click();
+    await page.getByRole("button", { name: "Back to map" }).click();
     await expect(page.getByRole("button", { name: "Project Dashboard" })).not.toHaveClass(/project-dirty/);
   });
 
@@ -255,7 +255,7 @@ test.describe("Project Dashboard hub", () => {
     await page.goto(
       "/projects?user=storyteller&session=tts-tr&token=st-token&char=aishe&focus=proj-1",
     );
-    await expect(page.getByRole("heading", { name: "Haven Watch" })).toBeVisible();
+    await expect(page.locator(".project-modal h2")).toHaveText("Haven Watch");
     await expect(page.getByLabel("Launch skill")).toContainText("awareness (3)");
     await expect(page.getByLabel("Launch skill")).toContainText("politics (2)");
 
@@ -268,7 +268,8 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled();
     await page.getByRole("button", { name: "Approve" }).click();
 
-    await expect(page.getByRole("heading", { name: "Ready to Launch" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Submitted Projects" })).toBeVisible();
+    await expect(page.locator("button.project-card.card-type-roll")).toBeVisible();
     await expect(page.getByText("Dice roller coming next")).toHaveCount(0);
   });
 
@@ -290,7 +291,7 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("button", { name: "Launch" })).toBeVisible();
     await page.getByRole("button", { name: "Launch" }).click();
     await expect(page.getByText("Dice roller coming next")).toBeVisible();
-    await page.getByRole("button", { name: "Back" }).click();
+    await page.locator(".project-modal").getByRole("button", { name: "Back", exact: true }).click();
     await page.getByRole("button", { name: "Withdraw" }).click();
     await expect(page.getByRole("heading", { name: "Draft Projects" })).toBeVisible();
   });

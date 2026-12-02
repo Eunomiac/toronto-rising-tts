@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {
   characterLabel,
   CHARACTERS,
-  forgetCharacter,
   identitySearch,
   isCharacterKey,
   isStoryteller,
+  rememberIdentity,
   type CharacterKey,
   type CompanionUser,
 } from "./identity";
@@ -22,6 +22,7 @@ import {
   projectDashboardTitle,
   projectLabel,
   projectSection,
+  roomNeedsPlayer,
   V5_SKILLS,
   type LibrarySession,
   type ProjectDraft,
@@ -32,6 +33,33 @@ import {
 } from "./chronicleSnapshot";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
+
+const WATCH_COLORS: Record<string, string> = {
+  Pink: "#e85d9a",
+  Red: "#e23b3b",
+  Blue: "#3b7de2",
+  Green: "#3d9b5f",
+  Purple: "#9b3de2",
+  Orange: "#e28a3b",
+  Yellow: "#dbc772",
+  White: "#d8d8d8",
+  Brown: "#8b5a2b",
+  Teal: "#2bb5a0",
+};
+
+function watchColorFor(row: LibrarySession, index: number): string {
+  const fromSubject = row.subject.color ? WATCH_COLORS[row.subject.color] : undefined;
+  if (fromSubject) return fromSubject;
+  const fallback = ["#3b7de2", "#8b5a2b", "#9b3de2", "#e28a3b", "#e23b3b"];
+  return fallback[index % fallback.length]!;
+}
+
+function formatEndDate(row: LibrarySession): string | null {
+  const end = endDateFrom(row.draft ?? emptyProjectDraft("", row.charKey));
+  if (!end) return null;
+  const months = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
+  return `${months[end.month - 1] ?? end.month} ${end.day}, ${end.year}`;
+}
 
 function fingerprint(rows: LibrarySession[]): string {
   return rows
@@ -108,6 +136,7 @@ export function ProjectDashboard({
   const [titlePrompt, setTitlePrompt] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
+  const [waitingDeckIds, setWaitingDeckIds] = useState<ReadonlySet<string>>(new Set());
 
   const listAs: CompanionUser = storyteller ? "storyteller" : user;
 
@@ -158,18 +187,57 @@ export function ProjectDashboard({
     };
   }, [session]);
 
+  const boardCharKey: CharacterKey = storyteller ? boardChar : (user as CharacterKey);
+
   const boardRows = useMemo(() => {
     if (!rows) return [];
-    if (storyteller) return rows.filter((row) => row.charKey === boardChar || row.kind === "table-roll");
+    if (storyteller) {
+      return rows.filter((row) => row.charKey === boardChar || row.kind === "table-roll");
+    }
     return rows;
   }, [rows, storyteller, boardChar]);
 
-  const projects = boardRows.filter((row) => row.kind === "project-launch" && row.charKey === (storyteller ? boardChar : user));
-  const section = (name: "draft" | "submitted" | "ready" | "abandoned") =>
-    projects.filter((row) => projectSection(row) === name);
+  const projects = boardRows.filter(
+    (row) => row.kind === "project-launch" && row.charKey === boardCharKey,
+  );
+  const drafts = projects.filter((row) => projectSection(row) === "draft");
+  const submittedBand = projects.filter((row) => {
+    const sec = projectSection(row);
+    return sec === "submitted" || sec === "ready";
+  });
+  const inProgress = projects.filter((row) => {
+    const stage = row.stage;
+    return row.status === "open" && (stage === "storyteller-finish" || stage === "collected-pending");
+  });
+  const completed = projects.filter((row) => row.status === "finished");
+  const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
+  const ownDecks = boardRows.filter(
+    (row) => row.kind === "table-roll" && row.charKey === boardCharKey && row.status === "open",
+  );
+  const watching = boardRows.filter(
+    (row) => row.kind === "table-roll" && row.charKey !== boardCharKey && row.status === "open",
+  );
 
-  const ownDecks = boardRows.filter((row) => row.kind === "table-roll" && row.charKey === (storyteller ? boardChar : user) && row.status === "open");
-  const watching = boardRows.filter((row) => row.kind === "table-roll" && row.charKey !== (storyteller ? boardChar : user) && row.status === "open");
+  useEffect(() => {
+    let alive = true;
+    const decks = boardRows.filter((row) => row.kind === "table-roll" && row.status === "open" && row.deckRoomId);
+    if (decks.length === 0) {
+      setWaitingDeckIds(new Set());
+      return;
+    }
+    void Promise.all(
+      decks.map(async (row) => {
+        const waiting = row.deckRoomId ? await roomNeedsPlayer(row.deckRoomId) : false;
+        return waiting ? row.id : null;
+      }),
+    ).then((ids) => {
+      if (!alive) return;
+      setWaitingDeckIds(new Set(ids.filter((id): id is string => Boolean(id))));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [boardRows]);
 
   const joinFor = (row: LibrarySession) => {
     if (storyteller) {
@@ -178,14 +246,18 @@ export function ProjectDashboard({
     return row.join;
   };
 
-  const markMutated = () => {
-    onMutated();
-  };
-
   const openProject = (row: LibrarySession) => {
     setActive(row);
     const sec = projectSection(row);
-    setModal(sec === "abandoned" ? "ready" : sec === "draft" ? "draft" : sec === "submitted" ? "submitted" : "ready");
+    setModal(
+      sec === "abandoned" || row.status === "finished"
+        ? "ready"
+        : sec === "draft"
+          ? "draft"
+          : sec === "submitted"
+            ? "submitted"
+            : "ready",
+    );
   };
 
   const onCreate = async () => {
@@ -209,122 +281,237 @@ export function ProjectDashboard({
     }
   };
 
-  const header = projectDashboardTitle(storyteller ? boardChar : (user as CharacterKey));
+  const header = projectDashboardTitle(boardCharKey);
+
+  const switchCharacter = (next: string) => {
+    if (!isCharacterKey(next)) return;
+    rememberIdentity(next, session);
+    onOpen(hubHref(next, session));
+  };
+
+  const showDraftSection = !storyteller || drafts.length > 0 || titlePrompt;
+  const showSubmittedSection = submittedBand.length > 0 || ownDecks.length > 0;
+  const showProgressSection = inProgress.length > 0;
+  const showResolvedSection = completed.length > 0 || abandoned.length > 0;
 
   return (
-    <main className="companion-library project-dashboard">
-      <button type="button" className="companion-back" onClick={() => onOpen(`/${identitySearch(user, session)}`)}>
-        Map
-      </button>
-      <h1>{header}</h1>
+    <main className={`companion-library project-dashboard${storyteller ? " has-st-strip" : ""}`}>
       {storyteller && (
-        <div className="project-tabs">
+        <div className="project-dashboard-st-strip" role="tablist" aria-label="Character boards">
+          <button
+            type="button"
+            onClick={() => onOpen(`/chronicle${identitySearch(user, session)}`)}
+          >
+            Storyteller
+          </button>
           {CHARACTERS.map((character) => (
             <button
               key={character.key}
               type="button"
+              role="tab"
+              aria-selected={boardChar === character.key}
               className={boardChar === character.key ? "active" : undefined}
-              onClick={() => setBoardChar(character.key)}
+              onClick={() => {
+                setBoardChar(character.key);
+                onOpen(hubHref(user, session, { char: character.key }));
+              }}
             >
               {character.label}
             </button>
           ))}
-          <button type="button" onClick={() => onOpen(`/chronicle${identitySearch(user, session)}`)}>
-            Chronicle snapshot
-          </button>
         </div>
       )}
-      {!storyteller && (
+
+      <div className="project-dashboard-top-right">
+        {watching.length > 0 && (
+          <div className="project-dashboard-watch" aria-label="Watch live decks">
+            <div className="project-dashboard-watch-stack">
+              {watching.map((row, index) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  className="project-dashboard-watch-token"
+                  style={{ ["--watch-color" as string]: watchColorFor(row, index) }}
+                  title={`${characterLabel(row.charKey)} · ${row.subject.playerLabel}`}
+                  onClick={() => onOpen(deckHref(row, user, session))}
+                >
+                  <img src="/assets/icons/projects/watch-token-bg.svg" alt="" />
+                  <span className="watch-token-border" aria-hidden="true" />
+                  <img src="/assets/icons/projects/watch-token-fg.svg" alt="" />
+                </button>
+              ))}
+            </div>
+            <span className="project-dashboard-watch-label">Watch</span>
+          </div>
+        )}
+        {!storyteller && isCharacterKey(user) && (
+          <label className="project-dashboard-logged-in">
+            <span>Logged in as</span>
+            <select
+              value={user}
+              aria-label="Logged in as"
+              onChange={(event) => switchCharacter(event.target.value)}
+            >
+              {CHARACTERS.map((character) => (
+                <option key={character.key} value={character.key}>
+                  {character.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <div className="project-dashboard-header">
         <button
           type="button"
-          onClick={() => {
-            forgetCharacter();
-            onOpen(session ? `/?session=${encodeURIComponent(session)}` : "/");
-          }}
+          className="project-dashboard-map-back"
+          aria-label="Back to map"
+          onClick={() => onOpen(`/${identitySearch(user, session)}`)}
         >
-          Switch character
+          <img src="/assets/icons/projects/map.svg" alt="" />
         </button>
-      )}
+        <h1>{header}</h1>
+      </div>
 
-      {watching.length > 0 && (
-        <section className="dash-section">
-          <h2>Watching</h2>
-          <ul className="deck-row">
-            {watching.map((row) => (
-              <li key={row.id}>
-                <button type="button" onClick={() => onOpen(deckHref(row, user, session))}>
-                  {characterLabel(row.charKey)} · {row.subject.playerLabel}
-                </button>
-              </li>
+      {error && <p className="project-dashboard-error">{error}</p>}
+
+      {showDraftSection && (
+        <section className="project-dashboard-section">
+          <div className="project-dashboard-section-header">
+            <h2>Draft Projects</h2>
+          </div>
+          <div className="project-dashboard-projects-container">
+            {!storyteller && isCharacterKey(user) && !titlePrompt && (
+              <button
+                type="button"
+                className="project-card card-type-new"
+                disabled={busy}
+                onClick={() => setTitlePrompt(true)}
+              >
+                <span className="project-card-top-banner" />
+                <img src="/assets/icons/projects/project-new.svg" alt="" />
+                <h3>NEW<br />PROJECT</h3>
+              </button>
+            )}
+            {drafts.map((row) => (
+              <ProjectCard
+                key={row.id}
+                cardType="draft"
+                banner="DRAFT"
+                icon="/assets/icons/projects/project-draft.svg"
+                title={projectLabel(row)}
+                onClick={() => openProject(row)}
+              />
             ))}
-          </ul>
-        </section>
-      )}
-
-      {!storyteller && isCharacterKey(user) && (
-        <div className="new-project-wrap">
-          {!titlePrompt ? (
-            <button type="button" className="new-project-btn" onClick={() => setTitlePrompt(true)} disabled={busy}>
-              <img src="/assets/icons/projects/project-new.svg" alt="" width={40} height={40} />
-              <span>NEW</span>
-            </button>
-          ) : (
-            <label className="companion-field">
+          </div>
+          {titlePrompt && (
+            <label className="companion-field project-dashboard-title-prompt">
               Project title
               <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} autoFocus />
               <span className="companion-actions">
-                <button type="button" disabled={busy || !newTitle.trim()} onClick={() => void onCreate()}>Create</button>
+                <button type="button" disabled={busy || !newTitle.trim()} onClick={() => void onCreate()}>
+                  Create
+                </button>
                 <button type="button" onClick={() => setTitlePrompt(false)}>Cancel</button>
               </span>
             </label>
           )}
-        </div>
-      )}
-
-      {error && <p>{error}</p>}
-
-      <Section
-        title="Draft Projects"
-        icon="/assets/icons/projects/project-draft.svg"
-        rows={section("draft")}
-        onOpen={openProject}
-      />
-      <Section
-        title="Submitted Projects"
-        icon="/assets/icons/projects/project-submitted.svg"
-        rows={section("submitted")}
-        onOpen={openProject}
-      />
-      <Section
-        title="Ready to Launch"
-        icon="/assets/icons/projects/project-roll.svg"
-        rows={section("ready")}
-        onOpen={openProject}
-        badge
-      />
-
-      {ownDecks.length > 0 && (
-        <section className="dash-section">
-          <h2>Your decks</h2>
-          <ul>
-            {ownDecks.map((row) => (
-              <li key={row.id}>
-                <button type="button" onClick={() => onOpen(deckHref(row, user, session))}>
-                  {row.subject.playerLabel}
-                </button>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
-      <Section
-        title="Abandoned"
-        icon="/assets/icons/projects/project-failed.svg"
-        rows={section("abandoned")}
-        onOpen={openProject}
-        danger
-      />
+      {showSubmittedSection && (
+        <section className="project-dashboard-section">
+          <div className="project-dashboard-section-header">
+            <h2>Submitted Projects</h2>
+          </div>
+          <div className="project-dashboard-projects-container">
+            {submittedBand.map((row) => {
+              const ready = projectSection(row) === "ready";
+              const bonus = row.draft?.retryDifficultyBonus ?? 0;
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={ready ? "roll" : "submitted"}
+                  banner={ready ? (bonus > 0 ? `READY! +${bonus}` : "READY!") : "SUBMITTED"}
+                  icon={
+                    ready
+                      ? "/assets/icons/projects/project-roll.svg"
+                      : "/assets/icons/projects/project-submitted.svg"
+                  }
+                  title={projectLabel(row)}
+                  onClick={() => openProject(row)}
+                />
+              );
+            })}
+            {ownDecks.map((row) => {
+              const waiting = waitingDeckIds.has(row.id);
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={waiting ? "complications-waiting" : "complications"}
+                  banner={waiting ? "READY!" : "WAIT FOR ST..."}
+                  icon="/assets/icons/projects/project-complications.svg"
+                  title={row.subject.playerLabel || "Complications"}
+                  onClick={() => onOpen(deckHref(row, user, session))}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showProgressSection && (
+        <section className="project-dashboard-section">
+          <div className="project-dashboard-section-header">
+            <h2>In Progress</h2>
+          </div>
+          <div className="project-dashboard-projects-container">
+            {inProgress.map((row) => (
+              <ProjectCard
+                key={row.id}
+                cardType="ongoing"
+                banner=""
+                icon="/assets/icons/projects/project-ongoing.svg"
+                title={projectLabel(row)}
+                progress={row.draft?.retryDifficultyBonus ?? 0}
+                endDate={formatEndDate(row)}
+                onClick={() => openProject(row)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {showResolvedSection && (
+        <section className="project-dashboard-section project-dashboard-section-resolved">
+          <div className="project-dashboard-section-header">
+            <h2>Resolved</h2>
+          </div>
+          <div className="project-dashboard-projects-container">
+            {completed.map((row) => (
+              <ProjectCard
+                key={row.id}
+                cardType="complete"
+                banner="COMPLETE"
+                icon="/assets/icons/projects/project-complete.svg"
+                title={projectLabel(row)}
+                onClick={() => openProject(row)}
+              />
+            ))}
+            {abandoned.map((row) => (
+              <ProjectCard
+                key={row.id}
+                cardType="abandoned"
+                banner="ABANDONED"
+                icon="/assets/icons/projects/project-abandoned.svg"
+                title={projectLabel(row)}
+                onClick={() => openProject(row)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {active && modal && modal !== "stub-roll" && (
         <ProjectModal
@@ -343,7 +530,7 @@ export function ProjectDashboard({
           onRefresh={async () => {
             const list = await reload();
             localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
-            markMutated();
+            onMutated();
             const next = list.find((row) => row.id === active.id);
             if (next) setActive(next);
             else {
@@ -369,40 +556,53 @@ export function ProjectDashboard({
   );
 }
 
-function Section({
-  title,
+function ProjectCard({
+  cardType,
+  banner,
   icon,
-  rows,
-  onOpen,
-  badge,
-  danger,
+  title,
+  onClick,
+  progress,
+  endDate,
 }: {
-  title: string;
+  cardType:
+    | "draft"
+    | "submitted"
+    | "roll"
+    | "complications"
+    | "complications-waiting"
+    | "ongoing"
+    | "complete"
+    | "abandoned";
+  banner: string;
   icon: string;
-  rows: LibrarySession[];
-  onOpen: (row: LibrarySession) => void;
-  badge?: boolean;
-  danger?: boolean;
+  title: string;
+  onClick: () => void;
+  progress?: number;
+  endDate?: string | null;
 }) {
-  if (rows.length === 0) return null;
+  const typeClass =
+    cardType === "complications-waiting"
+      ? "card-type-complications card-type-complications-waiting"
+      : `card-type-${cardType}`;
   return (
-    <section className={`dash-section${danger ? " danger" : ""}`}>
-      <h2>{title}</h2>
-      <ul>
-        {rows.map((row) => {
-          const bonus = row.draft?.retryDifficultyBonus ?? 0;
-          return (
-            <li key={row.id}>
-              <button type="button" onClick={() => onOpen(row)}>
-                <img src={icon} alt="" width={28} height={28} />
-                <strong>{projectLabel(row)}</strong>
-                {badge && bonus > 0 && <span className="retry-badge">+{bonus}</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <button
+      type="button"
+      className={`project-card ${typeClass}`}
+      style={
+        cardType === "ongoing" && progress !== undefined
+          ? { ["--progress" as string]: String(progress) }
+          : undefined
+      }
+      onClick={onClick}
+    >
+      <span className="project-card-top-banner">{banner}</span>
+      <img src={icon} alt="" />
+      <h3>{title}</h3>
+      {cardType === "ongoing" && endDate && (
+        <span className="project-ongoing-end-date">{endDate}</span>
+      )}
+    </button>
   );
 }
 
@@ -422,7 +622,7 @@ function ProjectModal({
   row: LibrarySession;
   mode: "draft" | "submitted" | "ready";
   storyteller: boolean;
-  join: { role: string; token: string };
+  join: {role: string; token: string;};
   snapshot: ChronicleSnapshot | null;
   busy: boolean;
   onClose: () => void;
@@ -440,7 +640,7 @@ function ProjectModal({
 
   const skills = V5_SKILLS.map((skill) => {
     const value = snapshot?.pcs[row.charKey]?.skills?.[skill] ?? 0;
-    return { skill, value };
+    return {skill, value};
   });
   const advantages = snapshot?.advantages[row.charKey] ?? [];
   const end = endDateFrom(draft);
@@ -471,7 +671,7 @@ function ProjectModal({
               <input
                 value={draft.title}
                 disabled={busy || (lockedPlayer && !stEdit)}
-                onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                onChange={(event) => setDraft({...draft, title: event.target.value})}
               />
             </label>
             {mode === "draft" && !storyteller && (
@@ -481,7 +681,7 @@ function ProjectModal({
                   rows={4}
                   value={draft.notes}
                   disabled={busy}
-                  onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                  onChange={(event) => setDraft({...draft, notes: event.target.value})}
                 />
               </label>
             )}
@@ -492,7 +692,7 @@ function ProjectModal({
                 className="goal-field"
                 value={draft.goal}
                 disabled={busy || (lockedPlayer && !stEdit)}
-                onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
+                onChange={(event) => setDraft({...draft, goal: event.target.value})}
               />
             </label>
           </>
@@ -502,15 +702,15 @@ function ProjectModal({
           <div className="three-col">
             <label className="companion-field">
               Proposed stake
-              <textarea rows={3} value={draft.proposedStake} disabled={busy} onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })} />
+              <textarea rows={3} value={draft.proposedStake} disabled={busy} onChange={(event) => setDraft({...draft, proposedStake: event.target.value})} />
             </label>
             <label className="companion-field">
               Proposed traits
-              <textarea rows={3} value={draft.proposedTraits} disabled={busy} onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })} />
+              <textarea rows={3} value={draft.proposedTraits} disabled={busy} onChange={(event) => setDraft({...draft, proposedTraits: event.target.value})} />
             </label>
             <label className="companion-field">
               Proposed rewards
-              <textarea rows={3} value={draft.proposedRewards} disabled={busy} onChange={(event) => setDraft({ ...draft, proposedRewards: event.target.value })} />
+              <textarea rows={3} value={draft.proposedRewards} disabled={busy} onChange={(event) => setDraft({...draft, proposedRewards: event.target.value})} />
             </label>
           </div>
         )}
@@ -518,7 +718,7 @@ function ProjectModal({
         {(mode === "draft" && !storyteller) && (
           <label className="companion-field">
             Launch notes
-            <textarea rows={3} value={draft.launchNotes} disabled={busy} onChange={(event) => setDraft({ ...draft, launchNotes: event.target.value })} />
+            <textarea rows={3} value={draft.launchNotes} disabled={busy} onChange={(event) => setDraft({...draft, launchNotes: event.target.value})} />
           </label>
         )}
 
@@ -557,7 +757,7 @@ function ProjectModal({
               <select
                 value={draft.incrementUnit}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, incrementUnit: event.target.value as ProjectDraft["incrementUnit"] })}
+                onChange={(event) => setDraft({...draft, incrementUnit: event.target.value as ProjectDraft["incrementUnit"]})}
               >
                 <option value="">—</option>
                 {["days", "weeks", "fortnights", "months", "seasons", "years", "decades"].map((unit) => (
@@ -572,7 +772,7 @@ function ProjectModal({
                 min={1}
                 value={draft.incrementNum}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, incrementNum: Math.max(1, Number(event.target.value) || 1) })}
+                onChange={(event) => setDraft({...draft, incrementNum: Math.max(1, Number(event.target.value) || 1)})}
               />
             </label>
             <label className="companion-field">
@@ -584,11 +784,11 @@ function ProjectModal({
                 onChange={(event) => {
                   const raw = event.target.value;
                   if (!raw) {
-                    setDraft({ ...draft, startDate: null });
+                    setDraft({...draft, startDate: null});
                     return;
                   }
                   const [year, month, day] = raw.split("-").map(Number);
-                  setDraft({ ...draft, startDate: { year: year!, month: month!, day: day! } });
+                  setDraft({...draft, startDate: {year: year!, month: month!, day: day!}});
                 }}
               />
             </label>
@@ -598,7 +798,7 @@ function ProjectModal({
                 type="number"
                 value={draft.projectDieModifier}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, projectDieModifier: Number(event.target.value) || 0 })}
+                onChange={(event) => setDraft({...draft, projectDieModifier: Number(event.target.value) || 0})}
               />
             </label>
             <p className="companion-muted">
@@ -638,10 +838,10 @@ function ProjectModal({
               <select
                 value={draft.launchSkill}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, launchSkill: event.target.value })}
+                onChange={(event) => setDraft({...draft, launchSkill: event.target.value})}
               >
                 <option value="">—</option>
-                {skills.map(({ skill, value }) => (
+                {skills.map(({skill, value}) => (
                   <option key={skill} value={skill}>{skill} ({value})</option>
                 ))}
               </select>
@@ -651,7 +851,7 @@ function ProjectModal({
                 type="checkbox"
                 checked={draft.specialty}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, specialty: event.target.checked })}
+                onChange={(event) => setDraft({...draft, specialty: event.target.checked})}
               />
               {" "}Specialty (+1)
             </label>
@@ -660,7 +860,7 @@ function ProjectModal({
               <select
                 value={draft.launchAdvantage}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, launchAdvantage: event.target.value })}
+                onChange={(event) => setDraft({...draft, launchAdvantage: event.target.value})}
               >
                 <option value="">—</option>
                 {advantages.map((row) => {
@@ -675,7 +875,7 @@ function ProjectModal({
                 type="number"
                 value={draft.launchModifier}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, launchModifier: Number(event.target.value) || 0 })}
+                onChange={(event) => setDraft({...draft, launchModifier: Number(event.target.value) || 0})}
               />
             </label>
             <h3>Contributors</h3>
@@ -724,7 +924,7 @@ function ProjectModal({
                 rows={3}
                 value={draft.rewards}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, rewards: event.target.value })}
+                onChange={(event) => setDraft({...draft, rewards: event.target.value})}
               />
             </label>
             <label className="companion-field">
@@ -733,7 +933,7 @@ function ProjectModal({
                 rows={3}
                 value={draft.reviewNotes}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, reviewNotes: event.target.value })}
+                onChange={(event) => setDraft({...draft, reviewNotes: event.target.value})}
               />
             </label>
             <label className="companion-field">
@@ -741,7 +941,7 @@ function ProjectModal({
                 type="checkbox"
                 checked={draft.isFinalDecision}
                 disabled={busy}
-                onChange={(event) => setDraft({ ...draft, isFinalDecision: event.target.checked })}
+                onChange={(event) => setDraft({...draft, isFinalDecision: event.target.checked})}
               />
               {" "}Final decision (no player Return)
             </label>
@@ -755,7 +955,7 @@ function ProjectModal({
               rows={3}
               value={draft.forReview}
               disabled={busy}
-              onChange={(event) => setDraft({ ...draft, forReview: event.target.value })}
+              onChange={(event) => setDraft({...draft, forReview: event.target.value})}
             />
           </label>
         )}
@@ -855,7 +1055,7 @@ function ProjectModal({
                 type="button"
                 disabled={busy || !draft.reviewNotes.trim()}
                 onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, { reviewNotes: draft.reviewNotes });
+                  await patchProject(row.id, join.role, join.token, {reviewNotes: draft.reviewNotes});
                   await projectAction(row.id, join.role, join.token, "return");
                   onClose();
                 })}
@@ -871,7 +1071,7 @@ function ProjectModal({
                 type="button"
                 disabled={busy || draft.isFinalDecision || !draft.forReview.trim()}
                 onClick={() => void run(async () => {
-                  await patchProject(row.id, join.role, join.token, { forReview: draft.forReview });
+                  await patchProject(row.id, join.role, join.token, {forReview: draft.forReview});
                   await projectAction(row.id, join.role, join.token, "return");
                   onClose();
                 })}
@@ -924,4 +1124,4 @@ export function readProjectDirty(user: CompanionUser, rows: LibrarySession[]): b
   return baseline !== fp;
 }
 
-export { hubHref };
+export {hubHref};

@@ -12,7 +12,7 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Hub shipped (first unit):** Draft → Submitted → Ready for Launch + Launch stub; Project Dashboard token/hub; ST Approve gate; deck rows; U7 Open Roll UI retired. **Does not** replace U7a (chronicle snapshot push). **Next:** Launch dice UI, post-fail branches, In Progress / Complete polish.
+- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip; player Logged In As dropdown; WATCH token stack. **Does not** replace U7a. **Next:** Launch dice UI, post-fail branches, real In Progress progression.
 
 ## Where this UI lives
 
@@ -22,12 +22,12 @@ The companion map’s top-right winged control (today labeled **Games**) is **re
 
 That dashboard is where the player reaches:
 
-1. **Their projects** at every lifecycle stage (Draft, Submitted, Ready for Launch, later In Progress / Complete / Abandoned—see sections below and the rough mockup).
-2. **Deck of Complications games started from a failed Project Launch** — shown under a **Complications…** band (as in [`Rough Mockup (Player Screen).jpg`](Rough%20Mockup%20(Player%20Screen).jpg), nested with Ready to Launch for now; final placement can refine with §6).
-3. **Live Deck of Complications games other players are playing** — not in the mockup yet; plan a **row of tokens along the top right** of the dashboard for watching those.
-4. **This player’s Deck of Complications games that are not tied to a Project Launch** — layout TBD later. There will rarely be more than one; the Storyteller may never allow a second table-roll deck while another is open, but the hub should still be able to show them if it happens.
+1. **Their projects** as portrait cards in **Draft Projects**, a merged **Submitted Projects** band (submitted + ready/roll + own complications decks), **In Progress**, and **RESOLVED** (complete then abandoned).
+2. **Own open Deck of Complications** sessions as complications-style cards in the Submitted band (not a separate “Your decks” list).
+3. **Other players’ live decks** as the top-right **WATCH** token stack (collapsed offset → expand on hover).
+4. Chrome: circular **Back to map** left of the title; player **Logged In As** dropdown (absolute, top-right); Storyteller **character strip** along the top of the viewport.
 
-Clicking a **project tile** opens that project’s modal. Clicking a **deck** entry/token opens that deck session (same join/token model as today).
+Clicking a **project card** opens that project’s modal. Clicking a **complications card** or **watch token** opens that deck session.
 
 The short-lived U7 prototype that treated `/library` as a flat “Games” list with New Project bolted on is superseded by this hub.
 
