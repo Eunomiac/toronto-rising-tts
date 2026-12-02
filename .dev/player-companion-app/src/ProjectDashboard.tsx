@@ -227,35 +227,67 @@ function HoldButton({
   disabled?: boolean;
 }) {
   const [holding, setHolding] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const completedRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!holding) return;
+    completedRef.current = false;
     const timer = window.setTimeout(() => {
+      completedRef.current = true;
       setHolding(false);
+      setNudge(false);
       onComplete();
     }, 900);
     return () => window.clearTimeout(timer);
   }, [holding, onComplete]);
+
+  const releaseEarly = () => {
+    if (!holding || completedRef.current) {
+      setHolding(false);
+      return;
+    }
+    setHolding(false);
+    setNudge(false);
+    // Restart the nudge animation even if it was already playing.
+    window.requestAnimationFrame(() => setNudge(true));
+  };
+
   return (
     <button
       ref={buttonRef}
       type="button"
-      className={`project-modal__btn project-modal__btn--danger hold-btn${holding ? " holding" : ""}`}
+      className={[
+        "project-modal__btn project-modal__btn--danger hold-btn",
+        holding ? "holding" : "",
+        nudge ? "nudge" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       disabled={disabled}
       onPointerDown={(event) => {
+        if (disabled) return;
         const width = buttonRef.current?.offsetWidth;
         if (width) {
           buttonRef.current?.style.setProperty("--hold-btn-width", `${width}px`);
         }
         event.currentTarget.setPointerCapture?.(event.pointerId);
+        setNudge(false);
         setHolding(true);
       }}
-      onPointerUp={() => setHolding(false)}
-      onPointerCancel={() => setHolding(false)}
-      onPointerLeave={() => setHolding(false)}
+      onPointerUp={releaseEarly}
+      onPointerCancel={releaseEarly}
+      onPointerLeave={releaseEarly}
     >
       <span className="hold-btn__label">{label}</span>
-      <span className="hold-btn__fill" aria-hidden="true">
+      <span
+        className="hold-btn__fill"
+        aria-hidden="true"
+        onAnimationEnd={(event) => {
+          if (event.animationName.includes("hold-nudge")) setNudge(false);
+        }}
+      >
         <span className="hold-btn__fill-text">{label}</span>
       </span>
     </button>

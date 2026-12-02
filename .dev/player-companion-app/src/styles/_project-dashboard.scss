@@ -843,6 +843,21 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
+/* Quick partial fill, then a slow drain — tap feedback that a hold is required. */
+@keyframes project-hold-nudge {
+  0% {
+    width: 0%;
+  }
+
+  14% {
+    width: 34%;
+  }
+
+  100% {
+    width: 0%;
+  }
+}
+
 // Project lifecycle modals (player + Storyteller)
 // Shared chrome: leather panel, gold border/type, Caudex inputs, blurred hub behind.
 .project-modal-backdrop {
@@ -925,16 +940,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__header {
-    position: relative;
-    z-index: 10;
     flex: 0 0 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.65rem;
     padding: 0.85rem 1rem 0.55rem;
-    border-bottom: 1px solid rgba(219, 199, 114, 0.35);
-    background: #000;
+    border-bottom: none;
+    background: transparent;
 
     h2,
     .project-modal__title-input {
@@ -977,7 +990,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       border-bottom: none;
-      background: #000;
+      background: transparent;
       padding-bottom: 0.15rem;
 
       h2 {
@@ -1023,11 +1036,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    // Compact body; modest padding + negative margin lets glow bleed under the
-    // solid black header/footer (z-index) without cropping as hard.
-    padding: 1rem;
-    margin-top: -0.35rem;
-    margin-bottom: -0.35rem;
+    // Extra vertical padding gives pulse/glow room inside overflow:auto;
+    // matching negative margin keeps the body flush with header/footer chrome.
+    padding: 2.5rem 1rem;
+    margin-top: -1.25rem;
+    margin-bottom: -1.25rem;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -1826,21 +1839,19 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__actions {
-    position: relative;
-    z-index: 10;
     flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
-    border-top: 1px solid rgba(219, 199, 114, 0.35);
-    background: #000;
+    border-top: none;
+    background: transparent;
 
     &--pair {
       justify-content: center;
       border-top: none;
-      background: #000;
+      background: transparent;
       gap: 1.25rem;
       padding-top: 0.25rem;
     }
@@ -1952,10 +1963,19 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       animation: project-hold-fill 0.9s linear forwards;
     }
 
+    &.nudge .hold-btn__fill {
+      animation: project-hold-nudge 0.95s cubic-bezier(0.2, 0.7, 0.25, 1) forwards;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       &.holding .hold-btn__fill {
         animation: none;
         width: 100%;
+      }
+
+      &.nudge .hold-btn__fill {
+        animation: none;
+        width: 0%;
       }
     }
   }
