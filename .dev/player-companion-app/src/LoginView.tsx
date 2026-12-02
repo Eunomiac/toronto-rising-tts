@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { STORYTELLER_KEY, type CharacterKey, type CompanionUser } from "./identity";
 
 /** Left→right order matching the login hero art. */
@@ -14,7 +15,68 @@ const LOGIN_FIGURES: ReadonlyArray<{
   { key: "blackCaesar", label: "Black Caesar", src: "/assets/images/pcs/blackCaesar.webp", seat: "purple" },
 ];
 
+const MOBILE_LOGIN_QUERY = "(max-width: 64rem)";
+
+function closestPickToStageCenter(stage: HTMLElement): HTMLElement | null {
+  const picks = [...stage.querySelectorAll<HTMLElement>(".companion-login__pick")];
+  if (picks.length === 0) return null;
+  const mid = stage.scrollLeft + stage.clientWidth / 2;
+  let best: HTMLElement | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const pick of picks) {
+    const center = pick.offsetLeft + pick.offsetWidth / 2;
+    const distance = Math.abs(center - mid);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = pick;
+    }
+  }
+  return best;
+}
+
+function setEmphasizedPick(stage: HTMLElement, active: HTMLElement | null) {
+  for (const pick of stage.querySelectorAll<HTMLElement>(".companion-login__pick")) {
+    pick.classList.toggle("is-emphasized", pick === active);
+  }
+}
+
 export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => void }) {
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const media = window.matchMedia(MOBILE_LOGIN_QUERY);
+    let frame = 0;
+
+    const sync = () => {
+      frame = 0;
+      if (!media.matches) {
+        setEmphasizedPick(stage, null);
+        return;
+      }
+      setEmphasizedPick(stage, closestPickToStageCenter(stage));
+    };
+
+    const requestSync = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(sync);
+    };
+
+    sync();
+    stage.addEventListener("scroll", requestSync, { passive: true });
+    media.addEventListener("change", sync);
+    window.addEventListener("resize", requestSync);
+
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      stage.removeEventListener("scroll", requestSync);
+      media.removeEventListener("change", sync);
+      window.removeEventListener("resize", requestSync);
+    };
+  }, []);
+
   return (
     <main className="companion-login">
       <img
@@ -26,7 +88,11 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
       />
       <h1 className="companion-login__title">Toronto Rising</h1>
 
-      <div className="companion-login__stage" aria-label="Choose your character">
+      <div
+        ref={stageRef}
+        className="companion-login__stage"
+        aria-label="Choose your character"
+      >
         {LOGIN_FIGURES.map((figure) => (
           <button
             key={figure.key}

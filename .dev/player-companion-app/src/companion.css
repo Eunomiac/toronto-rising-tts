@@ -230,7 +230,7 @@
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: clamp(0.15rem, 1.2vw, 1.1rem);
   width: 100%;
@@ -253,7 +253,7 @@
   box-sizing: border-box;
   flex: 1 1 0;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   min-width: 0;
   max-width: 17.5rem;
@@ -274,7 +274,7 @@
   width: auto;
   max-width: 100%;
   object-fit: contain;
-  object-position: bottom center;
+  object-position: center center;
   pointer-events: none;
   user-select: none;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
@@ -283,8 +283,11 @@
     filter 0.22s ease;
 }
 
-.companion-login__pick:hover .companion-login__figure,
-.companion-login__pick:focus-visible .companion-login__figure {
+/*
+ * Shared emphasis — desktop hover/focus + mobile snap target (.is-emphasized).
+ * Add future shared effects here only.
+ */
+.companion-login__pick:is(:hover, :focus-visible, .is-emphasized) .companion-login__figure {
   transform: translateY(-0.4rem) scale(1.035);
   filter:
     drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6))
@@ -356,8 +359,7 @@
     transition: none;
   }
 
-  .companion-login__pick:hover .companion-login__figure,
-  .companion-login__pick:focus-visible .companion-login__figure {
+  .companion-login__pick:is(:hover, :focus-visible, .is-emphasized) .companion-login__figure {
     transform: none;
   }
 }
