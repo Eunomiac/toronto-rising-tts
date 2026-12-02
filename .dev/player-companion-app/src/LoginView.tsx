@@ -196,13 +196,14 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
             autoAlpha: 0.92,
             scale: 1,
             filter: "blur(0px)",
-            duration: 1.35,
+            duration: 2.05,
             ease: "power2.out",
           },
-          0.12,
+          0.2,
         );
 
-        const waveStarts = [0.95, 1.38, 1.78];
+        // Tight wave gaps so rings overlap and the spread reads as one motion.
+        const waveStarts = [1.25, 1.52, 1.78];
         INTRO_WAVES.forEach((keys, waveIndex) => {
           const els = keys
             .map((key) => stage.querySelector<HTMLElement>(`[data-login-key="${key}"]`))
@@ -213,15 +214,15 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
             {
               x: 0,
               autoAlpha: 1,
-              duration: 0.9,
-              ease: "power3.out",
+              duration: 1.45,
+              ease: "power2.out",
             },
             waveStarts[waveIndex] ?? 1,
           );
         });
 
         if (storyteller) {
-          introTl.to(storyteller, { autoAlpha: 1, duration: 0.35, ease: "power1.out" }, ">-0.15");
+          introTl.to(storyteller, { autoAlpha: 1, duration: 0.55, ease: "power1.out" }, ">-0.25");
         }
       };
 
