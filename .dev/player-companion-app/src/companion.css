@@ -250,6 +250,9 @@
 }
 
 .companion-login__pick {
+  --character-color: #ff2e2e;
+
+  position: relative;
   box-sizing: border-box;
   flex: 1 1 0;
   display: flex;
@@ -268,6 +271,26 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.companion-login__pick--red {
+  --character-color: #ff0000; /* Lord Lucien */
+}
+
+.companion-login__pick--orange {
+  --character-color: #ff9900; /* Rashid */
+}
+
+.companion-login__pick--pink {
+  --character-color: #ff6cff; /* Aishe */
+}
+
+.companion-login__pick--brown {
+  --character-color: #d8bd8b; /* Fomorach */
+}
+
+.companion-login__pick--purple {
+  --character-color: #a45eff; /* Black Caesar */
+}
+
 .companion-login__figure {
   display: block;
   height: 100%;
@@ -283,15 +306,77 @@
     filter 0.22s ease;
 }
 
+.companion-login-button-label-container {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: min(90%, 14rem);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+  transition: opacity 0.22s ease;
+
+  span {
+    transition: color 0.22s ease, text-shadow 0.22s ease;
+    display: block;
+    color: var(--character-color);
+    font-family: "Penumbra Flare", serif;
+    font-size: 2rem;
+    line-height: 1.05;
+    text-transform: uppercase;
+
+    &.companion-login-button-label-small {
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      text-transform: none;
+    }
+
+    &.companion-login-button-label-title {
+      font-size: clamp(1.05rem, 2.4vw, 1.55rem);
+    }
+
+    &.companion-login-button-label-firstName {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+    }
+
+    &.companion-login-button-label-surName {
+      font-size: clamp(1.1rem, 2.6vw, 1.75rem);
+    }
+  }
+}
+
 /*
  * Shared emphasis — desktop hover/focus + mobile snap target (.is-emphasized).
  * Add future shared effects here only.
  */
-.companion-login__pick:is(:hover, :focus-visible, .is-emphasized) .companion-login__figure {
-  transform: translateY(-0.4rem) scale(1.035);
-  filter:
-    drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6))
-    drop-shadow(0 0 12px rgba(219, 199, 114, 0.28));
+.companion-login__pick:is(:hover, :focus-visible, .is-emphasized) {
+
+  .companion-login__figure {
+    transform: translateY(-0.4rem) scale(1.035);
+      filter:
+        drop-shadow(0 14px 22px var(--character-color))
+        drop-shadow(0 0 12px var(--character-color));
+  }
+
+  .companion-login-button-label-container {
+    opacity: 1;
+    span {
+      color: #FFFFFF;
+      text-shadow:
+        0 0 5px #000000,
+        0 0 15px var(--character-color),
+        0 0 15px var(--character-color),
+        0 0 5px #000000,
+        0 0 5px #000000,
+        0 0 5px #000000,
+        0 0 5px #000000;
+    }
+  }
+
+
 }
 
 .companion-login__pick:focus-visible {

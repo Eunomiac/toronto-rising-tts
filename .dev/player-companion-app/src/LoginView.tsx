@@ -7,12 +7,55 @@ const LOGIN_FIGURES: ReadonlyArray<{
   label: string;
   src: string;
   seat: string;
+  title: string;
+  firstName: string;
+  surName: string;
 }> = [
-  { key: "fomorach", label: "Fomorach", src: "/assets/images/pcs/fomorach.webp", seat: "brown" },
-  { key: "aishe", label: "Aishe", src: "/assets/images/pcs/aishe.webp", seat: "pink" },
-  { key: "lordLucien", label: "Lord Lucien", src: "/assets/images/pcs/lucien.webp", seat: "red" },
-  { key: "rashid", label: "Rashid", src: "/assets/images/pcs/rashid.webp", seat: "orange" },
-  { key: "blackCaesar", label: "Black Caesar", src: "/assets/images/pcs/blackCaesar.webp", seat: "purple" },
+  {
+    key: "fomorach",
+    label: "Fomorach",
+    src: "/assets/images/pcs/fomorach.webp",
+    seat: "brown",
+    title: "Nosferatu Primogen",
+    firstName: "Fomórach",
+    surName: "",
+  },
+  {
+    key: "aishe",
+    label: "Aishe",
+    src: "/assets/images/pcs/aishe.webp",
+    seat: "pink",
+    title: "Malkavian Primogen",
+    firstName: "Aishe",
+    surName: "Tache",
+  },
+  {
+    key: "lordLucien",
+    label: "Lord Lucien",
+    src: "/assets/images/pcs/lucien.webp",
+    seat: "red",
+    title: "Prince",
+    firstName: "Lucien",
+    surName: "St. Clair",
+  },
+  {
+    key: "rashid",
+    label: "Rashid",
+    src: "/assets/images/pcs/rashid.webp",
+    seat: "orange",
+    title: "Seneschal",
+    firstName: "Rashid",
+    surName: "Abdulrahman",
+  },
+  {
+    key: "blackCaesar",
+    label: "Black Caesar",
+    src: "/assets/images/pcs/blackCaesar.webp",
+    seat: "purple",
+    title: "Sheriff",
+    firstName: "Black",
+    surName: "Caesar",
+  },
 ];
 
 const MOBILE_LOGIN_QUERY = "(max-width: 64rem)";
@@ -136,6 +179,15 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
               alt=""
               draggable={false}
             />
+            <div className="companion-login-button-label-container">
+              <span className="companion-login-button-label-top">Login</span>
+              <span className="companion-login-button-label-small">as</span>
+              <span className="companion-login-button-label-title">{figure.title}</span>
+              <span className="companion-login-button-label-firstName">{figure.firstName}</span>
+              {figure.surName ? (
+                <span className="companion-login-button-label-surName">{figure.surName}</span>
+              ) : null}
+            </div>
           </button>
         ))}
       </div>
