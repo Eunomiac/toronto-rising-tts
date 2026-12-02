@@ -1011,27 +1011,33 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     flex-direction: column;
     gap: 0.85rem;
     padding: 0.85rem 1rem;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
 
   &--roomy &__body {
     gap: 1rem;
   }
 
+  // Roomy = comfortable fixed min-heights and natural stacking. Do not flex-shrink
+  // sections into the viewport (that crushed Goal/Stake on short phones). When the
+  // stack is taller than max-height, &__body scrolls.
   &--roomy &__section {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 0 auto;
+    min-height: auto;
   }
 
   &--roomy &__field {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 0 0 auto;
+    min-height: auto;
   }
 
   &--roomy &__field textarea {
-    flex: 1 1 auto;
+    flex: none;
     min-height: 8rem;
-    height: 100%;
+    height: auto;
   }
 
   &--roomy &__field--notes textarea {
@@ -1844,7 +1850,37 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 }
 
 @media (max-width: 40rem) {
+  .project-modal-backdrop {
+    padding: 0.5rem;
+    align-items: center;
+  }
+
   .project-modal {
+    --modal-max-height: calc(100dvh - 1rem);
+
+    width: min(42rem, calc(100vw - 1rem));
+
+    &--roomy,
+    &--storyteller,
+    &--storyteller.project-modal--roomy,
+    &--compact,
+    &--prompt {
+      max-height: var(--modal-max-height);
+    }
+
+    &__body {
+      padding: 0.75rem 0.85rem 1rem;
+      gap: 1rem;
+    }
+
+    &--roomy &__field textarea {
+      min-height: 6.5rem;
+    }
+
+    &--roomy &__field--notes textarea {
+      min-height: 9rem;
+    }
+
     &__row--3,
     &__row--duration,
     &__row--launch,
@@ -1872,6 +1908,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &__proposals-plain,
     &__proposals-plain--summary {
       grid-template-columns: 1fr;
+    }
+
+    // One column: keep stake/goal textareas readable instead of sharing a short row.
+    &__row--3 .project-modal__field textarea {
+      min-height: 5.5rem;
     }
   }
 }
