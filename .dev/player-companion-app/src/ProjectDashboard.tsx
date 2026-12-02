@@ -854,10 +854,28 @@ function ProjectModal({
     () => row.draft ?? emptyProjectDraft("", row.charKey),
   );
   const [editingTitle, setEditingTitle] = useState(false);
+  const lockedPlayer = mode !== "draft";
+  const stEdit = storyteller && mode === "submitted";
+  const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
+  const roomy = mode === "draft" || stEdit;
+
   useEffect(() => {
     setDraft(row.draft ?? emptyProjectDraft("", row.charKey));
     setEditingTitle(false);
   }, [row]);
+
+  // ST submitted form: default Start to the chronicle present-day clock when unset.
+  useEffect(() => {
+    if (!stEdit || !snapshot?.presentDay) return;
+    setDraft((current) => {
+      if (current.startDate || row.draft?.startDate) return current;
+      const day = snapshot.presentDay;
+      return {
+        ...current,
+        startDate: { year: day.year, month: day.month, day: day.day },
+      };
+    });
+  }, [stEdit, snapshot, row]);
 
   const skills = V5_SKILLS.map((skill) => {
     const value = snapshot?.pcs?.[row.charKey]?.skills?.[skill] ?? 0;
@@ -865,10 +883,6 @@ function ProjectModal({
   });
   const advantages = snapshot?.advantages?.[row.charKey] ?? [];
   const end = endDateFrom(draft);
-  const lockedPlayer = mode !== "draft";
-  const stEdit = storyteller && mode === "submitted";
-  const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
-  const roomy = mode === "draft" || stEdit;
 
   const run = async (fn: () => Promise<unknown>) => {
     onBusy(true);
@@ -938,14 +952,15 @@ function ProjectModal({
         </header>
 
         <div className="project-modal__body">
-          {(mode === "draft" || stEdit) && (
+          {stEdit && (
             <section className="project-modal__section">
               <label className="project-modal__field project-modal__field--goal">
                 <span>Goal</span>
                 <input
                   type="text"
                   value={draft.goal}
-                  disabled={busy || (lockedPlayer && !stEdit)}
+                  disabled={busy}
+                  placeholder="Final goal of this project"
                   onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
                 />
               </label>
@@ -961,7 +976,24 @@ function ProjectModal({
                     rows={6}
                     value={draft.notes}
                     disabled={busy}
+                    placeholder="Private notes for yourself — the Storyteller never sees these"
                     onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                  />
+                </label>
+              </section>
+              <section className="project-modal__section">
+                <label
+                  className={`project-modal__field project-modal__field--goal${
+                    draft.goal.trim() ? "" : " project-modal__field--required"
+                  }`}
+                >
+                  <span>Goal</span>
+                  <input
+                    type="text"
+                    value={draft.goal}
+                    disabled={busy}
+                    placeholder="What is the final goal of this project? (required to submit)"
+                    onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
                   />
                 </label>
               </section>
@@ -974,6 +1006,7 @@ function ProjectModal({
                       rows={4}
                       value={draft.proposedStake}
                       disabled={busy}
+                      placeholder="How do you plan to meet any required stake?"
                       onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
                     />
                   </label>
@@ -983,6 +1016,7 @@ function ProjectModal({
                       rows={4}
                       value={draft.proposedTraits}
                       disabled={busy}
+                      placeholder="Suggested Advantage + Skill to roll"
                       onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })}
                     />
                   </label>
@@ -992,6 +1026,7 @@ function ProjectModal({
                       rows={4}
                       value={draft.proposedRewards}
                       disabled={busy}
+                      placeholder="Ideas for mechanical rewards if this succeeds"
                       onChange={(event) => setDraft({ ...draft, proposedRewards: event.target.value })}
                     />
                   </label>
@@ -1002,6 +1037,7 @@ function ProjectModal({
                     rows={5}
                     value={draft.launchNotes}
                     disabled={busy}
+                    placeholder="Memoriam, site/district aspects, special powers, and who else might contribute (advisory only)"
                     onChange={(event) => setDraft({ ...draft, launchNotes: event.target.value })}
                   />
                 </label>

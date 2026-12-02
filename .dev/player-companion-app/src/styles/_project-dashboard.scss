@@ -493,26 +493,28 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     .project-card-top-banner {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      height: 80%;
-      width: 80%;
+      height: 78%;
+      // Near-full width + generous end padding so flared glyphs (SUBMITTED) clear the pill caps.
+      width: calc(100% + (2 * var(--card-side-padding)) - 0.2rem);
+      max-width: calc(100% + (2 * var(--card-side-padding)));
       margin-top: 2%;
-      border-radius: calc(var(--card-height) * 0.12);
+      border-radius: 999px;
       background: rgba(0, 0, 0, 0.25);
       font-family: 'Penumbra Flare', $serif;
-      font-size: calc(var(--card-font-size) * 0.72);
+      font-size: calc(var(--card-font-size) * 0.54);
       line-height: 1;
+      letter-spacing: 0.05em;
       text-align: center;
-      padding: 0 0.25em;
+      padding: 0 calc(var(--card-banner-height) * 0.55);
       text-shadow:
         0.5px 0.5px 0px #ffffff,
         -0.5px -0.5px 0px #000000;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow: visible;
     }
 
     > img,
@@ -587,7 +589,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &.card-type-submitted {
       .project-card-top-banner {
         background: #dbc772;
-        color: #8f8145;
+        color: #5c5328;
         box-shadow:
           1px 1px 1px #fff,
           -1px -1px 1px #000;
@@ -730,6 +732,26 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       font-size: 0.8rem;
       opacity: 0.85;
     }
+  }
+}
+
+@keyframes project-goal-required-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      2px 3px 6px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(219, 199, 114, 0.35),
+      0 0 8px rgba(219, 199, 114, 0.18);
+  }
+
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      2px 3px 6px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(240, 223, 160, 0.85),
+      0 0 14px rgba(219, 199, 114, 0.55),
+      0 0 28px rgba(219, 199, 114, 0.28);
   }
 }
 
@@ -1094,6 +1116,25 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &--goal input {
       font-weight: 700;
       color: #fff4d8;
+    }
+
+    &--goal.project-modal__field--required input {
+      animation: project-goal-required-glow 1.8s ease-in-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.04),
+          2px 3px 6px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(219, 199, 114, 0.7),
+          0 0 12px rgba(219, 199, 114, 0.35);
+      }
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(240, 223, 160, 0.42);
+      font-weight: 400;
     }
 
     &--num {
