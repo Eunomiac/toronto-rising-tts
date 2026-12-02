@@ -43,6 +43,7 @@ export default defineConfig(({ command }) => ({
       "/api/create": "http://127.0.0.1:8789",
       "/api/projects": "http://127.0.0.1:8789",
       "/api/sessions": "http://127.0.0.1:8789",
+      // /api/session/*/chronicle and /pins stay on sessionPinsPlugin (local Vite store + offline fixture).
       "/api/host": { target: "http://127.0.0.1:8789", ws: true },
       "/parties": { target: "http://127.0.0.1:8789", ws: true },
     },

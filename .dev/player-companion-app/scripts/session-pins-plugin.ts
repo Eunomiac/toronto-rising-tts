@@ -2,10 +2,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import worker from '../worker/index.js';
 import { handleChronicleRequest } from '../worker/chronicleStore.js';
+import { devChronicleFixture } from './dev-chronicle-fixture.ts';
 
 /**
  * Local Vite stand-in for the Cloudflare Worker session-pin and chronicle routes so
  * `?session=` and Dashboard POSTs can be exercised without wrangler.
+ *
+ * Chronicle GET returns a rich offline fixture until the Dashboard pushes a live
+ * snapshot (so Project Launch can exercise present-day / skills / advantages locally).
  */
 export function sessionPinsPlugin(): Plugin {
   const hostSecret = process.env.COMPLICATIONS_HOST_SECRET
@@ -56,6 +60,46 @@ export function sessionPinsPlugin(): Plugin {
                 return Boolean(environment.HOST_SECRET) && secret === environment.HOST_SECRET;
               },
             }) ?? new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+            // Local UI work: serve / fill an offline fixture when the store is empty or
+            // only has a sparse shell (present day, no PC skills / advantages yet).
+            if (request.method === 'GET') {
+              const sessionCode = decodeURIComponent(url.pathname.split('/')[3] ?? 'tts-tr');
+              const fixture = devChronicleFixture(sessionCode);
+              if (workerResponse.status === 404) {
+                workerResponse = new Response(JSON.stringify(fixture), {
+                  status: 200,
+                  headers: { 'content-type': 'application/json; charset=utf-8' },
+                });
+              } else if (workerResponse.ok) {
+                const stored = await workerResponse.json() as {
+                  presentDay?: unknown;
+                  pcs?: Record<string, unknown>;
+                  advantages?: Record<string, unknown>;
+                  source?: string;
+                  updatedAt?: string;
+                };
+                const pcsEmpty = !stored.pcs || Object.keys(stored.pcs).length === 0;
+                const advEmpty = !stored.advantages || Object.keys(stored.advantages).length === 0;
+                if (pcsEmpty || advEmpty) {
+                  workerResponse = new Response(JSON.stringify({
+                    ...fixture,
+                    presentDay: stored.presentDay ?? fixture.presentDay,
+                    source: stored.source === 'live' ? 'live' : 'offline',
+                    updatedAt: stored.updatedAt || fixture.updatedAt,
+                    pcs: pcsEmpty ? fixture.pcs : stored.pcs,
+                    advantages: advEmpty ? fixture.advantages : stored.advantages,
+                  }), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json; charset=utf-8' },
+                  });
+                } else {
+                  workerResponse = new Response(JSON.stringify(stored), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json; charset=utf-8' },
+                  });
+                }
+              }
+            }
           } else {
             workerResponse = await worker.fetch(workerRequest, environment);
           }
