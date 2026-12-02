@@ -48,6 +48,7 @@ export function LaunchRollOverlay({
   const rootRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
   const summaryInnerRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const rollBtnRef = useRef<HTMLButtonElement>(null);
   const resultActionsRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +88,7 @@ export function LaunchRollOverlay({
 
       const tray = trayRef.current;
       const summaryInner = summaryInnerRef.current;
+      const closeBtn = closeBtnRef.current;
       const rollBtn = rollBtnRef.current;
       const resultActions = resultActionsRef.current;
       if (!tray) return;
@@ -95,12 +97,16 @@ export function LaunchRollOverlay({
       const blanks = tray.querySelectorAll<HTMLElement>(".launch-roll__die--blank");
       const dieShadow = "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65))";
       const blankDim = `brightness(0.48) ${dieShadow}`;
+      const exitChrome = [closeBtn, rollBtn].filter(Boolean);
       const reduced = prefersReducedMotion();
 
       if (reduced) {
-        gsap.set([rollBtn, resultActions, summaryInner].filter(Boolean), { clearProps: "all" });
+        gsap.set([rollBtn, closeBtn, resultActions, summaryInner].filter(Boolean), {
+          clearProps: "all",
+        });
         gsap.set(dice, { clearProps: "all" });
         if (blanks.length > 0) gsap.set(blanks, { filter: blankDim });
+        if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0, display: "none" });
         if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
         if (summaryInner) gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
         if (resultActions) gsap.set(resultActions, { autoAlpha: 1, y: 0 });
@@ -123,13 +129,14 @@ export function LaunchRollOverlay({
         onComplete: () => setPhase("done"),
       });
 
-      if (rollBtn) {
-        tl.to(rollBtn, {
+      if (exitChrome.length > 0) {
+        tl.to(exitChrome, {
           autoAlpha: 0,
           y: 8,
           scale: 0.92,
           duration: 0.28,
           ease: "power2.in",
+          stagger: 0.04,
         });
       }
 
@@ -146,7 +153,7 @@ export function LaunchRollOverlay({
             stagger: { each: 0.06, from: "random" },
             ease: "back.out(1.4)",
           },
-          rollBtn ? "-=0.12" : 0,
+          exitChrome.length > 0 ? "-=0.12" : 0,
         );
       }
 
@@ -200,6 +207,8 @@ export function LaunchRollOverlay({
   const showResultCopy = phase !== "idle" && outcome != null;
   const showResultActions = phase !== "idle" && outcome != null;
   const showRollButton = phase === "idle" || phase === "rolling";
+  // Close stays mounted through the roll exit tween, then unmounts once settled.
+  const showCloseButton = phase === "idle" || phase === "rolling";
 
   return (
     <div className="launch-roll-backdrop" role="presentation">
@@ -212,14 +221,18 @@ export function LaunchRollOverlay({
       >
         <header className="launch-roll__header">
           <h2 id="launch-roll-title">{title || "Launch Roll"}</h2>
-          <button
-            type="button"
-            className="project-modal__close"
-            aria-label="Close"
-            onClick={onClose}
-          >
-            ×
-          </button>
+          {showCloseButton ? (
+            <button
+              ref={closeBtnRef}
+              type="button"
+              className="project-modal__close"
+              aria-label="Close"
+              disabled={phase !== "idle"}
+              onClick={onClose}
+            >
+              ×
+            </button>
+          ) : null}
         </header>
 
         <div className="launch-roll__body">
