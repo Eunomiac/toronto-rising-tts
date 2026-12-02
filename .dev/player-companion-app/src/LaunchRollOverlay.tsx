@@ -47,6 +47,8 @@ export function LaunchRollOverlay({
 }: LaunchRollOverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
+  const trayVeilRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
   const summaryInnerRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const rollBtnRef = useRef<HTMLButtonElement>(null);
@@ -87,6 +89,8 @@ export function LaunchRollOverlay({
       if (phase !== "rolling" || !outcome) return;
 
       const tray = trayRef.current;
+      const trayVeil = trayVeilRef.current;
+      const summary = summaryRef.current;
       const summaryInner = summaryInnerRef.current;
       const closeBtn = closeBtnRef.current;
       const rollBtn = rollBtnRef.current;
@@ -98,16 +102,21 @@ export function LaunchRollOverlay({
       const dieShadow = "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65))";
       const blankDim = `brightness(0.48) ${dieShadow}`;
       const exitChrome = [closeBtn, rollBtn].filter(Boolean);
+      const summaryBorder = summaryBorderColor(outcome);
+      const trayBorderLit = "rgba(219, 199, 114, 0.45)";
       const reduced = prefersReducedMotion();
 
       if (reduced) {
-        gsap.set([rollBtn, closeBtn, resultActions, summaryInner].filter(Boolean), {
+        gsap.set([rollBtn, closeBtn, resultActions, summaryInner, trayVeil].filter(Boolean), {
           clearProps: "all",
         });
         gsap.set(dice, { clearProps: "all" });
         if (blanks.length > 0) gsap.set(blanks, { filter: blankDim });
         if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0, display: "none" });
         if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0, display: "none" });
+        if (trayVeil) gsap.set(trayVeil, { autoAlpha: 0 });
+        if (tray) gsap.set(tray, { borderColor: trayBorderLit });
+        if (summary) gsap.set(summary, { borderColor: summaryBorder });
         if (summaryInner) gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
         if (resultActions) gsap.set(resultActions, { autoAlpha: 1, y: 0 });
         setPhase("done");
@@ -116,6 +125,9 @@ export function LaunchRollOverlay({
 
       if (summaryInner) gsap.set(summaryInner, { autoAlpha: 0, y: 12 });
       if (resultActions) gsap.set(resultActions, { autoAlpha: 0, y: 10 });
+      if (trayVeil) gsap.set(trayVeil, { autoAlpha: 1 });
+      gsap.set(tray, { borderColor: "#000000" });
+      if (summary) gsap.set(summary, { borderColor: "#000000" });
       gsap.set(dice, {
         autoAlpha: 0,
         y: -80,
@@ -140,6 +152,29 @@ export function LaunchRollOverlay({
         });
       }
 
+      const diceStart = exitChrome.length > 0 ? "-=0.12" : 0;
+
+      if (trayVeil) {
+        tl.to(
+          trayVeil,
+          {
+            autoAlpha: 0,
+            duration: 0.65,
+            ease: "power1.inOut",
+          },
+          diceStart,
+        );
+      }
+
+      tl.to(
+        tray,
+        {
+          borderColor: trayBorderLit,
+          duration: 0.55,
+        },
+        diceStart,
+      );
+
       if (dice.length > 0) {
         tl.to(
           dice,
@@ -153,7 +188,7 @@ export function LaunchRollOverlay({
             stagger: { each: 0.06, from: "random" },
             ease: "back.out(1.4)",
           },
-          exitChrome.length > 0 ? "-=0.12" : 0,
+          diceStart,
         );
       }
 
@@ -181,6 +216,17 @@ export function LaunchRollOverlay({
         );
       }
 
+      if (summary) {
+        tl.to(
+          summary,
+          {
+            borderColor: summaryBorder,
+            duration: 0.35,
+          },
+          "<",
+        );
+      }
+
       if (resultActions) {
         tl.to(
           resultActions,
@@ -201,7 +247,8 @@ export function LaunchRollOverlay({
     { dependencies: [phase, outcome], scope: rootRef },
   );
 
-  const tone = outcome ? resultTone(outcome) : "idle";
+  // Keep black borders until the roll finishes — tone classes only lock the final color.
+  const tone = phase === "done" && outcome ? resultTone(outcome) : "idle";
   const headline = outcome ? formatLaunchResultHeadline(outcome) : "";
   const showDice = phase !== "idle" && outcome != null;
   const showResultCopy = phase !== "idle" && outcome != null;
@@ -209,6 +256,7 @@ export function LaunchRollOverlay({
   const showRollButton = phase === "idle" || phase === "rolling";
   // Close stays mounted through the roll exit tween, then unmounts once settled.
   const showCloseButton = phase === "idle" || phase === "rolling";
+  const trayLit = phase === "done";
 
   return (
     <div className="launch-roll-backdrop" role="presentation">
@@ -240,7 +288,7 @@ export function LaunchRollOverlay({
 
           <div
             ref={trayRef}
-            className={`launch-roll__tray${phase === "idle" ? " launch-roll__tray--idle" : ""}`}
+            className={`launch-roll__tray${trayLit ? " launch-roll__tray--lit" : ""}`}
             aria-label={
               showDice ? `${outcome.poolSize} dice` : "Dice tray — waiting to roll"
             }
@@ -252,6 +300,7 @@ export function LaunchRollOverlay({
               aria-hidden
               draggable={false}
             />
+            <div ref={trayVeilRef} className="launch-roll__tray-veil" aria-hidden />
             {showDice && outcome.dice.length === 0 ? (
               <p className="launch-roll__empty">No dice in the pool.</p>
             ) : null}
@@ -268,6 +317,7 @@ export function LaunchRollOverlay({
           </div>
 
           <aside
+            ref={summaryRef}
             className={`launch-roll__summary launch-roll__summary--${tone}`}
             aria-live="polite"
             aria-hidden={!showResultCopy}
@@ -505,4 +555,9 @@ function resultTone(outcome: LaunchRollOutcome): string {
   if (outcome.label === "Critical Win") return "crit";
   if (outcome.label === "Win") return "win";
   return "fail";
+}
+
+function summaryBorderColor(outcome: LaunchRollOutcome): string {
+  if (outcome.label === "Win" || outcome.label === "Critical Win") return "#ffffff";
+  return "#c43c30";
 }

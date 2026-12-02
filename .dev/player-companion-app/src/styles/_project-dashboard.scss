@@ -2214,15 +2214,15 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.45rem;
     min-height: 7.5rem;
     padding: 0.85rem 0.65rem;
-    border: 1px solid rgba(219, 199, 114, 0.45);
+    // Always 1px — only border-color is animated (avoids vertical layout jumps).
+    border: 1px solid #000;
     border-radius: 4px;
-    // Same ink bed as the hub Atmosphere; particles sit on top (screen blend).
+    // Same ink bed as the hub Atmosphere; particles sit under a fading black veil.
     background: #050203;
     box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
 
-    &--idle {
-      border-color: rgba(255, 255, 255, 0.12);
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+    &--lit {
+      border-color: rgba(219, 199, 114, 0.45);
     }
   }
 
@@ -2241,9 +2241,17 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     filter: saturate(1.15) contrast(1.05);
   }
 
+  &__tray-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #000;
+    pointer-events: none;
+  }
+
   &__empty {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     margin: 0;
     font-family: 'Caudex', $serif;
     font-size: 0.95rem;
@@ -2252,7 +2260,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
   &__die {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: block;
     width: 3.1rem;
     height: 3.1rem;
@@ -2299,17 +2307,15 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__summary {
     margin: 0;
     padding: 0.85rem 0.95rem;
-    border: 1px solid #fff;
+    // Always 1px — border-color animates from black to the result tone.
+    border: 1px solid #000;
     border-radius: 4px;
     background: #000;
     text-align: center;
     min-height: 3.4rem;
-
-    &--idle {
-      border-color: rgba(255, 255, 255, 0.12);
-      background: #000;
-      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
-    }
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
 
     &--win,
     &--crit {
@@ -2322,15 +2328,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
     &--total-fail {
       border-color: #c43c30;
-      // Red fill arrives with the revealed result (see `.launch-roll--done`).
-      padding: 0;
-      display: grid;
-      place-items: center;
     }
   }
 
   &--done &__summary--total-fail {
     background: #c43c30;
+    box-shadow: none;
   }
 
   &__summary-inner {
