@@ -315,7 +315,8 @@
   flex-direction: column;
   align-items: center;
   width: max-content;
-  max-width: min(90%, 14rem);
+  /* Do not cap below the largest name — a tight max-width makes overflow
+     text start at the left edge, so long firstNames look shoved right. */
   transform: translate(-50%, -50%);
   opacity: 0;
   pointer-events: none;
@@ -325,13 +326,14 @@
   span {
     transition: color 0.22s ease, text-shadow 0.22s ease;
     display: block;
-    width: 100%;
+    width: max-content;
     color: var(--character-color);
     font-family: "Penumbra Flare", serif;
     font-size: 2rem;
     line-height: 1.05;
     text-align: center;
     text-transform: uppercase;
+    white-space: nowrap;
 
     &.companion-login-button-label-small {
       font-size: 1rem;
