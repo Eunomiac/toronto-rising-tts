@@ -36,8 +36,20 @@ describe("library token", () => {
   });
 
   it("treats ready projects as actionable for flash hints", () => {
-    expect(libraryRowNeedsPlayerAction(projectRow("draft"))).toBe(false);
-    expect(libraryRowNeedsPlayerAction(projectRow("ready"))).toBe(true);
+    expect(libraryRowNeedsPlayerAction(projectRow("draft"), "aishe")).toBe(false);
+    expect(libraryRowNeedsPlayerAction(projectRow("ready"), "aishe")).toBe(true);
+    expect(libraryRowNeedsPlayerAction(projectRow("ready"), "storyteller")).toBe(true);
+  });
+
+  it("flashes returned drafts for the owning player only", () => {
+    expect(libraryRowNeedsPlayerAction(projectRow("returned"), "aishe")).toBe(true);
+    expect(libraryRowNeedsPlayerAction(projectRow("returned"), "rashid")).toBe(false);
+    expect(libraryRowNeedsPlayerAction(projectRow("returned"), "storyteller")).toBe(false);
+  });
+
+  it("flashes for-review projects for the Storyteller only", () => {
+    expect(libraryRowNeedsPlayerAction(projectRow("for-review"), "storyteller")).toBe(true);
+    expect(libraryRowNeedsPlayerAction(projectRow("for-review"), "aishe")).toBe(false);
   });
 });
 

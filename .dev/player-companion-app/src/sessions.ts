@@ -1,4 +1,4 @@
-import type { CharacterKey, CompanionUser } from "./identity";
+import { isStoryteller, type CharacterKey, type CompanionUser } from "./identity";
 import {
   approveComplete,
   endDateFrom,
@@ -64,10 +64,22 @@ export async function roomNeedsPlayer(roomId: string): Promise<boolean> {
   return waitingOnPlayer(body);
 }
 
-export function libraryRowNeedsPlayerAction(row: LibrarySession): boolean {
+/** Whether this library row should flash the map Project Dashboard token for `viewer`. */
+export function libraryRowNeedsPlayerAction(
+  row: LibrarySession,
+  viewer: CompanionUser,
+): boolean {
   if (row.status !== "open") return false;
   if (row.kind === "project-launch") {
-    return row.stage === "ready" || row.stage === "roll" || row.stage === "outcome";
+    const stage = row.stage;
+    if (stage === "ready" || stage === "roll" || stage === "outcome") return true;
+    if (stage === "returned") {
+      return !isStoryteller(viewer) && row.charKey === viewer;
+    }
+    if (stage === "for-review") {
+      return isStoryteller(viewer);
+    }
+    return false;
   }
   return Boolean(row.deckRoomId);
 }

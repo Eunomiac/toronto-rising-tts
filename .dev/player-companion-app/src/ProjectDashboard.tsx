@@ -120,9 +120,11 @@ function storytellerActionRank(row: LibrarySession): number {
   if (row.status === "abandoned" || row.stage === "abandoned") return 80;
   if (row.status === "finished") return 70;
   const stage = row.stage;
-  if (stage === "submitted") return 0;
+  if (stage === "for-review") return 0;
+  if (stage === "submitted") return 1;
   if (stage === "storyteller-finish" || stage === "collected-pending") return 10;
   if (stage === "ready" || stage === "roll" || stage === "outcome") return 20;
+  if (stage === "returned") return 25;
   if (stage === "draft" || stage === "goal") return 30;
   return 40;
 }
@@ -137,12 +139,14 @@ function cardPropsForProject(row: LibrarySession): {
     | "abandoned";
   banner: string;
   icon: string;
+  attention: boolean;
 } {
   if (row.status === "finished") {
     return {
       cardType: "complete",
       banner: "COMPLETE",
       icon: "/assets/icons/projects/project-complete.svg",
+      attention: false,
     };
   }
   const sec = projectSection(row);
@@ -151,20 +155,25 @@ function cardPropsForProject(row: LibrarySession): {
       cardType: "abandoned",
       banner: "ABANDONED",
       icon: "/assets/icons/projects/project-abandoned.svg",
+      attention: false,
     };
   }
   if (sec === "draft") {
+    const returned = row.stage === "returned";
     return {
       cardType: "draft",
-      banner: "DRAFT",
+      banner: returned ? "RETURNED" : "DRAFT",
       icon: "/assets/icons/projects/project-draft.svg",
+      attention: returned,
     };
   }
   if (sec === "submitted") {
+    const review = row.stage === "for-review";
     return {
       cardType: "submitted",
-      banner: "SUBMITTED",
+      banner: review ? "REVIEW" : "SUBMITTED",
       icon: "/assets/icons/projects/project-submitted.svg",
+      attention: review,
     };
   }
   if (sec === "ready") {
@@ -173,6 +182,7 @@ function cardPropsForProject(row: LibrarySession): {
       cardType: "roll",
       banner: bonus > 0 ? `READY! +${bonus}` : "READY!",
       icon: "/assets/icons/projects/project-roll.svg",
+      attention: true,
     };
   }
   if (row.status === "open" && (row.stage === "storyteller-finish" || row.stage === "collected-pending")) {
@@ -180,12 +190,14 @@ function cardPropsForProject(row: LibrarySession): {
       cardType: "ongoing",
       banner: "",
       icon: "/assets/icons/projects/project-ongoing.svg",
+      attention: false,
     };
   }
   return {
     cardType: "draft",
     banner: "DRAFT",
     icon: "/assets/icons/projects/project-draft.svg",
+    attention: false,
   };
 }
 
@@ -587,6 +599,7 @@ export function ProjectDashboard({
                   cardType={props.cardType}
                   banner={props.banner}
                   icon={props.icon}
+                  attention={props.attention}
                   title={projectLabel(row)}
                   progress={
                     props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
@@ -625,16 +638,20 @@ export function ProjectDashboard({
                 <h3>NEW<br />PROJECT</h3>
               </button>
             )}
-            {drafts.map((row) => (
-              <ProjectCard
-                key={row.id}
-                cardType="draft"
-                banner="DRAFT"
-                icon="/assets/icons/projects/project-draft.svg"
-                title={projectLabel(row)}
-                onClick={() => openProject(row)}
-              />
-            ))}
+            {drafts.map((row) => {
+              const props = cardPropsForProject(row);
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={props.cardType}
+                  banner={props.banner}
+                  icon={props.icon}
+                  attention={props.attention}
+                  title={projectLabel(row)}
+                  onClick={() => openProject(row)}
+                />
+              );
+            })}
           </div>
         </section>
       )}
@@ -696,18 +713,14 @@ export function ProjectDashboard({
           </div>
           <div className="project-dashboard-projects-container">
             {submittedBand.map((row) => {
-              const ready = projectSection(row) === "ready";
-              const bonus = row.draft?.retryDifficultyBonus ?? 0;
+              const props = cardPropsForProject(row);
               return (
                 <ProjectCard
                   key={row.id}
-                  cardType={ready ? "roll" : "submitted"}
-                  banner={ready ? (bonus > 0 ? `READY! +${bonus}` : "READY!") : "SUBMITTED"}
-                  icon={
-                    ready
-                      ? "/assets/icons/projects/project-roll.svg"
-                      : "/assets/icons/projects/project-submitted.svg"
-                  }
+                  cardType={props.cardType}
+                  banner={props.banner}
+                  icon={props.icon}
+                  attention={props.attention}
                   title={projectLabel(row)}
                   onClick={() => openProject(row)}
                 />
@@ -861,6 +874,7 @@ function ProjectCard({
   progress,
   endDate,
   ownerColor,
+  attention = false,
 }: {
   cardType:
     | "draft"
@@ -878,11 +892,14 @@ function ProjectCard({
   progress?: number;
   endDate?: string | null;
   ownerColor?: string;
+  attention?: boolean;
 }) {
   const typeClass =
     cardType === "complications-waiting"
       ? "card-type-complications card-type-complications-waiting"
       : `card-type-${cardType}`;
+  const pulse =
+    attention || cardType === "roll" || cardType === "complications-waiting";
   const style: Record<string, string> = {};
   if (cardType === "ongoing" && progress !== undefined) {
     style["--progress"] = String(progress);
@@ -893,7 +910,9 @@ function ProjectCard({
   return (
     <button
       type="button"
-      className={`project-card ${typeClass}${ownerColor ? " project-card--owner-tint" : ""}`}
+      className={`project-card ${typeClass}${pulse ? " project-card--attention" : ""}${
+        ownerColor ? " project-card--owner-tint" : ""
+      }`}
       style={Object.keys(style).length > 0 ? style : undefined}
       onClick={onClick}
     >
@@ -1073,6 +1092,17 @@ function ProjectModal({
         </header>
 
         <div className="project-modal__body">
+          {mode === "draft" && !storyteller && draft.reviewNotes.trim() && (
+            <aside className="project-modal__review-banner" aria-label="Storyteller review notes">
+              <p>{draft.reviewNotes}</p>
+            </aside>
+          )}
+          {stEdit && draft.forReview.trim() && (
+            <aside className="project-modal__review-banner" aria-label="Player review notes">
+              <p>{draft.forReview}</p>
+            </aside>
+          )}
+
           {stEdit && (
             <section className="project-modal__section">
               <label className="project-modal__field project-modal__field--goal project-modal__field--inline">
@@ -1168,12 +1198,6 @@ function ProjectModal({
                   />
                 </label>
               </section>
-              {draft.reviewNotes && (
-                <section className="project-modal__section project-modal__callout">
-                  <h3 className="project-modal__section-title">Storyteller review</h3>
-                  <p>{draft.reviewNotes}</p>
-                </section>
-              )}
             </>
           )}
 
@@ -1229,12 +1253,6 @@ function ProjectModal({
           {stEdit && (
             <>
               <section className="project-modal__section">
-                {draft.forReview && (
-                  <div className="project-modal__plain">
-                    <span>For review</span>
-                    <p>{draft.forReview}</p>
-                  </div>
-                )}
                 <div className="project-modal__proposals-plain">
                   <div>
                     <span>Proposed Stake</span>

@@ -71,8 +71,8 @@ function parseRoute(pathname: string, search: string): Route {
   return { kind: "map" };
 }
 
-async function rowNeedsPlayer(row: LibrarySession): Promise<boolean> {
-  if (!libraryRowNeedsPlayerAction(row)) return false;
+async function rowNeedsPlayer(row: LibrarySession, viewer: CompanionUser): Promise<boolean> {
+  if (!libraryRowNeedsPlayerAction(row, viewer)) return false;
   if (row.kind === "project-launch") return true;
   if (!row.deckRoomId) return false;
   return roomNeedsPlayer(row.deckRoomId);
@@ -123,7 +123,7 @@ export function CompanionShell() {
           setProjectDirty(readProjectDirty(user, rows));
           const open = rows.filter((row) => row.status === "open");
           if (isStoryteller(user)) {
-            const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row)));
+            const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row, user)));
             if (!active) return;
             setAwaitingAction(flags.some(Boolean));
             setObserverGame(false);
@@ -131,7 +131,7 @@ export function CompanionShell() {
           }
           const mine = open.filter((row) => row.charKey === user && row.join.role === "player");
           const watching = open.some((row) => row.join.role === "observer");
-          const flags = await Promise.all(mine.map((row) => rowNeedsPlayer(row)));
+          const flags = await Promise.all(mine.map((row) => rowNeedsPlayer(row, user)));
           if (!active) return;
           setAwaitingAction(flags.some(Boolean));
           setObserverGame(watching);

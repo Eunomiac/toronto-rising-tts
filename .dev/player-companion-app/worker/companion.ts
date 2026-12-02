@@ -390,7 +390,11 @@ async function listProjectLaunches(request: Request, env: Env, origin: string): 
   const sessions = (body.sessions ?? [])
     .map(normalizeSession)
     .filter((session) => session.kind === "project-launch" && session.status === "open")
-    .filter((session) => session.stage === "submitted" || session.stage === "ready")
+    .filter((session) => (
+      session.stage === "submitted"
+      || session.stage === "for-review"
+      || session.stage === "ready"
+    ))
     .map((session) => ({
       ...publicForRole(session, "storyteller"),
       ...projectUrls(publicOrigin, session),
@@ -511,13 +515,17 @@ async function patchProjectSession(
 
   const draft = session.draft ?? emptyProjectDraft("", session.charKey);
   if (auth === "player") {
-    if (session.stage === "draft") {
+    if (session.stage === "draft" || session.stage === "returned") {
       const filtered: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(body)) {
         if (PLAYER_DRAFT_KEYS.has(key)) filtered[key] = value;
       }
       const nextDraft = mergeProjectDraft(draft, filtered, { scopeResetsDifficulty: false });
-      const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft, stage: "draft" });
+      // Stay on `returned` until Submit so the pulse/flash remains until the player acts.
+      const updated = await writeRegistryPatch(env, sessionId, {
+        draft: nextDraft,
+        stage: session.stage,
+      });
       if (!updated) return json({ error: "Failed to update" }, 500);
       return json({
         session: publicAuthSession(updated, auth),
@@ -536,14 +544,18 @@ async function patchProjectSession(
     return json({ error: "Players cannot edit this project in its current stage" }, 400);
   }
 
-  if (session.stage !== "submitted") {
+  if (session.stage !== "submitted" && session.stage !== "for-review") {
     return json({ error: "Storyteller can only edit Submitted projects" }, 400);
   }
   const nextDraft = mergeProjectDraft(draft, body, { scopeResetsDifficulty: true });
   if (!nextDraft.pcContributors.includes(session.charKey)) {
     nextDraft.pcContributors = [session.charKey, ...nextDraft.pcContributors];
   }
-  const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft, stage: "submitted" });
+  // Stay on `for-review` until Approve/Return so ST attention chrome remains.
+  const updated = await writeRegistryPatch(env, sessionId, {
+    draft: nextDraft,
+    stage: session.stage,
+  });
   if (!updated) return json({ error: "Failed to update" }, 500);
   return json({
     session: publicAuthSession(updated, auth),
@@ -579,35 +591,45 @@ async function projectAction(
 
   if (action === "submit") {
     if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
-    if (session.stage !== "draft") return json({ error: "Only drafts can be submitted" }, 400);
+    if (session.stage !== "draft" && session.stage !== "returned") {
+      return json({ error: "Only drafts can be submitted" }, 400);
+    }
     if (!draft.goal.trim()) return json({ error: "Goal is required to submit" }, 400);
     return respond({ stage: "submitted", draft: { ...draft, forReview: "" } });
   }
 
   if (action === "approve") {
     if (auth !== "storyteller" && auth !== "host") return json({ error: "Unauthorized" }, 401);
-    if (session.stage !== "submitted") return json({ error: "Only Submitted projects can be approved" }, 400);
+    if (session.stage !== "submitted" && session.stage !== "for-review") {
+      return json({ error: "Only Submitted projects can be approved" }, 400);
+    }
     if (!approveComplete(draft)) return json({ error: "Fill all required fields before Approve" }, 400);
-    return respond({ stage: "ready", draft });
+    return respond({ stage: "ready", draft: { ...draft, forReview: "" } });
   }
 
   if (action === "return") {
     if (auth === "storyteller" || auth === "host") {
-      if (session.stage !== "submitted") return json({ error: "Return to draft only from Submitted" }, 400);
+      if (session.stage !== "submitted" && session.stage !== "for-review") {
+        return json({ error: "Return to draft only from Submitted" }, 400);
+      }
       if (!draft.reviewNotes.trim()) return json({ error: "reviewNotes required to Return" }, 400);
-      return respond({ stage: "draft", draft });
+      return respond({ stage: "returned", draft });
     }
     if (auth === "player") {
       if (session.stage !== "ready") return json({ error: "Return for review only from Ready" }, 400);
       if (draft.isFinalDecision) return json({ error: "Storyteller marked this as final" }, 400);
       if (!draft.forReview.trim()) return json({ error: "forReview required to Return" }, 400);
-      return respond({ stage: "submitted", draft });
+      return respond({ stage: "for-review", draft });
     }
     return json({ error: "Unauthorized" }, 401);
   }
 
   if (action === "withdraw") {
-    if (session.stage !== "submitted" && session.stage !== "ready") {
+    if (
+      session.stage !== "submitted"
+      && session.stage !== "for-review"
+      && session.stage !== "ready"
+    ) {
       return json({ error: "Withdraw only from Submitted or Ready" }, 400);
     }
     return respond({
@@ -625,7 +647,9 @@ async function projectAction(
 
   if (action === "delete") {
     if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
-    if (session.stage !== "draft") return json({ error: "Only drafts can be deleted" }, 400);
+    if (session.stage !== "draft" && session.stage !== "returned") {
+      return json({ error: "Only drafts can be deleted" }, 400);
+    }
     const removed = await registry(env).fetch(
       new Request("https://registry/remove", {
         method: "POST",

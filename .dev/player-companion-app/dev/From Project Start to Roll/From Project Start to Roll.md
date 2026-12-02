@@ -81,7 +81,7 @@ Then, one more full-width field at the bottom:
 
 - `launchNotes` — here, the player can specify things like whether they plan to launch this Project as part of a Memoriam, whether they are launching this Project in a Site or District that may have Aspects with special rules for Launching Projects, or if they are using any special powers or abilities relating to Projects on this Launch roll. **This is also where the player may declare whether any other players (or NPCs) are contributing.** That declaration is **advisory only**; the Storyteller sets the real contributor lists later and is not required to match the player’s text.
 
-Finally, if the Storyteller has sent the Project back for revision (see next section), any `reviewNotes` are displayed here in a readonly field.
+If the Storyteller has sent the Project back for revision, the stage is `returned` (still listed under **Draft Projects**). The card banner reads **RETURNED** and pulses like a Ready card; the map Project Dashboard token flashes for that player. `reviewNotes` appear in a black box with a red border directly under the modal title.
 
 At the very bottom is a horizontal row of buttons:
 
@@ -103,7 +103,7 @@ Players can open and view any of their Projects, but they cannot edit any of the
 
 The Storyteller can visit each player’s project dashboard (for example via tabs). When the Storyteller opens a Submitted Project, they see all fields entered by the player **except** `notes` (i.e. `title`, `goal`, `proposedStake`, `proposedTraits`, `proposedRewards`, and `launchNotes`).
 
-If this Project was previously in **Ready for Launch** and the player used **Return** with `forReview` filled in, the Storyteller also sees that `forReview` text (readonly context for reconsideration). On a first-time Submit, `forReview` is absent or empty.
+If this Project was previously in **Ready for Launch** and the player used **Return** with `forReview` filled in, the stage is `for-review` (still listed under **Submitted Projects**). The card banner reads **REVIEW** and pulses like a Ready card; the map token flashes for the Storyteller. `forReview` appears in a black box with a red border directly under the modal title. On a first-time Submit, `forReview` is absent or empty.
 
 - `title` and `goal` are editable for the Storyteller; the other player-authored proposal fields are not
 
@@ -143,7 +143,7 @@ Below are the Storyteller controls for configuring the Project and preparing it 
 
 - `otherContributors` — an array of strings defining other contributors to the project. Presented to the ST as a one-line text field where the Storyteller can enter a comma-delimited list of NPCs (or other parties) that will also count as contributors. When unfocused, this list is parsed and its entries are added to the array.
 
-The total number of contributors (the number of active PC buttons, plus the number of entries in the other-contributors line) is displayed to the right.
+The section label shows the total count with pluralization (for example **1 Contributor** / **2 Contributors**).
 
 #### Project Rewards
 
@@ -160,7 +160,7 @@ Beneath the above fields is a row of buttons:
 
 - **Save** — saves the Project as still a Submitted Project, without moving it to Ready for Launch
 - **Approve** — greyed out until the **configuration** fields required to launch are filled: Project Duration (`incrementUnit`, `incrementNum`, `startDate`; `projectDieModifier` may remain `0`), Project Launch (`scope`, `difficulty`, `launchSkill`, `specialty` as boolean, **`launchAdvantage` chosen**, `launchModifier` may be `0`), Project Contributors (at least the owner), and Project Rewards (**`rewards` non-empty** — blank rewards are not allowed). **`reviewNotes` and `isFinalDecision` are not part of this gate.** When clicked, moves the Project into that player’s **Ready for Launch** section (see §4). It does **not** auto-open the Launch dice UI; the player opens the tile and presses **Launch** when ready.
-- **Return** — greyed out unless `reviewNotes` is filled in; returns the Project to the **Draft Projects** section for the player to revise according to the instructions given
+- **Return** — greyed out unless `reviewNotes` is filled in; sets stage to `returned` and keeps the Project in the player’s **Draft Projects** section (pulsing **RETURNED** card) for revision
 - **Cancel** — closes the Project window without saving any changes. If changes have been made to the Project, the ST is asked to confirm
 
 ### 4. Ready for Launch Section
@@ -179,8 +179,8 @@ Controls:
 
 - **Launch** — centered in the body (not the footer). Opens the dice-roller stub with pool/difficulty from `launchSkill`, `specialty` (+1 if true), `launchAdvantage` (available/free dots only), `launchModifier`, and `difficulty` (+ `retryDifficultyBonus` when that applies).
 - Footer (centered): **Return** / **Withdraw** / **Abandon** (hold-to-fill). Close is the red **X** only (no Cancel).
-- **Return** — Greyed out unless `forReview` has been filled in (which cannot be done if `isFinalDecision` is `true`). When clicked, returns the Project to **Submitted Projects** for the Storyteller to reconsider. The Storyteller form then opens with **prior Storyteller configuration values intact** (duration, launch, contributors, rewards, `projectDieModifier`, etc.).
-- **Withdraw** — the Project is returned to the **Draft Projects** section as an unsubmitted draft for the player to edit (or subsequently delete). All values entered by the Storyteller are retained, though they will not be displayed to the player while the project is in Draft Projects (that display does not show those fields). When the player Submits again, the Storyteller form reopens with those Storyteller values still filled in.
+- **Return** — Greyed out unless `forReview` has been filled in (which cannot be done if `isFinalDecision` is `true`). When clicked, sets stage to `for-review` and keeps the Project in **Submitted Projects** (pulsing **REVIEW** card) for the Storyteller to reconsider. The Storyteller form then opens with **prior Storyteller configuration values intact** (duration, launch, contributors, rewards, `projectDieModifier`, etc.).
+- **Withdraw** — the Project is returned to the **Draft Projects** section as a plain `draft` (not `returned`) for the player to edit (or subsequently delete). All values entered by the Storyteller are retained, though they will not be displayed to the player while the project is in Draft Projects (that display does not show those fields). When the player Submits again, the Storyteller form reopens with those Storyteller values still filled in.
 - **Abandon** — A click-and-hold-to-fill button that, when full, moves the project to the **Abandoned Projects** section.
 
 ### 5. Project Launch Roll

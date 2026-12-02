@@ -144,8 +144,8 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
       return;
     }
     if (path.endsWith("/return") && request.method() === "POST") {
-      if (store.stage === "submitted") store.stage = "draft";
-      else if (store.stage === "ready") store.stage = "submitted";
+      if (store.stage === "submitted" || store.stage === "for-review") store.stage = "returned";
+      else if (store.stage === "ready") store.stage = "for-review";
       await route.fulfill({
         status: 200,
         contentType: "application/json",

@@ -11,6 +11,7 @@ import {
   finishSession,
   normalizeProjectStage,
   projectDashboardTitle,
+  projectSection,
   publicSessions,
   removeSession,
   sortLibraryForPlayer,
@@ -88,6 +89,32 @@ describe("session registry", () => {
   it("normalizes legacy U7 stages", () => {
     expect(normalizeProjectStage("goal")).toBe("draft");
     expect(normalizeProjectStage("open")).toBe("ready");
+  });
+
+  it("maps returned and for-review into existing hub sections", () => {
+    const base = {
+      id: "p1",
+      charKey: "aishe" as const,
+      kind: "project-launch" as const,
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 0,
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "open" as const,
+      finalTotal: null,
+      createdAt: 1,
+      draft: emptyProjectDraft("T", "aishe"),
+    };
+    expect(projectSection({ ...base, stage: "returned" })).toBe("draft");
+    expect(projectSection({ ...base, stage: "for-review" })).toBe("submitted");
+    expect(projectSection({ ...base, stage: "draft" })).toBe("draft");
+    expect(projectSection({ ...base, stage: "submitted" })).toBe("submitted");
   });
 
   it("requires Approve fields including rewards and launchAdvantage", () => {

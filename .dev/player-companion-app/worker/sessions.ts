@@ -63,7 +63,9 @@ export type ProjectDraft = {
 
 export type SessionStage =
   | "draft"
+  | "returned"
   | "submitted"
+  | "for-review"
   | "ready"
   | "roll"
   | "outcome"
@@ -458,8 +460,8 @@ export function projectSection(session: PublicSession | SessionRecord): ProjectS
   if (session.status === "finished") return null;
   if (session.status === "abandoned" || session.stage === "abandoned") return "abandoned";
   const stage = normalizeProjectStage(session.stage);
-  if (stage === "draft") return "draft";
-  if (stage === "submitted") return "submitted";
+  if (stage === "draft" || stage === "returned") return "draft";
+  if (stage === "submitted" || stage === "for-review") return "submitted";
   if (stage === "ready" || stage === "roll" || stage === "outcome") return "ready";
   return null;
 }
