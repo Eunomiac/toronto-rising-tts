@@ -210,8 +210,8 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
             .filter((el): el is HTMLElement => Boolean(el));
           if (els.length === 0) return;
           const at = waveStarts[waveIndex] ?? 1;
-          // Linear slide = already in motion; opacity still eases in.
-          introTl!.to(els, { x: 0, duration: 1.45, ease: "none" }, at);
+          // Ease-out only: full speed as they appear, then settle into place.
+          introTl!.to(els, { x: 0, duration: 1.45, ease: "power2.out" }, at);
           introTl!.to(els, { autoAlpha: 1, duration: 1.45, ease: "power2.out" }, at);
         });
 
