@@ -949,8 +949,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.65rem;
     padding: 0.85rem 1rem 0.55rem;
     border-bottom: none;
-    // Opaque + z-index so body glow gutter (negative margin) does not cover title/close.
-    background: #000;
+    // Transparent so body glow gutter shows through; z-index keeps title/close above it.
+    background: transparent;
 
     h2,
     .project-modal__title-input {
@@ -993,7 +993,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       border-bottom: none;
-      background: #000;
+      background: transparent;
       padding-bottom: 0.15rem;
 
       h2 {
@@ -1848,13 +1848,13 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
     border-top: none;
-    // Opaque + z-index so body glow gutter stays under the footer chrome.
-    background: #000;
+    // Transparent so body glow gutter shows through; z-index keeps actions above it.
+    background: transparent;
 
     &--pair {
       justify-content: center;
       border-top: none;
-      background: #000;
+      background: transparent;
       gap: 1.25rem;
       padding-top: 0.25rem;
     }
