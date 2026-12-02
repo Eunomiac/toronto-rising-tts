@@ -93,12 +93,21 @@ describe("markPairedCriticalDice", () => {
 });
 
 describe("scoreLaunchRoll", () => {
-  it("labels Critical Win when there is a pair of 10s even if margin is negative", () => {
+  it("labels Failure when margin is negative even with a pair of 10s", () => {
     const outcome = scoreLaunchRoll([die(10), die(10)], 6);
     expect(outcome.successes).toBe(4);
     expect(outcome.margin).toBe(-2);
+    expect(outcome.hasCriticalPair).toBe(true);
+    expect(outcome.label).toBe("Failure");
+    expect(formatLaunchResultHeadline(outcome)).toBe("FAILURE (−2)");
+  });
+
+  it("labels Critical Win when a pair of 10s meets or beats difficulty", () => {
+    const outcome = scoreLaunchRoll([die(10), die(10)], 3);
+    expect(outcome.successes).toBe(4);
+    expect(outcome.margin).toBe(1);
     expect(outcome.label).toBe("Critical Win");
-    expect(formatLaunchResultHeadline(outcome)).toBe("CRITICAL WIN −2");
+    expect(formatLaunchResultHeadline(outcome)).toBe("CRITICAL WIN +1");
   });
 
   it("labels Win when margin is non-negative without a critical pair", () => {

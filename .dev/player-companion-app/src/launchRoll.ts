@@ -138,10 +138,11 @@ export function scoreLaunchRoll(
   const diff = Math.max(0, Math.floor(difficulty));
   const margin = successes - diff;
   let label: LaunchResultLabel;
+  // Failure beats Critical Win: pairs of 10s only crown a non-negative margin.
   if (successes <= 0) label = "Total Failure";
+  else if (margin < 0) label = "Failure";
   else if (hasCriticalPair) label = "Critical Win";
-  else if (margin >= 0) label = "Win";
-  else label = "Failure";
+  else label = "Win";
 
   return {
     dice: [...dice],
@@ -169,8 +170,7 @@ export function performLaunchRoll(
 export function formatLaunchResultHeadline(outcome: LaunchRollOutcome): string {
   if (outcome.label === "Total Failure") return "TOTAL FAILURE";
   if (outcome.label === "Critical Win") {
-    const sign = outcome.margin >= 0 ? "+" : "−";
-    return `CRITICAL WIN ${sign}${Math.abs(outcome.margin)}`;
+    return `CRITICAL WIN +${Math.max(0, outcome.margin)}`;
   }
   if (outcome.label === "Win") {
     return `WIN +${Math.max(0, outcome.margin)}`;

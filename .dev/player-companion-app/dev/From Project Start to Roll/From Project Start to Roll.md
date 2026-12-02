@@ -212,7 +212,8 @@ Scoring (Merger R21):
 - Each die `6–9` → 1 success; each `10` → 1 success plus **+2 per pair of 10s** (a pair totals four).
 - `margin = successes − effectiveDifficulty`.
 - **Total Failure** when `successes ≤ 0`.
-- Else **Critical Win** if the attempt has at least one pair of 10s (even when margin is negative); else **Win** when `margin ≥ 0`; else **Failure**.
+- Else **Failure** when `margin < 0` (pairs of 10s do **not** override a miss).
+- Else **Critical Win** when the attempt has at least one pair of 10s; else **Win**.
 
 #### Result summary
 
@@ -223,7 +224,7 @@ Result box:
 | Outcome | Headline | Chrome |
 | --- | --- | --- |
 | Win | `N successes` + `WIN +X` | White text & border |
-| Critical Win | `N successes` + `CRITICAL WIN +X` (or `−X`) | White text & border; headline uses the Ready neon glow |
+| Critical Win | `N successes` + `CRITICAL WIN +X` | White text & border; headline uses the Ready neon glow |
 | Failure | `N successes` + `FAILURE (−X)` | Red text & border |
 | Total Failure | `TOTAL FAILURE` only (fills the box) | Red fill, black-on-red text |
 
