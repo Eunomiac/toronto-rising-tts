@@ -391,7 +391,7 @@ export function ProjectDashboard({
     onOpen(hubHref(next, session));
   };
 
-  const showDraftSection = !overview && (!storyteller || drafts.length > 0 || titlePrompt);
+  const showDraftSection = !overview && (!storyteller || drafts.length > 0);
   const showSubmittedSection = !overview && (submittedBand.length > 0 || ownDecks.length > 0);
   const showProgressSection = !overview && inProgress.length > 0;
   const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
@@ -528,12 +528,15 @@ export function ProjectDashboard({
             <h2>Draft Projects</h2>
           </div>
           <div className="project-dashboard-projects-container">
-            {!storyteller && isCharacterKey(user) && !titlePrompt && (
+            {!storyteller && isCharacterKey(user) && (
               <button
                 type="button"
                 className="project-card card-type-new"
                 disabled={busy}
-                onClick={() => setTitlePrompt(true)}
+                onClick={() => {
+                  setNewTitle("");
+                  setTitlePrompt(true);
+                }}
               >
                 <span className="project-card-top-banner" />
                 <img src="/assets/icons/projects/project-new.svg" alt="" />
@@ -551,19 +554,57 @@ export function ProjectDashboard({
               />
             ))}
           </div>
-          {titlePrompt && (
-            <label className="companion-field project-dashboard-title-prompt">
-              Project title
-              <input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} autoFocus />
-              <span className="companion-actions">
-                <button type="button" disabled={busy || !newTitle.trim()} onClick={() => void onCreate()}>
-                  Create
-                </button>
-                <button type="button" onClick={() => setTitlePrompt(false)}>Cancel</button>
-              </span>
-            </label>
-          )}
         </section>
+      )}
+
+      {titlePrompt && (
+        <div className="project-modal-backdrop" role="presentation">
+          <div
+            className="project-modal project-modal--prompt"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-project-title"
+          >
+            <header className="project-modal__header project-modal__header--solo">
+              <h2 id="new-project-title">New Project</h2>
+            </header>
+            <div className="project-modal__body">
+              <label className="project-modal__field project-modal__field--inline">
+                <span>Title:</span>
+                <input
+                  value={newTitle}
+                  aria-label="Project title"
+                  onChange={(event) => setNewTitle(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && newTitle.trim() && !busy) void onCreate();
+                  }}
+                  autoFocus
+                />
+              </label>
+            </div>
+            <footer className="project-modal__actions project-modal__actions--pair">
+              <button
+                type="button"
+                className="project-modal__btn project-modal__btn--gold"
+                disabled={busy || !newTitle.trim()}
+                onClick={() => void onCreate()}
+              >
+                Begin
+              </button>
+              <button
+                type="button"
+                className="project-modal__btn project-modal__btn--gold"
+                disabled={busy}
+                onClick={() => {
+                  setTitlePrompt(false);
+                  setNewTitle("");
+                }}
+              >
+                Cancel
+              </button>
+            </footer>
+          </div>
+        </div>
       )}
 
       {showSubmittedSection && (
@@ -690,12 +731,11 @@ export function ProjectDashboard({
       )}
 
       {modal === "stub-roll" && (
-        <div className="project-modal-backdrop" role="presentation" onClick={() => setModal("ready")}>
+        <div className="project-modal-backdrop" role="presentation">
           <div
             className="project-modal project-modal--compact"
             role="dialog"
             aria-modal="true"
-            onClick={(event) => event.stopPropagation()}
           >
             <header className="project-modal__header">
               <span className="project-modal__stage project-modal__stage--ready">Launch</span>
@@ -818,10 +858,10 @@ function ProjectModal({
   }, [row]);
 
   const skills = V5_SKILLS.map((skill) => {
-    const value = snapshot?.pcs[row.charKey]?.skills?.[skill] ?? 0;
+    const value = snapshot?.pcs?.[row.charKey]?.skills?.[skill] ?? 0;
     return {skill, value};
   });
-  const advantages = snapshot?.advantages[row.charKey] ?? [];
+  const advantages = snapshot?.advantages?.[row.charKey] ?? [];
   const end = endDateFrom(draft);
   const lockedPlayer = mode !== "draft";
   const stEdit = storyteller && mode === "submitted";
@@ -843,13 +883,12 @@ function ProjectModal({
     mode === "draft" ? "Draft" : mode === "submitted" ? "Submitted" : "Ready to Launch";
 
   return (
-    <div className="project-modal-backdrop" role="presentation" onClick={onClose}>
+    <div className="project-modal-backdrop" role="presentation">
       <div
         className={`project-modal${stEdit ? " project-modal--storyteller" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
-        onClick={(event) => event.stopPropagation()}
       >
         <header className="project-modal__header">
           <span className={`project-modal__stage project-modal__stage--${mode}`}>{stageLabel}</span>

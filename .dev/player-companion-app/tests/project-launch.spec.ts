@@ -229,8 +229,10 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.locator(".project-dashboard-watch-token")).toHaveCount(1);
 
     await page.locator("button.project-card.card-type-new").click();
-    await page.getByLabel("Project title").fill("Second Watch");
-    await page.getByRole("button", { name: "Create" }).click();
+    const newProjectDialog = page.getByRole("dialog", { name: "New Project" });
+    await expect(newProjectDialog).toBeVisible();
+    await newProjectDialog.getByLabel("Project title").fill("Second Watch");
+    await newProjectDialog.getByRole("button", { name: "Begin" }).click();
     await expect(page.getByLabel("Goal")).toBeVisible();
     await page.getByLabel("Goal").fill("Secure the haven for winter");
     await page.getByRole("button", { name: "Submit" }).click();

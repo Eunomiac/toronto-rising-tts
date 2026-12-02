@@ -57,7 +57,7 @@ The **Project Dashboard token** on the map:
 
 ### 1. New Project Button
 
-Player clicks the **New Project** button (`assets/icons/projects/project-new.svg`). They are prompted (inline or small modal) to give their new Project a **`title`**. Then the Project appears in the **Draft Projects** section.
+Player clicks the **New Project** button (`assets/icons/projects/project-new.svg`). A leather **New Project** modal overlays the darkened/blurred dashboard (see `MODAL STYLE.png`) and asks for a **`title`** (**Begin** / **Cancel**). Then the Project appears in the **Draft Projects** section. The same modal chrome styles every project input modal.
 
 ### 2. Draft Projects Section
 
