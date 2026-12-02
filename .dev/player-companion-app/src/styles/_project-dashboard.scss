@@ -739,9 +739,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   padding: 0.75rem;
   overflow: hidden;
   background: rgba(4, 1, 2, 0.72);
@@ -772,11 +771,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   margin: 0;
   border: 2px solid var(--modal-gold);
   border-radius: 6px;
+  // Keep under public/assets/images so sync-assets does not wipe it.
   background-color: #0a0708;
-  background-image: url('/assets/black-leather-texture.webp');
-  background-size: cover;
+  background-image: url('/assets/images/textures/black-leather-texture.webp');
+  background-size: 420px auto;
   background-position: center;
-  background-repeat: no-repeat;
+  background-repeat: repeat;
   box-shadow:
     0 22px 56px rgba(0, 0, 0, 0.78),
     0 0 0 1px rgba(0, 0, 0, 0.9),
@@ -788,7 +788,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   // but never taller than the screen (body scrolls inside).
   &--roomy {
     width: min(72rem, calc(100vw - 1.5rem));
-    height: min(90dvh, var(--modal-max-height));
+    height: min(86dvh, var(--modal-max-height));
     max-height: var(--modal-max-height);
   }
 
@@ -820,7 +820,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.65rem;
     padding: 0.85rem 1rem 0.55rem;
     border-bottom: 1px solid rgba(219, 199, 114, 0.35);
-    background: rgba(0, 0, 0, 0.16);
+    background: transparent;
 
     h2,
     .project-modal__title-input {
@@ -1234,7 +1234,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.5rem;
     padding: 0.75rem 1rem 1rem;
     border-top: 1px solid rgba(219, 199, 114, 0.35);
-    background: rgba(0, 0, 0, 0.18);
+    background: transparent;
 
     &--pair {
       justify-content: center;
