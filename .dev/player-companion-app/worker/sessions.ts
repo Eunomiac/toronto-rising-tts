@@ -1,3 +1,9 @@
+/**
+ * Hard-coded chronicle pin + snapshot bucket for the live Toronto Rising table.
+ * Companion and Dashboard always use this; `?session=` is not part of the product URL.
+ */
+export const DEFAULT_SESSION_CODE = "tts-tr";
+
 export const CHARACTER_KEYS = [
   "aishe",
   "blackCaesar",

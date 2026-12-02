@@ -1,3 +1,7 @@
+import { DEFAULT_SESSION_CODE } from "../worker/sessions";
+
+export { DEFAULT_SESSION_CODE };
+
 export const CHARACTERS = [
   { key: "aishe", label: "Aishe" },
   { key: "blackCaesar", label: "Black Caesar" },
@@ -50,7 +54,6 @@ export function characterSeatHex(key: CharacterKey): string {
 }
 
 const USER_KEY = "tr-companion-user";
-const SESSION_KEY = "tr-companion-session";
 
 export function isCharacterKey(value: string | null): value is CharacterKey {
   return CHARACTERS.some((character) => character.key === value);
@@ -72,7 +75,7 @@ export function companionUserLabel(user: CompanionUser): string {
   return user === STORYTELLER_KEY ? "Storyteller" : characterLabel(user);
 }
 
-export function readIdentity(search: string): { user: CompanionUser | null; session: string | null } {
+export function readIdentity(search: string): { user: CompanionUser | null } {
   const params = new URLSearchParams(search);
   const fromUrl = params.get("user");
   const fromStore = window.localStorage.getItem(USER_KEY);
@@ -81,25 +84,28 @@ export function readIdentity(search: string): { user: CompanionUser | null; sess
     : !fromUrl && isCompanionUser(fromStore)
       ? fromStore
       : null;
-  const session = params.get("session") || window.localStorage.getItem(SESSION_KEY);
-  return { user, session };
+  return { user };
 }
 
-export function rememberIdentity(user: CompanionUser, session: string | null) {
+export function rememberIdentity(user: CompanionUser) {
   window.localStorage.setItem(USER_KEY, user);
-  if (session) window.localStorage.setItem(SESSION_KEY, session);
+  // Drop legacy pin-session storage — chronicle/pins always use DEFAULT_SESSION_CODE.
+  try {
+    window.localStorage.removeItem("tr-companion-session");
+  } catch {
+    // ignore
+  }
 }
 
 export function forgetCharacter() {
   window.localStorage.removeItem(USER_KEY);
 }
 
-/** Keep map pin selection in the address when the character (or Storyteller) changes. */
-export function identitySearch(user: CompanionUser, session: string | null): string {
+/** Keep useful query params when the character (or Storyteller) changes; never require session=. */
+export function identitySearch(user: CompanionUser): string {
   const params = new URLSearchParams(window.location.search);
   params.set("user", user);
-  if (session) params.set("session", session);
-  else params.delete("session");
+  params.delete("session");
   const query = params.toString();
   return query ? `?${query}` : "";
 }

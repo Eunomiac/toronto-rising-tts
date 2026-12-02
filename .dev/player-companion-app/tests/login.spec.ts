@@ -22,3 +22,26 @@ test('an unknown name asks for a character', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Project Dashboard' })).toHaveCount(0);
 });
+
+test('cold login without session= still opens the map as the chosen character', async ({ page }) => {
+  await page.route('**/api/sessions?as=*', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ sessions: [] }),
+    });
+  });
+  await page.route('**/api/session/*/chronicle', async (route) => {
+    await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+  });
+  await page.route('**/api/session/*/pins', async (route) => {
+    await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Toronto Rising' })).toBeVisible();
+  await page.getByLabel('Character').selectOption('aishe');
+  await page.getByRole('button', { name: 'Enter' }).click();
+  await expect(page).toHaveURL(/user=aishe/);
+  await expect(page).not.toHaveURL(/session=/);
+  await expect(page.getByRole('button', { name: 'Project Dashboard' })).toBeVisible();
+});

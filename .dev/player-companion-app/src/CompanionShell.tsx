@@ -104,13 +104,13 @@ export function CompanionShell() {
 
   useEffect(() => {
     if (route.kind === "library-redirect" && identity.user) {
-      go(hubHref(identity.user as CompanionUser, identity.session));
+      go(hubHref(identity.user as CompanionUser));
     }
-  }, [route.kind, identity.user, identity.session]);
+  }, [route.kind, identity.user]);
 
   useEffect(() => {
-    if (identity.user) rememberIdentity(identity.user, identity.session);
-  }, [identity.user, identity.session]);
+    if (identity.user) rememberIdentity(identity.user);
+  }, [identity.user]);
 
   useEffect(() => {
     if (!identity.user || route.kind === "game") return;
@@ -176,9 +176,8 @@ export function CompanionShell() {
         <Atmosphere />
         <LoginView
           onChoose={(user) => {
-            const session = identity.session;
-            rememberIdentity(user, session);
-            go(`/${identitySearch(user, session)}`);
+            rememberIdentity(user);
+            go(`/${identitySearch(user)}`);
           }}
         />
       </>
@@ -194,7 +193,7 @@ export function CompanionShell() {
           <Atmosphere />
           <main className="companion-library">
             <p>Only the Storyteller can open the chronicle snapshot inspector.</p>
-            <button type="button" onClick={() => go(hubHref(companionUser, identity.session))}>
+            <button type="button" onClick={() => go(hubHref(companionUser))}>
               Project Dashboard
             </button>
           </main>
@@ -204,7 +203,7 @@ export function CompanionShell() {
     return (
       <>
         <Atmosphere />
-        <ChronicleInspector user={companionUser} session={identity.session} onOpen={go} />
+        <ChronicleInspector user={companionUser} onOpen={go} />
       </>
     );
   }
@@ -215,7 +214,6 @@ export function CompanionShell() {
         <Atmosphere />
         <ProjectDashboard
           user={companionUser}
-          session={identity.session}
           focusId={route.focus}
           viewChar={route.viewChar}
           stToken={route.stToken}
@@ -239,7 +237,7 @@ export function CompanionShell() {
         type="button"
         className={tokenClass}
         aria-label="Project Dashboard"
-        onClick={() => go(hubHref(companionUser, identity.session))}
+        onClick={() => go(hubHref(companionUser))}
       >
         <svg className="companion-token__indicator" viewBox="0 0 129 129" aria-hidden="true">
           <path d="M38,64.5l-16.3101,29.09L0,64.5l21.6899-29.09,16.3101,29.09ZM107.3101,35.41l-16.3101,29.09,16.3101,29.09,21.6899-29.09-21.6899-29.09Z" />

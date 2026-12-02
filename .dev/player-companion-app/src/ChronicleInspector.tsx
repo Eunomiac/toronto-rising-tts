@@ -5,27 +5,21 @@ import {
   fetchChronicleSnapshot,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
-import { identitySearch, type CompanionUser } from "./identity";
+import { DEFAULT_SESSION_CODE, identitySearch, type CompanionUser } from "./identity";
 
 export function ChronicleInspector({
   user,
-  session,
   onOpen,
 }: {
   user: CompanionUser;
-  session: string | null;
   onOpen: (path: string) => void;
 }) {
   const [doc, setDoc] = useState<ChronicleSnapshot | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!session) {
-      setDoc(null);
-      return;
-    }
     let active = true;
-    fetchChronicleSnapshot(session)
+    fetchChronicleSnapshot(DEFAULT_SESSION_CODE)
       .then((snapshot) => {
         if (active) setDoc(snapshot);
       })
@@ -38,18 +32,18 @@ export function ChronicleInspector({
     return () => {
       active = false;
     };
-  }, [session]);
+  }, []);
 
   const empty = emptyChronicleView();
 
   return (
     <main className="companion-library companion-inspector">
-      <button type="button" className="companion-back" onClick={() => onOpen(`/projects${identitySearch(user, session)}`)}>
+      <button type="button" className="companion-back" onClick={() => onOpen(`/projects${identitySearch(user)}`)}>
         Project Dashboard
       </button>
       <h1>Chronicle snapshot</h1>
       <p className="companion-muted">
-        Storyteller-only view of the last Dashboard push (U7a). Session code: {session || "(none)"}
+        Storyteller-only view of the last Dashboard push (U7a). Bucket: {DEFAULT_SESSION_CODE}
       </p>
       {error && <p>{error}</p>}
       {doc === undefined && <p>Loading…</p>}

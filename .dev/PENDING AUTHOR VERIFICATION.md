@@ -31,6 +31,10 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🔴 TOR-828 — Companion always uses tts-tr (no session= in the address)
+
+**How to verify:** Publish the companion (FULL or `player-map:publish`) and restart the Storyteller Dashboard so the hard-coded push is live. In a fresh browser with no site data, open the companion with no query string, pick a character, and confirm the address gets `user=` but not `session=`. Open Project Dashboard and a project as Storyteller: skills / advantages / present day should still load after a chronicle push. Dashboard “open project” links should work the same without `session=` in the URL.
+
 #### 🔴 TOR-826 — Dashboard Apply for web Deck of Complications
 
 **How to verify:** Save & Play so the Global apply command (and the companion-snapshot fallback) is loaded, then restart the Storyteller Dashboard so the Apply API fix is live. For the finished Black Caesar game already on the Rolls panel, click Apply. Success: you either see a clear error dialog, or the total lands in TTS (margin/broadcast) and the finished line disappears. If Apply used to seem to do nothing, that silent path is what this pass is checking.

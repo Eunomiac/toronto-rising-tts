@@ -42,7 +42,7 @@ export function DeckScreen({
       <button
         type="button"
         className="companion-back"
-        onClick={() => go(`/${identity.user ? identitySearch(identity.user, identity.session) : ""}`)}
+        onClick={() => go(`/${identity.user ? identitySearch(identity.user) : ""}`)}
       >
         Map
       </button>

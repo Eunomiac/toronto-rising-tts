@@ -84,19 +84,17 @@ export function libraryRowNeedsPlayerAction(
   return Boolean(row.deckRoomId);
 }
 
-export function deckHref(row: LibrarySession, user: CompanionUser, session: string | null): string {
+export function deckHref(row: LibrarySession, user: CompanionUser): string {
   const qs = new URLSearchParams();
   qs.set("role", row.join.role);
   qs.set("token", row.join.token);
   qs.set("user", user);
-  if (session) qs.set("session", session);
   return `/g/${row.deckRoomId}?${qs.toString()}`;
 }
 
-export function hubHref(user: CompanionUser, sessionCode: string | null, extra?: Record<string, string>): string {
+export function hubHref(user: CompanionUser, extra?: Record<string, string>): string {
   const qs = new URLSearchParams();
   qs.set("user", user);
-  if (sessionCode) qs.set("session", sessionCode);
   if (extra) {
     for (const [key, value] of Object.entries(extra)) qs.set(key, value);
   }

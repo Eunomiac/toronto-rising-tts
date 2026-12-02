@@ -606,7 +606,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
   if (request.method === "POST" && pathname === "/api/chronicle-snapshot/push") {
     if (!chroniclePushConfig) {
       sendJson(response, 503, {
-        error: "Chronicle push is not configured (need COMPLICATIONS_API_URL or PLAYER_MAP_ENDPOINT, PLAYER_MAP_SESSION_CODE, COMPLICATIONS_HOST_SECRET).",
+        error: "Chronicle push is not configured (need COMPLICATIONS_API_URL or PLAYER_MAP_ENDPOINT, plus COMPLICATIONS_HOST_SECRET).",
       });
       return;
     }

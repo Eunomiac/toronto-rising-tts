@@ -39,10 +39,6 @@ export function PlayerPinsLayer({ map, sites, onSnapshot }: PlayerPinsLayerProps
   const sessionCode = sessionCodeFromUrl(window.location.search);
 
   useEffect(() => {
-    if (!sessionCode) {
-      onSnapshot?.(null);
-      return undefined;
-    }
     let cancelled = false;
     const load = () => {
       void fetchSessionPins(sessionCode)

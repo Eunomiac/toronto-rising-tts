@@ -33,10 +33,7 @@ afterEach(() => {
 
 describe("character entry", () => {
   it("accepts a named character in the address", () => {
-    expect(readIdentity("?session=tts-tr&user=aishe")).toEqual({
-      user: "aishe",
-      session: "tts-tr",
-    });
+    expect(readIdentity("?user=aishe")).toEqual({ user: "aishe" });
   });
 
   it("rejects an unknown name", () => {
@@ -45,22 +42,26 @@ describe("character entry", () => {
   });
 
   it("uses the remembered character when the address does not name one", () => {
-    rememberIdentity("rashid", "tts-tr");
+    rememberIdentity("rashid");
     expect(readIdentity("").user).toBe("rashid");
-    expect(readIdentity("").session).toBe("tts-tr");
   });
 
-  it("keeps the session when a character is chosen", () => {
-    window.history.replaceState(null, "", "/?session=tts-tr");
-    expect(identitySearch("lordLucien", "tts-tr")).toBe("?session=tts-tr&user=lordLucien");
+  it("writes the character without a session query param", () => {
+    window.history.replaceState(null, "", "/?session=tts-tr&focus=proj-1");
+    expect(identitySearch("lordLucien")).toBe("?focus=proj-1&user=lordLucien");
   });
 
   it("accepts Storyteller as a login choice for the Project Dashboard", () => {
     expect(isCompanionUser(STORYTELLER_KEY)).toBe(true);
     expect(isCharacterKey(STORYTELLER_KEY)).toBe(false);
-    expect(readIdentity(`?user=${STORYTELLER_KEY}&session=tts-tr`)).toEqual({
+    expect(readIdentity(`?user=${STORYTELLER_KEY}`)).toEqual({
       user: STORYTELLER_KEY,
-      session: "tts-tr",
     });
+  });
+
+  it("clears a legacy remembered session key on login", () => {
+    window.localStorage.setItem("tr-companion-session", "old-code");
+    rememberIdentity("aishe");
+    expect(window.localStorage.getItem("tr-companion-session")).toBeNull();
   });
 });

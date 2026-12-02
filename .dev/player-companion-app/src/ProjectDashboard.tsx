@@ -4,6 +4,7 @@ import {
   characterSeatHex,
   CHARACTERS,
   CHARACTER_SEAT_COLOR,
+  DEFAULT_SESSION_CODE,
   identitySearch,
   isCharacterKey,
   isStoryteller,
@@ -265,7 +266,6 @@ type ModalMode = "draft" | "submitted" | "ready" | "stub-roll" | null;
 
 export function ProjectDashboard({
   user,
-  session,
   focusId,
   viewChar,
   stToken,
@@ -273,7 +273,6 @@ export function ProjectDashboard({
   onMutated,
 }: {
   user: CompanionUser;
-  session: string | null;
   focusId: string | null;
   viewChar: CompanionUser | null;
   stToken: string | null;
@@ -337,12 +336,8 @@ export function ProjectDashboard({
   }, [reload, focusId, storyteller]);
 
   useEffect(() => {
-    if (!session) {
-      setSnapshot(null);
-      return;
-    }
     let alive = true;
-    fetchChronicleSnapshot(session)
+    fetchChronicleSnapshot(DEFAULT_SESSION_CODE)
       .then((doc) => {
         if (alive) setSnapshot(doc);
       })
@@ -352,7 +347,7 @@ export function ProjectDashboard({
     return () => {
       alive = false;
     };
-  }, [session]);
+  }, []);
 
   const boardCharKey: CharacterKey | null = overview
     ? null
@@ -480,8 +475,8 @@ export function ProjectDashboard({
 
   const switchCharacter = (next: string) => {
     if (!isCharacterKey(next)) return;
-    rememberIdentity(next, session);
-    onOpen(hubHref(next, session));
+    rememberIdentity(next);
+    onOpen(hubHref(next));
   };
 
   // Storyteller only sees actionable work — never drafts, completed, or abandoned piles.
@@ -506,7 +501,7 @@ export function ProjectDashboard({
             style={{ ["--strip-color" as string]: "#ffffff" }}
             onClick={() => {
               setBoardChar(STORYTELLER_KEY);
-              onOpen(hubHref(user, session, { char: STORYTELLER_KEY }));
+              onOpen(hubHref(user, { char: STORYTELLER_KEY }));
             }}
           >
             Storyteller
@@ -524,7 +519,7 @@ export function ProjectDashboard({
                 data-seat-color={CHARACTER_SEAT_COLOR[character.key]}
                 onClick={() => {
                   setBoardChar(character.key);
-                  onOpen(hubHref(user, session, { char: character.key }));
+                  onOpen(hubHref(user, { char: character.key }));
                 }}
               >
                 {character.label}
@@ -545,7 +540,7 @@ export function ProjectDashboard({
                   className="project-dashboard-watch-token"
                   style={{ ["--watch-color" as string]: watchColorFor(row, index) }}
                   title={`${characterLabel(row.charKey)} · ${row.subject.playerLabel}`}
-                  onClick={() => onOpen(deckHref(row, user, session))}
+                  onClick={() => onOpen(deckHref(row, user))}
                 >
                   <img src="/assets/icons/projects/watch-token-bg.svg" alt="" />
                   <span className="watch-token-border" aria-hidden="true" />
@@ -579,7 +574,7 @@ export function ProjectDashboard({
           type="button"
           className="project-dashboard-map-back"
           aria-label="Back to map"
-          onClick={() => onOpen(`/${identitySearch(user, session)}`)}
+          onClick={() => onOpen(`/${identitySearch(user)}`)}
         >
           <img src="/assets/icons/projects/map.svg" alt="" />
         </button>
@@ -735,7 +730,7 @@ export function ProjectDashboard({
                   banner={waiting ? "READY!" : "WAIT FOR ST..."}
                   icon="/assets/icons/projects/project-complications.svg"
                   title={row.subject.playerLabel || "Complications"}
-                  onClick={() => onOpen(deckHref(row, user, session))}
+                  onClick={() => onOpen(deckHref(row, user))}
                 />
               );
             })}

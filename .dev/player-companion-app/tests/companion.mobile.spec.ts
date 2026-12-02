@@ -76,15 +76,16 @@ function buildSession(
 }
 
 test.describe('mobile companion flows', () => {
-  test('switching characters keeps the session code on mobile', async ({ page }) => {
+  test('switching characters updates the user on mobile', async ({ page }) => {
     await mockSessions(page);
-    await page.goto('/?session=tts-tr&user=aishe');
+    await page.goto('/?user=aishe');
 
     await page.getByRole('button', { name: 'Project Dashboard' }).click();
     await expect(page.getByRole('heading', { name: "Aishe's Ambitions" })).toBeVisible();
     await page.getByLabel('Logged in as').selectOption('rashid');
 
     await expect(page).toHaveURL(/user=rashid/);
+    await expect(page).not.toHaveURL(/session=/);
     await expect(page.getByRole('heading', { name: "Rashid's Resolutions" })).toBeVisible();
   });
 

@@ -1,3 +1,4 @@
+import { DEFAULT_SESSION_CODE } from '../worker/sessions';
 import { DISTRICT_LABEL_MIN_ZOOM } from './district-html-labels';
 import type { PublicSiteCollection } from './types';
 
@@ -30,10 +31,9 @@ export const PLAYER_PIN_MIN_ZOOM = DISTRICT_LABEL_MIN_ZOOM;
 export const TORONTO_HOME: [number, number] = [-79.3832, 43.6532];
 export const PLAYER_MAP_HOME_ZOOM = 12.5;
 
-export function sessionCodeFromUrl(search: string): string | null {
-  const value = new URLSearchParams(search).get('session');
-  if (!value || !/^[A-Za-z0-9_-]{6,64}$/.test(value)) return null;
-  return value;
+/** Live chronicle pin bucket — always `tts-tr` (URL `session=` is ignored). */
+export function sessionCodeFromUrl(_search?: string): string {
+  return DEFAULT_SESSION_CODE;
 }
 
 export async function fetchSessionPins(

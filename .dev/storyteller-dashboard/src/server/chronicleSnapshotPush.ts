@@ -43,12 +43,14 @@ function worldPresentDay(world: unknown): unknown {
   return (clock as { presentDay?: unknown }).presentDay;
 }
 
+/** Single live companion chronicle/pin bucket — not configurable per table. */
+export const CHRONICLE_SESSION_CODE = "tts-tr";
+
 export function chroniclePushConfigFromEnv(env: NodeJS.ProcessEnv = process.env): ChroniclePushConfig | null {
   const endpointBase = (env.COMPLICATIONS_API_URL ?? env.PLAYER_MAP_ENDPOINT)?.trim();
-  const sessionCode = env.PLAYER_MAP_SESSION_CODE?.trim();
   const hostSecret = env.COMPLICATIONS_HOST_SECRET?.trim();
-  if (!endpointBase || !sessionCode || !hostSecret) return null;
-  return { endpointBase, sessionCode, hostSecret };
+  if (!endpointBase || !hostSecret) return null;
+  return { endpointBase, sessionCode: CHRONICLE_SESSION_CODE, hostSecret };
 }
 
 export async function buildChronicleFromOfflineStore(

@@ -83,10 +83,12 @@ export function startPlayerMapPinRelay(hub: TtsEventHub, config: PlayerMapPinRel
   return hub.addListener(onEvent);
 }
 
+/** Same live bucket as companion chronicle push (`tts-tr`). */
+export const PLAYER_MAP_SESSION_CODE = "tts-tr";
+
 export function playerMapPinConfigFromEnv(env: NodeJS.ProcessEnv = process.env): PlayerMapPinRelayConfig | null {
   const endpointBase = env.PLAYER_MAP_ENDPOINT?.trim();
-  const sessionCode = env.PLAYER_MAP_SESSION_CODE?.trim();
   const pushSecret = env.PLAYER_MAP_PUSH_SECRET?.trim();
-  if (!endpointBase || !sessionCode || !pushSecret) return null;
-  return { endpointBase, sessionCode, pushSecret };
+  if (!endpointBase || !pushSecret) return null;
+  return { endpointBase, sessionCode: PLAYER_MAP_SESSION_CODE, pushSecret };
 }
