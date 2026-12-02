@@ -455,6 +455,7 @@ export type ProjectSection = "draft" | "submitted" | "ready" | "abandoned";
 
 export function projectSection(session: PublicSession | SessionRecord): ProjectSection | null {
   if (session.kind !== "project-launch") return null;
+  if (session.status === "finished") return null;
   if (session.status === "abandoned" || session.stage === "abandoned") return "abandoned";
   const stage = normalizeProjectStage(session.stage);
   if (stage === "draft") return "draft";

@@ -1,11 +1,16 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {
   characterLabel,
+  characterSeatHex,
   CHARACTERS,
+  CHARACTER_SEAT_COLOR,
   identitySearch,
   isCharacterKey,
   isStoryteller,
   rememberIdentity,
+  SEAT_COLOR_HEX,
+  ST_STRIP_CHARACTERS,
+  STORYTELLER_KEY,
   type CharacterKey,
   type CompanionUser,
 } from "./identity";
@@ -34,24 +39,88 @@ import {
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 
-const WATCH_COLORS: Record<string, string> = {
-  Pink: "#e85d9a",
-  Red: "#e23b3b",
-  Blue: "#3b7de2",
-  Green: "#3d9b5f",
-  Purple: "#9b3de2",
-  Orange: "#e28a3b",
-  Yellow: "#dbc772",
-  White: "#d8d8d8",
-  Brown: "#8b5a2b",
-  Teal: "#2bb5a0",
-};
-
 function watchColorFor(row: LibrarySession, index: number): string {
-  const fromSubject = row.subject.color ? WATCH_COLORS[row.subject.color] : undefined;
+  const fromSubject = row.subject.color ? SEAT_COLOR_HEX[row.subject.color] : undefined;
   if (fromSubject) return fromSubject;
   const fallback = ["#3b7de2", "#8b5a2b", "#9b3de2", "#e28a3b", "#e23b3b"];
   return fallback[index % fallback.length]!;
+}
+
+type BoardTarget = CharacterKey | typeof STORYTELLER_KEY;
+
+/** Lower number = earlier on the Storyteller overview board. */
+function storytellerActionRank(row: LibrarySession): number {
+  if (row.kind !== "project-launch") return 90;
+  if (row.status === "abandoned" || row.stage === "abandoned") return 80;
+  if (row.status === "finished") return 70;
+  const stage = row.stage;
+  if (stage === "submitted") return 0;
+  if (stage === "storyteller-finish" || stage === "collected-pending") return 10;
+  if (stage === "ready" || stage === "roll" || stage === "outcome") return 20;
+  if (stage === "draft" || stage === "goal") return 30;
+  return 40;
+}
+
+function cardPropsForProject(row: LibrarySession): {
+  cardType:
+    | "draft"
+    | "submitted"
+    | "roll"
+    | "ongoing"
+    | "complete"
+    | "abandoned";
+  banner: string;
+  icon: string;
+} {
+  if (row.status === "finished") {
+    return {
+      cardType: "complete",
+      banner: "COMPLETE",
+      icon: "/assets/icons/projects/project-complete.svg",
+    };
+  }
+  const sec = projectSection(row);
+  if (sec === "abandoned" || row.status === "abandoned") {
+    return {
+      cardType: "abandoned",
+      banner: "ABANDONED",
+      icon: "/assets/icons/projects/project-abandoned.svg",
+    };
+  }
+  if (sec === "draft") {
+    return {
+      cardType: "draft",
+      banner: "DRAFT",
+      icon: "/assets/icons/projects/project-draft.svg",
+    };
+  }
+  if (sec === "submitted") {
+    return {
+      cardType: "submitted",
+      banner: "SUBMITTED",
+      icon: "/assets/icons/projects/project-submitted.svg",
+    };
+  }
+  if (sec === "ready") {
+    const bonus = row.draft?.retryDifficultyBonus ?? 0;
+    return {
+      cardType: "roll",
+      banner: bonus > 0 ? `READY! +${bonus}` : "READY!",
+      icon: "/assets/icons/projects/project-roll.svg",
+    };
+  }
+  if (row.status === "open" && (row.stage === "storyteller-finish" || row.stage === "collected-pending")) {
+    return {
+      cardType: "ongoing",
+      banner: "",
+      icon: "/assets/icons/projects/project-ongoing.svg",
+    };
+  }
+  return {
+    cardType: "draft",
+    banner: "DRAFT",
+    icon: "/assets/icons/projects/project-draft.svg",
+  };
 }
 
 function formatEndDate(row: LibrarySession): string | null {
@@ -115,19 +184,20 @@ export function ProjectDashboard({
   user: CompanionUser;
   session: string | null;
   focusId: string | null;
-  viewChar: CharacterKey | null;
+  viewChar: CompanionUser | null;
   stToken: string | null;
   onOpen: (path: string) => void;
   onMutated: () => void;
 }) {
   const storyteller = isStoryteller(user);
-  const [boardChar, setBoardChar] = useState<CharacterKey>(
-    viewChar && isCharacterKey(viewChar)
-      ? viewChar
-      : isCharacterKey(user)
-        ? user
-        : "aishe",
-  );
+  const [boardChar, setBoardChar] = useState<BoardTarget>(() => {
+    if (viewChar && isCharacterKey(viewChar)) return viewChar;
+    if (viewChar === STORYTELLER_KEY && storyteller) return STORYTELLER_KEY;
+    if (storyteller) return STORYTELLER_KEY;
+    if (isCharacterKey(user)) return user;
+    return "aishe";
+  });
+  const overview = storyteller && boardChar === STORYTELLER_KEY;
   const [rows, setRows] = useState<LibrarySession[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +217,12 @@ export function ProjectDashboard({
   }, [listAs]);
 
   useEffect(() => {
+    if (!storyteller) return;
+    if (viewChar === STORYTELLER_KEY) setBoardChar(STORYTELLER_KEY);
+    else if (viewChar && isCharacterKey(viewChar)) setBoardChar(viewChar);
+  }, [storyteller, viewChar]);
+
+  useEffect(() => {
     let alive = true;
     reload()
       .then((list) => {
@@ -157,7 +233,7 @@ export function ProjectDashboard({
             setActive(hit);
             const section = projectSection(hit);
             setModal(section === "draft" ? "draft" : section === "submitted" ? "submitted" : section === "ready" ? "ready" : "draft");
-            if (storyteller) setBoardChar(hit.charKey);
+            if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
           }
         }
       })
@@ -187,21 +263,38 @@ export function ProjectDashboard({
     };
   }, [session]);
 
-  const boardCharKey: CharacterKey = storyteller ? boardChar : (user as CharacterKey);
+  const boardCharKey: CharacterKey | null = overview
+    ? null
+    : storyteller
+      ? (boardChar as CharacterKey)
+      : (user as CharacterKey);
 
   const boardRows = useMemo(() => {
     if (!rows) return [];
-    if (storyteller) {
+    if (storyteller && !overview) {
       return rows.filter((row) => row.charKey === boardChar || row.kind === "table-roll");
     }
     return rows;
-  }, [rows, storyteller, boardChar]);
+  }, [rows, storyteller, overview, boardChar]);
 
-  const projects = boardRows.filter(
-    (row) => row.kind === "project-launch" && row.charKey === boardCharKey,
-  );
+  const projects = boardRows.filter((row) => {
+    if (row.kind !== "project-launch") return false;
+    if (overview) return true;
+    return boardCharKey != null && row.charKey === boardCharKey;
+  });
+
+  const overviewProjects = useMemo(() => {
+    if (!overview) return [];
+    return [...projects].sort((a, b) => {
+      const rank = storytellerActionRank(a) - storytellerActionRank(b);
+      if (rank !== 0) return rank;
+      return projectLabel(a).localeCompare(projectLabel(b));
+    });
+  }, [overview, projects]);
+
   const drafts = projects.filter((row) => projectSection(row) === "draft");
   const submittedBand = projects.filter((row) => {
+    if (row.status === "finished" || row.status === "abandoned") return false;
     const sec = projectSection(row);
     return sec === "submitted" || sec === "ready";
   });
@@ -212,10 +305,17 @@ export function ProjectDashboard({
   const completed = projects.filter((row) => row.status === "finished");
   const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
   const ownDecks = boardRows.filter(
-    (row) => row.kind === "table-roll" && row.charKey === boardCharKey && row.status === "open",
+    (row) =>
+      row.kind === "table-roll" &&
+      boardCharKey != null &&
+      row.charKey === boardCharKey &&
+      row.status === "open",
   );
   const watching = boardRows.filter(
-    (row) => row.kind === "table-roll" && row.charKey !== boardCharKey && row.status === "open",
+    (row) =>
+      row.kind === "table-roll" &&
+      row.status === "open" &&
+      (overview || (boardCharKey != null && row.charKey !== boardCharKey)),
   );
 
   useEffect(() => {
@@ -281,7 +381,9 @@ export function ProjectDashboard({
     }
   };
 
-  const header = projectDashboardTitle(boardCharKey);
+  const header = overview
+    ? "All Projects"
+    : projectDashboardTitle(boardCharKey as CharacterKey);
 
   const switchCharacter = (next: string) => {
     if (!isCharacterKey(next)) return;
@@ -289,36 +391,52 @@ export function ProjectDashboard({
     onOpen(hubHref(next, session));
   };
 
-  const showDraftSection = !storyteller || drafts.length > 0 || titlePrompt;
-  const showSubmittedSection = submittedBand.length > 0 || ownDecks.length > 0;
-  const showProgressSection = inProgress.length > 0;
-  const showResolvedSection = completed.length > 0 || abandoned.length > 0;
+  const showDraftSection = !overview && (!storyteller || drafts.length > 0 || titlePrompt);
+  const showSubmittedSection = !overview && (submittedBand.length > 0 || ownDecks.length > 0);
+  const showProgressSection = !overview && inProgress.length > 0;
+  const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
 
   return (
-    <main className={`companion-library project-dashboard${storyteller ? " has-st-strip" : ""}`}>
+    <main
+      className={`companion-library project-dashboard${storyteller ? " has-st-strip" : ""}${
+        overview ? " project-dashboard--overview" : ""
+      }`}
+    >
       {storyteller && (
         <div className="project-dashboard-st-strip" role="tablist" aria-label="Character boards">
           <button
             type="button"
-            onClick={() => onOpen(`/chronicle${identitySearch(user, session)}`)}
+            role="tab"
+            aria-selected={overview}
+            className={overview ? "active" : undefined}
+            style={{ ["--strip-color" as string]: SEAT_COLOR_HEX.Black }}
+            onClick={() => {
+              setBoardChar(STORYTELLER_KEY);
+              onOpen(hubHref(user, session, { char: STORYTELLER_KEY }));
+            }}
           >
             Storyteller
           </button>
-          {CHARACTERS.map((character) => (
-            <button
-              key={character.key}
-              type="button"
-              role="tab"
-              aria-selected={boardChar === character.key}
-              className={boardChar === character.key ? "active" : undefined}
-              onClick={() => {
-                setBoardChar(character.key);
-                onOpen(hubHref(user, session, { char: character.key }));
-              }}
-            >
-              {character.label}
-            </button>
-          ))}
+          {ST_STRIP_CHARACTERS.map((character) => {
+            const active = boardChar === character.key;
+            return (
+              <button
+                key={character.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={active ? "active" : undefined}
+                style={{ ["--strip-color" as string]: characterSeatHex(character.key) }}
+                data-seat-color={CHARACTER_SEAT_COLOR[character.key]}
+                onClick={() => {
+                  setBoardChar(character.key);
+                  onOpen(hubHref(user, session, { char: character.key }));
+                }}
+              >
+                {character.label}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -375,6 +493,34 @@ export function ProjectDashboard({
       </div>
 
       {error && <p className="project-dashboard-error">{error}</p>}
+
+      {overview && (
+        <section className="project-dashboard-section project-dashboard-section-overview">
+          <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
+            {overviewProjects.map((row) => {
+              const props = cardPropsForProject(row);
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={props.cardType}
+                  banner={props.banner}
+                  icon={props.icon}
+                  title={projectLabel(row)}
+                  progress={
+                    props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
+                  }
+                  endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  ownerColor={characterSeatHex(row.charKey)}
+                  onClick={() => openProject(row)}
+                />
+              );
+            })}
+            {overviewProjects.length === 0 && (
+              <p className="companion-muted">No projects yet.</p>
+            )}
+          </div>
+        </section>
+      )}
 
       {showDraftSection && (
         <section className="project-dashboard-section">
@@ -592,6 +738,7 @@ function ProjectCard({
   onClick,
   progress,
   endDate,
+  ownerColor,
 }: {
   cardType:
     | "draft"
@@ -608,20 +755,24 @@ function ProjectCard({
   onClick: () => void;
   progress?: number;
   endDate?: string | null;
+  ownerColor?: string;
 }) {
   const typeClass =
     cardType === "complications-waiting"
       ? "card-type-complications card-type-complications-waiting"
       : `card-type-${cardType}`;
+  const style: Record<string, string> = {};
+  if (cardType === "ongoing" && progress !== undefined) {
+    style["--progress"] = String(progress);
+  }
+  if (ownerColor) {
+    style["--owner-color"] = ownerColor;
+  }
   return (
     <button
       type="button"
-      className={`project-card ${typeClass}`}
-      style={
-        cardType === "ongoing" && progress !== undefined
-          ? { ["--progress" as string]: String(progress) }
-          : undefined
-      }
+      className={`project-card ${typeClass}${ownerColor ? " project-card--owner-tint" : ""}`}
+      style={Object.keys(style).length > 0 ? style : undefined}
       onClick={onClick}
     >
       <span className="project-card-top-banner">{banner}</span>

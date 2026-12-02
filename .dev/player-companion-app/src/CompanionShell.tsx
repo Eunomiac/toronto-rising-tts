@@ -3,11 +3,10 @@ import { App } from "./App";
 import { ChronicleInspector } from "./ChronicleInspector";
 import {
   identitySearch,
-  isCharacterKey,
+  isCompanionUser,
   isStoryteller,
   readIdentity,
   rememberIdentity,
-  type CharacterKey,
   type CompanionUser,
 } from "./identity";
 import { LoginView } from "./LoginView";
@@ -27,7 +26,7 @@ const DeckScreen = lazy(() => import("./deck/DeckScreen").then((mod) => ({ defau
 
 type Route =
   | { kind: "map" }
-  | { kind: "projects"; focus: string | null; viewChar: CharacterKey | null; stToken: string | null }
+  | { kind: "projects"; focus: string | null; viewChar: CompanionUser | null; stToken: string | null }
   | { kind: "chronicle" }
   | { kind: "library-redirect" }
   | { kind: "game"; roomId: string; role: ClientRole; token: string };
@@ -52,7 +51,7 @@ function parseRoute(pathname: string, search: string): Route {
     return {
       kind: pathname === "/library" ? "library-redirect" : "projects",
       focus: params.get("focus"),
-      viewChar: isCharacterKey(view) ? view : null,
+      viewChar: isCompanionUser(view) ? view : null,
       stToken: params.get("token"),
     };
   }
@@ -61,10 +60,11 @@ function parseRoute(pathname: string, search: string): Route {
   const legacy = pathname.match(/^\/project\/([^/]+)\/?$/);
   if (legacy?.[1]) {
     const params = new URLSearchParams(search);
+    const view = params.get("char");
     return {
       kind: "projects",
       focus: decodeURIComponent(legacy[1]),
-      viewChar: isCharacterKey(params.get("char")) ? params.get("char") as CharacterKey : null,
+      viewChar: isCompanionUser(view) ? view : null,
       stToken: params.get("token"),
     };
   }

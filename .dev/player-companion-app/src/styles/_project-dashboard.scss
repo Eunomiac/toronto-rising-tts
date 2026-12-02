@@ -148,6 +148,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     border-bottom: 1px solid rgba(219, 199, 114, 0.55);
 
     button {
+      --strip-color: #dbc772;
       flex: 1 1 0;
       min-width: 0;
       margin: 0;
@@ -166,6 +167,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       overflow: hidden;
       text-overflow: ellipsis;
       cursor: pointer;
+      appearance: none;
 
       &:last-child {
         border-right: none;
@@ -176,10 +178,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
         background: rgba(255, 255, 255, 0.06);
       }
 
+      // Top rail = that seat's color; green side rails match the strip mockup chrome.
       &.active {
         color: #fff;
         box-shadow:
-          inset 0 3px 0 0 #5b7cff,
+          inset 0 3px 0 0 var(--strip-color),
           inset 3px 0 0 0 #3d9b5f,
           inset -3px 0 0 0 #3d9b5f;
       }
@@ -408,7 +411,26 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
   }
 
+  .project-dashboard-section-overview {
+    border-top: 2px solid #dbc772;
+
+    .project-dashboard-projects-container--overview {
+      padding-left: var(--section-pad-left);
+      padding-top: 0.65rem;
+
+      // Character boards use CSS order to float READY/waiting cards; overview
+      // already sorts in JS (Storyteller-action first) so reset flex order here.
+      .project-card {
+        order: 0 !important;
+        animation: none;
+      }
+    }
+  }
+
+  button.project-card,
   .project-card {
+    appearance: none;
+    -webkit-appearance: none;
     position: relative;
     height: var(--card-height);
     width: min(var(--card-width), calc(100% - 1rem));
@@ -427,16 +449,23 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     justify-content: center;
     color: inherit;
     cursor: pointer;
+    text-align: center;
+    font: inherit;
 
     --card-cast-x: calc(var(--card-height) * 0.05);
     --card-cast-y: calc(var(--card-height) * 0.05);
     --card-cast-blur: calc(var(--card-height) * 0.05);
     --card-cast-alpha: 0.5;
+    --owner-color: #000000;
 
     background: linear-gradient(-45deg, #dbc772, #fffcd2);
     outline: var(--card-border-width) solid #000000;
     box-shadow:
       var(--card-cast-x) var(--card-cast-y) var(--card-cast-blur) 0 rgba(0, 0, 0, var(--card-cast-alpha));
+
+    &.project-card--owner-tint {
+      outline-color: var(--owner-color);
+    }
 
     transition:
       transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -526,12 +555,18 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &.card-type-new {
       margin-left: calc(0.5rem - var(--new-card-shift));
       margin-right: calc(0.5rem + var(--new-card-shift));
-      background: transparent;
-      outline-color: transparent;
-      box-shadow: none;
+      background: transparent !important;
+      outline-color: transparent !important;
+      box-shadow: none !important;
+      grid-template-rows: 0 minmax(0, 1fr) var(--card-text-height);
+
+      .project-card-top-banner {
+        display: none;
+      }
 
       img {
-        margin-top: calc(var(--card-height) * -0.12);
+        margin-top: calc(var(--card-height) * -0.06);
+        max-height: calc(var(--card-height) * 0.72);
       }
 
       h3 {

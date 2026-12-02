@@ -197,7 +197,7 @@
   gap: 8px;
 }
 
-.companion-library li button,
+.companion-library:not(.project-dashboard) li button,
 .companion-column button {
   width: 100%;
   text-align: left;
@@ -209,9 +209,15 @@
   cursor: pointer;
 }
 
-.companion-library li.own button,
+.companion-library:not(.project-dashboard) li.own button,
 .companion-column button.own {
   border-color: rgba(196, 60, 48, 0.8);
+}
+
+.companion-library.project-dashboard h1 {
+  /* Project dashboard header owns title type; do not inherit library list sizing. */
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .companion-column {

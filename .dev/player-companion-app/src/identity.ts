@@ -12,6 +12,43 @@ export type CharacterKey = (typeof CHARACTERS)[number]["key"];
 export const STORYTELLER_KEY = "storyteller" as const;
 export type CompanionUser = CharacterKey | typeof STORYTELLER_KEY;
 
+/** Seat order for the Storyteller strip (Red → Orange → Pink → Brown → Purple). */
+export const ST_STRIP_CHARACTERS = [
+  { key: "lordLucien", label: "Lord Lucien" },
+  { key: "rashid", label: "Rashid" },
+  { key: "aishe", label: "Aishe Tache" },
+  { key: "fomorach", label: "Fomórach" },
+  { key: "blackCaesar", label: "Black Caesar" },
+] as const satisfies ReadonlyArray<{ key: CharacterKey; label: string }>;
+
+/** TTS seat color name per PC (matches lib/constants.ttslua PlayerData). */
+export const CHARACTER_SEAT_COLOR: Record<CharacterKey, string> = {
+  lordLucien: "Red",
+  rashid: "Orange",
+  aishe: "Pink",
+  fomorach: "Brown",
+  blackCaesar: "Purple",
+};
+
+/** Hex for seat / strip / owner-border accents. */
+export const SEAT_COLOR_HEX: Record<string, string> = {
+  Pink: "#e85d9a",
+  Red: "#e23b3b",
+  Blue: "#3b7de2",
+  Green: "#3d9b5f",
+  Purple: "#9b3de2",
+  Orange: "#e28a3b",
+  Yellow: "#dbc772",
+  White: "#d8d8d8",
+  Brown: "#8b5a2b",
+  Teal: "#2bb5a0",
+  Black: "#dbc772",
+};
+
+export function characterSeatHex(key: CharacterKey): string {
+  return SEAT_COLOR_HEX[CHARACTER_SEAT_COLOR[key]] ?? "#dbc772";
+}
+
 const USER_KEY = "tr-companion-user";
 const SESSION_KEY = "tr-companion-session";
 
