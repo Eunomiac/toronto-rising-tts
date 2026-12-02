@@ -216,6 +216,13 @@ export function LaunchRollOverlay({
               showDice ? `${outcome.poolSize} dice` : "Dice tray — waiting to roll"
             }
           >
+            <img
+              className="launch-roll__tray-particles"
+              src="/assets/red-particle-loop.webp"
+              alt=""
+              aria-hidden
+              draggable={false}
+            />
             {showDice && outcome.dice.length === 0 ? (
               <p className="launch-roll__empty">No dice in the pool.</p>
             ) : null}
