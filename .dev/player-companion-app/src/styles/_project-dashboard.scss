@@ -1674,6 +1674,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     gap: 0.15rem;
     width: max-content;
     max-width: none;
+    padding-top: 2px;
     white-space: nowrap;
     transform-origin: center center;
     will-change: transform;
