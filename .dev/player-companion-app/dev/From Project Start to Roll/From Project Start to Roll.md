@@ -12,7 +12,7 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll shipped:** 2D GSAP theater + R21 scoring + result summary + Confirm / Retry / Abandon / Complicate branches. **Does not** replace U7a. **Next:** real In Progress stake resolution + Deck of Complications polish for project-sourced rooms.
+- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll + Stake shipped:** 2D theater, result branches, Stake modal (PC/coterie + ST freeform), Launch → Ongoing card. **Does not** replace U7a. **Next:** Ongoing mechanics + Deck of Complications polish for project-sourced rooms.
 
 ## Where this UI lives
 
@@ -241,10 +241,20 @@ Footer buttons use the shared top-level `.project-modal__btn` Penumbra Flare sty
 #### Post-roll branches
 
 - **Confirm** after a **Critical Win** → Project **Completed** (`status: finished`).
-- **Confirm** after a **Win** → stake / Storyteller finish (`stage: storyteller-finish`, In Progress).
+- **Confirm** after a **Win** → **Stake** (`stage: stake`, In Progress card with draft icon + red **STAKE** banner).
 - **Retry +1** → `retryDifficultyBonus += 1`, return to **Ready for Launch**, red `+X` badge on the tile. No cap on retries.
 - **Abandon** → Abandoned (same hold-to-fill control as elsewhere).
 - **Complicate** → `stage: complications`, opens a Deck of Complications room seeded with margin, player seat, and Project context.
+
+#### Stake phase
+
+- Required stake = `max(scope + 1 − margin, contributorCount)` (same floor as the Storyteller Dashboard / Lua).
+- Every PC in `pcContributors` and every `otherContributors` string must stake at least **1** dot (may overpay).
+- PC modal: stake from **own** Advantages or **coterie** Advantages (advantage dropdowns elsewhere also list coterie after a divider).
+- Storyteller modal: freeform text + qty per comma-delimited other contributor (spoofed NPC advantages).
+- Visible on every contributing PC’s dashboard (and to the Storyteller when other contributors exist / on overview).
+- Attention glow: owner unless only other contributors’ mandatory dots remain and the margin minimum is already met; each unpaid contributor (and ST for unpaid others) glows.
+- When requirements are met, **Launch** appears for any viewer → `stage: ongoing` (card only for now; end-date banner does not wrap).
 
 ### 6. Deck of Complications Section
 
@@ -252,7 +262,7 @@ Footer buttons use the shared top-level `.project-modal__btn` Penumbra Flare sty
 
 ### 7. Project Resolution Section
 
-(Yet to be designed/implemented. Mockup **In Progress** / **Complete** bands belong here.)
+In Progress holds **Stake** and **Ongoing** cards. Complete / Abandoned remain under Resolved. Ongoing mechanics beyond the card are not in this pass.
 
 ### 8. Abandoned Projects Section
 

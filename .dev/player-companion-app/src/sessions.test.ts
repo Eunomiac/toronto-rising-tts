@@ -51,6 +51,20 @@ describe("library token", () => {
     expect(libraryRowNeedsPlayerAction(projectRow("for-review"), "storyteller")).toBe(true);
     expect(libraryRowNeedsPlayerAction(projectRow("for-review"), "aishe")).toBe(false);
   });
+
+  it("flashes stake projects using stake attention rules", () => {
+    const stakeRow = projectRow("stake", {
+      finalTotal: 1,
+      draft: {
+        ...emptyProjectDraft("Secure the haven", "aishe"),
+        scope: 2,
+        pcContributors: ["aishe", "rashid"],
+        stakeRows: [{ source: "aishe", name: "Allies", focus: "", qty: 3 }],
+      },
+    });
+    expect(libraryRowNeedsPlayerAction(stakeRow, "aishe")).toBe(false);
+    expect(libraryRowNeedsPlayerAction(stakeRow, "rashid")).toBe(true);
+  });
 });
 
 describe("approve and endDate", () => {

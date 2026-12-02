@@ -23,18 +23,26 @@ import {
   endDateFrom,
   fetchLibrary,
   hubHref,
+  isProjectContributor,
   patchProject,
   projectAction,
   projectDashboardTitle,
   projectLabel,
   projectSection,
+  requiredStake,
   roomNeedsPlayer,
+  sourcePaid,
+  stakeNeedsAttention,
+  stakeRequirementsMet,
+  sumStake,
   V5_SKILLS,
   type LibrarySession,
   type ProjectDraft,
+  type ProjectStakeRow,
 } from "./sessions";
 import {
   fetchChronicleSnapshot,
+  type ChronicleAdvantage,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
@@ -184,18 +192,23 @@ function storytellerActionRank(row: LibrarySession): number {
   const stage = row.stage;
   if (stage === "for-review") return 0;
   if (stage === "submitted") return 1;
-  if (stage === "storyteller-finish" || stage === "collected-pending") return 10;
+  if (stage === "stake" || stage === "storyteller-finish") return 8;
+  if (stage === "ongoing" || stage === "collected-pending") return 10;
   if (stage === "ready" || stage === "roll" || stage === "outcome") return 20;
   if (stage === "returned") return 25;
   if (stage === "draft" || stage === "goal") return 30;
   return 40;
 }
 
-function cardPropsForProject(row: LibrarySession): {
+function cardPropsForProject(
+  row: LibrarySession,
+  viewer: CompanionUser,
+): {
   cardType:
     | "draft"
     | "submitted"
     | "roll"
+    | "stake"
     | "ongoing"
     | "complete"
     | "abandoned";
@@ -247,7 +260,15 @@ function cardPropsForProject(row: LibrarySession): {
       attention: true,
     };
   }
-  if (row.status === "open" && (row.stage === "storyteller-finish" || row.stage === "collected-pending")) {
+  if (row.status === "open" && (row.stage === "stake" || row.stage === "storyteller-finish")) {
+    return {
+      cardType: "stake",
+      banner: "STAKE",
+      icon: "/assets/icons/projects/project-draft.svg",
+      attention: stakeNeedsAttention(row, viewer),
+    };
+  }
+  if (row.status === "open" && (row.stage === "ongoing" || row.stage === "collected-pending")) {
     return {
       cardType: "ongoing",
       banner: "",
@@ -355,7 +376,61 @@ function HoldButton({
   );
 }
 
-type ModalMode = "draft" | "submitted" | "ready" | "launch-roll" | null;
+type ModalMode = "draft" | "submitted" | "ready" | "launch-roll" | "stake" | "ongoing" | null;
+
+function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
+  const base = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
+  return coterie ? `coterie|${base}` : base;
+}
+
+function parseAdvantageOptionValue(value: string): {
+  source: "pc" | "coterie";
+  name: string;
+  focus: string;
+} {
+  if (value.startsWith("coterie|")) {
+    const rest = value.slice("coterie|".length);
+    const [name = "", focus = ""] = rest.split("|");
+    return { source: "coterie", name, focus };
+  }
+  const [name = "", focus = ""] = value.split("|");
+  return { source: "pc", name, focus };
+}
+
+function AdvantageSelectOptions({
+  pcAdvantages,
+  coterieAdvantages,
+}: {
+  pcAdvantages: readonly ChronicleAdvantage[];
+  coterieAdvantages: readonly ChronicleAdvantage[];
+}) {
+  return (
+    <>
+      <option value="">—</option>
+      {pcAdvantages.map((entry) => {
+        const value = advantageOptionValue(entry, false);
+        return (
+          <option key={`pc:${value}`} value={value}>
+            {entry.label || entry.name} ({entry.free})
+          </option>
+        );
+      })}
+      {coterieAdvantages.length > 0 ? (
+        <option value="" disabled>
+          — — — — —
+        </option>
+      ) : null}
+      {coterieAdvantages.map((entry) => {
+        const value = advantageOptionValue(entry, true);
+        return (
+          <option key={`cot:${value}`} value={value}>
+            Coterie: {entry.label || entry.name} ({entry.free})
+          </option>
+        );
+      })}
+    </>
+  );
+}
 
 export function ProjectDashboard({
   user,
@@ -459,7 +534,10 @@ export function ProjectDashboard({
   const projects = boardRows.filter((row) => {
     if (row.kind !== "project-launch") return false;
     if (overview) return true;
-    return boardCharKey != null && row.charKey === boardCharKey;
+    if (boardCharKey == null) return false;
+    if (row.charKey === boardCharKey) return true;
+    // Stake / ongoing: also show on each contributor's board.
+    return isProjectContributor(row.draft, boardCharKey);
   });
 
   const overviewProjects = useMemo(() => {
@@ -481,7 +559,13 @@ export function ProjectDashboard({
   });
   const inProgress = projects.filter((row) => {
     const stage = row.stage;
-    return row.status === "open" && (stage === "storyteller-finish" || stage === "collected-pending");
+    return (
+      row.status === "open" &&
+      (stage === "stake" ||
+        stage === "ongoing" ||
+        stage === "storyteller-finish" ||
+        stage === "collected-pending")
+    );
   });
   const completed = projects.filter((row) => row.status === "finished");
   const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
@@ -533,6 +617,14 @@ export function ProjectDashboard({
   const openProject = (row: LibrarySession) => {
     setActive(row);
     const sec = projectSection(row);
+    if (row.stage === "stake" || row.stage === "storyteller-finish") {
+      setModal("stake");
+      return;
+    }
+    if (row.stage === "ongoing") {
+      setModal("ongoing");
+      return;
+    }
     setModal(
       sec === "abandoned" || row.status === "finished"
         ? "ready"
@@ -683,7 +775,7 @@ export function ProjectDashboard({
         <section className="project-dashboard-section project-dashboard-section-overview">
           <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
             {overviewProjects.map((row) => {
-              const props = cardPropsForProject(row);
+              const props = cardPropsForProject(row, user);
               return (
                 <ProjectCard
                   key={row.id}
@@ -730,7 +822,7 @@ export function ProjectDashboard({
               </button>
             )}
             {drafts.map((row) => {
-              const props = cardPropsForProject(row);
+              const props = cardPropsForProject(row, user);
               return (
                 <ProjectCard
                   key={row.id}
@@ -804,7 +896,7 @@ export function ProjectDashboard({
           </div>
           <div className="project-dashboard-projects-container">
             {submittedBand.map((row) => {
-              const props = cardPropsForProject(row);
+              const props = cardPropsForProject(row, user);
               return (
                 <ProjectCard
                   key={row.id}
@@ -844,18 +936,24 @@ export function ProjectDashboard({
             <h2>In Progress</h2>
           </div>
           <div className="project-dashboard-projects-container">
-            {inProgress.map((row) => (
-              <ProjectCard
-                key={row.id}
-                cardType="ongoing"
-                banner=""
-                icon="/assets/icons/projects/project-ongoing.svg"
-                title={projectLabel(row)}
-                progress={row.draft?.retryDifficultyBonus ?? 0}
-                endDate={formatEndDate(row)}
-                onClick={() => openProject(row)}
-              />
-            ))}
+            {inProgress.map((row) => {
+              const props = cardPropsForProject(row, user);
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={props.cardType}
+                  banner={props.banner}
+                  icon={props.icon}
+                  attention={props.attention}
+                  title={projectLabel(row)}
+                  progress={
+                    props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
+                  }
+                  endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  onClick={() => openProject(row)}
+                />
+              );
+            })}
           </div>
         </section>
       )}
@@ -890,7 +988,7 @@ export function ProjectDashboard({
         </section>
       )}
 
-      {active && modal && modal !== "launch-roll" && (
+      {active && modal && modal !== "launch-roll" && modal !== "stake" && modal !== "ongoing" && (
         <ProjectModal
           row={active}
           mode={modal}
@@ -918,6 +1016,66 @@ export function ProjectDashboard({
           }}
           onLaunchRoll={() => setModal("launch-roll")}
         />
+      )}
+
+      {active && modal === "stake" && (
+        <ProjectStakeModal
+          row={active}
+          user={user}
+          storyteller={storyteller}
+          join={joinFor(active)}
+          snapshot={snapshot}
+          busy={busy}
+          onBusy={setBusy}
+          onError={setError}
+          onClose={() => {
+            setModal(null);
+            setActive(null);
+          }}
+          onRefresh={async () => {
+            const list = await reload();
+            localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
+            onMutated();
+            const next = list.find((row) => row.id === active.id);
+            if (next) setActive(next);
+            else {
+              setModal(null);
+              setActive(null);
+            }
+            return next ?? null;
+          }}
+        />
+      )}
+
+      {active && modal === "ongoing" && (
+        <div className="project-modal-backdrop" role="presentation">
+          <div
+            className="project-modal project-modal--compact"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ongoing-project-title"
+          >
+            <header className="project-modal__header">
+              <h2 id="ongoing-project-title">{projectLabel(active)}</h2>
+              <button
+                type="button"
+                className="project-modal__close"
+                aria-label="Close"
+                onClick={() => {
+                  setModal(null);
+                  setActive(null);
+                }}
+              >
+                ×
+              </button>
+            </header>
+            <div className="project-modal__body">
+              <p className="project-modal__plain">
+                This project is ongoing. End date: {formatEndDate(active) || "—"}.
+              </p>
+            </div>
+          </div>
+        </div>
       )}
 
       {active && modal === "launch-roll" && (
@@ -954,6 +1112,281 @@ export function ProjectDashboard({
   );
 }
 
+function ProjectStakeModal({
+  row,
+  user,
+  storyteller,
+  join,
+  snapshot,
+  busy,
+  onBusy,
+  onError,
+  onClose,
+  onRefresh,
+}: {
+  row: LibrarySession;
+  user: CompanionUser;
+  storyteller: boolean;
+  join: { role: string; token: string };
+  snapshot: ChronicleSnapshot | null;
+  busy: boolean;
+  onBusy: (value: boolean) => void;
+  onError: (message: string | null) => void;
+  onClose: () => void;
+  onRefresh: () => Promise<LibrarySession | null>;
+}) {
+  const draft = row.draft ?? emptyProjectDraft("", row.charKey);
+  const margin =
+    typeof row.finalTotal === "number" && Number.isFinite(row.finalTotal)
+      ? row.finalTotal
+      : row.subject.margin || 0;
+  const [rows, setRows] = useState<ProjectStakeRow[]>(() => [...(draft.stakeRows ?? [])]);
+  useEffect(() => {
+    setRows([...(row.draft?.stakeRows ?? [])]);
+  }, [row.draft?.stakeRows]);
+  const required = requiredStake(draft, margin);
+  const paid = sumStake(rows);
+  const canLaunch = stakeRequirementsMet({ ...draft, stakeRows: rows }, margin);
+  const viewerKey = storyteller ? null : isCharacterKey(user) ? user : null;
+  const pcAdvantages = viewerKey ? snapshot?.advantages?.[viewerKey] ?? [] : [];
+  const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
+
+  const saveRows = async (next: ProjectStakeRow[]) => {
+    setRows(next);
+    onBusy(true);
+    onError(null);
+    try {
+      await patchProject(row.id, join.role, join.token, { stakeRows: next });
+      await onRefresh();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not save stakes.");
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  const upsertPcRow = (index: number, patch: Partial<ProjectStakeRow>) => {
+    const next = [...rows];
+    const current = next[index] ?? {
+      source: viewerKey || row.charKey,
+      name: "",
+      focus: "",
+      qty: 1,
+    };
+    next[index] = { ...current, ...patch };
+    void saveRows(next);
+  };
+
+  const addPcRow = () => {
+    if (!viewerKey) return;
+    void saveRows([
+      ...rows,
+      { source: viewerKey, name: "", focus: "", qty: 1 },
+    ]);
+  };
+
+  const removeRow = (index: number) => {
+    void saveRows(rows.filter((_, i) => i !== index));
+  };
+
+  const setOtherStake = (contributor: string, customLabel: string, qty: number) => {
+    const without = rows.filter((rowItem) => rowItem.source !== contributor);
+    const next =
+      qty >= 1
+        ? [...without, { source: contributor, name: "", focus: "", qty, customLabel }]
+        : without;
+    void saveRows(next);
+  };
+
+  const onLaunch = async () => {
+    if (!canLaunch || busy) return;
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "launch");
+      await onRefresh();
+      onClose();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not launch the project.");
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  const viewerRows = viewerKey
+    ? rows
+        .map((rowItem, index) => ({ rowItem, index }))
+        .filter(
+          ({ rowItem }) => rowItem.source === viewerKey || rowItem.source === "coterie",
+        )
+    : [];
+
+  return (
+    <div className="project-modal-backdrop" role="presentation">
+      <div
+        className="project-modal project-modal--roomy"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stake-project-title"
+      >
+        <header className="project-modal__header">
+          <h2 id="stake-project-title">{projectLabel(row)}</h2>
+          <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </header>
+        <div className="project-modal__body">
+          <p className="project-modal__plain">
+            Result: {row.subject.result || "Win"} · Margin {margin >= 0 ? `+${margin}` : margin}
+          </p>
+          <p className="project-modal__section-title">
+            Stakes — {paid} of {required} required
+          </p>
+
+          {storyteller ? (
+            <div className="project-stake-list">
+              {(draft.otherContributors.length > 0
+                ? draft.otherContributors
+                : ["(no other contributors)"]
+              ).map((contributor) => {
+                if (contributor === "(no other contributors)") {
+                  return (
+                    <p key={contributor} className="companion-muted">
+                      No comma-delimited contributors to stake for.
+                    </p>
+                  );
+                }
+                const existing = rows.find((rowItem) => rowItem.source === contributor);
+                return (
+                  <div key={contributor} className="project-stake-row project-stake-row--other">
+                    <span className="project-stake-row__who">{contributor}</span>
+                    <input
+                      type="text"
+                      placeholder="Advantage / note"
+                      disabled={busy}
+                      value={existing?.customLabel ?? ""}
+                      onChange={(event) =>
+                        setOtherStake(
+                          contributor,
+                          event.target.value,
+                          Math.max(1, existing?.qty ?? 1),
+                        )
+                      }
+                    />
+                    <SignedIntInput
+                      value={existing?.qty ?? 0}
+                      disabled={busy}
+                      onChange={(qty) =>
+                        setOtherStake(contributor, existing?.customLabel ?? "", Math.max(0, qty))
+                      }
+                    />
+                    <span className="project-stake-row__paid">
+                      {sourcePaid(rows, contributor) ? "Paid" : "Needs 1+"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="project-stake-list">
+              {viewerRows.map(({ rowItem, index }) => {
+                const advValue =
+                  rowItem.source === "coterie"
+                    ? advantageOptionValue(
+                        { name: rowItem.name, focus: rowItem.focus },
+                        true,
+                      )
+                    : advantageOptionValue(
+                        { name: rowItem.name, focus: rowItem.focus },
+                        false,
+                      );
+                return (
+                  <div key={index} className="project-stake-row">
+                    <select
+                      value={rowItem.source === "coterie" ? "coterie" : "self"}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const source =
+                          event.target.value === "coterie" ? "coterie" : viewerKey!;
+                        upsertPcRow(index, { source, name: "", focus: "", qty: 1 });
+                      }}
+                    >
+                      <option value="self">Self</option>
+                      <option value="coterie">Coterie</option>
+                    </select>
+                    <select
+                      value={rowItem.name ? advValue : ""}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const parsed = parseAdvantageOptionValue(event.target.value);
+                        upsertPcRow(index, {
+                          source: parsed.source === "coterie" ? "coterie" : viewerKey!,
+                          name: parsed.name,
+                          focus: parsed.focus,
+                          qty: Math.max(1, rowItem.qty || 1),
+                        });
+                      }}
+                    >
+                      <AdvantageSelectOptions
+                        pcAdvantages={
+                          rowItem.source === "coterie" ? coterieAdvantages : pcAdvantages
+                        }
+                        coterieAdvantages={[]}
+                      />
+                    </select>
+                    <SignedIntInput
+                      value={rowItem.qty}
+                      disabled={busy || !rowItem.name}
+                      onChange={(qty) =>
+                        upsertPcRow(index, { qty: Math.max(1, qty) })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="project-modal__btn project-modal__btn--danger"
+                      disabled={busy}
+                      onClick={() => removeRow(index)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                className="project-modal__btn project-modal__btn--gold"
+                disabled={busy || !viewerKey}
+                onClick={addPcRow}
+              >
+                + Stake row
+              </button>
+              {viewerKey && !sourcePaid(rows, viewerKey) ? (
+                <p className="companion-muted">You still need to stake at least one dot.</p>
+              ) : null}
+            </div>
+          )}
+        </div>
+        <footer className="project-modal__actions">
+          {canLaunch ? (
+            <button
+              type="button"
+              className="project-modal__btn project-modal__btn--gold"
+              disabled={busy}
+              onClick={() => void onLaunch()}
+            >
+              Launch
+            </button>
+          ) : (
+            <span className="companion-muted">
+              Launch unlocks when all stake requirements are met.
+            </span>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
+
 function ProjectLaunchRoll({
   row,
   snapshot,
@@ -986,10 +1419,14 @@ function ProjectLaunchRoll({
     return { skill, value, label: formatSkillLabel(skill) };
   });
   const advantages = snapshot?.advantages?.[row.charKey] ?? [];
+  const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
   const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
-  const adv = advantages.find((entry) => {
+  const launchAdvParsed = parseAdvantageOptionValue(draft.launchAdvantage || "");
+  const advPool =
+    launchAdvParsed.source === "coterie" ? coterieAdvantages : advantages;
+  const adv = advPool.find((entry) => {
     const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-    return value === draft.launchAdvantage;
+    return value === `${launchAdvParsed.name}${launchAdvParsed.focus ? `|${launchAdvParsed.focus}` : ""}`;
   });
   let skillDots = skillEntry?.value ?? 0;
   let advantageDots = adv?.free ?? 0;
@@ -999,10 +1436,11 @@ function ProjectLaunchRoll({
   }
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   const skillName = skillEntry?.label || formatSkillLabel(draft.launchSkill || "etiquette");
-  const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
-  const advName = titleCaseWords(adv?.name || advNameRaw || "Advantage");
-  const advFocus = (adv?.focus || advFocusRaw || "").trim();
-  const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
+  const advName = titleCaseWords(adv?.name || launchAdvParsed.name || "Advantage");
+  const advFocus = (adv?.focus || launchAdvParsed.focus || "").trim();
+  const advLabel = advFocus
+    ? `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}: ${titleCaseWords(advFocus)}`
+    : `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}`;
 
   const runAction = async (
     action: "confirm" | "retry" | "abandon" | "complicate",
@@ -1066,6 +1504,7 @@ function ProjectCard({
     | "draft"
     | "submitted"
     | "roll"
+    | "stake"
     | "complications"
     | "complications-waiting"
     | "ongoing"
@@ -1181,6 +1620,7 @@ function ProjectModal({
     return { skill, value, label: formatSkillLabel(skill) };
   });
   const advantages = snapshot?.advantages?.[row.charKey] ?? [];
+  const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
   const hasChronicleLists = Boolean(snapshot && (pcSkills || advantages.length > 0 || snapshot.presentDay));
   const end = endDateFrom(draft);
 
@@ -1428,6 +1868,7 @@ function ProjectModal({
               end={end}
               skills={skills}
               advantages={advantages}
+              coterieAdvantages={coterieAdvantages}
               busy={busy}
               onLaunch={onLaunchRoll}
               onForReviewChange={(value) => setDraft({ ...draft, forReview: value })}
@@ -1618,15 +2059,10 @@ function ProjectModal({
                         setDraft({ ...draft, launchAdvantage: event.target.value })
                       }
                     >
-                      <option value="">—</option>
-                      {advantages.map((entry) => {
-                        const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-                        return (
-                          <option key={value} value={value}>
-                            {entry.label || entry.name} ({entry.free})
-                          </option>
-                        );
-                      })}
+                      <AdvantageSelectOptions
+                        pcAdvantages={advantages}
+                        coterieAdvantages={coterieAdvantages}
+                      />
                     </select>
                   </label>
                   <label className="project-modal__field project-modal__field--num">
@@ -2087,6 +2523,7 @@ function ReadyLaunchPanel({
   end: endIn,
   skills,
   advantages,
+  coterieAdvantages,
   busy,
   onLaunch,
   onForReviewChange,
@@ -2095,6 +2532,7 @@ function ReadyLaunchPanel({
   end: ReturnType<typeof endDateFrom>;
   skills: readonly { skill: string; value: number; label: string }[];
   advantages: readonly { name: string; focus: string; label: string; free: number }[];
+  coterieAdvantages: readonly { name: string; focus: string; label: string; free: number }[];
   busy: boolean;
   onLaunch: () => void;
   onForReviewChange: (value: string) => void;
@@ -2108,14 +2546,18 @@ function ReadyLaunchPanel({
       ? "••"
       : formatDots(skillEntry?.value ?? 0);
 
-  const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
-  const adv = advantages.find((entry) => {
-    const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-    return value === draft.launchAdvantage;
+  const launchAdvParsed = parseAdvantageOptionValue(draft.launchAdvantage || "");
+  const advPool =
+    launchAdvParsed.source === "coterie" ? coterieAdvantages : advantages;
+  const adv = advPool.find((entry) => {
+    const value = `${entry.name}${entry.focus ? `|${entry.focus}` : ""}`;
+    return value === `${launchAdvParsed.name}${launchAdvParsed.focus ? `|${launchAdvParsed.focus}` : ""}`;
   });
-  const advName = titleCaseWords(adv?.name || advNameRaw || "—");
-  const advFocus = (adv?.focus || advFocusRaw || "").trim();
-  const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
+  const advName = titleCaseWords(adv?.name || launchAdvParsed.name || "—");
+  const advFocus = (adv?.focus || launchAdvParsed.focus || "").trim();
+  const advLabel = advFocus
+    ? `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}: ${titleCaseWords(advFocus)}`
+    : `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}`;
   const advDots =
     import.meta.env.DEV && (adv?.free ?? 0) <= 0 ? "•••" : formatDots(adv?.free ?? 0);
   const mod = draft.launchModifier || 0;

@@ -1,23 +1,42 @@
 import { isStoryteller, type CharacterKey, type CompanionUser } from "./identity";
 import {
   approveComplete,
+  baseRequiredStake,
   endDateFrom,
   emptyProjectDraft,
+  isProjectContributor,
   normalizeSession,
   projectDashboardTitle,
   projectLabel,
   projectSection,
+  requiredStake,
   sortLibraryForPlayer,
+  stakeNeedsAttention,
+  stakeRequirementsMet,
+  sumStake,
+  sourcePaid,
   V5_SKILLS,
   type ProjectDraft,
   type ProjectSection,
+  type ProjectStakeRow,
   type SessionStage,
 } from "../worker/sessions";
 
 export type {
   ProjectDraft,
   ProjectSection,
+  ProjectStakeRow,
   SessionStage,
+};
+
+export {
+  baseRequiredStake,
+  isProjectContributor,
+  requiredStake,
+  stakeNeedsAttention,
+  stakeRequirementsMet,
+  sumStake,
+  sourcePaid,
 };
 
 export type LibrarySession = {
@@ -78,6 +97,9 @@ export function libraryRowNeedsPlayerAction(
     }
     if (stage === "for-review") {
       return isStoryteller(viewer);
+    }
+    if (stage === "stake" || stage === "storyteller-finish") {
+      return stakeNeedsAttention(row, viewer);
     }
     return false;
   }
@@ -197,7 +219,8 @@ export type ProjectActionName =
   | "delete"
   | "confirm"
   | "retry"
-  | "complicate";
+  | "complicate"
+  | "launch";
 
 export async function projectAction(
   sessionId: string,

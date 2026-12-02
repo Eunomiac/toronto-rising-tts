@@ -720,11 +720,23 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
         left: 50%;
         top: 2px;
         transform: translate(-50%, 0);
+        max-width: calc(100% - 0.5rem);
         color: #fff;
         font-family: 'Bebas Neue', $sans;
         font-size: calc(var(--card-height) * 0.09);
         text-shadow: var(--header-text-shadow);
         pointer-events: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    &.card-type-stake {
+      .project-card-top-banner {
+        background: #990000;
+        color: #fff;
+        text-shadow: none;
       }
     }
 
@@ -2408,6 +2420,43 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       opacity: 0;
       pointer-events: none;
     }
+  }
+}
+
+.project-stake-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.project-stake-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem 2.2rem;
+  gap: 0.35rem;
+  align-items: center;
+
+  &--other {
+    grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.2fr) 3.5rem auto;
+  }
+
+  &__who {
+    font-family: 'Caudex', $serif;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &__paid {
+    font-family: 'Penumbra Flare', $serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(219, 199, 114, 0.85);
+    white-space: nowrap;
+  }
+
+  input,
+  select {
+    min-width: 0;
   }
 }
 

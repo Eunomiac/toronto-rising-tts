@@ -55,6 +55,16 @@ export type IncrementUnit =
   | "years"
   | "decades";
 
+/** One committed stake line (PC/coterie advantage or ST freeform NPC). */
+export type ProjectStakeRow = {
+  source: string;
+  name: string;
+  focus: string;
+  qty: number;
+  /** Storyteller spoofed label for otherContributors rows. */
+  customLabel?: string;
+};
+
 /** Full project fields (From Project Start to Roll). */
 export type ProjectDraft = {
   title: string;
@@ -82,6 +92,7 @@ export type ProjectDraft = {
   isFinalDecision: boolean;
   forReview: string;
   retryDifficultyBonus: number;
+  stakeRows: ProjectStakeRow[];
 };
 
 export type SessionStage =
@@ -92,6 +103,8 @@ export type SessionStage =
   | "ready"
   | "roll"
   | "outcome"
+  | "stake"
+  | "ongoing"
   | "storyteller-finish"
   | "complications"
   | "collected-pending"
@@ -205,14 +218,152 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey): ProjectDraf
     isFinalDecision: false,
     forReview: "",
     retryDifficultyBonus: 0,
+    stakeRows: [],
   };
 }
 
-/** Map legacy U7 stages onto the new hub stages. */
+/** Map legacy U7 / renamed stages onto the current hub stages. */
 export function normalizeProjectStage(stage: SessionStage): SessionStage {
   if (stage === "goal") return "draft";
   if (stage === "open") return "ready";
+  if (stage === "storyteller-finish") return "stake";
   return stage;
+}
+
+function coerceStakeRow(raw: unknown): ProjectStakeRow | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  if (typeof row.source !== "string" || !row.source.trim()) return null;
+  const qty = typeof row.qty === "number" && Number.isFinite(row.qty) ? Math.floor(row.qty) : 0;
+  const name = typeof row.name === "string" ? row.name : "";
+  const focus = typeof row.focus === "string" ? row.focus : "";
+  const customLabel = typeof row.customLabel === "string" ? row.customLabel : undefined;
+  return {
+    source: row.source.trim(),
+    name,
+    focus,
+    qty,
+    ...(customLabel !== undefined ? { customLabel } : {}),
+  };
+}
+
+export function coerceStakeRows(raw: unknown): ProjectStakeRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(coerceStakeRow).filter((row): row is ProjectStakeRow => row !== null);
+}
+
+export function rowCommitsStake(row: ProjectStakeRow): boolean {
+  if (row.qty < 1) return false;
+  if (row.customLabel !== undefined) return row.customLabel.trim().length > 0 || row.qty >= 1;
+  return row.name.trim().length > 0;
+}
+
+export function contributorCount(draft: Pick<ProjectDraft, "pcContributors" | "otherContributors">): number {
+  const n = draft.pcContributors.length + draft.otherContributors.length;
+  return Math.max(1, n);
+}
+
+/** Margin-based floor from Lua `computeRequiredStake` (before contributor floor). */
+export function baseRequiredStake(scope: number | null | undefined, margin: number): number {
+  const s = Math.max(0, Math.floor(scope ?? 0));
+  const m = Math.floor(margin || 0);
+  return s + 1 - m;
+}
+
+export function requiredStake(
+  draft: Pick<ProjectDraft, "scope" | "pcContributors" | "otherContributors">,
+  margin: number,
+): number {
+  const base = baseRequiredStake(draft.scope, margin);
+  const contributors = contributorCount(draft);
+  return Math.max(base, contributors);
+}
+
+export function sumStake(rows: readonly ProjectStakeRow[]): number {
+  let sum = 0;
+  for (const row of rows) {
+    if (rowCommitsStake(row)) sum += Math.max(0, Math.floor(row.qty));
+  }
+  return sum;
+}
+
+export function sourceStakeQty(rows: readonly ProjectStakeRow[], source: string): number {
+  let sum = 0;
+  for (const row of rows) {
+    if (row.source !== source) continue;
+    if (rowCommitsStake(row)) sum += Math.max(0, Math.floor(row.qty));
+  }
+  return sum;
+}
+
+export function sourcePaid(rows: readonly ProjectStakeRow[], source: string): boolean {
+  return sourceStakeQty(rows, source) >= 1;
+}
+
+export function stakeRequirementsMet(
+  draft: Pick<ProjectDraft, "scope" | "pcContributors" | "otherContributors" | "stakeRows">,
+  margin: number,
+): boolean {
+  if (sumStake(draft.stakeRows) < requiredStake(draft, margin)) return false;
+  for (const key of draft.pcContributors) {
+    if (!sourcePaid(draft.stakeRows, key)) return false;
+  }
+  for (const other of draft.otherContributors) {
+    if (!sourcePaid(draft.stakeRows, other)) return false;
+  }
+  return true;
+}
+
+export function isProjectContributor(
+  draft: Pick<ProjectDraft, "pcContributors"> | undefined,
+  charKey: CharacterKey,
+): boolean {
+  return Boolean(draft?.pcContributors?.includes(charKey));
+}
+
+/**
+ * Whether this viewer should see attention chrome / map flash for a stake-stage project.
+ */
+export function stakeNeedsAttention(
+  session: Pick<SessionRecord, "charKey" | "stage" | "status" | "draft" | "finalTotal" | "subject">,
+  viewer: LibraryViewer,
+): boolean {
+  if (session.status !== "open") return false;
+  const stage = normalizeProjectStage(session.stage);
+  if (stage !== "stake") return false;
+  const draft = session.draft ?? emptyProjectDraft("", session.charKey);
+  const margin =
+    typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
+      ? session.finalTotal
+      : session.subject.margin || 0;
+  if (stakeRequirementsMet(draft, margin)) return false;
+
+  const rows = draft.stakeRows;
+  const base = baseRequiredStake(draft.scope, margin);
+  const sum = sumStake(rows);
+
+  if (viewer === "storyteller") {
+    return draft.otherContributors.some((name) => !sourcePaid(rows, name));
+  }
+
+  if (!isCharacterKey(viewer)) return false;
+
+  if (viewer === session.charKey) {
+    // Owner owes their own mandatory dot, or the margin minimum is still short.
+    if (!sourcePaid(rows, viewer)) return true;
+    if (sum < base) return true;
+    // Base met and owner paid — waiting only on other contributors' mandatory dots.
+    const othersUnpaid =
+      draft.pcContributors.some((key) => key !== viewer && !sourcePaid(rows, key)) ||
+      draft.otherContributors.some((name) => !sourcePaid(rows, name));
+    if (othersUnpaid) return false;
+    return sum < requiredStake(draft, margin);
+  }
+
+  if (draft.pcContributors.includes(viewer)) {
+    return !sourcePaid(rows, viewer);
+  }
+  return false;
 }
 
 export function normalizeSession(session: SessionRecord): SessionRecord {
@@ -257,7 +408,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     isFinalDecision: Boolean(raw.isFinalDecision),
     forReview: typeof raw.forReview === "string" ? raw.forReview : "",
     retryDifficultyBonus: Number.isFinite(raw.retryDifficultyBonus) ? raw.retryDifficultyBonus : 0,
-    // Drop legacy-only keys by not spreading them into return beyond known fields.
+    stakeRows: coerceStakeRows(raw.stakeRows),
   };
 }
 
@@ -411,7 +562,19 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
     const own = session.charKey === asKey;
     if (session.status === "abandoned" && !own) return [];
     if (!own && session.status !== "open") return [];
-    if (!own && session.kind === "project-launch") return [];
+    if (!own && session.kind === "project-launch") {
+      const stage = normalizeProjectStage(session.stage);
+      const draft = session.draft;
+      // Stake / ongoing: visible to every PC contributor (not only the owner).
+      if (
+        (stage === "stake" || stage === "ongoing") &&
+        draft &&
+        isProjectContributor(draft, asKey)
+      ) {
+        return [toPublic(session, "observer", session.observerToken)];
+      }
+      return [];
+    }
     return [toPublic(
       session,
       own ? "player" : "observer",
@@ -471,9 +634,19 @@ export function sortLibraryForPlayer(
   asKey: CharacterKey,
 ): PublicSession[] {
   const ownProjects = list.filter((row) => row.charKey === asKey && row.kind === "project-launch");
+  const contribProjects = list.filter(
+    (row) =>
+      row.kind === "project-launch" &&
+      row.charKey !== asKey &&
+      isProjectContributor(row.draft, asKey),
+  );
   const ownDecks = list.filter((row) => row.charKey === asKey && row.kind === "table-roll");
-  const watching = list.filter((row) => row.charKey !== asKey);
-  return [...ownProjects, ...ownDecks, ...watching];
+  const watching = list.filter(
+    (row) =>
+      row.charKey !== asKey &&
+      !(row.kind === "project-launch" && isProjectContributor(row.draft, asKey)),
+  );
+  return [...ownProjects, ...contribProjects, ...ownDecks, ...watching];
 }
 
 export type ProjectSection = "draft" | "submitted" | "ready" | "abandoned";
@@ -573,6 +746,9 @@ export function mergeProjectDraft(
   if (typeof patch.isFinalDecision === "boolean") next.isFinalDecision = patch.isFinalDecision;
   if (typeof patch.retryDifficultyBonus === "number" && Number.isFinite(patch.retryDifficultyBonus)) {
     next.retryDifficultyBonus = Math.max(0, Math.floor(patch.retryDifficultyBonus));
+  }
+  if (patch.stakeRows !== undefined) {
+    next.stakeRows = coerceStakeRows(patch.stakeRows);
   }
   return next;
 }

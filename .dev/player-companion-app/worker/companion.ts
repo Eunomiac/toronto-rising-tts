@@ -13,6 +13,7 @@ import {
   normalizeSession,
   publicForRole,
   publicSessions,
+  stakeRequirementsMet,
   type LibraryViewer,
   type ProjectDraft,
   type SessionRecord,
@@ -89,7 +90,7 @@ export default {
     }
 
     const projectMatch = url.pathname.match(
-      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate))?$/,
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch))?$/,
     );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
@@ -408,7 +409,7 @@ function authorizeProject(
   request: Request,
   session: SessionRecord,
   env: Env,
-): "host" | "player" | "storyteller" | null {
+): "host" | "player" | "storyteller" | "contributor" | null {
   if (hostOk(request, env)) return "host";
   const url = new URL(request.url);
   const token = request.headers.get("x-project-token")
@@ -419,6 +420,8 @@ function authorizeProject(
     return "storyteller";
   }
   if (token && token === session.playerToken) return "player";
+  // Non-owner PC contributors receive the observer token for stake / ongoing visibility.
+  if (token && token === session.observerToken) return "contributor";
   return null;
 }
 
@@ -474,9 +477,10 @@ async function createProjectLaunch(request: Request, env: Env, origin: string): 
 
 function publicAuthSession(
   session: SessionRecord,
-  auth: "host" | "player" | "storyteller",
+  auth: "host" | "player" | "storyteller" | "contributor",
 ) {
   if (auth === "player") return publicForRole(session, "player");
+  if (auth === "contributor") return publicForRole(session, "observer");
   return publicForRole(session, "storyteller");
 }
 
@@ -543,7 +547,46 @@ async function patchProjectSession(
         ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
       });
     }
+    if (session.stage === "stake" && body.stakeRows !== undefined) {
+      const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
+        scopeResetsDifficulty: false,
+      });
+      const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+      if (!updated) return json({ error: "Failed to update" }, 500);
+      return json({
+        session: publicAuthSession(updated, auth),
+        ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+      });
+    }
     return json({ error: "Players cannot edit this project in its current stage" }, 400);
+  }
+
+  if (auth === "contributor") {
+    if (session.stage !== "stake" || body.stakeRows === undefined) {
+      return json({ error: "Contributors can only update stakes during Stake" }, 400);
+    }
+    const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
+      scopeResetsDifficulty: false,
+    });
+    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+    if (!updated) return json({ error: "Failed to update" }, 500);
+    return json({
+      session: publicAuthSession(updated, auth),
+      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+    });
+  }
+
+  // Storyteller
+  if (session.stage === "stake" && body.stakeRows !== undefined) {
+    const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
+      scopeResetsDifficulty: false,
+    });
+    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+    if (!updated) return json({ error: "Failed to update" }, 500);
+    return json({
+      session: publicAuthSession(updated, auth),
+      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+    });
   }
 
   if (session.stage !== "submitted" && session.stage !== "for-review") {
@@ -683,7 +726,7 @@ async function projectAction(
       margin,
       result: resultLabel || session.subject.result,
     };
-    // Critical Win skips stake and lands as Complete; Win goes to stake / ST finish.
+    // Critical Win skips stake and lands as Complete; Win goes to Stake.
     if (/critical/i.test(resultLabel)) {
       return respond({
         stage: "collected-pending",
@@ -693,11 +736,32 @@ async function projectAction(
       });
     }
     return respond({
-      stage: "storyteller-finish",
+      stage: "stake",
       status: "open",
       subject,
       finalTotal: margin,
+      draft: {
+        ...draft,
+        stakeRows: draft.stakeRows ?? [],
+      },
     });
+  }
+
+  if (action === "launch") {
+    if (auth !== "player" && auth !== "host" && auth !== "storyteller" && auth !== "contributor") {
+      return json({ error: "Unauthorized" }, 401);
+    }
+    if (session.stage !== "stake") {
+      return json({ error: "Launch only after Stake is complete" }, 400);
+    }
+    const margin =
+      typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
+        ? session.finalTotal
+        : session.subject.margin || 0;
+    if (!stakeRequirementsMet(draft, margin)) {
+      return json({ error: "Stake requirements are not met yet" }, 400);
+    }
+    return respond({ stage: "ongoing", status: "open" });
   }
 
   if (action === "complicate") {

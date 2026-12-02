@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSession,
   approveComplete,
+  baseRequiredStake,
   emptyProjectDraft,
   endDateFrom,
   finishedSessions,
@@ -13,8 +14,11 @@ import {
   projectDashboardTitle,
   projectSection,
   publicSessions,
+  requiredStake,
   removeSession,
   sortLibraryForPlayer,
+  stakeNeedsAttention,
+  stakeRequirementsMet,
   type SessionRecord,
 } from "./sessions";
 
@@ -89,6 +93,79 @@ describe("session registry", () => {
   it("normalizes legacy U7 stages", () => {
     expect(normalizeProjectStage("goal")).toBe("draft");
     expect(normalizeProjectStage("open")).toBe("ready");
+    expect(normalizeProjectStage("storyteller-finish")).toBe("stake");
+  });
+
+  it("computes required stake from scope, margin, and contributors", () => {
+    const draft = {
+      ...emptyProjectDraft("T", "aishe"),
+      scope: 5,
+      pcContributors: ["aishe" as const, "rashid" as const],
+      otherContributors: ["NPC"],
+    };
+    expect(baseRequiredStake(5, 2)).toBe(4);
+    expect(requiredStake(draft, 2)).toBe(4);
+    expect(requiredStake(draft, 10)).toBe(3); // contributor floor
+  });
+
+  it("shows stake projects to PC contributors who are not the owner", () => {
+    const project: SessionRecord = {
+      id: "p1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "stake",
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 1,
+        result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Haven Watch", "aishe"),
+        pcContributors: ["aishe", "rashid"],
+        scope: 3,
+      },
+      playerToken: "pp",
+      observerToken: "po",
+      stToken: "ps",
+      status: "open",
+      finalTotal: 1,
+      createdAt: 2,
+    };
+    expect(publicSessions([project], "rashid").map((row) => row.id)).toEqual(["p1"]);
+    expect(publicSessions([project], "fomorach")).toEqual([]);
+  });
+
+  it("gates stake attention for owner vs contributors", () => {
+    const draft = {
+      ...emptyProjectDraft("T", "aishe"),
+      scope: 2,
+      pcContributors: ["aishe" as const, "rashid" as const],
+      otherContributors: [] as string[],
+      stakeRows: [
+        { source: "aishe", name: "Allies", focus: "", qty: 3 },
+      ],
+    };
+    const session = {
+      charKey: "aishe" as const,
+      stage: "stake" as const,
+      status: "open" as const,
+      draft,
+      finalTotal: 1,
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 1,
+      },
+    };
+    // baseRequired = 2+1-1 = 2; sum = 3; rashid unpaid → owner not active
+    expect(stakeNeedsAttention(session, "aishe")).toBe(false);
+    expect(stakeNeedsAttention(session, "rashid")).toBe(true);
+    expect(stakeRequirementsMet(draft, 1)).toBe(false);
   });
 
   it("maps returned and for-review into existing hub sections", () => {
