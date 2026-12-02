@@ -425,23 +425,26 @@ export function ProjectDashboard({
   });
   const completed = projects.filter((row) => row.status === "finished");
   const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
+  const isOpenDeckRow = (row: LibrarySession) =>
+    row.status === "open" &&
+    Boolean(row.deckRoomId) &&
+    (row.kind === "table-roll" || row.stage === "complications");
+
   const ownDecks = boardRows.filter(
     (row) =>
-      row.kind === "table-roll" &&
+      isOpenDeckRow(row) &&
       boardCharKey != null &&
-      row.charKey === boardCharKey &&
-      row.status === "open",
+      row.charKey === boardCharKey,
   );
   const watching = boardRows.filter(
     (row) =>
-      row.kind === "table-roll" &&
-      row.status === "open" &&
+      isOpenDeckRow(row) &&
       (overview || (boardCharKey != null && row.charKey !== boardCharKey)),
   );
 
   useEffect(() => {
     let alive = true;
-    const decks = boardRows.filter((row) => row.kind === "table-roll" && row.status === "open" && row.deckRoomId);
+    const decks = boardRows.filter((row) => isOpenDeckRow(row));
     if (decks.length === 0) {
       setWaitingDeckIds(new Set());
       return;
@@ -762,7 +765,11 @@ export function ProjectDashboard({
                   cardType={waiting ? "complications-waiting" : "complications"}
                   banner={waiting ? "READY!" : "WAIT FOR ST..."}
                   icon="/assets/icons/projects/project-complications.svg"
-                  title={row.subject.playerLabel || "Complications"}
+                  title={
+                    row.kind === "project-launch"
+                      ? projectLabel(row)
+                      : row.subject.playerLabel || "Complications"
+                  }
                   onClick={() => onOpen(deckHref(row, user))}
                 />
               );
@@ -858,7 +865,29 @@ export function ProjectDashboard({
           key={active.id}
           row={active}
           snapshot={snapshot}
+          user={user}
+          join={joinFor(active)}
+          busy={busy}
+          onBusy={setBusy}
+          onError={setError}
           onClose={() => setModal("ready")}
+          onDismiss={() => {
+            setModal(null);
+            setActive(null);
+          }}
+          onRefresh={async () => {
+            const list = await reload();
+            localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
+            onMutated();
+            const next = list.find((entry) => entry.id === active.id);
+            if (next) setActive(next);
+            else {
+              setModal(null);
+              setActive(null);
+            }
+            return next ?? null;
+          }}
+          onOpenDeck={(href) => onOpen(href)}
         />
       )}
     </main>
@@ -868,11 +897,27 @@ export function ProjectDashboard({
 function ProjectLaunchRoll({
   row,
   snapshot,
+  user,
+  join,
+  busy,
+  onBusy,
+  onError,
   onClose,
+  onDismiss,
+  onRefresh,
+  onOpenDeck,
 }: {
   row: LibrarySession;
   snapshot: ChronicleSnapshot | null;
+  user: CompanionUser;
+  join: { role: string; token: string };
+  busy: boolean;
+  onBusy: (value: boolean) => void;
+  onError: (message: string | null) => void;
   onClose: () => void;
+  onDismiss: () => void;
+  onRefresh: () => Promise<LibrarySession | null>;
+  onOpenDeck: (href: string) => void;
 }) {
   const draft = debugFillReadyDraft(row.draft ?? emptyProjectDraft("", row.charKey));
   const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
@@ -893,15 +938,54 @@ function ProjectLaunchRoll({
     if (advantageDots <= 0) advantageDots = 3;
   }
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
+  const skillName = skillEntry?.label || formatSkillLabel(draft.launchSkill || "etiquette");
+  const [advNameRaw, advFocusRaw] = (draft.launchAdvantage || "").split("|");
+  const advName = titleCaseWords(adv?.name || advNameRaw || "Advantage");
+  const advFocus = (adv?.focus || advFocusRaw || "").trim();
+  const advLabel = advFocus ? `${advName}: ${titleCaseWords(advFocus)}` : advName;
+
+  const runAction = async (
+    action: "confirm" | "retry" | "abandon" | "complicate",
+    outcome: { label: string; margin: number },
+  ) => {
+    if (busy) return;
+    onBusy(true);
+    onError(null);
+    try {
+      const body =
+        action === "confirm" || action === "complicate"
+          ? { resultLabel: outcome.label, margin: outcome.margin }
+          : {};
+      const updated = await projectAction(row.id, join.role, join.token, action, body);
+      if (action === "complicate" && updated?.deckRoomId) {
+        onOpenDeck(deckHref(updated, user));
+        return;
+      }
+      await onRefresh();
+      if (action === "retry") onClose();
+      else onDismiss();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not update the project.");
+    } finally {
+      onBusy(false);
+    }
+  };
 
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
+      skillName={skillName}
       skillDots={skillDots}
       specialty={draft.specialty}
+      advLabel={advLabel}
       advantageDots={advantageDots}
       launchModifier={draft.launchModifier || 0}
       difficulty={difficulty}
+      busy={busy}
+      onConfirm={(outcome) => void runAction("confirm", outcome)}
+      onRetry={(outcome) => void runAction("retry", outcome)}
+      onAbandon={(outcome) => void runAction("abandon", outcome)}
+      onComplicate={(outcome) => void runAction("complicate", outcome)}
       onClose={onClose}
     />
   );

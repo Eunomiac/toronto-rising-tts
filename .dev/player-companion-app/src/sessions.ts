@@ -188,11 +188,23 @@ export async function patchProject(
   });
 }
 
+export type ProjectActionName =
+  | "submit"
+  | "approve"
+  | "return"
+  | "withdraw"
+  | "abandon"
+  | "delete"
+  | "confirm"
+  | "retry"
+  | "complicate";
+
 export async function projectAction(
   sessionId: string,
   role: string,
   token: string,
-  action: "submit" | "approve" | "return" | "withdraw" | "abandon" | "delete",
+  action: ProjectActionName,
+  body: Record<string, unknown> = {},
 ): Promise<LibrarySession | null> {
   if (action === "delete") {
     await projectJson(`/api/projects/${encodeURIComponent(sessionId)}/delete`, {
@@ -207,7 +219,7 @@ export async function projectAction(
     method: "POST",
     role,
     token,
-    body: "{}",
+    body: JSON.stringify(body),
   });
 }
 

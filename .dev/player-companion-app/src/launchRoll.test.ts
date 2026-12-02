@@ -3,6 +3,9 @@ import {
   buildLaunchPoolSize,
   countLaunchSuccesses,
   faceForValue,
+  formatLaunchPoolSummary,
+  formatLaunchResultHeadline,
+  markPairedCriticalDice,
   performLaunchRoll,
   rollLaunchDice,
   scoreLaunchRoll,
@@ -37,6 +40,22 @@ describe("buildLaunchPoolSize", () => {
   });
 });
 
+describe("formatLaunchPoolSummary", () => {
+  it("matches the Ready Launch readout shape", () => {
+    expect(
+      formatLaunchPoolSummary({
+        skillName: "Etiquette",
+        skillDots: 2,
+        specialty: true,
+        advLabel: "Influence: Muslim Community",
+        advDots: 3,
+        launchModifier: 4,
+        difficulty: 6,
+      }),
+    ).toBe("Etiquette (2+) + Influence: Muslim Community (3) + 4 • vs Difficulty 6");
+  });
+});
+
 describe("faceForValue", () => {
   it("maps blank / success / crit bands", () => {
     expect(faceForValue(1)).toBe("blank");
@@ -62,24 +81,42 @@ describe("countLaunchSuccesses", () => {
   });
 });
 
+describe("markPairedCriticalDice", () => {
+  it("marks only complete pairs", () => {
+    expect(markPairedCriticalDice([die(10), die(6), die(10), die(10)])).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+});
+
 describe("scoreLaunchRoll", () => {
   it("labels Critical Win when there is a pair of 10s even if margin is negative", () => {
     const outcome = scoreLaunchRoll([die(10), die(10)], 6);
     expect(outcome.successes).toBe(4);
     expect(outcome.margin).toBe(-2);
     expect(outcome.label).toBe("Critical Win");
+    expect(formatLaunchResultHeadline(outcome)).toBe("CRITICAL WIN −2");
   });
 
   it("labels Win when margin is non-negative without a critical pair", () => {
     const outcome = scoreLaunchRoll([die(8), die(7), die(6)], 2);
     expect(outcome.label).toBe("Win");
-    expect(outcome.margin).toBe(1);
+    expect(formatLaunchResultHeadline(outcome)).toBe("WIN +1");
   });
 
   it("labels Failure when margin is negative without a critical pair", () => {
     const outcome = scoreLaunchRoll([die(8), die(2)], 3);
     expect(outcome.label).toBe("Failure");
-    expect(outcome.margin).toBe(-2);
+    expect(formatLaunchResultHeadline(outcome)).toBe("FAILURE (−2)");
+  });
+
+  it("labels Total Failure when there are no successes", () => {
+    const outcome = scoreLaunchRoll([die(1), die(2), die(5)], 3);
+    expect(outcome.label).toBe("Total Failure");
+    expect(formatLaunchResultHeadline(outcome)).toBe("TOTAL FAILURE");
   });
 });
 
@@ -111,6 +148,6 @@ describe("performLaunchRoll", () => {
     expect(outcome.poolSize).toBe(0);
     expect(outcome.successes).toBe(0);
     expect(outcome.margin).toBe(-3);
-    expect(outcome.label).toBe("Failure");
+    expect(outcome.label).toBe("Total Failure");
   });
 });

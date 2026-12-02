@@ -8,10 +8,12 @@ export type LaunchDieResult = {
   face: LaunchDieFace;
 };
 
-export type LaunchResultLabel = "Critical Win" | "Win" | "Failure";
+export type LaunchResultLabel = "Critical Win" | "Win" | "Failure" | "Total Failure";
 
 export type LaunchRollOutcome = {
   dice: LaunchDieResult[];
+  /** True for each die that participates in a critical pair (glow these). */
+  pairedCrit: boolean[];
   poolSize: number;
   difficulty: number;
   successes: number;
@@ -26,6 +28,16 @@ export type LaunchPoolInput = {
   specialty: boolean;
   advantageDots: number;
   launchModifier: number;
+};
+
+export type LaunchPoolSummaryInput = {
+  skillName: string;
+  skillDots: number;
+  specialty: boolean;
+  advLabel: string;
+  advDots: number;
+  launchModifier: number;
+  difficulty: number;
 };
 
 /** Shared normal-die body + face glyphs (stacked in the UI). */
@@ -49,6 +61,22 @@ export function buildLaunchPoolSize(input: LaunchPoolInput): number {
   const advantage = Math.max(0, Math.floor(input.advantageDots));
   const modifier = Math.floor(input.launchModifier || 0);
   return Math.max(0, skill + specialty + advantage + modifier);
+}
+
+/** e.g. Etiquette (2+) + Influence: Muslim Community (3) + 4 • vs Difficulty 6 */
+export function formatLaunchPoolSummary(input: LaunchPoolSummaryInput): string {
+  const skillDots = Math.max(0, Math.floor(input.skillDots));
+  const advDots = Math.max(0, Math.floor(input.advDots));
+  const mod = Math.floor(input.launchModifier || 0);
+  const difficulty = Math.max(0, Math.floor(input.difficulty));
+  const skillPart = `${input.skillName} (${skillDots}${input.specialty ? "+" : ""})`;
+  const advPart = `${input.advLabel} (${advDots})`;
+  let line = `${skillPart} + ${advPart}`;
+  if (mod !== 0) {
+    line += ` ${mod < 0 ? "−" : "+"} ${Math.abs(mod)}`;
+  }
+  line += ` • vs Difficulty ${difficulty}`;
+  return line;
 }
 
 export function rollD10(random: () => number = Math.random): number {
@@ -91,6 +119,17 @@ export function countLaunchSuccesses(dice: readonly LaunchDieResult[]): {
   };
 }
 
+/** First N critical dice that fill complete pairs get the neon pair glow. */
+export function markPairedCriticalDice(dice: readonly LaunchDieResult[]): boolean[] {
+  const tens = dice.filter((die) => die.value >= 10).length;
+  let remaining = Math.floor(tens / 2) * 2;
+  return dice.map((die) => {
+    if (die.value < 10 || remaining <= 0) return false;
+    remaining -= 1;
+    return true;
+  });
+}
+
 export function scoreLaunchRoll(
   dice: readonly LaunchDieResult[],
   difficulty: number,
@@ -99,12 +138,14 @@ export function scoreLaunchRoll(
   const diff = Math.max(0, Math.floor(difficulty));
   const margin = successes - diff;
   let label: LaunchResultLabel;
-  if (hasCriticalPair) label = "Critical Win";
+  if (successes <= 0) label = "Total Failure";
+  else if (hasCriticalPair) label = "Critical Win";
   else if (margin >= 0) label = "Win";
   else label = "Failure";
 
   return {
     dice: [...dice],
+    pairedCrit: markPairedCriticalDice(dice),
     poolSize: dice.length,
     difficulty: diff,
     successes,
@@ -122,4 +163,17 @@ export function performLaunchRoll(
   const poolSize = buildLaunchPoolSize(input);
   const dice = rollLaunchDice(poolSize, random);
   return scoreLaunchRoll(dice, input.difficulty);
+}
+
+/** Display line under the successes count. */
+export function formatLaunchResultHeadline(outcome: LaunchRollOutcome): string {
+  if (outcome.label === "Total Failure") return "TOTAL FAILURE";
+  if (outcome.label === "Critical Win") {
+    const sign = outcome.margin >= 0 ? "+" : "−";
+    return `CRITICAL WIN ${sign}${Math.abs(outcome.margin)}`;
+  }
+  if (outcome.label === "Win") {
+    return `WIN +${Math.max(0, outcome.margin)}`;
+  }
+  return `FAILURE (−${Math.abs(outcome.margin)})`;
 }

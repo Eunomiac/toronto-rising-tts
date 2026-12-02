@@ -5,6 +5,8 @@ import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
   approveComplete,
+  CHARACTER_LABEL,
+  CHARACTER_SEAT_COLOR,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
@@ -87,7 +89,7 @@ export default {
     }
 
     const projectMatch = url.pathname.match(
-      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete))?$/,
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate))?$/,
     );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
@@ -643,6 +645,117 @@ async function projectAction(
       return json({ error: "Unauthorized" }, 401);
     }
     return respond({ stage: "abandoned", status: "abandoned" });
+  }
+
+  if (action === "retry") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Retry only after a Launch roll" }, 400);
+    }
+    return respond({
+      stage: "ready",
+      draft: {
+        ...draft,
+        retryDifficultyBonus: Math.max(0, Math.floor(draft.retryDifficultyBonus || 0)) + 1,
+      },
+    });
+  }
+
+  if (action === "confirm") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Confirm only after a Launch roll" }, 400);
+    }
+    let body: { resultLabel?: string; margin?: number } = {};
+    try {
+      body = (await request.json()) as { resultLabel?: string; margin?: number };
+    } catch {
+      body = {};
+    }
+    const resultLabel = typeof body.resultLabel === "string" ? body.resultLabel : "";
+    const margin = typeof body.margin === "number" && Number.isFinite(body.margin) ? body.margin : 0;
+    const subject: TableRollSubject = {
+      ...session.subject,
+      rollId: session.subject.rollId || session.id,
+      color: session.subject.color || CHARACTER_SEAT_COLOR[session.charKey],
+      rollType: session.subject.rollType || "project-launch",
+      playerLabel: session.subject.playerLabel || CHARACTER_LABEL[session.charKey],
+      margin,
+      result: resultLabel || session.subject.result,
+    };
+    // Critical Win skips stake and lands as Complete; Win goes to stake / ST finish.
+    if (/critical/i.test(resultLabel)) {
+      return respond({
+        stage: "collected-pending",
+        status: "finished",
+        subject,
+        finalTotal: margin,
+      });
+    }
+    return respond({
+      stage: "storyteller-finish",
+      status: "open",
+      subject,
+      finalTotal: margin,
+    });
+  }
+
+  if (action === "complicate") {
+    if (auth !== "player" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Complicate only after a failed Launch roll" }, 400);
+    }
+    let body: { resultLabel?: string; margin?: number } = {};
+    try {
+      body = (await request.json()) as { resultLabel?: string; margin?: number };
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const margin = typeof body.margin === "number" && Number.isFinite(body.margin) ? body.margin : 0;
+    const resultLabel = typeof body.resultLabel === "string" ? body.resultLabel : "Failure";
+
+    const roomId = randomToken().slice(0, 12);
+    const stToken = randomToken();
+    const playerToken = randomToken();
+    const observerToken = randomToken();
+    const target: TableRollSubject = {
+      rollId: session.id,
+      color: CHARACTER_SEAT_COLOR[session.charKey],
+      rollType: "project-launch",
+      playerLabel: CHARACTER_LABEL[session.charKey],
+      margin,
+      result: resultLabel,
+    };
+    const stub = env.GameRoom.get(env.GameRoom.idFromName(roomId));
+    const init = await stub.fetch(
+      new Request(`https://room/parties/game-room/${roomId}/init`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-host-secret": env.HOST_SECRET || "",
+        },
+        body: JSON.stringify({
+          target,
+          stToken,
+          playerToken,
+          observerToken,
+          sessionId: session.id,
+        }),
+      }),
+    );
+    if (!init.ok) {
+      return json({ error: "Failed to start Deck of Complications", detail: await init.text() }, 500);
+    }
+
+    return respond({
+      stage: "complications",
+      deckRoomId: roomId,
+      playerToken,
+      observerToken,
+      stToken,
+      subject: target,
+      status: "open",
+    });
   }
 
   if (action === "delete") {

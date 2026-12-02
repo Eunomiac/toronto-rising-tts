@@ -12,7 +12,7 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll v1 shipped:** 2D GSAP theater + R21 scoring + Continue (no persist / branches yet). **Does not** replace U7a. **Next:** persist outcome, post-fail branches, real In Progress progression.
+- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll shipped:** 2D GSAP theater + R21 scoring + result summary + Confirm / Retry / Abandon / Complicate branches. **Does not** replace U7a. **Next:** real In Progress stake resolution + Deck of Complications polish for project-sourced rooms.
 
 ## Where this UI lives
 
@@ -211,29 +211,39 @@ Scoring (Merger R21):
 
 - Each die `6–9` → 1 success; each `10` → 1 success plus **+2 per pair of 10s** (a pair totals four).
 - `margin = successes − effectiveDifficulty`.
-- Label: **Critical Win** if the attempt has at least one pair of 10s (even when margin is negative); else **Win** when `margin ≥ 0`; else **Failure**.
+- **Total Failure** when `successes ≤ 0`.
+- Else **Critical Win** if the attempt has at least one pair of 10s (even when margin is negative); else **Win** when `margin ≥ 0`; else **Failure**.
 
-v1 ends at the result summary + **Continue** (returns to Ready). Persisting the outcome and post-roll branches are the next slice.
+#### Result summary
 
-#### Failure / retry contract (settled; UI not in v1)
+Pool line (Caudex): `Etiquette (2+) + Influence: Muslim Community (3) + 4 • vs Difficulty 6`.
 
-After a **failed** Launch roll (not a Total Failure), the player is offered three options:
+Result box:
 
-1. **Play the Deck of Complications** minigame (moves into the Complications path; §6).
-2. **Accept the failure** and abandon the Project (→ Abandoned).
-3. **Attempt the Launch roll again**, with Difficulty increased by one.
+| Outcome | Headline | Chrome |
+| --- | --- | --- |
+| Win | `N successes` + `WIN +X` | White text & border |
+| Critical Win | `N successes` + `CRITICAL WIN +X` (or `−X`) | White text & border; headline uses the Ready neon glow |
+| Failure | `N successes` + `FAILURE (−X)` | Red text & border |
+| Total Failure | `TOTAL FAILURE` only (fills the box) | Red fill, black-on-red text |
 
-Choosing **#3**:
+Dice glyphs: success faces are a shade darker than white; critical faces are white. Only dice that complete a critical **pair** get the Ready neon glow on the glyph.
 
-- Increases `retryDifficultyBonus` by `1` (starts at `0` before any retry; first retry → `1`, second consecutive retry-after-fail → `2`, and so on).
-- Returns the Project to the **Ready for Launch** section.
-- Shows (or updates) the red `+X` badge on the tile to match `retryDifficultyBonus` (`+1`, `+2`, …).
+Footer buttons use the shared top-level `.project-modal__btn` Penumbra Flare styles (same as other project modals).
 
-There is **no cap** on retries. Difficulty can rise until success is impossible; the player may eventually take a path that yields a **Total Failure**.
+| Outcome | Buttons |
+| --- | --- |
+| Win / Critical Win | **Confirm** (gold) |
+| Failure | **Retry +1** (gold text, red `+1`, red border); **Abandon** (hold-to-fill red); **Complicate** (red text, gold border) |
+| Total Failure | **Abandon** only |
 
-On a **Total Failure**, the player has **only one** option: **Abandon** the project and accept failure. (Full definition of when a Launch roll is a Total Failure vs an ordinary failure belongs with the outcome branch slice.)
+#### Post-roll branches
 
-Also update the status line at the top of the doc.
+- **Confirm** after a **Critical Win** → Project **Completed** (`status: finished`).
+- **Confirm** after a **Win** → stake / Storyteller finish (`stage: storyteller-finish`, In Progress).
+- **Retry +1** → `retryDifficultyBonus += 1`, return to **Ready for Launch**, red `+X` badge on the tile. No cap on retries.
+- **Abandon** → Abandoned (same hold-to-fill control as elsewhere).
+- **Complicate** → `stage: complications`, opens a Deck of Complications room seeded with margin, player seat, and Project context.
 
 ### 6. Deck of Complications Section
 

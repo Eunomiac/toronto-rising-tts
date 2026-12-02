@@ -14,6 +14,23 @@ export const CHARACTER_KEYS = [
 
 export type CharacterKey = (typeof CHARACTER_KEYS)[number];
 
+/** TTS seat color name per PC — used when opening an embedded Deck of Complications. */
+export const CHARACTER_SEAT_COLOR: Record<CharacterKey, string> = {
+  lordLucien: "Red",
+  rashid: "Orange",
+  aishe: "Pink",
+  fomorach: "Brown",
+  blackCaesar: "Purple",
+};
+
+export const CHARACTER_LABEL: Record<CharacterKey, string> = {
+  lordLucien: "Lord Lucien",
+  rashid: "Rashid",
+  aishe: "Aishe",
+  fomorach: "Fomórach",
+  blackCaesar: "Black Caesar",
+};
+
 export type TableRollSubject = {
   rollId: string;
   color: string;
