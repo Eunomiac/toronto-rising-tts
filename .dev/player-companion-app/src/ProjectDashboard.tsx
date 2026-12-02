@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {
   characterLabel,
   characterSeatHex,
@@ -45,51 +45,13 @@ function formatSkillLabel(skill: string): string {
     .replace(/^./, (char) => char.toUpperCase());
 }
 
-function formatProposedTraits(
-  skill: string,
-  skillValue: number,
-  advantageValue: string,
-  advantageLabel: string,
-): string {
-  const parts: string[] = [];
-  if (advantageValue) {
-    parts.push(advantageLabel || advantageValue.split("|")[0] || advantageValue);
-  }
-  if (skill) {
-    parts.push(`${formatSkillLabel(skill)} (${skillValue})`);
-  }
-  return parts.join(" + ");
-}
-
-function parseProposedTraits(
-  text: string,
-  skills: readonly { skill: string; value: number; label: string }[],
-  advantages: readonly { name: string; focus: string; label: string; free: number }[],
-): { skill: string; advantage: string } {
-  const trimmed = text.trim();
-  if (!trimmed) return { skill: "", advantage: "" };
-  let skill = "";
-  let advantage = "";
-  for (const entry of skills) {
-    if (
-      trimmed.toLowerCase().includes(entry.skill.toLowerCase())
-      || trimmed.toLowerCase().includes(entry.label.toLowerCase())
-    ) {
-      skill = entry.skill;
-      break;
-    }
-  }
-  for (const entry of advantages) {
-    const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-    if (
-      trimmed.toLowerCase().includes(entry.label.toLowerCase())
-      || trimmed.toLowerCase().includes(entry.name.toLowerCase())
-    ) {
-      advantage = value;
-      break;
-    }
-  }
-  return { skill, advantage };
+/** Projects the Storyteller can still act on (not draft / complete / abandoned). */
+function storytellerCanAct(row: LibrarySession): boolean {
+  if (row.kind !== "project-launch") return false;
+  if (row.status === "finished" || row.status === "abandoned") return false;
+  const sec = projectSection(row);
+  if (sec === "draft" || sec === "abandoned") return false;
+  return true;
 }
 
 function watchColorFor(row: LibrarySession, index: number): string {
@@ -201,6 +163,7 @@ function HoldButton({
   disabled?: boolean;
 }) {
   const [holding, setHolding] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!holding) return;
     const timer = window.setTimeout(() => {
@@ -211,14 +174,26 @@ function HoldButton({
   }, [holding, onComplete]);
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={`project-modal__btn project-modal__btn--danger hold-btn${holding ? " holding" : ""}`}
       disabled={disabled}
-      onPointerDown={() => setHolding(true)}
+      onPointerDown={(event) => {
+        const width = buttonRef.current?.offsetWidth;
+        if (width) {
+          buttonRef.current?.style.setProperty("--hold-btn-width", `${width}px`);
+        }
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        setHolding(true);
+      }}
       onPointerUp={() => setHolding(false)}
+      onPointerCancel={() => setHolding(false)}
       onPointerLeave={() => setHolding(false)}
     >
-      {label}
+      <span className="hold-btn__label">{label}</span>
+      <span className="hold-btn__fill" aria-hidden="true">
+        <span className="hold-btn__fill-text">{label}</span>
+      </span>
     </button>
   );
 }
@@ -338,11 +313,13 @@ export function ProjectDashboard({
 
   const overviewProjects = useMemo(() => {
     if (!overview) return [];
-    return [...projects].sort((a, b) => {
-      const rank = storytellerActionRank(a) - storytellerActionRank(b);
-      if (rank !== 0) return rank;
-      return projectLabel(a).localeCompare(projectLabel(b));
-    });
+    return projects
+      .filter(storytellerCanAct)
+      .sort((a, b) => {
+        const rank = storytellerActionRank(a) - storytellerActionRank(b);
+        if (rank !== 0) return rank;
+        return projectLabel(a).localeCompare(projectLabel(b));
+      });
   }, [overview, projects]);
 
   const drafts = projects.filter((row) => projectSection(row) === "draft");
@@ -444,10 +421,11 @@ export function ProjectDashboard({
     onOpen(hubHref(next, session));
   };
 
-  const showDraftSection = !overview && (!storyteller || drafts.length > 0);
-  const showSubmittedSection = !overview && (submittedBand.length > 0 || ownDecks.length > 0);
+  // Storyteller only sees actionable work — never drafts, completed, or abandoned piles.
+  const showDraftSection = !overview && !storyteller;
+  const showSubmittedSection = !overview && (submittedBand.length > 0 || (!storyteller && ownDecks.length > 0));
   const showProgressSection = !overview && inProgress.length > 0;
-  const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
+  const showResolvedSection = !overview && !storyteller && (completed.length > 0 || abandoned.length > 0);
 
   return (
     <main
@@ -461,8 +439,8 @@ export function ProjectDashboard({
             type="button"
             role="tab"
             aria-selected={overview}
-            className={overview ? "active" : undefined}
-            style={{ ["--strip-color" as string]: SEAT_COLOR_HEX.Black }}
+            className={overview ? "active active--st" : undefined}
+            style={{ ["--strip-color" as string]: "#ffffff" }}
             onClick={() => {
               setBoardChar(STORYTELLER_KEY);
               onOpen(hubHref(user, session, { char: STORYTELLER_KEY }));
@@ -620,6 +598,17 @@ export function ProjectDashboard({
           >
             <header className="project-modal__header project-modal__header--solo">
               <h2 id="new-project-title">New Project</h2>
+              <button
+                type="button"
+                className="project-modal__close"
+                aria-label="Close"
+                onClick={() => {
+                  setTitlePrompt(false);
+                  setNewTitle("");
+                }}
+              >
+                ×
+              </button>
             </header>
             <div className="project-modal__body">
               <label className="project-modal__field project-modal__field--inline">
@@ -643,17 +632,6 @@ export function ProjectDashboard({
                 onClick={() => void onCreate()}
               >
                 Begin
-              </button>
-              <button
-                type="button"
-                className="project-modal__btn project-modal__btn--gold"
-                disabled={busy}
-                onClick={() => {
-                  setTitlePrompt(false);
-                  setNewTitle("");
-                }}
-              >
-                Cancel
               </button>
             </footer>
           </div>
@@ -810,7 +788,7 @@ export function ProjectDashboard({
             <footer className="project-modal__actions">
               <button
                 type="button"
-                className="project-modal__btn project-modal__btn--ghost"
+                className="project-modal__btn project-modal__btn--gold"
                 onClick={() => setModal("ready")}
               >
                 Back
@@ -949,7 +927,31 @@ function ProjectModal({
   const hasChronicleLists = Boolean(snapshot && (pcSkills || advantages.length > 0 || snapshot.presentDay));
   const end = endDateFrom(draft);
 
-  const proposedTraitParts = parseProposedTraits(draft.proposedTraits, skills, advantages);
+  const draftFingerprint = (value: ProjectDraft) =>
+    JSON.stringify({
+      title: value.title,
+      notes: value.notes,
+      goal: value.goal,
+      proposedStake: value.proposedStake,
+      proposedTraits: value.proposedTraits,
+      proposedRewards: value.proposedRewards,
+      launchNotes: value.launchNotes,
+    });
+  const baselineRef = useRef(draftFingerprint(row.draft ?? emptyProjectDraft("", row.charKey)));
+
+  useEffect(() => {
+    baselineRef.current = draftFingerprint(row.draft ?? emptyProjectDraft("", row.charKey));
+  }, [row]);
+
+  const draftDirty =
+    mode === "draft" && !storyteller && draftFingerprint(draft) !== baselineRef.current;
+
+  const requestClose = () => {
+    if (draftDirty && !window.confirm("Close without saving? Unsaved changes will be lost.")) {
+      return;
+    }
+    onClose();
+  };
 
   const run = async (fn: () => Promise<unknown>) => {
     onBusy(true);
@@ -1013,7 +1015,7 @@ function ProjectModal({
               {titleText}
             </h2>
           )}
-          <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>
+          <button type="button" className="project-modal__close" aria-label="Close" onClick={requestClose}>
             ×
           </button>
         </header>
@@ -1082,70 +1084,16 @@ function ProjectModal({
                       onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
                     />
                   </label>
-                  <div className="project-modal__field project-modal__field--traits">
+                  <label className="project-modal__field">
                     <span>Proposed Traits</span>
-                    <select
-                      aria-label="Proposed Advantage"
-                      value={proposedTraitParts.advantage}
+                    <textarea
+                      rows={4}
+                      value={draft.proposedTraits}
                       disabled={busy}
-                      onChange={(event) => {
-                        const advantage = event.target.value;
-                        const adv = advantages.find((entry) => {
-                          const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-                          return value === advantage;
-                        });
-                        const skillEntry = skills.find((entry) => entry.skill === proposedTraitParts.skill);
-                        setDraft({
-                          ...draft,
-                          proposedTraits: formatProposedTraits(
-                            proposedTraitParts.skill,
-                            skillEntry?.value ?? 0,
-                            advantage,
-                            adv ? `${adv.label || adv.name}${adv.free ? ` (${adv.free})` : ""}` : "",
-                          ),
-                        });
-                      }}
-                    >
-                      <option value="">Advantage —</option>
-                      {advantages.map((entry) => {
-                        const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-                        return (
-                          <option key={value} value={value}>
-                            {entry.label || entry.name} ({entry.free})
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <select
-                      aria-label="Proposed Skill"
-                      value={proposedTraitParts.skill}
-                      disabled={busy}
-                      onChange={(event) => {
-                        const skill = event.target.value;
-                        const skillEntry = skills.find((entry) => entry.skill === skill);
-                        const adv = advantages.find((entry) => {
-                          const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-                          return value === proposedTraitParts.advantage;
-                        });
-                        setDraft({
-                          ...draft,
-                          proposedTraits: formatProposedTraits(
-                            skill,
-                            skillEntry?.value ?? 0,
-                            proposedTraitParts.advantage,
-                            adv ? `${adv.label || adv.name}${adv.free ? ` (${adv.free})` : ""}` : "",
-                          ),
-                        });
-                      }}
-                    >
-                      <option value="">Skill —</option>
-                      {skills.map(({ skill, value, label }) => (
-                        <option key={skill} value={skill}>
-                          {label} ({value})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      placeholder="Suggested Advantage + Skill to roll"
+                      onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })}
+                    />
+                  </label>
                   <label className="project-modal__field">
                     <span>Proposed Rewards</span>
                     <textarea
@@ -1181,10 +1129,10 @@ function ProjectModal({
             <section className="project-modal__section">
               {!storyteller && (
                 <>
-                  <div className="project-modal__plain">
-                    <span>Goal</span>
-                    <p className="project-modal__goal-text">{draft.goal || "—"}</p>
-                  </div>
+                  <p className="project-modal__goal-inline">
+                    <span className="project-modal__goal-inline-label">Goal:</span>{" "}
+                    <span className="project-modal__goal-text">{draft.goal || "—"}</span>
+                  </p>
                   {(draft.proposedStake || draft.proposedTraits || draft.proposedRewards) && (
                     <div className="project-modal__proposals-plain">
                       <div>
@@ -1247,10 +1195,9 @@ function ProjectModal({
               </section>
 
               <section className="project-modal__section">
-                <h3 className="project-modal__section-title">Duration</h3>
                 <div className="project-modal__row project-modal__row--duration">
                   <label className="project-modal__field project-modal__field--shrink">
-                    <span>Unit</span>
+                    <span>Duration: Unit</span>
                     <select
                       value={draft.incrementUnit}
                       disabled={busy}
@@ -1287,7 +1234,7 @@ function ProjectModal({
                     />
                   </label>
                   <label className="project-modal__field project-modal__field--shrink">
-                    <span>Start</span>
+                    <span>Start Date</span>
                     <input
                       type="date"
                       disabled={busy}
@@ -1311,7 +1258,7 @@ function ProjectModal({
                     />
                   </label>
                   <div className="project-modal__plain project-modal__plain--compact">
-                    <span>End</span>
+                    <span>End Date</span>
                     <p>
                       {end
                         ? `${end.year}-${String(end.month).padStart(2, "0")}-${String(end.day).padStart(2, "0")}`
@@ -1328,7 +1275,7 @@ function ProjectModal({
                     </p>
                   </div>
                   <label className="project-modal__field project-modal__field--num">
-                    <span>Die mod</span>
+                    <span>Mod</span>
                     <input
                       type="number"
                       value={draft.projectDieModifier}
@@ -1364,7 +1311,7 @@ function ProjectModal({
                     />
                   </label>
                   <label className="project-modal__field project-modal__field--num">
-                    <span>Difficulty</span>
+                    <span>Diff</span>
                     <input
                       type="number"
                       value={draft.difficulty ?? ""}
@@ -1559,7 +1506,7 @@ function ProjectModal({
             <>
               <button
                 type="button"
-                className="project-modal__btn project-modal__btn--primary"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -1580,7 +1527,7 @@ function ProjectModal({
               </button>
               <button
                 type="button"
-                className="project-modal__btn project-modal__btn--accent"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy || !draft.goal.trim()}
                 onClick={() =>
                   void run(async () => {
@@ -1615,7 +1562,7 @@ function ProjectModal({
           {mode === "submitted" && !storyteller && (
             <button
               type="button"
-              className="project-modal__btn"
+              className="project-modal__btn project-modal__btn--gold"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -1631,7 +1578,7 @@ function ProjectModal({
             <>
               <button
                 type="button"
-                className="project-modal__btn"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -1648,7 +1595,7 @@ function ProjectModal({
               </button>
               <button
                 type="button"
-                className="project-modal__btn project-modal__btn--accent"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy || !approveComplete(draft)}
                 onClick={() =>
                   void run(async () => {
@@ -1667,7 +1614,7 @@ function ProjectModal({
               </button>
               <button
                 type="button"
-                className="project-modal__btn"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy || !draft.reviewNotes.trim()}
                 onClick={() =>
                   void run(async () => {
@@ -1687,7 +1634,7 @@ function ProjectModal({
             <>
               <button
                 type="button"
-                className="project-modal__btn project-modal__btn--accent"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
                 onClick={onStubRoll}
               >
@@ -1695,7 +1642,7 @@ function ProjectModal({
               </button>
               <button
                 type="button"
-                className="project-modal__btn"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy || draft.isFinalDecision || !draft.forReview.trim()}
                 onClick={() =>
                   void run(async () => {
@@ -1711,7 +1658,7 @@ function ProjectModal({
               </button>
               <button
                 type="button"
-                className="project-modal__btn"
+                className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -1737,7 +1684,7 @@ function ProjectModal({
           {mode === "ready" && storyteller && (
             <button
               type="button"
-              className="project-modal__btn"
+              className="project-modal__btn project-modal__btn--gold"
               disabled={busy}
               onClick={() =>
                 void run(async () => {
@@ -1747,11 +1694,6 @@ function ProjectModal({
               }
             >
               Withdraw
-            </button>
-          )}
-          {mode !== "draft" && (
-            <button type="button" className="project-modal__btn project-modal__btn--ghost" onClick={onClose}>
-              Cancel
             </button>
           )}
         </footer>
