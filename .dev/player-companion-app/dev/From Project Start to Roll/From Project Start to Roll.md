@@ -12,7 +12,7 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Does not** replace U7a. **Next:** Launch dice UI, post-fail branches, real In Progress progression.
+- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll v1 shipped:** 2D GSAP theater + R21 scoring + Continue (no persist / branches yet). **Does not** replace U7a. **Next:** persist outcome, post-fail branches, real In Progress progression.
 
 ## Where this UI lives
 
@@ -185,7 +185,37 @@ Controls:
 
 ### 5. Project Launch Roll
 
-Dice UI and full outcome rules are still to be designed. The following failure / retry contract is settled:
+#### Display (v1 — 2D theater)
+
+**Launch** opens a full-viewport leather overlay (`LaunchRollOverlay`). Dice are **2D GSAP theater** (cascade into a tray), not 3D physics. A “flicker faces until settle” timeline is reserved as a fallback if tumble feels wrong — not built in v1. `prefers-reduced-motion` skips the tumble and shows settled faces + summary immediately.
+
+Faces (normal dice only; no hunger):
+
+| Face asset | Values | Glyph |
+| --- | --- | --- |
+| `launch-die-blank.svg` | 1–5 | Blank |
+| `launch-die-success.svg` | 6–9 | Single ankh |
+| `launch-die-crit.svg` | 10 | Brighter ankh / crit |
+
+Assets live under `public/assets/icons/dice/launch/`.
+
+#### Pool and scoring
+
+Pool size is **computed** from the Ready Launch fields (not a separate “pick dice count” prompt; Merger U9’s diceCount UI does not apply here):
+
+`skillDots + (specialty ? 1 : 0) + advantageFreeDots + launchModifier` (clamped ≥ 0).
+
+Effective difficulty: `difficulty + retryDifficultyBonus`.
+
+Scoring (Merger R21):
+
+- Each die `6–9` → 1 success; each `10` → 1 success plus **+2 per pair of 10s** (a pair totals four).
+- `margin = successes − effectiveDifficulty`.
+- Label: **Critical Win** if the attempt has at least one pair of 10s (even when margin is negative); else **Win** when `margin ≥ 0`; else **Failure**.
+
+v1 ends at the result summary + **Continue** (returns to Ready). Persisting the outcome and post-roll branches are the next slice.
+
+#### Failure / retry contract (settled; UI not in v1)
 
 After a **failed** Launch roll (not a Total Failure), the player is offered three options:
 
@@ -201,9 +231,9 @@ Choosing **#3**:
 
 There is **no cap** on retries. Difficulty can rise until success is impossible; the player may eventually take a path that yields a **Total Failure**.
 
-On a **Total Failure**, the player has **only one** option: **Abandon** the project and accept failure. (Full definition of when a Launch roll is a Total Failure vs an ordinary failure belongs with the dice rules still to be written.)
+On a **Total Failure**, the player has **only one** option: **Abandon** the project and accept failure. (Full definition of when a Launch roll is a Total Failure vs an ordinary failure belongs with the outcome branch slice.)
 
-Effective Launch Difficulty for the roller is `difficulty + retryDifficultyBonus` (and any other modifiers already on the project).
+Also update the status line at the top of the doc.
 
 ### 6. Deck of Complications Section
 

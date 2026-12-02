@@ -37,6 +37,7 @@ import {
   fetchChronicleSnapshot,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
+import { LaunchRollOverlay } from "./LaunchRollOverlay";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 
@@ -294,7 +295,7 @@ function HoldButton({
   );
 }
 
-type ModalMode = "draft" | "submitted" | "ready" | "stub-roll" | null;
+type ModalMode = "draft" | "submitted" | "ready" | "launch-roll" | null;
 
 export function ProjectDashboard({
   user,
@@ -822,7 +823,7 @@ export function ProjectDashboard({
         </section>
       )}
 
-      {active && modal && modal !== "stub-roll" && (
+      {active && modal && modal !== "launch-roll" && (
         <ProjectModal
           row={active}
           mode={modal}
@@ -848,46 +849,61 @@ export function ProjectDashboard({
             }
             return next ?? null;
           }}
-          onStubRoll={() => setModal("stub-roll")}
+          onLaunchRoll={() => setModal("launch-roll")}
         />
       )}
 
-      {modal === "stub-roll" && (
-        <div className="project-modal-backdrop" role="presentation">
-          <div
-            className="project-modal project-modal--compact"
-            role="dialog"
-            aria-modal="true"
-          >
-            <header className="project-modal__header">
-              <h2>Dice roller</h2>
-              <button
-                type="button"
-                className="project-modal__close"
-                aria-label="Close"
-                onClick={() => setModal("ready")}
-              >
-                ×
-              </button>
-            </header>
-            <div className="project-modal__body">
-              <p className="project-modal__hint">
-                Dice roller coming next. Your project stays Ready to Launch.
-              </p>
-            </div>
-            <footer className="project-modal__actions">
-              <button
-                type="button"
-                className="project-modal__btn project-modal__btn--gold"
-                onClick={() => setModal("ready")}
-              >
-                Back
-              </button>
-            </footer>
-          </div>
-        </div>
+      {active && modal === "launch-roll" && (
+        <ProjectLaunchRoll
+          key={active.id}
+          row={active}
+          snapshot={snapshot}
+          onClose={() => setModal("ready")}
+        />
       )}
     </main>
+  );
+}
+
+function ProjectLaunchRoll({
+  row,
+  snapshot,
+  onClose,
+}: {
+  row: LibrarySession;
+  snapshot: ChronicleSnapshot | null;
+  onClose: () => void;
+}) {
+  const draft = debugFillReadyDraft(row.draft ?? emptyProjectDraft("", row.charKey));
+  const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
+  const skills = V5_SKILLS.map((skill) => {
+    const value = pcSkills?.[skill] ?? 0;
+    return { skill, value, label: formatSkillLabel(skill) };
+  });
+  const advantages = snapshot?.advantages?.[row.charKey] ?? [];
+  const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
+  const adv = advantages.find((entry) => {
+    const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
+    return value === draft.launchAdvantage;
+  });
+  let skillDots = skillEntry?.value ?? 0;
+  let advantageDots = adv?.free ?? 0;
+  if (import.meta.env.DEV) {
+    if (skillDots <= 0) skillDots = 2;
+    if (advantageDots <= 0) advantageDots = 3;
+  }
+  const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
+
+  return (
+    <LaunchRollOverlay
+      title={draft.title || projectLabel(row)}
+      skillDots={skillDots}
+      specialty={draft.specialty}
+      advantageDots={advantageDots}
+      launchModifier={draft.launchModifier || 0}
+      difficulty={difficulty}
+      onClose={onClose}
+    />
   );
 }
 
@@ -963,7 +979,7 @@ function ProjectModal({
   onBusy,
   onError,
   onRefresh,
-  onStubRoll,
+  onLaunchRoll,
 }: {
   row: LibrarySession;
   mode: "draft" | "submitted" | "ready";
@@ -975,7 +991,7 @@ function ProjectModal({
   onBusy: (value: boolean) => void;
   onError: (value: string | null) => void;
   onRefresh: () => Promise<LibrarySession | null>;
-  onStubRoll: () => void;
+  onLaunchRoll: () => void;
 }) {
   const [draft, setDraft] = useState<ProjectDraft>(
     () => row.draft ?? emptyProjectDraft("", row.charKey),
@@ -1269,7 +1285,7 @@ function ProjectModal({
               skills={skills}
               advantages={advantages}
               busy={busy}
-              onLaunch={onStubRoll}
+              onLaunch={onLaunchRoll}
               onForReviewChange={(value) => setDraft({ ...draft, forReview: value })}
             />
           )}

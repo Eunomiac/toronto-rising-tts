@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildLaunchPoolSize,
+  countLaunchSuccesses,
+  faceForValue,
+  performLaunchRoll,
+  rollLaunchDice,
+  scoreLaunchRoll,
+  type LaunchDieResult,
+} from "./launchRoll";
+
+function die(value: number): LaunchDieResult {
+  return { value, face: faceForValue(value) };
+}
+
+describe("buildLaunchPoolSize", () => {
+  it("sums skill, specialty, advantage, and modifier", () => {
+    expect(
+      buildLaunchPoolSize({
+        skillDots: 3,
+        specialty: true,
+        advantageDots: 2,
+        launchModifier: 1,
+      }),
+    ).toBe(7);
+  });
+
+  it("clamps at zero when the modifier shrinks the pool", () => {
+    expect(
+      buildLaunchPoolSize({
+        skillDots: 1,
+        specialty: false,
+        advantageDots: 0,
+        launchModifier: -5,
+      }),
+    ).toBe(0);
+  });
+});
+
+describe("faceForValue", () => {
+  it("maps blank / success / crit bands", () => {
+    expect(faceForValue(1)).toBe("blank");
+    expect(faceForValue(5)).toBe("blank");
+    expect(faceForValue(6)).toBe("success");
+    expect(faceForValue(9)).toBe("success");
+    expect(faceForValue(10)).toBe("crit");
+  });
+});
+
+describe("countLaunchSuccesses", () => {
+  it("counts 6–9 as one success each", () => {
+    expect(countLaunchSuccesses([die(6), die(9), die(3)]).successes).toBe(2);
+  });
+
+  it("treats a pair of 10s as four successes", () => {
+    expect(countLaunchSuccesses([die(10), die(10)]).successes).toBe(4);
+    expect(countLaunchSuccesses([die(10), die(10)]).hasCriticalPair).toBe(true);
+  });
+
+  it("adds leftover tens after pairs", () => {
+    expect(countLaunchSuccesses([die(10), die(10), die(10)]).successes).toBe(5);
+  });
+});
+
+describe("scoreLaunchRoll", () => {
+  it("labels Critical Win when there is a pair of 10s even if margin is negative", () => {
+    const outcome = scoreLaunchRoll([die(10), die(10)], 6);
+    expect(outcome.successes).toBe(4);
+    expect(outcome.margin).toBe(-2);
+    expect(outcome.label).toBe("Critical Win");
+  });
+
+  it("labels Win when margin is non-negative without a critical pair", () => {
+    const outcome = scoreLaunchRoll([die(8), die(7), die(6)], 2);
+    expect(outcome.label).toBe("Win");
+    expect(outcome.margin).toBe(1);
+  });
+
+  it("labels Failure when margin is negative without a critical pair", () => {
+    const outcome = scoreLaunchRoll([die(8), die(2)], 3);
+    expect(outcome.label).toBe("Failure");
+    expect(outcome.margin).toBe(-2);
+  });
+});
+
+describe("performLaunchRoll", () => {
+  it("rolls a deterministic pool from a seeded random", () => {
+    const values = [0.05, 0.55, 0.95]; // → 1, 6, 10
+    let i = 0;
+    const random = () => values[i++] ?? 0;
+    const outcome = performLaunchRoll(
+      {
+        skillDots: 2,
+        specialty: true,
+        advantageDots: 0,
+        launchModifier: 0,
+        difficulty: 2,
+      },
+      random,
+    );
+    expect(outcome.poolSize).toBe(3);
+    expect(outcome.dice.map((d) => d.value)).toEqual([1, 6, 10]);
+    expect(outcome.successes).toBe(2);
+    expect(outcome.margin).toBe(0);
+    expect(outcome.label).toBe("Win");
+  });
+
+  it("returns an empty outcome for a zero pool", () => {
+    expect(rollLaunchDice(0)).toEqual([]);
+    const outcome = scoreLaunchRoll([], 3);
+    expect(outcome.poolSize).toBe(0);
+    expect(outcome.successes).toBe(0);
+    expect(outcome.margin).toBe(-3);
+    expect(outcome.label).toBe("Failure");
+  });
+});
