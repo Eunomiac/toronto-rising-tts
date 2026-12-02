@@ -40,6 +40,17 @@ function setEmphasizedPick(stage: HTMLElement, active: HTMLElement | null) {
   }
 }
 
+/** Center the middle cutout in the stage (mobile pan default). */
+function scrollStageToCenterPick(stage: HTMLElement) {
+  const picks = [...stage.querySelectorAll<HTMLElement>(".companion-login__pick")];
+  if (picks.length === 0) return;
+  const target = picks[Math.floor(picks.length / 2)];
+  if (!target) return;
+  const left = target.offsetLeft + target.offsetWidth / 2 - stage.clientWidth / 2;
+  stage.scrollLeft = Math.max(0, left);
+  setEmphasizedPick(stage, target);
+}
+
 export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => void }) {
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -64,16 +75,34 @@ export function LoginView({ onChoose }: { onChoose: (user: CompanionUser) => voi
       frame = window.requestAnimationFrame(sync);
     };
 
-    sync();
+    const centerDefault = () => {
+      if (!media.matches) {
+        setEmphasizedPick(stage, null);
+        return;
+      }
+      scrollStageToCenterPick(stage);
+    };
+
+    centerDefault();
+
+    const images = [...stage.querySelectorAll("img")];
+    for (const image of images) {
+      if (image.complete) continue;
+      image.addEventListener("load", centerDefault, { once: true });
+    }
+
     stage.addEventListener("scroll", requestSync, { passive: true });
-    media.addEventListener("change", sync);
+    media.addEventListener("change", centerDefault);
     window.addEventListener("resize", requestSync);
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       stage.removeEventListener("scroll", requestSync);
-      media.removeEventListener("change", sync);
+      media.removeEventListener("change", centerDefault);
       window.removeEventListener("resize", requestSync);
+      for (const image of images) {
+        image.removeEventListener("load", centerDefault);
+      }
     };
   }, []);
 
