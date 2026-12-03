@@ -303,13 +303,15 @@ function cardPropsForProject(
       attention: false,
     };
   }
+  const storyteller = isStoryteller(viewer);
   if (sec === "draft") {
     const returned = row.stage === "returned";
     return {
       cardType: "draft",
       banner: returned ? "RETURNED" : "DRAFT",
       icon: "/assets/icons/projects/project-draft.svg",
-      attention: returned,
+      // RETURNED is the player's turn — Storyteller is waiting.
+      attention: returned && !storyteller,
     };
   }
   if (sec === "submitted") {
@@ -318,7 +320,8 @@ function cardPropsForProject(
       cardType: "submitted",
       banner: review ? "REVIEW" : "SUBMITTED",
       icon: "/assets/icons/projects/project-submitted.svg",
-      attention: review,
+      // Submitted + For Review both need Storyteller Approve / Return / Save.
+      attention: storyteller,
     };
   }
   if (sec === "ready") {
@@ -327,7 +330,8 @@ function cardPropsForProject(
       cardType: "roll",
       banner: bonus > 0 ? `READY! +${bonus}` : "READY!",
       icon: "/assets/icons/projects/project-roll.svg",
-      attention: true,
+      // Ready / Launch is the player's turn — not Storyteller-actionable.
+      attention: !storyteller,
     };
   }
   if (row.status === "open" && (row.stage === "stake" || row.stage === "storyteller-finish")) {
@@ -352,7 +356,8 @@ function cardPropsForProject(
       cardType: playerTurn ? "complications-waiting" : "complications",
       banner: playerTurn ? "READY!" : "WAIT FOR ST...",
       icon: "/assets/icons/projects/project-complications.svg",
-      attention: !playerTurn,
+      // Player-turn decks glow for the player; ST-needed decks glow for the Storyteller.
+      attention: playerTurn ? !storyteller : storyteller,
     };
   }
   return {
@@ -667,30 +672,7 @@ export function ProjectDashboard({
       });
   }, [overview, projects, waitingDeckIds]);
 
-  const drafts = projects.filter((row) => projectSection(row) === "draft");
-  const submittedBand = projects.filter((row) => {
-    if (row.status === "finished" || row.status === "abandoned") return false;
-    const sec = projectSection(row);
-    return sec === "submitted" || sec === "ready";
-  });
-  const inProgress = projects.filter((row) => {
-    const stage = row.stage;
-    return (
-      row.status === "open" &&
-      (stage === "stake" ||
-        stage === "ongoing" ||
-        stage === "storyteller-finish" ||
-        stage === "collected-pending")
-    );
-  });
-  const completed = projects.filter((row) => row.status === "finished");
-  const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
-  const isOpenDeckRow = (row: LibrarySession) =>
-    row.status === "open" &&
-    Boolean(row.deckRoomId) &&
-    (row.kind === "table-roll" || row.stage === "complications");
-
-  const sortDecksForStoryteller = (list: LibrarySession[]) => {
+  const sortForStorytellerAction = (list: LibrarySession[]) => {
     if (!storyteller) return list;
     return [...list].sort((a, b) => {
       const rank =
@@ -699,6 +681,35 @@ export function ProjectDashboard({
       return projectLabel(a).localeCompare(projectLabel(b));
     });
   };
+
+  const drafts = projects.filter((row) => projectSection(row) === "draft");
+  const submittedBand = sortForStorytellerAction(
+    projects.filter((row) => {
+      if (row.status === "finished" || row.status === "abandoned") return false;
+      const sec = projectSection(row);
+      return sec === "submitted" || sec === "ready";
+    }),
+  );
+  const inProgress = sortForStorytellerAction(
+    projects.filter((row) => {
+      const stage = row.stage;
+      return (
+        row.status === "open" &&
+        (stage === "stake" ||
+          stage === "ongoing" ||
+          stage === "storyteller-finish" ||
+          stage === "collected-pending")
+      );
+    }),
+  );
+  const completed = projects.filter((row) => row.status === "finished");
+  const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
+  const isOpenDeckRow = (row: LibrarySession) =>
+    row.status === "open" &&
+    Boolean(row.deckRoomId) &&
+    (row.kind === "table-roll" || row.stage === "complications");
+
+  const sortDecksForStoryteller = sortForStorytellerAction;
 
   const ownDecks = sortDecksForStoryteller(
     boardRows.filter(
@@ -1101,11 +1112,13 @@ export function ProjectDashboard({
                   cardType={waiting ? "complications-waiting" : "complications"}
                   banner={waiting ? "READY!" : "WAIT FOR ST..."}
                   icon="/assets/icons/projects/project-complications.svg"
+                  attention={waiting ? !storyteller : storyteller}
                   title={
                     row.kind === "project-launch"
                       ? projectLabel(row)
                       : row.subject.playerLabel || "Complications"
                   }
+                  ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => onOpen(deckHref(row, user))}
                 />
               );
@@ -1715,8 +1728,9 @@ function ProjectCard({
     cardType === "complications-waiting"
       ? "card-type-complications card-type-complications-waiting"
       : `card-type-${cardType}`;
-  const pulse =
-    attention || cardType === "roll" || cardType === "complications-waiting";
+  // Pulse only when this viewer should act — card type alone must not force glow
+  // (Ready / player-turn decks are not Storyteller-actionable).
+  const pulse = attention;
   const style: Record<string, string> = {};
   if (cardType === "ongoing" && progress !== undefined) {
     style["--progress"] = String(progress);

@@ -453,10 +453,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       padding-top: 0.65rem;
 
       // Character boards use CSS order to float READY/waiting cards; overview
-      // already sorts in JS (Storyteller-action first) so reset flex order here.
+      // already sorts in JS (Storyteller-action first) so pin flex order here.
+      // Keep attention animations — only suppress order overrides.
       .project-card {
         order: 0 !important;
-        animation: none;
       }
     }
   }
@@ -647,8 +647,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     &.card-type-roll {
-      order: -1;
-
       .project-card-top-banner {
         background: #dbc772;
         color: #000;
@@ -659,7 +657,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       }
     }
 
-    // Ready, RETURNED, and REVIEW cards — shared gold pulse.
+    // Actionable cards for the current viewer — shared gold pulse.
+    // (Ready uses attention for players only; Submitted/Review for Storyteller.)
     &.project-card--attention:not(.card-type-complications-waiting) {
       order: -1;
       animation: project-complications-neon-gold 1.6s ease-in-out infinite;
@@ -692,8 +691,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
         text-shadow: none;
       }
 
-      &.card-type-complications-waiting {
-        order: -2;
+      &.card-type-complications-waiting.project-card--attention {
+        order: -1;
         animation: project-complications-neon-red 1.6s ease-in-out infinite;
         animation-delay: calc((sibling-index() - 1) * 0.25s);
 
