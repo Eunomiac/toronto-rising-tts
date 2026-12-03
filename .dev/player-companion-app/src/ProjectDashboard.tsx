@@ -476,6 +476,27 @@ function parseAdvantageOptionValue(value: string): {
   return { source: "pc", name, focus };
 }
 
+/** True when the Advantage select shows a real option (not a stale / unmatched draft string). */
+function launchAdvantageSelected(
+  value: string,
+  pcAdvantages: readonly ChronicleAdvantage[],
+  coterieAdvantages: readonly ChronicleAdvantage[],
+): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (pcAdvantages.length === 0 && coterieAdvantages.length === 0) {
+    // No chronicle list yet — string non-empty is enough (approveComplete still gates).
+    return true;
+  }
+  for (const entry of pcAdvantages) {
+    if (advantageOptionValue(entry, false) === trimmed) return true;
+  }
+  for (const entry of coterieAdvantages) {
+    if (advantageOptionValue(entry, true) === trimmed) return true;
+  }
+  return false;
+}
+
 function AdvantageSelectOptions({
   pcAdvantages,
   coterieAdvantages,
@@ -992,6 +1013,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
+                  ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => openProject(row)}
                 />
               );
@@ -1066,6 +1088,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
+                  ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => openProject(row)}
                 />
               );
@@ -1111,6 +1134,7 @@ export function ProjectDashboard({
                     props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
                   }
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => openProject(row)}
                 />
               );
@@ -1567,7 +1591,7 @@ function ProjectLaunchRoll({
   onRefresh: () => Promise<LibrarySession | null>;
   onOpenDeck: (href: string) => void;
 }) {
-  const draft = debugFillReadyDraft(row.draft ?? emptyProjectDraft("", row.charKey));
+  const draft = row.draft ?? emptyProjectDraft("", row.charKey);
   const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
   const skills = V5_SKILLS.map((skill) => {
     const value = pcSkills?.[skill] ?? 0;
@@ -1583,12 +1607,8 @@ function ProjectLaunchRoll({
     const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
     return value === `${launchAdvParsed.name}${launchAdvParsed.focus ? `|${launchAdvParsed.focus}` : ""}`;
   });
-  let skillDots = skillEntry?.value ?? 0;
-  let advantageDots = adv?.free ?? 0;
-  if (import.meta.env.DEV) {
-    if (skillDots <= 0) skillDots = 2;
-    if (advantageDots <= 0) advantageDots = 3;
-  }
+  const skillDots = skillEntry?.value ?? 0;
+  const advantageDots = adv?.free ?? 0;
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   const skillName = skillEntry?.label || formatSkillLabel(draft.launchSkill || "etiquette");
   const advName = titleCaseWords(adv?.name || launchAdvParsed.name || "Advantage");
@@ -2433,7 +2453,11 @@ function ProjectModal({
               <button
                 type="button"
                 className="project-modal__btn project-modal__btn--gold"
-                disabled={busy || !approveComplete(draft)}
+                disabled={
+                  busy ||
+                  !approveComplete(draft) ||
+                  !launchAdvantageSelected(draft.launchAdvantage, advantages, coterieAdvantages)
+                }
                 onClick={() =>
                   void run(async () => {
                     await patchProject(
@@ -2667,31 +2691,8 @@ function LaunchPoolButton({
   );
 }
 
-/** DEV-only: pad a Ready draft so layout/length can be checked without ST authoring. */
-function debugFillReadyDraft(draft: ProjectDraft): ProjectDraft {
-  if (!import.meta.env.DEV) return draft;
-  return {
-    ...draft,
-    goal:
-      draft.goal.trim() ||
-      "Allow two lines of Goal text, pretty-wrapped, ellipsis overflow for layout checks.",
-    scope: draft.scope ?? 5,
-    incrementUnit: draft.incrementUnit || "fortnights",
-    incrementNum: draft.incrementNum > 0 ? draft.incrementNum : 2,
-    startDate: draft.startDate ?? { year: 2026, month: 9, day: 22 },
-    launchSkill: draft.launchSkill || "etiquette",
-    specialty: true,
-    launchAdvantage: "Influence|Muslim Community",
-    launchModifier: draft.launchModifier || 4,
-    difficulty: draft.difficulty ?? 6,
-    rewards:
-      draft.rewards.trim() ||
-      "Background: Allies •\nBackground: Contacts •\nBackground: Resources •",
-  };
-}
-
 function ReadyLaunchPanel({
-  draft: draftIn,
+  draft,
   end: endIn,
   skills,
   advantages,
@@ -2709,14 +2710,10 @@ function ReadyLaunchPanel({
   onLaunch: () => void;
   onForReviewChange: (value: string) => void;
 }) {
-  const draft = debugFillReadyDraft(draftIn);
   const end = endDateFrom(draft) ?? endIn;
   const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
   const skillName = skillEntry?.label || titleCaseWords(draft.launchSkill || "—");
-  const skillDots =
-    import.meta.env.DEV && (skillEntry?.value ?? 0) <= 0
-      ? "••"
-      : formatDots(skillEntry?.value ?? 0);
+  const skillDots = formatDots(skillEntry?.value ?? 0);
 
   const launchAdvParsed = parseAdvantageOptionValue(draft.launchAdvantage || "");
   const advPool =
@@ -2730,8 +2727,7 @@ function ReadyLaunchPanel({
   const advLabel = advFocus
     ? `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}: ${titleCaseWords(advFocus)}`
     : `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}`;
-  const advDots =
-    import.meta.env.DEV && (adv?.free ?? 0) <= 0 ? "•••" : formatDots(adv?.free ?? 0);
+  const advDots = formatDots(adv?.free ?? 0);
   const mod = draft.launchModifier || 0;
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   const goalText = draft.goal.trim() || "—";

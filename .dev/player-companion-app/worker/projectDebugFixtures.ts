@@ -23,6 +23,18 @@ export type DebugSeedTokenFactory = {
 
 const START: ProjectDraft["startDate"] = { year: 2026, month: 1, day: 15 };
 
+/**
+ * First real Advantage option per owner — mirrors scripts/dev-chronicle-fixture ADVANTAGES
+ * so the Storyteller Advantage select is not blank on Approve / Launch Roll.
+ */
+export const DEBUG_OWNER_LAUNCH_ADVANTAGE: Record<CharacterKey, string> = {
+  fomorach: "Haven",
+  rashid: "Contacts|Street",
+  lordLucien: "Status|Camarilla",
+  aishe: "Influence|City Hall",
+  blackCaesar: "Influence|Docks",
+};
+
 /** Shared Approve-complete baseline so mid/late-stage modals are not empty shells. */
 export function configuredDraft(
   title: string,
@@ -46,7 +58,7 @@ export function configuredDraft(
     difficulty: 5,
     launchSkill: "politics",
     specialty: true,
-    launchAdvantage: "Influence|City Hall",
+    launchAdvantage: DEBUG_OWNER_LAUNCH_ADVANTAGE[owner],
     launchModifier: 1,
     pcContributors: [owner],
     otherContributors: [],

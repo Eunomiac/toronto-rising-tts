@@ -33,21 +33,21 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 @keyframes project-complications-neon-gold {
   0%,
   100% {
-    outline-color: #8f6b12;
+    outline-color: var(--attention-outline, #8f6b12);
     outline-width: var(--card-border-width);
     box-shadow:
       var(--card-cast-x) var(--card-cast-y) var(--card-cast-blur) 0 rgba(0, 0, 0, var(--card-cast-alpha)),
-      0 0 2px 0 rgba(219, 168, 40, 0.35);
+      0 0 2px 0 var(--attention-glow-soft, rgba(219, 168, 40, 0.35));
     filter: brightness(1);
   }
 
   50% {
-    outline-color: #fff8e6;
+    outline-color: var(--attention-outline-bright, #fff8e6);
     box-shadow:
       var(--card-cast-x) var(--card-cast-y) var(--card-cast-blur) 0 rgba(0, 0, 0, var(--card-cast-alpha)),
-      0 0 4px 1px rgba(255, 246, 214, 0.95),
-      0 0 14px 3px rgba(255, 186, 32, 0.9),
-      0 0 28px 8px rgba(212, 146, 0, 0.9);
+      0 0 4px 1px var(--attention-glow-inner, rgba(255, 246, 214, 0.95)),
+      0 0 14px 3px var(--attention-glow-mid, rgba(255, 186, 32, 0.9)),
+      0 0 28px 8px var(--attention-glow-outer, rgba(212, 146, 0, 0.9));
     filter: brightness(2);
   }
 }
@@ -494,6 +494,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     --card-cast-blur: calc(var(--card-height) * 0.05);
     --card-cast-alpha: 0.5;
     --owner-color: #000000;
+    --attention-outline: #8f6b12;
+    --attention-outline-bright: #fff8e6;
+    --attention-glow-soft: rgba(219, 168, 40, 0.35);
+    --attention-glow-inner: rgba(255, 246, 214, 0.95);
+    --attention-glow-mid: rgba(255, 186, 32, 0.9);
+    --attention-glow-outer: rgba(212, 146, 0, 0.9);
 
     background: linear-gradient(-45deg, #dbc772, #fffcd2);
     outline: var(--card-border-width) solid #000000;
@@ -502,6 +508,13 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
     &.project-card--owner-tint {
       outline-color: var(--owner-color);
+      /* Attention pulse must keep the seat color — not the default gold/brown neon. */
+      --attention-outline: var(--owner-color);
+      --attention-outline-bright: color-mix(in srgb, var(--owner-color) 40%, white);
+      --attention-glow-soft: color-mix(in srgb, var(--owner-color) 35%, transparent);
+      --attention-glow-inner: color-mix(in srgb, var(--owner-color) 45%, white);
+      --attention-glow-mid: color-mix(in srgb, var(--owner-color) 85%, white);
+      --attention-glow-outer: color-mix(in srgb, var(--owner-color) 90%, black);
     }
 
     transition:

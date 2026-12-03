@@ -41,6 +41,9 @@ describe("project debug fixtures", () => {
     );
     expect(byTitle["Empty Draft"]?.stage).toBe("draft");
     expect(byTitle["Submitted OK"] && approveComplete(byTitle["Submitted OK"].draft!)).toBe(true);
+    expect(byTitle["Submitted OK"]?.draft?.launchAdvantage).toBe("Status|Camarilla");
+    expect(byTitle["For Review"]?.charKey).toBe("blackCaesar");
+    expect(byTitle["For Review"]?.draft?.launchAdvantage).toBe("Influence|Docks");
     expect(byTitle["Submitted Bare"] && approveComplete(byTitle["Submitted Bare"].draft!)).toBe(false);
     expect(byTitle["Ready +2"]?.draft?.retryDifficultyBonus).toBe(2);
     expect(byTitle["Outcome Win"]?.draft?.launchOutcome?.label).toBe("Win");
