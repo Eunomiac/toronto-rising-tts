@@ -137,6 +137,35 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     --new-card-shift: calc(var(--card-width) * 0.15);
   }
 
+  .project-dashboard__debug-seed {
+    position: fixed;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    z-index: 45;
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid rgba(219, 199, 114, 0.55);
+    border-radius: 4px;
+    background: rgba(8, 4, 5, 0.92);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    color: rgba(240, 223, 160, 0.92);
+    font-family: 'Penumbra Flare', $serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: #dbc772;
+      color: #fff;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+  }
+
   .project-dashboard-st-strip {
     position: fixed;
     top: 0;

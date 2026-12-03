@@ -1,3 +1,4 @@
+import { replaceProjectSessions } from "./projectDebugFixtures";
 import {
   addSession,
   finishedSessions,
@@ -89,6 +90,16 @@ export class SessionRegistryV2 implements DurableObject {
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
       await this.ctx.storage.put("sessions", removeSession(await this.read(), body.sessionId));
       return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/replace-projects") {
+      const body = (await request.json()) as { sessions?: SessionRecord[] };
+      if (!Array.isArray(body.sessions)) {
+        return Response.json({ error: "Missing sessions array" }, { status: 400 });
+      }
+      const list = replaceProjectSessions(await this.read(), body.sessions);
+      await this.ctx.storage.put("sessions", list);
+      return Response.json({ ok: true, count: body.sessions.length, total: list.length });
     }
 
     return new Response("Not found", { status: 404 });

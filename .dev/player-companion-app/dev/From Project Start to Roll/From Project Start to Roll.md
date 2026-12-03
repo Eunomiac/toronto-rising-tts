@@ -14,6 +14,10 @@ Source of truth:
 Status:
 - **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll + Stake shipped:** 2D theater, result branches, Stake modal (PC/coterie + ST freeform), Launch → Ongoing card. **Does not** replace U7a. **Next:** Ongoing mechanics + Deck of Complications polish for project-sourced rooms.
 
+### Debug project library (Storyteller)
+
+Bottom-right **Load debug projects** on the Storyteller project dashboard wipes **every** `project-launch` session in the live registry and reseeds a fixture matrix (one card per live lifecycle fork: drafts through stake/ongoing, all Launch outcomes, Complete, Abandoned). The **Complications** fixture starts a real Deck room so the card opens playable. Table-roll sessions are left alone. Confirm before wipe; the URL picks up a fresh shared Storyteller token afterward.
+
 ## Where this UI lives
 
 ### One entry: Project Dashboard token

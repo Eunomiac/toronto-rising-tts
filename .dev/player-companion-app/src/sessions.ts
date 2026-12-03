@@ -247,6 +247,40 @@ export async function projectAction(
   });
 }
 
+/** Wipe every project-launch session and load the Storyteller debug fixture matrix. */
+export async function seedDebugProjects(token: string): Promise<{
+  count: number;
+  stToken: string;
+  sessions: LibrarySession[];
+}> {
+  const authToken = token.trim() || "debug-seed";
+  const qs = new URLSearchParams({ role: "storyteller", token: authToken });
+  const response = await fetch(`/api/projects/debug-seed?${qs}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-project-token": authToken,
+      "x-project-role": "storyteller",
+    },
+    body: "{}",
+  });
+  const body = await readApiJson<{
+    ok?: boolean;
+    count?: number;
+    stToken?: string;
+    sessions?: LibrarySession[];
+    error?: string;
+  }>(response);
+  if (!response.ok || !body.ok || !body.stToken) {
+    throw new Error(body.error || "Could not load debug projects.");
+  }
+  return {
+    count: body.count ?? body.sessions?.length ?? 0,
+    stToken: body.stToken,
+    sessions: body.sessions ?? [],
+  };
+}
+
 export {
   approveComplete,
   emptyProjectDraft,

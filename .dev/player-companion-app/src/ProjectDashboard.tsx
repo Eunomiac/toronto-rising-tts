@@ -31,6 +31,7 @@ import {
   projectSection,
   requiredStake,
   roomNeedsPlayer,
+  seedDebugProjects,
   sourcePaid,
   stakeNeedsAttention,
   stakeRequirementsMet,
@@ -681,6 +682,46 @@ export function ProjectDashboard({
     }
   };
 
+  const onLoadDebugProjects = async () => {
+    if (!storyteller || busy) return;
+    const confirmed = window.confirm(
+      "Replace ALL projects for every character with the debug fixture library?",
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    setError(null);
+    setModal(null);
+    setActive(null);
+    try {
+      const authToken =
+        stToken
+        || rows?.find((row) => row.kind === "project-launch" && row.join.role === "storyteller")?.join.token
+        || rows?.[0]?.join.token
+        || "debug-seed";
+      const seeded = await seedDebugProjects(authToken);
+      const list = await reload();
+      localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
+      onMutated();
+      const charParam =
+        overview || boardChar === STORYTELLER_KEY
+          ? STORYTELLER_KEY
+          : isCharacterKey(boardChar)
+            ? boardChar
+            : STORYTELLER_KEY;
+      onOpen(
+        hubHref(user, {
+          char: charParam,
+          role: "storyteller",
+          token: seeded.stToken,
+        }),
+      );
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Could not load debug projects.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const header = overview
     ? "All Projects"
     : projectDashboardTitle(boardCharKey as CharacterKey);
@@ -1011,6 +1052,17 @@ export function ProjectDashboard({
           </div>
         </section>
       )}
+
+      {storyteller ? (
+        <button
+          type="button"
+          className="project-dashboard__debug-seed"
+          disabled={busy}
+          onClick={() => void onLoadDebugProjects()}
+        >
+          Load debug projects
+        </button>
+      ) : null}
 
       {active && modal && modal !== "launch-roll" && modal !== "stake" && modal !== "ongoing" && (
         <ProjectModal

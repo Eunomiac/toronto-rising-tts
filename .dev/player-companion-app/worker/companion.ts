@@ -4,6 +4,10 @@ import { handleChronicleRequest } from "./chronicleStore.js";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
+  buildDebugProjectFixtures,
+  DEBUG_COMPLICATIONS_TITLE,
+} from "./projectDebugFixtures";
+import {
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
@@ -88,6 +92,10 @@ export default {
 
     if (url.pathname === "/api/projects" && request.method === "GET") {
       return listProjectLaunches(request, env, url.origin);
+    }
+
+    if (url.pathname === "/api/projects/debug-seed" && request.method === "POST") {
+      return seedDebugProjects(request, env, url.origin);
     }
 
     const projectMatch = url.pathname.match(
@@ -424,6 +432,105 @@ function authorizeProject(
   // Non-owner PC contributors receive the observer token for stake / ongoing visibility.
   if (token && token === session.observerToken) return "contributor";
   return null;
+}
+
+async function authorizeDebugSeed(request: Request, env: Env): Promise<boolean> {
+  if (hostOk(request, env)) return true;
+  const url = new URL(request.url);
+  const token = request.headers.get("x-project-token")
+    || url.searchParams.get("token")
+    || "";
+  const role = url.searchParams.get("role") || request.headers.get("x-project-role") || "";
+  if (!token || (role && role !== "storyteller")) return false;
+  const response = await registry(env).fetch("https://registry/list-raw");
+  if (!response.ok) return false;
+  const body = (await response.json()) as { sessions?: SessionRecord[] };
+  const projects = (body.sessions ?? []).filter((session) => session.kind === "project-launch");
+  // Empty library: allow Storyteller bootstrap with any join token so the first seed works.
+  if (projects.length === 0) return true;
+  return projects.some((session) => session.stToken === token);
+}
+
+async function seedDebugProjects(request: Request, env: Env, origin: string): Promise<Response> {
+  if (!(await authorizeDebugSeed(request, env))) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const stToken = randomToken();
+  const fixtures = buildDebugProjectFixtures({
+    stToken,
+    nextId: () => randomToken().slice(0, 12),
+    nextPlayerToken: () => randomToken(),
+    nextObserverToken: () => randomToken(),
+  });
+
+  const complications = fixtures.find(
+    (row) => row.stage === "complications" && row.draft?.title === DEBUG_COMPLICATIONS_TITLE,
+  );
+  if (complications) {
+    const roomId = randomToken().slice(0, 12);
+    const roomStToken = randomToken();
+    const roomPlayerToken = randomToken();
+    const roomObserverToken = randomToken();
+    const target: TableRollSubject = {
+      rollId: complications.id,
+      color: CHARACTER_SEAT_COLOR[complications.charKey],
+      rollType: "project-launch",
+      playerLabel: CHARACTER_LABEL[complications.charKey],
+      margin: complications.subject.margin || -2,
+      result: complications.subject.result || "Failure",
+    };
+    const stub = env.GameRoom.get(env.GameRoom.idFromName(roomId));
+    const init = await stub.fetch(
+      new Request(`https://room/parties/game-room/${roomId}/init`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-host-secret": env.HOST_SECRET || "",
+        },
+        body: JSON.stringify({
+          target,
+          stToken: roomStToken,
+          playerToken: roomPlayerToken,
+          observerToken: roomObserverToken,
+          sessionId: complications.id,
+        }),
+      }),
+    );
+    if (!init.ok) {
+      return json({
+        error: "Failed to start Deck of Complications for the debug seed",
+        detail: await init.text(),
+      }, 500);
+    }
+    complications.deckRoomId = roomId;
+    complications.playerToken = roomPlayerToken;
+    complications.observerToken = roomObserverToken;
+    // Keep shared library stToken on the session; deck join uses deckRoomId + role URLs.
+    complications.subject = target;
+  }
+
+  const replaced = await registry(env).fetch(
+    new Request("https://registry/replace-projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessions: fixtures }),
+    }),
+  );
+  if (!replaced.ok) {
+    return json({ error: "Failed to replace project library", detail: await replaced.text() }, 500);
+  }
+
+  const publicOrigin = env.PUBLIC_ORIGIN || origin;
+  return json({
+    ok: true,
+    count: fixtures.length,
+    stToken,
+    sessions: fixtures.map((session) => ({
+      ...publicForRole(normalizeSession(session), "storyteller"),
+      ...projectUrls(publicOrigin, session),
+    })),
+  });
 }
 
 async function createProjectLaunch(request: Request, env: Env, origin: string): Promise<Response> {
