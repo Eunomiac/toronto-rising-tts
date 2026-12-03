@@ -108,6 +108,58 @@ function titleCaseWords(value: string): string {
     .join(" ");
 }
 
+/** Local text/qty buffers so ST NPC stake typing is not remounted by each PATCH. */
+function OtherContributorStakeRow({
+  contributor,
+  customLabel,
+  qty,
+  paid,
+  busy,
+  onCommit,
+}: {
+  contributor: string;
+  customLabel: string;
+  qty: number;
+  paid: boolean;
+  busy: boolean;
+  onCommit: (contributor: string, customLabel: string, qty: number) => void;
+}) {
+  const [label, setLabel] = useState(customLabel);
+  const [localQty, setLocalQty] = useState(qty);
+  useEffect(() => {
+    setLabel(customLabel);
+  }, [customLabel]);
+  useEffect(() => {
+    setLocalQty(qty);
+  }, [qty]);
+
+  return (
+    <div className="project-stake-row project-stake-row--other">
+      <span className="project-stake-row__who">{contributor}</span>
+      <input
+        type="text"
+        placeholder="Advantage / note"
+        disabled={busy}
+        value={label}
+        onChange={(event) => setLabel(event.target.value)}
+        onBlur={() => {
+          if (label !== customLabel) onCommit(contributor, label, Math.max(1, localQty || 1));
+        }}
+      />
+      <SignedIntInput
+        value={localQty}
+        disabled={busy}
+        onChange={(next) => {
+          const safe = Math.max(0, next);
+          setLocalQty(safe);
+          onCommit(contributor, label, safe);
+        }}
+      />
+      <span className="project-stake-row__paid">{paid ? "Paid" : "Needs 1+"}</span>
+    </div>
+  );
+}
+
 /** Controlled integer field that allows typing `-` / incomplete negatives. */
 function SignedIntInput({
   value,
@@ -186,12 +238,25 @@ function watchColorFor(row: LibrarySession, index: number): string {
 
 type BoardTarget = CharacterKey | typeof STORYTELLER_KEY;
 
-/** Lower number = earlier on the Storyteller overview board. */
-function storytellerActionRank(row: LibrarySession): number {
-  if (row.kind !== "project-launch") return 90;
+/**
+ * Lower number = earlier on the Storyteller overview board.
+ * For Complications, ST-needed decks (`WAIT FOR ST…`) sort before player-turn decks (`READY!`).
+ */
+function storytellerActionRank(
+  row: LibrarySession,
+  waitingDeckIds?: ReadonlySet<string>,
+): number {
   if (row.status === "abandoned" || row.stage === "abandoned") return 80;
   if (row.status === "finished") return 70;
   const stage = row.stage;
+  const isComplications =
+    Boolean(row.deckRoomId) &&
+    (row.kind === "table-roll" || stage === "complications");
+  if (isComplications) {
+    const playerTurn = waitingDeckIds?.has(row.id) === true;
+    return playerTurn ? 7 : 5;
+  }
+  if (row.kind !== "project-launch") return 90;
   if (stage === "for-review") return 0;
   if (stage === "submitted") return 1;
   if (stage === "stake" || stage === "storyteller-finish") return 8;
@@ -205,6 +270,7 @@ function storytellerActionRank(row: LibrarySession): number {
 function cardPropsForProject(
   row: LibrarySession,
   viewer: CompanionUser,
+  waitingDeckIds?: ReadonlySet<string>,
 ): {
   cardType:
     | "draft"
@@ -212,6 +278,8 @@ function cardPropsForProject(
     | "roll"
     | "stake"
     | "ongoing"
+    | "complications"
+    | "complications-waiting"
     | "complete"
     | "abandoned";
   banner: string;
@@ -276,6 +344,15 @@ function cardPropsForProject(
       banner: "",
       icon: "/assets/icons/projects/project-ongoing.svg",
       attention: false,
+    };
+  }
+  if (row.status === "open" && row.stage === "complications" && row.deckRoomId) {
+    const playerTurn = waitingDeckIds?.has(row.id) === true;
+    return {
+      cardType: playerTurn ? "complications-waiting" : "complications",
+      banner: playerTurn ? "READY!" : "WAIT FOR ST...",
+      icon: "/assets/icons/projects/project-complications.svg",
+      attention: !playerTurn,
     };
   }
   return {
@@ -562,11 +639,12 @@ export function ProjectDashboard({
     return projects
       .filter(storytellerCanAct)
       .sort((a, b) => {
-        const rank = storytellerActionRank(a) - storytellerActionRank(b);
+        const rank =
+          storytellerActionRank(a, waitingDeckIds) - storytellerActionRank(b, waitingDeckIds);
         if (rank !== 0) return rank;
         return projectLabel(a).localeCompare(projectLabel(b));
       });
-  }, [overview, projects]);
+  }, [overview, projects, waitingDeckIds]);
 
   const drafts = projects.filter((row) => projectSection(row) === "draft");
   const submittedBand = projects.filter((row) => {
@@ -591,16 +669,30 @@ export function ProjectDashboard({
     Boolean(row.deckRoomId) &&
     (row.kind === "table-roll" || row.stage === "complications");
 
-  const ownDecks = boardRows.filter(
-    (row) =>
-      isOpenDeckRow(row) &&
-      boardCharKey != null &&
-      row.charKey === boardCharKey,
+  const sortDecksForStoryteller = (list: LibrarySession[]) => {
+    if (!storyteller) return list;
+    return [...list].sort((a, b) => {
+      const rank =
+        storytellerActionRank(a, waitingDeckIds) - storytellerActionRank(b, waitingDeckIds);
+      if (rank !== 0) return rank;
+      return projectLabel(a).localeCompare(projectLabel(b));
+    });
+  };
+
+  const ownDecks = sortDecksForStoryteller(
+    boardRows.filter(
+      (row) =>
+        isOpenDeckRow(row) &&
+        boardCharKey != null &&
+        row.charKey === boardCharKey,
+    ),
   );
-  const watching = boardRows.filter(
-    (row) =>
-      isOpenDeckRow(row) &&
-      (overview || (boardCharKey != null && row.charKey !== boardCharKey)),
+  const watching = sortDecksForStoryteller(
+    boardRows.filter(
+      (row) =>
+        isOpenDeckRow(row) &&
+        (overview || (boardCharKey != null && row.charKey !== boardCharKey)),
+    ),
   );
 
   useEffect(() => {
@@ -840,7 +932,11 @@ export function ProjectDashboard({
         <section className="project-dashboard-section project-dashboard-section-overview">
           <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
             {overviewProjects.map((row) => {
-              const props = cardPropsForProject(row, user);
+              const props = cardPropsForProject(row, user, waitingDeckIds);
+              const openDeck =
+                row.stage === "complications" && row.deckRoomId
+                  ? () => onOpen(deckHref(row, user))
+                  : () => openProject(row);
               return (
                 <ProjectCard
                   key={row.id}
@@ -854,7 +950,7 @@ export function ProjectDashboard({
                   }
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
                   ownerColor={characterSeatHex(row.charKey)}
-                  onClick={() => openProject(row)}
+                  onClick={openDeck}
                 />
               );
             })}
@@ -1334,32 +1430,15 @@ function ProjectStakeModal({
                 }
                 const existing = rows.find((rowItem) => rowItem.source === contributor);
                 return (
-                  <div key={contributor} className="project-stake-row project-stake-row--other">
-                    <span className="project-stake-row__who">{contributor}</span>
-                    <input
-                      type="text"
-                      placeholder="Advantage / note"
-                      disabled={busy}
-                      value={existing?.customLabel ?? ""}
-                      onChange={(event) =>
-                        setOtherStake(
-                          contributor,
-                          event.target.value,
-                          Math.max(1, existing?.qty ?? 1),
-                        )
-                      }
-                    />
-                    <SignedIntInput
-                      value={existing?.qty ?? 0}
-                      disabled={busy}
-                      onChange={(qty) =>
-                        setOtherStake(contributor, existing?.customLabel ?? "", Math.max(0, qty))
-                      }
-                    />
-                    <span className="project-stake-row__paid">
-                      {sourcePaid(rows, contributor) ? "Paid" : "Needs 1+"}
-                    </span>
-                  </div>
+                  <OtherContributorStakeRow
+                    key={contributor}
+                    contributor={contributor}
+                    customLabel={existing?.customLabel ?? ""}
+                    qty={existing?.qty ?? 0}
+                    paid={sourcePaid(rows, contributor)}
+                    busy={busy}
+                    onCommit={setOtherStake}
+                  />
                 );
               })}
             </div>

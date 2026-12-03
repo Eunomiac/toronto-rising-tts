@@ -244,7 +244,7 @@ Footer buttons use the shared top-level `.project-modal__btn` Penumbra Flare sty
 
 #### Post-roll branches
 
-- **Confirm** after a **Critical Win** → Project **Completed** (`status: finished`).
+- **Confirm** after a **Critical Win** → **Ongoing** (`stage: ongoing`, skips Stake).
 - **Confirm** after a **Win** → **Stake** (`stage: stake`, In Progress card with draft icon + red **STAKE** banner).
 - **Retry +1** → `retryDifficultyBonus += 1`, return to **Ready for Launch**, red `+X` badge on the tile. No cap on retries.
 - **Abandon** → Abandoned (same hold-to-fill control as elsewhere).

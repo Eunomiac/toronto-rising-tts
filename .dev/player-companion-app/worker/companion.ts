@@ -874,11 +874,11 @@ async function projectAction(
       margin,
       result: resultLabel || session.subject.result,
     };
-    // Critical Win skips stake and lands as Complete; Win goes to Stake.
+    // Critical Win skips Stake and goes straight to Ongoing; Win goes to Stake.
     if (/critical/i.test(resultLabel)) {
       return respond({
-        stage: "collected-pending",
-        status: "finished",
+        stage: "ongoing",
+        status: "open",
         subject,
         finalTotal: margin,
         draft: { ...draft, launchOutcome: null },

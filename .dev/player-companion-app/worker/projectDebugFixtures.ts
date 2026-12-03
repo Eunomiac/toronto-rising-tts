@@ -304,7 +304,7 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
         ...configuredDraft(
           "Outcome Crit",
           "rashid",
-          "Launch rolled a Critical Win — Confirm should Complete (skip Stake).",
+          "Launch rolled a Critical Win — Confirm should skip Stake and go straight to Ongoing.",
         ),
         launchOutcome: outcomeCrit(),
       },
@@ -456,11 +456,11 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       draft: configuredDraft(
         "Complete",
         "lordLucien",
-        "Critical Win resolved — appears under Resolved as COMPLETE.",
+        "Finished sample for the Resolved COMPLETE band (not from Critical Win — those go Ongoing).",
       ),
       finalTotal: 3,
       subjectMargin: 3,
-      subjectResult: "Critical Win",
+      subjectResult: "Win",
       createdAtOffset: next(),
     }),
     session(tokens, {
