@@ -472,10 +472,11 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
     const roomStToken = randomToken();
     const roomPlayerToken = randomToken();
     const roomObserverToken = randomToken();
+    // GameRoom catalog keys are RollType values (`launch`), not session kind.
     const target: TableRollSubject = {
       rollId: complications.id,
       color: CHARACTER_SEAT_COLOR[complications.charKey],
-      rollType: "project-launch",
+      rollType: "launch",
       playerLabel: CHARACTER_LABEL[complications.charKey],
       margin: complications.subject.margin || -2,
       result: complications.subject.result || "Failure",
@@ -932,10 +933,11 @@ async function projectAction(
     const stToken = randomToken();
     const playerToken = randomToken();
     const observerToken = randomToken();
+    // Deck engine filters catalog by RollType (`launch`); session kind stays project-launch.
     const target: TableRollSubject = {
       rollId: session.id,
       color: CHARACTER_SEAT_COLOR[session.charKey],
-      rollType: "project-launch",
+      rollType: "launch",
       playerLabel: CHARACTER_LABEL[session.charKey],
       margin,
       result: resultLabel,
