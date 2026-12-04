@@ -56,13 +56,48 @@ export interface QueuedEffect {
   effectData?: Record<string, unknown>;
 }
 
+export interface PromptOption {
+  id: string;
+  label: string;
+}
+
 export interface DeckPrompt {
   cardId: string;
   text: string;
-  options: string[];
+  options: PromptOption[];
   selectCount: number;
-  input: "buttons" | "text";
+  input: "text" | "select" | "choice";
+  /** fill writes the answer into the queue line. watch / board continue an instant card. */
+  purpose: "fill" | "watch" | "board";
+  tokens: string[];
+  error?: string;
 }
+
+export interface WatchStep {
+  kind: "watch";
+  sourceId: string;
+  defer: boolean;
+  need: number;
+  seen: string[];
+  mode: "discardOrKeep" | "discard" | "enhance" | "zero";
+  discardCount: number;
+  enhanceKept: boolean;
+  revalueKept: number | null;
+  endIfTen: boolean;
+  alsoRandomEnhance: boolean;
+}
+
+export interface BoardStep {
+  kind: "board";
+  sourceId: string;
+  phase: "negate" | "zero" | "again";
+  endIfTen: boolean;
+  enhanceChosen: boolean;
+  extraRandom: boolean;
+  chosenId: string | null;
+}
+
+export type InstantSequence = WatchStep | BoardStep;
 
 export interface ProjectSnap {
   id: string;
@@ -78,6 +113,7 @@ export interface PlayState {
   locks: { endGame: boolean; flip: boolean };
   /** Null when card effects resolve immediately. */
   deferRemaining: number | null;
+  sequence: InstantSequence | null;
   marginCap: number | null;
   flipWatch: { cardId: string; amount: number; cap: number | null } | null;
   /** Rare copies already added by each Impending Doom card id. */

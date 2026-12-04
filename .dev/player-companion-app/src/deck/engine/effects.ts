@@ -7,6 +7,8 @@ import type {
   QueuedEffect,
   QueuedStyle,
 } from "./types";
+import { answerInstant, beginInstant, noteInstantFlip, releaseCategoryRule } from "./instant";
+import { bindAnswers, fill, prepareScript, type ScriptContext } from "./script";
 import {
   confirmEnd,
   discardCard,
@@ -25,6 +27,7 @@ export function emptyPlay(): PlayState {
     queue: [],
     locks: { endGame: false, flip: false },
     deferRemaining: null,
+    sequence: null,
     marginCap: null,
     flipWatch: null,
     doomCopies: {},
@@ -86,10 +89,8 @@ function primaryHelper(auto: CardAutomation | undefined): string {
   );
 }
 
-function listLine(name: string, text: string, enhanced: boolean): string {
-  const label = enhanced ? `${name} (Enhanced)` : name;
-  const body = text.replace(/^"|"$/g, "").split("|")[0]?.trim() || text.trim();
-  return body ? `${label}: ${body}` : label;
+function scriptContext(g: GameState, vars: Record<string, string> = {}): ScriptContext {
+  return { pc: g.target.playerLabel || "", projects: g.projects || [], vars };
 }
 
 function broadcastOf(auto: CardAutomation | undefined, enhanced: boolean): string {
@@ -108,22 +109,46 @@ export function registerQueued(g: GameState, cardId: string, catalog: CatalogCar
   const auto = automation(catalog, card.index);
   const text = queuedOf(auto, card.enhanced);
   if (!text.trim() && !auto?.helpers.some((name) => name.startsWith("queue"))) return;
+  const ctx = scriptContext(g);
+  const prepared = prepareScript(text, ctx);
+  if (prepared.skip) return;
+  const spoken = prepareScript(broadcastOf(auto, card.enhanced), ctx);
   const styles: QueuedStyle[] = [card.enhanced ? "enhanced" : "base"];
   if (card.category === "Benefit") styles.push("benefit");
   const entry: QueuedEffect = {
     id: card.publicId,
     isProjectEffect: Boolean(auto?.helpers.some((name) => PROJECT_HELPERS.has(name))),
     styles,
-    listDisplay: listLine(card.name, text, card.enhanced),
-    broadcastMsg: broadcastOf(auto, card.enhanced),
+    listDisplay: prepared.display,
+    broadcastMsg: spoken.skip ? "" : spoken.display,
     helper: primaryHelper(auto),
     effectData: {
       helper: primaryHelper(auto),
       mechanics: card.enhanced ? auto?.enhancedMechanics || "" : auto?.baseMechanics || "",
-      instruction: text,
-      ...parsedInstruction(primaryHelper(auto), text),
+      instruction: prepared.instruction,
+      ...parsedInstruction(primaryHelper(auto), prepared.instruction),
     },
   };
+  if (prepared.prompt?.who === "player" && !play(g).prompt) {
+    play(g).prompt = {
+      cardId: card.publicId,
+      text: prepared.prompt.text,
+      options: prepared.prompt.options,
+      selectCount: prepared.prompt.selectCount,
+      input: prepared.prompt.input,
+      purpose: "fill",
+      tokens: prepared.prompt.tokens,
+      error: prepared.prompt.error,
+    };
+    play(g).locks.flip = true;
+  }
+  if (prepared.prompt?.who === "storyteller") {
+    play(g).storytellerPrompts.push({
+      cardId: card.publicId,
+      text: prepared.prompt.text,
+      source: prepared.prompt.source,
+    });
+  }
   const state = play(g);
   const at = state.queue.findIndex((item) => item.id === card.publicId && !item.styles.includes("duplicateEffect"));
   if (at >= 0) state.queue[at] = entry;
@@ -245,45 +270,18 @@ function runHelpers(g: GameState, cardId: string, catalog: CatalogCard[], rng: R
     return;
   }
   if (auto.helpers.includes("cloneRares")) applyImpendingDoom(g, cardId, catalog, rng);
-  if (auto.helpers.includes("endGame") && auto.helpers.includes("forceAvailableCard") === false) {
-    const text = `${auto.baseImmediate} ${auto.enhancedImmediate}`.toLowerCase();
-    if (text.includes("ten") && faceUpCount(g) >= 10) confirmEnd(g);
-  }
-  if (auto.helpers.includes("promptStoryteller")) {
-    state.storytellerPrompts.push({
-      cardId: card.publicId,
-      text: card.enhanced ? auto.enhancedImmediate || auto.enhancedQueued : auto.baseQueued,
-      source: "storyteller",
-    });
-  }
-  if (auto.helpers.includes("promptPlayer") && !state.prompt) {
-    state.prompt = {
-      cardId: card.publicId,
-      text: card.enhanced ? auto.enhancedQueued || auto.baseQueued : auto.baseQueued,
-      options: [],
-      selectCount: 1,
-      input: "text",
-    };
-    state.locks.flip = true;
-  }
 }
 
-function faceUpCount(g: GameState): number {
-  let n = 0;
-  for (const card of Object.values(g.cards)) {
-    if (card.zone === "slot" && card.up) n += 1;
-  }
-  return n;
+export function resumeDeferred(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
+  if (g.cards[cardId]?.zone !== "slot") return;
+  const held = beginInstant(g, cardId, catalog, rng);
+  if (!held && g.cards[cardId]?.zone === "slot") registerQueued(g, cardId, catalog);
 }
 
 export function afterReveal(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
   const state = play(g);
   const card = g.cards[cardId];
   if (!card) return;
-  if (state.deferRemaining != null) {
-    if (state.deferRemaining > 0) state.deferRemaining -= 1;
-    return;
-  }
   if (state.flipWatch && state.flipWatch.cardId !== cardId) {
     const watch = g.cards[state.flipWatch.cardId];
     if (watch && !watch.negated && state.flipWatch.cap !== 0) {
@@ -291,8 +289,10 @@ export function afterReveal(g: GameState, cardId: string, catalog: CatalogCard[]
       watch.revalued = true;
     }
   }
+  if (noteInstantFlip(g, cardId, catalog, rng)) return;
   runHelpers(g, cardId, catalog, rng);
-  if (g.cards[cardId]?.zone === "slot") registerQueued(g, cardId, catalog);
+  const held = beginInstant(g, cardId, catalog, rng);
+  if (!held && g.cards[cardId]?.zone === "slot") registerQueued(g, cardId, catalog);
 }
 
 export function afterEnhance(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
@@ -303,29 +303,44 @@ export function afterEnhance(g: GameState, cardId: string, catalog: CatalogCard[
 
 export function afterNegate(g: GameState, cardId: string, catalog: CatalogCard[]) {
   syncQueued(g, cardId, catalog);
+  const card = g.cards[cardId];
+  if (card) releaseCategoryRule(g, card.index, catalog, Math.random);
 }
 
 export function afterDiscard(g: GameState, cardId: string) {
   const card = g.cards[cardId];
-  if (card) dropQueued(g, card.publicId);
+  if (card) {
+    dropQueued(g, card.publicId);
+    releaseCategoryRule(g, card.index, g.catalog || [], Math.random);
+  }
 }
 
 /** Write the player's answer into that card's queue line and broadcast. */
-export function answerPlayerPrompt(g: GameState, text: string): boolean {
+export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.random): boolean {
   const state = play(g);
   const prompt = state.prompt;
   if (!prompt) return false;
   const answer = text.trim();
   if (!answer) return false;
-  for (const item of state.queue) {
-    if (item.id !== prompt.cardId) continue;
-    item.listDisplay = `${item.listDisplay} — ${answer}`;
-    if (item.broadcastMsg) item.broadcastMsg = `${item.broadcastMsg} ${answer}`;
-    item.effectData = { ...(item.effectData || {}), choice: answer };
+  if (prompt.purpose === "watch" || prompt.purpose === "board") {
+    return answerInstant(g, answer, g.catalog || [], rng);
+  }
+  const answers = answer.split("\n").map((part) => part.trim()).filter(Boolean);
+  const item = state.queue.find((row) => row.id === prompt.cardId);
+  const vars = bindAnswers(prompt.tokens, answers, [item?.listDisplay || "", item?.broadcastMsg || ""]);
+  const ctx = scriptContext(g, vars);
+  if (item) {
+    item.listDisplay = fillLine(item.listDisplay, ctx);
+    if (item.broadcastMsg) item.broadcastMsg = fillLine(item.broadcastMsg, ctx);
+    item.effectData = { ...(item.effectData || {}), choice: answers.join(", "), ...vars };
   }
   state.prompt = null;
   state.locks.flip = false;
   return true;
+}
+
+function fillLine(text: string, ctx: ScriptContext): string {
+  return fill(text, ctx);
 }
 
 function stepUnit(unit: string): string {
@@ -355,11 +370,7 @@ export function applyProjectEffects(projects: ProjectSnap[], queue: QueuedEffect
     else if (op === "multiply") project.die = project.die * (amount || 1);
     else if (op === "set") project.die = amount;
     else project.dieMod += amount;
-    if (item.helper === "queueStake") {
-      data.staked = true;
-    }
-    const shown = project.die + project.dieMod;
-    item.listDisplay = `${item.listDisplay} (die ${shown}, ${project.incrementUnit})`;
+    if (item.helper === "queueStake") data.staked = true;
   }
   return next;
 }

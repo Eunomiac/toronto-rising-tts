@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { confirmEnd, createGame, reveal, toggleEnhance, toggleNegate } from "./game";
-import { applyProjectEffects } from "./effects";
+import { answerPlayerPrompt, applyProjectEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
 
 const rolls = {
@@ -83,7 +83,7 @@ describe("queued effects", () => {
     const card = place(g, 1);
     reveal(g, card.publicId, g.catalog || []);
     expect(g.play.queue).toHaveLength(1);
-    expect(g.play.queue[0].listDisplay).toMatch(/Aggravated WP Damage/);
+    expect(g.play.queue[0].listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
     expect(g.play.queue[0].broadcastMsg).toMatch(/one point/);
     card.enhanced = true;
     toggleEnhance(g, card.id);
@@ -175,5 +175,180 @@ describe("project effects", () => {
     ];
     confirmEnd(g);
     expect(g.projects[0].die).toBe(2);
+  });
+});
+
+const faithText = `• LOCK UNTIL RESOLVED: "End Game"
+• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.
+• If this card is revealed in Slot #11 or Slot #12, end the game immediately.
+• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11.
+• When the player flips their next card, prompt them with the option to discard it.
+• If there are ten or more Complications face-up on the board, end the game immediately.`;
+
+const faith = card({
+  index: 18,
+  name: "Faith",
+  rarity: "Common",
+  value: 0,
+  automation: {
+    helpers: ["endGame", "forceAvailableCard", "lock", "defer", "promptOnFlip", "discardCard", "enhanceCard", "unlock", "unDefer"],
+    isImmediate: true,
+    baseImmediate: faithText,
+    enhancedImmediate: "• If the player chose to keep the card, Enhance it.",
+    baseQueued: "",
+    baseBroadcast: "",
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+const buzz = card({
+  index: 9,
+  name: "Buzzkill",
+  rarity: "Common",
+  value: 0,
+  automation: {
+    helpers: ["capMargin", "endGame"],
+    isImmediate: true,
+    baseImmediate: "Cap the adjusted margin of the Deck of Complications game to a maximum of +0.",
+    enhancedImmediate: "Cap the adjusted margin to a maximum of +0 AND immediately end the Deck of Complications game.",
+    baseQueued: "",
+    baseBroadcast: "",
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+const rocky = card({
+  index: 48,
+  name: "Rocky Start",
+  rarity: "Common",
+  value: 1,
+  automation: {
+    helpers: ["discardCard", "revalueCard"],
+    isImmediate: true,
+    baseImmediate: "• If this is NOT the first Complication flipped by the player, immediately discard it.",
+    enhancedImmediate: "• Revalue this Complication to -4.",
+    baseQueued: "",
+    baseBroadcast: "",
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+describe("instant cards", () => {
+  it("locks the end of the game when Faith is flipped and asks before the next card resolves", () => {
+    const g = createGame(target, [filler, faith, pride], () => 0);
+    const opened = place(g, 18);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.locks.endGame).toBe(true);
+    expect(g.play.queue).toHaveLength(0);
+    const next = Object.values(g.cards).find((c) => c.index === 1);
+    expect(next).toBeTruthy();
+    for (let i = 1; i <= 10; i++) if (g.slots[i] === next!.id) g.slots[i] = undefined;
+    g.slots[2] = next!.id;
+    next!.zone = "slot";
+    next!.up = false;
+    reveal(g, next!.publicId, g.catalog || []);
+    expect(g.play.prompt?.input).toBe("choice");
+    expect(g.play.queue).toHaveLength(0);
+    answerPlayerPrompt(g, "keep");
+    expect(g.play.prompt).toBeNull();
+    expect(g.play.queue[0]?.listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
+    expect(g.play.locks.endGame).toBe(false);
+  });
+
+  it("caps the margin when Buzzkill is flipped", () => {
+    const g = createGame(target, [filler, buzz], () => 0);
+    const opened = place(g, 9);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.marginCap).toBe(0);
+    expect(g.ended).toBe(false);
+  });
+
+  it("discards Rocky Start when it is not the first card", () => {
+    const g = createGame(target, [filler, rocky], () => 0);
+    const first = place(g, 40);
+    reveal(g, first.publicId, g.catalog || []);
+    const second = Object.values(g.cards).find((c) => c.index === 48 && c.zone !== "discard");
+    expect(second).toBeTruthy();
+    g.slots[2] = second!.id;
+    second!.zone = "slot";
+    second!.up = false;
+    reveal(g, second!.publicId, g.catalog || []);
+    expect(second!.zone).toBe("discard");
+  });
+});
+
+const breakthrough = card({
+  index: 8,
+  name: "Breakthrough",
+  rarity: "Uncommon",
+  automation: {
+    helpers: ["getActiveProjects", "promptPlayer", "queueProjectMod"],
+    isImmediate: false,
+    baseImmediate: "",
+    enhancedImmediate: "",
+    baseQueued: `**IF there are no active PC Projects**
+(Queue nothing.)
+
+**ELSE**
+"Breakthrough: Accelerate PC Project" | <PLAYER PROMPT> "Choose a PC Project:" <BUTTON-ROW: Active PC Projects> <THEN> Reduce that Project's increment.`,
+    baseBroadcast: `"Breakthrough: <PC> advanced <PROJECT TITLE>."`,
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+const bus = card({
+  index: 64,
+  name: "Under the Bus",
+  rarity: "Uncommon",
+  automation: {
+    helpers: ["getOtherPcs", "promptPlayer", "queueNote"],
+    isImmediate: false,
+    baseImmediate: "",
+    enhancedImmediate: "",
+    baseQueued: `"Under the Bus: Complication for a Coterie-Mate" | <PLAYER PROMPT:OTHER PC> "Choose another coterie-mate:" <BUTTON-ROW: Other PCs> <THEN> That coterie-mate draws a Complication.`,
+    baseBroadcast: `"Under the Bus: <OTHER PC> will draw a Complication."`,
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+describe("queue text", () => {
+  it("queues nothing when a project card has no projects", () => {
+    const g = createGame(target, [filler, breakthrough], () => 0);
+    const opened = place(g, 8);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.queue).toHaveLength(0);
+    expect(g.play.prompt).toBeNull();
+  });
+
+  it("asks for a coterie-mate from the other four characters", () => {
+    const g = createGame(target, [filler, bus], () => 0);
+    const opened = place(g, 64);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus: Complication for a Coterie-Mate");
+    expect(g.play.prompt?.input).toBe("select");
+    expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
+      "Rashid",
+      "Aishe",
+      "Fomórach",
+      "Black Caesar",
+    ]);
+    answerPlayerPrompt(g, "Rashid");
+    expect(g.play.queue[0]?.broadcastMsg).toBe("Under the Bus: Rashid will draw a Complication.");
+    expect(g.play.prompt).toBeNull();
   });
 });

@@ -47,6 +47,7 @@ export class GameRoom extends Server<RoomEnv> {
       this.game = stored.game;
       this.meta = stored.meta;
       if (this.game && !this.game.play) this.game.play = emptyPlay();
+      if (this.game?.play && this.game.play.sequence === undefined) this.game.play.sequence = null;
       if (this.game && !this.game.projects) this.game.projects = [];
       if (this.game && ensureCardPublicIds(this.game)) {
         await this.persist();
