@@ -558,13 +558,6 @@ export function countElapsedIncrements(
   return elapsed;
 }
 
-/** Duration in increment blocks (TTS: 10 + die modifier). */
-export function projectDurationBlocks(
-  draft: Pick<ProjectDraft, "projectDie" | "projectDieModifier">,
-): number {
-  return Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
-}
-
 /**
  * How many of the ten ongoing banner slots should be filled (0–10), from present day.
  * Mirrors TTS `deriveDieAndEnd` elapsed vs duration.
@@ -577,9 +570,8 @@ export function ongoingProgressFilled(
   present: ProjectDate | null | undefined,
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
-  const duration = projectDurationBlocks(draft);
-  // Zero duration → end equals start; treat the die as fully resolved once due.
-  if (duration <= 0) return compareProjectDates(present, draft.startDate) >= 0 ? 10 : 0;
+  const duration = Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
+  if (duration <= 0) return 10;
   const elapsed = countElapsedIncrements(draft, present);
   return Math.max(0, Math.min(10, elapsed));
 }
