@@ -21,7 +21,7 @@ Status:
 
 ## Author workflow
 
-1. Start the local map with Run Task → **PLAYER MAP**, or `npm run dev` from `.dev/player-map`. The public Cloudflare map does not include Debug notes.
+1. Start the local map with Run Task → **PLAYER MAP**, or `npm run dev` from `.dev/player-companion-app`. The public Cloudflare map does not include Debug notes.
 2. Open **Debug notes** in the lower-left corner.
 3. Choose **Add note**, then click the map or the interface element you want to discuss.
 4. Write the instruction and press Enter to save. Use Shift+Enter for another line.

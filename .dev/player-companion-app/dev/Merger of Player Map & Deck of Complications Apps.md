@@ -13,7 +13,7 @@ execution: code
 
 - **Objective:** A player opens one phone site, chooses their character, and uses the map. A token at the top right opens a library of their unfinished projects, their deck games, and other players' decks they can watch. They can leave any of those and come back on a later night. The storyteller reads finished deck games. A project reaches Tabletop Simulator only after Lock & Begin, and it can wait there if the table is closed. Mid-week, the Storyteller can run the Dashboard and those phone flows without Tabletop Simulator open.
 - **Means:** One app at `.dev/player-companion-app` holds the map, every live session, the project draft, and the last chronicle snapshot the Dashboard pushed. The Storyteller Dashboard reads that app, keeps last-good TTS snapshots and a DATA offline queue on the storyteller's computer, and is the only door into Tabletop Simulator. Implementation is three phases. Phase 1's session list is already the list Phase 2's projects join. Phase 2 pushes and stores the R18 chronicle snapshot (including Prompt Lists fields) before Project Launch UI. Phase 3 adds queued card effects on that same deck. Offline Dashboard Sync (shipped snapshots + DATA queue on the Dashboard) is the prerequisite for mid-week Phase 2 work; remaining Offline polish gaps are not a Phase 2 gate. (KTD1, KTD4, KTD6, KTD7)
-- **Authority:** This plan, then `.dev/player-map/data/public-data-policy.json` for what the map may show, then the current deck rules in `.dev/deck-of-complications/README.md` for how a card plays, then the current project fields in `.dev/storyteller-dashboard/src/client/pcSheet/projects.ts` and `core/projects.ttslua`, then the Offline Dashboard and Deck Automation handoffs under Sources for those slices.
+- **Authority:** This plan, then `.dev/player-companion-app/data/public-data-policy.json` for what the map may show, then the current deck rules in `.dev/player-companion-app/dev/Deck of Complications Game/Deck Rules.md` for how a card plays, then the current project fields in `.dev/storyteller-dashboard/src/client/pcSheet/projects.ts` and `core/projects.ttslua`, then the Offline Dashboard and Deck Automation handoffs under Sources for those slices.
 - **Execution:** Code, in the phase order below. Build a phase when implementation of that phase is asked for. The author checks it on a phone and on the dashboard.
 - **Stop:** Do not add passwords. Do not redesign the map or the playmat. Do not let the public site call the dashboard or Tabletop Simulator. Do not delete a game on a timer. Do not draw deck games on the map. Do not cap a character at one session. Do not build the project form or the dice screen during Phase 1. Do not build a storyteller-only project form that the player-goal flow would replace. Do not implement Offline Dashboard save-230 flush or TTS Apply from the companion — that path is Dashboard-only.
 
@@ -52,14 +52,14 @@ Players already have a public map and a separate deck page. A deck game is tied 
 #### Identity
 
 - R1. The Player Companion is a new app at `.dev/player-companion-app`.
-- R2. The first screen is a dropdown of the five player characters, unless the address already names one of them. The `user` value is the character key: `aishe`, `blackCaesar`, `fomorach`, `lordLucien`, or `rashid`. The labels are Aishe, Black Caesar, Fomorach, Lord Lucien, and Rashid. Example: `?session=tts-tr&user=aishe`. A valid `user` skips the dropdown. The phone remembers the last character and the last `session` value. `session` continues to select map pins the way `.dev/player-map/src/sessionPins.ts` does now.
+- R2. The first screen is a dropdown of the five player characters, unless the address already names one of them. The `user` value is the character key: `aishe`, `blackCaesar`, `fomorach`, `lordLucien`, or `rashid`. The labels are Aishe, Black Caesar, Fomorach, Lord Lucien, and Rashid. Example: `?session=tts-tr&user=aishe`. A valid `user` skips the dropdown. The phone remembers the last character and the last `session` value. `session` continues to select map pins the way `.dev/player-companion-app/src/sessionPins.ts` does now.
 - R3. The chosen character is a label. There is no password. The player can open the dropdown again and pick a different character. The login screen also offers **Storyteller**, which is not a map-pin character: it opens the Games library for every session with the storyteller join token (and later Project Launch ST views). Anyone who picks that name gets ST access the same way a wrong character name works today — sorted out in chat, not by a password.
 
 #### Sessions
 
 - R4. An open session stays stored until it is applied, locked and begun and collected by the dashboard, or discarded. No timer deletes it.
 - R5. A character may have many open sessions at once. A second deck game does not replace the first. A Project Launch does not replace a deck game.
-- R6. In a deck game, the owning character flips cards and chooses to stop, which is the player role in `.dev/deck-of-complications/web/worker/room.ts`. Other signed-in characters watch and cannot flip, stop, or use storyteller controls. Storyteller confirm and card adjustments stay on the storyteller board. A deck inside a Project Launch uses those same card rules. When the deck is waiting on the Storyteller, the player waits. When the Storyteller passes control back, the player chooses the next card.
+- R6. In a deck game, the owning character flips cards and chooses to stop, which is the player role in `.dev/player-companion-app/worker/room.ts`. Other signed-in characters watch and cannot flip, stop, or use storyteller controls. Storyteller confirm and card adjustments stay on the storyteller board. A deck inside a Project Launch uses those same card rules. When the deck is waiting on the Storyteller, the player waits. When the Storyteller passes control back, the player chooses the next card.
 
 #### Navigation
 
@@ -73,7 +73,7 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - R11. When the dashboard starts, it loads every finished deck game that has not been applied, and every Project Launch that has been locked and begun and not yet collected. It offers the existing apply step for each finished deck.
 - R12. While the dashboard is running, a deck game that finishes shows up for that same apply step without a click. A locked-and-begun project shows up for the project queue the same way. A Check for finished games control loads both lists again.
 - R13. After a deck result is applied to Tabletop Simulator, that deck session leaves the open list. Discard does the same without sending a result. A deck that is a stage inside a Project Launch follows R24 instead of leaving on apply. Through Phase 2, apply sends the room, seat color, roll id, and total. From Phase 3 (R29), apply also carries the finished queued-effect list and public broadcast lines; the Dashboard turns those into sheet and table writes. Queued lines from a launch-embedded deck still wait for that Dashboard apply even when R24 keeps the session for Confirm or Accept Failure.
-- R14. Districts, sites, layers, and player pins keep their current behavior. The public map still publishes only what `.dev/player-map/data/public-data-policy.json` allows. The playmat, card art, and card rules stay as they are. Phone layouts stay as convenient as the current map and the current deck. Each moved behavior keeps unit tests, and the phone paths in R2, R8, and R9 gain Playwright coverage. Offline Dashboard does not invent or overwrite pins: companion KV keeps the last live pin feed while TTS or the Dashboard is down.
+- R14. Districts, sites, layers, and player pins keep their current behavior. The public map still publishes only what `.dev/player-companion-app/data/public-data-policy.json` allows. The playmat, card art, and card rules stay as they are. Phone layouts stay as convenient as the current map and the current deck. Each moved behavior keeps unit tests, and the phone paths in R2, R8, and R9 gain Playwright coverage. Offline Dashboard does not invent or overwrite pins: companion KV keeps the last live pin feed while TTS or the Dashboard is down.
 - R15. The Storyteller Dashboard may run without Tabletop Simulator. It persists last-good world, PC, and projects snapshots from successful live reads, and queues DATA edits (sheet, projects, session fields, and similar) while disconnected. Live game ACTIONs (rolls, phase changes, scene play, and similar) stay blocked until TTS is connected. The Storyteller presses **Send to TTS** to replay the queue when the bridge is up, or a FULL build merges the overlay into save 230 `LuaScriptState`. The companion never implements that flush and never talks to TTS. **Phase 2 prerequisite met:** those snapshots and the DATA queue already exist on the Dashboard. Remaining Offline follow-ups (overlay fidelity, optimistic Projects paint, Playwright smoke, Scenes optimistic paint, auto-flush) are not a Phase 2 gate — see `.dev/player-companion-app/dev/Offline Dashboard Sync — Handoff.md` §3.
 
 #### How a deck game starts
@@ -300,32 +300,32 @@ Players already have a public map and a separate deck page. A deck game is tied 
 - Phase 1 builds the map, login, deck sessions, the always-visible token, the library for deck rows, and the dashboard bridge. It does not build New Project, the project form, or the roll screen. Treat Phase 1 as built; author smoke still validates live create/apply.
 - Phase 2 builds the U7a chronicle snapshot (full R18, including Prompt Lists + Response domain control and tenets), then R17 through R25 on the library from Phase 1. Project Launch and later deck prompts read only that companion store. The dice screen is the last UI slice inside Phase 2. Tests may feed the branch screens a finished outcome until that slice exists. Offline Dashboard Sync (R15) as a Phase 2 prerequisite means **snapshots + DATA queue already exist on the Dashboard**; remaining Offline polish is not a Phase 2 gate and is not a companion implementation unit.
 - Phase 3 builds R26 through R29 and the prompt **UI** half of R30 (queued card effects, finished payload beyond the total, wiring prompts to lists already on the companion). It starts after Phase 2 so project titles exist for cards that name them. Immediate in-engine automation such as “flip another card and enhance it” stays out until a later expansion of the automation handoff; Phase 3 is the queued / apply path first.
-- The old folders `.dev/player-map` and `.dev/deck-of-complications` stay in the repo through Phase 1. U6 stops treating them as the published player address.
+- The old folders `.dev/player-map` and `.dev/deck-of-complications` were removed after the companion became self-contained (assets under `.dev/player-companion-app/assets/`). U6 treats the companion as the published player address.
 - Deck card rules, rarity, and art do not change. The launch roll does not use hunger dice, messy criticals, or bestial failures. Phase 2 stores project titles; Phase 3 is when card effects may use those titles.
 - The storyteller does not become a sixth character login. Storyteller deck controls stay on the storyteller board. The project form is a storyteller view on the companion, opened from the Dashboard.
 - Map pins stay an allowlist of those same five characters. Offline Dashboard does not invent pins.
 - Debug notes stay on the local map server and stay out of the published site.
 - Companion agents must not implement save-230 offline flush, TTS Apply for offline DATA, or a phone fetch of the Dashboard.
-- The outline in `.dev/player-map/dev/Full-Resolution Implementation Plan.md` is the source of the project-flow wording. This plan is the one to implement.
+- The outline in `.dev/player-companion-app/dev/Full-Resolution Implementation Plan.md` is the source of the project-flow wording. This plan is the one to implement.
 
 ### Sources
 
-- Player Map app, pin API, and the five character keys: `.dev/player-map/worker/index.js`, `.dev/player-map/src/sessionPins.ts`
-- Current room lifetime: `IDLE_MS` and `ENDED_MS` in `.dev/deck-of-complications/web/worker/room.ts`
+- Player Companion pin API and the five character keys: `.dev/player-companion-app/worker/index.ts`, `.dev/player-companion-app/src/sessionPins.ts`
+- Current room lifetime: `IDLE_MS` and `ENDED_MS` in `.dev/player-companion-app/worker/room.ts`
 - Player intents are `flip` and `stop`; confirm and adjustments are storyteller-only: `applyIntent` in that same file
 - Dashboard create, read, and apply: `.dev/storyteller-dashboard/src/server/complicationsWeb.ts`, `.dev/storyteller-dashboard/src/client/scenesPanel/rolls/complicationsWebClient.ts`
 - Project fields, stakes, and Lock & Begin: `.dev/storyteller-dashboard/src/client/pcSheet/ProjectEditor.tsx`, `.dev/storyteller-dashboard/src/client/pcSheet/projects.ts`
 - Launch fields and the current Critical Win rule, which this plan changes so a critical keeps a margin: `setupFieldsComplete` and `computeAutoPhase` in `core/projects.ttslua`
 - Chronicle present day: the dashboard clock's present day, pushed as part of the R18 chronicle snapshot
 - Pin publish from the dashboard: `.dev/storyteller-dashboard/src/server/playerMapPins.ts`
-- Project-flow outline: `.dev/player-map/dev/Full-Resolution Implementation Plan.md`
+- Project-flow outline: `.dev/player-companion-app/dev/Full-Resolution Implementation Plan.md`
 - Offline Dashboard Sync handoff: `.dev/player-companion-app/dev/Offline Dashboard Sync — Handoff.md` (Phase 2 prereq = §1–§2 shipped; §3 polish is not a gate)
 - Offline mode author summary: `.dev/storyteller-dashboard/README.md` § Offline mode
 - Offline queue / FULL flush: `.dev/storyteller-dashboard/src/client/ttsOffline/`, `.dev/storyteller-dashboard/scripts/flush-offline-queue-to-save.mjs`, `.dev/scripts/run_export_build.js` (`--full`)
 - Deck of Complications Full Automation handoff: `.dev/player-companion-app/dev/Deck of Complications Full Automation - Handoff.md`
 - Prompt Lists inventory: `.dev/player-companion-app/dev/Deck of Complications Game/Prompt Lists.md`
 - Prompt Lists Response (domain control, tenets, drop NPC/prey/boons/NPC-projects as stored pickers): `.dev/player-companion-app/dev/Deck of Complications Game/Prompt Lists Response.md`
-- Deck card rules README: `.dev/deck-of-complications/README.md`
+- Deck card rules README: `.dev/player-companion-app/dev/Deck of Complications Game/Deck Rules.md`
 
 ---
 
@@ -369,7 +369,7 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 
 ### Assumptions
 
-- The five character keys in `.dev/player-map/worker/index.js` are the full login list.
+- The five character keys in `.dev/player-companion-app/worker/index.ts` are the full login list.
 - The storyteller's computer is the only place the dashboard runs. The project wait-queue, offline DATA queue, and TTS snapshots live there. The Dashboard builds and pushes the R18 chronicle snapshot; the companion stores the last successful push for the phone.
 - Durable Object storage holds the open sessions. There is no numeric cap.
 - The existing apply call in `.dev/storyteller-dashboard/src/server/index.ts` stays the way a deck total enters Tabletop Simulator through Phase 2. Phase 3 extends that apply with queued instructions. The project queue is a second dashboard write, not a second door from the phone.
@@ -392,7 +392,7 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 - **Goal:** `.dev/player-companion-app` serves the current map, including pins and the local debug-notes server.
 - **Requirements:** R1, R14
 - **Files:** `.dev/player-companion-app/**` copied from `.dev/player-map/**`; root `package.json` scripts `player-companion:dev`, `player-companion:check`, `player-companion:deploy`
-- **Approach:** Copy the map app. Rename the Worker service to the companion. Keep data build, Vitest, and Playwright scripts equivalent to the map's `npm run check`. Leave `.dev/player-map` in place.
+- **Approach:** Copy the map app. Rename the Worker service to the companion. Keep data build, Vitest, and Playwright scripts equivalent to the map's `npm run check`. (Later: delete `.dev/player-map` once the companion is self-contained.)
 - **Test scenarios:** The copied pin and geometry tests pass. A phone-sized Playwright load still opens the map.
 - **Verification:** `npm --prefix .dev/player-companion-app run check`
 - **Dependencies:** None
@@ -442,7 +442,7 @@ The project flow is not split into a storyteller-typed-goal release and a later 
 - **Goal:** Phones and the dashboard use the companion for the map, pins, and deck games.
 - **Requirements:** R1, R14, R10
 - **Files:** root `package.json` `player-map:*` and `complications:web:*` script targets; `.dev/storyteller-dashboard/src/server/playerMapPins.ts` only if the path changed, which KTD1 forbids; companion README for `PLAYER_MAP_ENDPOINT`, `PLAYER_MAP_SESSION_CODE`, `PLAYER_MAP_PUSH_SECRET`, `COMPLICATIONS_API_URL`, `COMPLICATIONS_HOST_SECRET`
-- **Approach:** Root scripts for the published player site run the companion. Document the env vars the dashboard already uses, aimed at the companion origin. Do not delete `.dev/player-map` or `.dev/deck-of-complications`.
+- **Approach:** Root scripts for the published player site run the companion. Document the env vars the dashboard already uses, aimed at the companion origin. Delete `.dev/player-map` and `.dev/deck-of-complications` once assets and scripts live only under the companion.
 - **Test scenarios:** A pin snapshot posted with the push secret is readable at `/api/session/tts-tr/pins` on the companion. The dashboard pin relay test still accepts the same payload shape.
 - **Verification:** Companion `npm run check`, dashboard `npm test`
 - **Dependencies:** U4, U5

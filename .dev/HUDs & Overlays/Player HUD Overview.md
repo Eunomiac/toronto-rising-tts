@@ -58,7 +58,7 @@ This will be developed iteratively, as the core panels, reference panels and oth
 
 The Toronto map panel, both of its sidebars, and the Map button on the right sidebar are gone. District and site cards stay on the location dock (`gameStateOverlay_districtCard_current_<Color>` and `gameStateOverlay_siteCard_current_<Color>`).
 
-Player pin locations for the separate player-map app are still recorded in `gameState.lastActiveMapPin` by `core/map_pins.ttslua` and sent as `mapPins` on the dashboard world snapshot. That path does not use the removed map images.
+Player pin locations for the Player Companion map are still recorded in `gameState.lastActiveMapPin` by `core/map_pins.ttslua` and sent as `mapPins` on the dashboard world snapshot. That path does not use the removed map images.
 
 ## RIGHT SIDEBAR
 

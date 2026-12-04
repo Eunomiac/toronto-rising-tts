@@ -4,7 +4,7 @@ playwright-report/
 test-results/
 .wrangler/
 .dev.vars
-# Copied from the deck app by npm run assets. Map fonts, icons, and images stay.
+# Copied from ./assets by npm run assets. Map fonts, icons, and images stay.
 public/assets/cards/
 public/assets/overlays/
 public/assets/card-back.webp

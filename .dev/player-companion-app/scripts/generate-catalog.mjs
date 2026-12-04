@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(root, "../..");
 const catalogLua = path.join(repoRoot, "lib/complications_catalog.ttslua");
-const cardsDir = path.resolve(root, "../deck-of-complications/assets/cards");
+const cardsDir = path.join(root, "assets/cards");
 const outDir = path.join(root, "public/data");
 const outFile = path.join(outDir, "catalog.json");
 

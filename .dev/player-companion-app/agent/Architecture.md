@@ -23,7 +23,7 @@ The Player Map is a public player-facing web application built around an interac
 
 No player login is planned. Treat the address and everything it serves as public even though it will normally be shared only with the chronicle's players. This is safe as long as the deployed app contains only player-safe information.
 
-The source stays in this repository under `.dev/player-map`. Being under `.dev` does not prevent web deployment: Vite can build from this directory, and a deployment workflow can publish only its generated `dist` directory.
+The source stays in this repository under `.dev/player-companion-app`. Being under `.dev` does not prevent web deployment: Vite can build from this directory, and a deployment workflow can publish only its generated `dist` directory.
 
 ## Accepted Front-End Stack
 
@@ -93,7 +93,7 @@ Therefore:
 
 ## Hosting Recommendation
 
-GitHub Pages can host the first version. Vite officially supports a GitHub Actions deployment, and keeping the app in `.dev/player-map` is not a problem. Without a custom domain the Vite base path would be `/toronto-rising-tts/`. GitHub Pages is, however, static hosting: it cannot itself run an API, authenticate players, protect hidden data, or save shared campaign state.
+GitHub Pages can host the first version. Vite officially supports a GitHub Actions deployment, and keeping the app in `.dev/player-companion-app` is not a problem. Without a custom domain the Vite base path would be `/toronto-rising-tts/`. GitHub Pages is, however, static hosting: it cannot itself run an API, authenticate players, protect hidden data, or save shared campaign state.
 
 GitHub Pages is fully adequate if the application remains player-safe and any saved preferences or progress may remain local to each browser. Omitting unrevealed information from the published data is the correct protection; there is no requirement that a player-facing application carry Storyteller data at all.
 

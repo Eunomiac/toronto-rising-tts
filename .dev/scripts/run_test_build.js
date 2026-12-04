@@ -83,9 +83,8 @@ function stop(child) {
 }
 
 async function main() {
-  runNpm(path.join(root, ".dev", "player-map"), "check");
+  runNpm(path.join(root, ".dev", "player-companion-app"), "check");
   runNpm(dashboardDir, "test");
-  runNpm(path.join(root, ".dev", "deck-of-complications", "web"), "test");
   await withDashboard(async () => {
     for (const script of [
       "test:dnd",

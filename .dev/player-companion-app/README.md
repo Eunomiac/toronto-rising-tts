@@ -2,7 +2,7 @@
 
 The phone site for the map and Deck of Complications games. A FULL build publishes this app to the existing map address, `https://toronto-rising.player-companion-app.workers.dev`. The Storyteller Dashboard reads finished games from this app. This app does not call the dashboard or Tabletop Simulator.
 
-What a finished deck is supposed to carry besides its total, and what is still only written on the Complications sheet, is in [Companion Handoff](../deck-of-complications/Companion%20Handoff.md).
+Deck card rules and style notes live under [`dev/Deck of Complications Game/`](./dev/Deck%20of%20Complications%20Game/). Card art, the playmat, and overlays live in [`assets/`](./assets/) and are copied into `public/assets/` by `npm run assets`.
 
 Local map and pins: `npm run dev` (port 5174). Deck games also need `npm run dev:worker` (port 8789). The Vite server sends `/api/sessions`, `/api/create`, `/api/host`, and `/parties` to that worker. If the worker is not running, the games list is empty and the map still opens.
 
@@ -36,7 +36,7 @@ Public address: <https://toronto-rising.player-companion-app.workers.dev>
 **From Cursor / VS Code:** Run Task → **PLAYER MAP**. Starts the companion API worker on port **8789** (needed for Load Debug Projects, deck rooms, and chronicle APIs) and the local Vite map server, then opens the **Cursor** Chrome profile (`npm run player-map:dev` from the repo root). That local server is the one with **Debug notes**. The public map on Cloudflare does not include them. A Full build already regenerates this map data from the same Sheet snapshot as the rest of the chronicle; the local task only checks that those files are still current.
 
 ```powershell
-cd .dev/player-map
+cd .dev/player-companion-app
 npm install
 npm run data:build
 npm run dev
@@ -137,7 +137,7 @@ See `agent/Architecture.md`, `agent/Map Data Pipeline.md`, and
 The application is deployed to Cloudflare Workers Free. Future releases use:
 
 ```powershell
-cd .dev/player-map
+cd .dev/player-companion-app
 npm run deploy
 ```
 

@@ -179,7 +179,7 @@ malformed, out-of-bounds, count-mismatched, or provenance-mismatched data.
 
 Yonge, the Gardiner, the Don Valley Parkway, Bloor, Dundas, Front, Spadina, Ossington, and St. Clair are drawn from a dated OpenStreetMap extract, not from the live street tiles. Those tiles keep the road names on a label layer. That layer's geometry is broken into short pieces and leaves the smaller streets out when the map is zoomed out, which is why the highlighted streets had gaps. The map draws `public/generated/orientation-streets.geojson` instead.
 
-`npm run streets:refresh` from `.dev/player-map` updates the extract. Ordinary builds read `data/source/orientation-streets-osm.json` and do not call Overpass. The build fails if any street in `data/orientation-streets.json` has no matching way.
+`npm run streets:refresh` from `.dev/player-companion-app` updates the extract. Ordinary builds read `data/source/orientation-streets-osm.json` and do not call Overpass. The build fails if any street in `data/orientation-streets.json` has no matching way.
 
 ## Georeferencing
 

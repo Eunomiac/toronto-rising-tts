@@ -20,7 +20,7 @@ The author already has a working **Background Music Audit** pipeline inside Toro
 - No Adobe Audition — so volume matching and clean edges must be automatic
 - A guided walkthrough rather than a pile of CLI one-liners
 
-This mini-project is the home for that shareable kit. It lives under `.dev/` like `storyteller-dashboard` and `player-map`, but it is **not** a Toronto Rising runtime dependency.
+This mini-project is the home for that shareable kit. It lives under `.dev/` like `storyteller-dashboard` and `player-companion-app`, but it is **not** a Toronto Rising runtime dependency.
 
 ---
 

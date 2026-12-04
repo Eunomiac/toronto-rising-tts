@@ -26,7 +26,7 @@ Sheet-backed District facts.
 
 ## Decisions Recorded
 
-- [x] Keep the application in this repository under `.dev/player-map`.
+- [x] Keep the application in this repository under `.dev/player-companion-app`.
 - [x] Use React and strict TypeScript.
 - [x] Use Vite for development and production builds.
 - [x] Use SCSS with the repository's nesting-first policy.

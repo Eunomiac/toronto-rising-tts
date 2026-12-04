@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
-const src = path.resolve(root, "../deck-of-complications/assets");
+const src = path.join(root, "assets");
 const dest = path.join(root, "public/assets");
 
 function copyDir(from, to) {
