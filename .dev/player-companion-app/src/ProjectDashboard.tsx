@@ -949,7 +949,24 @@ export function ProjectDashboard({
           const hit = list.find((row) => row.id === focusId);
           if (hit?.kind === "project-launch") {
             setActive(hit);
-            if (
+            if (storyteller) {
+              if (hit.draft?.launchOutcome) {
+                setModal("launch-roll");
+              } else if (hit.stage === "ready" || hit.stage === "roll") {
+                setModal("ready");
+              } else {
+                const section = projectSection(hit);
+                setModal(
+                  section === "draft"
+                    ? "draft"
+                    : section === "submitted"
+                      ? "submitted"
+                      : section === "ready"
+                        ? "ready"
+                        : "draft",
+                );
+              }
+            } else if (
               (hit.stage === "outcome" || hit.stage === "roll") &&
               hit.draft?.launchOutcome
             ) {
@@ -1120,6 +1137,17 @@ export function ProjectDashboard({
     if (row.stage === "ongoing") {
       setModal("ongoing");
       return;
+    }
+    // Storyteller: settled outcome → ST launch-roll controls; otherwise Ready (never roll for them).
+    if (storyteller) {
+      if (row.draft?.launchOutcome) {
+        setModal("launch-roll");
+        return;
+      }
+      if (row.stage === "ready" || row.stage === "roll") {
+        setModal("ready");
+        return;
+      }
     }
     // Pending Launch decision after a roll — reopen the settled theater.
     if (
@@ -2079,6 +2107,8 @@ function ProjectLaunchRoll({
 }) {
   const draft = row.draft ?? emptyProjectDraft("", row.charKey);
   const allowPlayerActions = isCharacterKey(user) && user === row.charKey;
+  const storytellerControls =
+    isStoryteller(user) && !allowPlayerActions && draft.launchOutcome != null;
   const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
   const skills = V5_SKILLS.map((skill) => {
     const value = pcSkills?.[skill] ?? 0;
@@ -2096,7 +2126,9 @@ function ProjectLaunchRoll({
   });
   const skillDots = skillEntry?.value ?? 0;
   const advantageDots = adv?.free ?? 0;
-  const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
+  const draftDifficulty = draft.difficulty ?? 0;
+  const retryDifficultyBonus = draft.retryDifficultyBonus ?? 0;
+  const difficulty = draftDifficulty + retryDifficultyBonus;
   const skillName = skillEntry?.label || formatSkillLabel(draft.launchSkill || "etiquette");
   const advName = titleCaseWords(adv?.name || launchAdvParsed.name || "Advantage");
   const advFocus = (adv?.focus || launchAdvParsed.focus || "").trim();
@@ -2146,6 +2178,44 @@ function ProjectLaunchRoll({
     }
   };
 
+  const stResetRoll = async () => {
+    if (busy) return;
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "st-reset-roll");
+      await onRefresh();
+      onClose();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not reset the Launch roll.");
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  const stSetOutcome = async (payload: {
+    outcome: LaunchRollOutcome;
+    difficulty: number;
+    retryDifficultyBonus: number;
+  }) => {
+    if (busy) return;
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "st-set-outcome", {
+        outcome: payload.outcome,
+        difficulty: payload.difficulty,
+        retryDifficultyBonus: payload.retryDifficultyBonus,
+      });
+      await onRefresh();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not update the Launch outcome.");
+      throw reason instanceof Error ? reason : new Error(String(reason));
+    } finally {
+      onBusy(false);
+    }
+  };
+
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
@@ -2156,8 +2226,11 @@ function ProjectLaunchRoll({
       advantageDots={advantageDots}
       launchModifier={draft.launchModifier || 0}
       difficulty={difficulty}
+      draftDifficulty={draftDifficulty}
+      retryDifficultyBonus={retryDifficultyBonus}
       busy={busy}
       allowPlayerActions={allowPlayerActions}
+      storytellerControls={storytellerControls}
       initialOutcome={draft.launchOutcome ?? null}
       onRecordRoll={allowPlayerActions ? (outcome) => recordRoll(outcome) : undefined}
       onConfirm={(outcome) => void runAction("confirm", outcome)}
@@ -2165,6 +2238,8 @@ function ProjectLaunchRoll({
       onAbandon={(outcome) => void runAction("abandon", outcome)}
       onComplicate={(outcome) => void runAction("complicate", outcome)}
       onClose={onClose}
+      onStReset={storytellerControls ? () => stResetRoll() : undefined}
+      onStSetOutcome={storytellerControls ? (payload) => stSetOutcome(payload) : undefined}
     />
   );
 }

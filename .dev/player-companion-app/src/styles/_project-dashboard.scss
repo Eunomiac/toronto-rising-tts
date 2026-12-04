@@ -2623,10 +2623,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
   &__meta {
     margin: 0;
-    font-family: 'Caudex', $serif;
-    font-size: 0.88rem;
+    font-family: 'Penumbra Flare', $serif;
+    font-variant: small-caps;
+    font-size: 1rem;
     line-height: 1.35;
-    color: rgba(255, 255, 255, 0.88);
+    color: #ffffff;
     text-align: center;
   }
 
@@ -2654,6 +2655,34 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &--lit {
       border-color: rgba(219, 199, 114, 0.45);
     }
+
+    &--armed {
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--modal-gold);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__tray-roll {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    pointer-events: none;
+    user-select: none;
+    font-family: 'Penumbra Flare', $serif;
+    font-size: clamp(3.5rem, 14vw, 5.5rem);
+    font-weight: normal;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--modal-gold);
+    text-shadow: var(--modal-gold-shadow);
   }
 
   &__tray-particles {
@@ -2835,17 +2864,20 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 
   &__roll-btn,
-  &__result-actions {
+  &__result-actions,
+  &__st-actions {
     grid-area: 1 / 1;
   }
 
+  // Footer Roll is a height placeholder only — players click the tray.
   &__roll-btn--hidden {
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
   }
 
-  &__result-actions {
+  &__result-actions,
+  &__st-actions {
     display: flex;
     flex-wrap: nowrap;
     justify-content: center;

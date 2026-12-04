@@ -221,7 +221,9 @@ export type ProjectActionName =
   | "retry"
   | "complicate"
   | "launch"
-  | "record-roll";
+  | "record-roll"
+  | "st-reset-roll"
+  | "st-set-outcome";
 
 export async function projectAction(
   sessionId: string,

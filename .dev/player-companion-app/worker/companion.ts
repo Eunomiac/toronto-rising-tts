@@ -99,7 +99,7 @@ export default {
     }
 
     const projectMatch = url.pathname.match(
-      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch|record-roll))?$/,
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch|record-roll|st-reset-roll|st-set-outcome))?$/,
     );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
@@ -833,6 +833,60 @@ async function projectAction(
         ...draft,
         launchOutcome: outcome,
       },
+    });
+  }
+
+  if (action === "st-reset-roll") {
+    if (auth !== "storyteller" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Reset roll only from Ready / pending Launch decision" }, 400);
+    }
+    // Clear the roll but keep any prior retryDifficultyBonus (do not increment).
+    return respond({
+      stage: "ready",
+      draft: { ...draft, launchOutcome: null },
+    });
+  }
+
+  if (action === "st-set-outcome") {
+    if (auth !== "storyteller" && auth !== "host") return json({ error: "Unauthorized" }, 401);
+    if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
+      return json({ error: "Adjust outcome only from Ready / pending Launch decision" }, 400);
+    }
+    let body: {
+      outcome?: unknown;
+      difficulty?: number;
+      retryDifficultyBonus?: number;
+    } = {};
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const outcome = coerceLaunchOutcome(body.outcome);
+    if (!outcome) return json({ error: "Invalid launch outcome" }, 400);
+    const nextDraft = { ...draft, launchOutcome: outcome };
+    if (typeof body.difficulty === "number" && Number.isFinite(body.difficulty)) {
+      nextDraft.difficulty = Math.max(0, Math.floor(body.difficulty));
+    }
+    if (typeof body.retryDifficultyBonus === "number" && Number.isFinite(body.retryDifficultyBonus)) {
+      nextDraft.retryDifficultyBonus = Math.max(0, Math.floor(body.retryDifficultyBonus));
+    }
+    const subject: TableRollSubject = {
+      ...session.subject,
+      rollId: session.subject.rollId || session.id,
+      color: session.subject.color || CHARACTER_SEAT_COLOR[session.charKey],
+      rollType: session.subject.rollType || "project-launch",
+      playerLabel: session.subject.playerLabel || CHARACTER_LABEL[session.charKey],
+      margin: outcome.margin,
+      result: outcome.label,
+    };
+    return respond({
+      stage: "outcome",
+      status: "open",
+      subject,
+      finalTotal: outcome.margin,
+      draft: nextDraft,
     });
   }
 

@@ -4,10 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import {
   STANDARD_DIE_BODY_SRC,
   STANDARD_DIE_GLYPH_SRC,
+  faceForValue,
   formatLaunchPoolSummary,
   formatLaunchResultHeadline,
   performLaunchRoll,
+  rollD10,
+  scoreLaunchRoll,
   type LaunchDieFace,
+  type LaunchDieResult,
   type LaunchPoolInput,
   type LaunchRollOutcome,
 } from "./launchRoll";
@@ -25,6 +29,15 @@ export type LaunchRollOverlayProps = LaunchPoolInput & {
    * Storyteller / watchers must not see those actions (they 400 on the API).
    */
   allowPlayerActions?: boolean;
+  /**
+   * Storyteller may adjust a settled launch outcome (+/− die, +/− difficulty, reset).
+   * Only when player actions are off and an outcome already exists.
+   */
+  storytellerControls?: boolean;
+  /** Draft base difficulty (excludes retry bonus). Used for ST DIFF ledger math. */
+  draftDifficulty?: number;
+  /** Draft retry difficulty bonus. Used for ST DIFF ledger math. */
+  retryDifficultyBonus?: number;
   /** When set, skip idle Roll and show the settled decision UI (reload recovery). */
   initialOutcome?: LaunchRollOutcome | null;
   /** Persist the roll as soon as dice are generated (before / during theater). */
@@ -34,6 +47,14 @@ export type LaunchRollOverlayProps = LaunchPoolInput & {
   onAbandon: (outcome: LaunchRollOutcome) => void;
   onComplicate: (outcome: LaunchRollOutcome) => void;
   onClose: () => void;
+  /** Storyteller: clear outcome and return to Ready (keeps prior retry bonus). */
+  onStReset?: () => void | Promise<void>;
+  /** Storyteller: persist an adjusted outcome + difficulty fields. */
+  onStSetOutcome?: (payload: {
+    outcome: LaunchRollOutcome;
+    difficulty: number;
+    retryDifficultyBonus: number;
+  }) => void | Promise<void>;
 };
 
 type LaunchPhase = "idle" | "rolling" | "done";
@@ -49,6 +70,9 @@ export function LaunchRollOverlay({
   difficulty,
   busy = false,
   allowPlayerActions = true,
+  storytellerControls = false,
+  draftDifficulty,
+  retryDifficultyBonus = 0,
   initialOutcome = null,
   onRecordRoll,
   onConfirm,
@@ -56,20 +80,59 @@ export function LaunchRollOverlay({
   onAbandon,
   onComplicate,
   onClose,
+  onStReset,
+  onStSetOutcome,
 }: LaunchRollOverlayProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
   const trayVeilRef = useRef<HTMLDivElement>(null);
+  const trayRollRef = useRef<HTMLSpanElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const summaryInnerRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const rollBtnRef = useRef<HTMLButtonElement>(null);
   const resultActionsRef = useRef<HTMLDivElement>(null);
+  const stActionsRef = useRef<HTMLDivElement>(null);
 
   const recovered = initialOutcome != null;
   const [phase, setPhase] = useState<LaunchPhase>(recovered ? "done" : "idle");
   const [outcome, setOutcome] = useState<LaunchRollOutcome | null>(initialOutcome);
   const [recording, setRecording] = useState(false);
+  const [stBusy, setStBusy] = useState(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+
+  const initialBaseDifficulty =
+    typeof draftDifficulty === "number" && Number.isFinite(draftDifficulty)
+      ? Math.max(0, Math.floor(draftDifficulty))
+      : Math.max(0, Math.floor(difficulty));
+  const initialRetryBonus = Math.max(0, Math.floor(retryDifficultyBonus || 0));
+
+  const [baseDifficulty, setBaseDifficulty] = useState(initialBaseDifficulty);
+  const [retryBonus, setRetryBonus] = useState(initialRetryBonus);
+  /** DIFF− units taken from retry bonus that DIFF+ should restore first. */
+  const [bonusRemoved, setBonusRemoved] = useState(0);
+
+  // Sync settled outcomes from the server (ST tweaks / reload). Skip while theater is running.
+  useEffect(() => {
+    if (initialOutcome == null) return;
+    if (phaseRef.current === "rolling") return;
+    setOutcome(initialOutcome);
+    if (phaseRef.current === "idle") setPhase("done");
+  }, [initialOutcome]);
+
+  useEffect(() => {
+    if (typeof draftDifficulty !== "number" || !Number.isFinite(draftDifficulty)) return;
+    setBaseDifficulty(Math.max(0, Math.floor(draftDifficulty)));
+  }, [draftDifficulty]);
+
+  useEffect(() => {
+    setRetryBonus(Math.max(0, Math.floor(retryDifficultyBonus || 0)));
+  }, [retryDifficultyBonus]);
+
+  const effectiveDifficulty = storytellerControls
+    ? baseDifficulty + retryBonus
+    : difficulty;
 
   const poolLine = formatLaunchPoolSummary({
     skillName,
@@ -78,7 +141,7 @@ export function LaunchRollOverlay({
     advLabel,
     advDots: advantageDots,
     launchModifier,
-    difficulty,
+    difficulty: effectiveDifficulty,
   });
 
   const prefersReducedMotion = () =>
@@ -86,7 +149,7 @@ export function LaunchRollOverlay({
     import.meta.env.MODE === "test";
 
   const startRoll = async () => {
-    if (phase !== "idle" || busy || recording) return;
+    if (phase !== "idle" || busy || recording || !allowPlayerActions) return;
     const next = performLaunchRoll({
       skillDots,
       specialty,
@@ -108,16 +171,104 @@ export function LaunchRollOverlay({
     setPhase("rolling");
   };
 
+  const persistStOutcome = async (
+    nextOutcome: LaunchRollOutcome,
+    nextBase: number,
+    nextRetry: number,
+  ) => {
+    if (!onStSetOutcome) return;
+    setStBusy(true);
+    try {
+      await onStSetOutcome({
+        outcome: nextOutcome,
+        difficulty: nextBase,
+        retryDifficultyBonus: nextRetry,
+      });
+    } finally {
+      setStBusy(false);
+    }
+  };
+
+  const applyStDice = async (nextDice: LaunchDieResult[]) => {
+    if (!outcome || stBusy || busy) return;
+    const nextOutcome = scoreLaunchRoll(nextDice, baseDifficulty + retryBonus);
+    setOutcome(nextOutcome);
+    await persistStOutcome(nextOutcome, baseDifficulty, retryBonus);
+  };
+
+  const onStAddDie = () => {
+    if (!outcome || stBusy || busy) return;
+    const value = rollD10();
+    void applyStDice([...outcome.dice, { value, face: faceForValue(value) }]);
+  };
+
+  const onStRemoveDie = () => {
+    if (!outcome || stBusy || busy || outcome.dice.length === 0) return;
+    const index = Math.floor(Math.random() * outcome.dice.length);
+    const nextDice = outcome.dice.filter((_, i) => i !== index);
+    void applyStDice(nextDice);
+  };
+
+  const onStDiffPlus = () => {
+    if (!outcome || stBusy || busy) return;
+    let nextBase = baseDifficulty;
+    let nextRetry = retryBonus;
+    let nextRemoved = bonusRemoved;
+    if (nextRemoved > 0) {
+      nextRemoved -= 1;
+      nextRetry += 1;
+    } else {
+      nextBase += 1;
+    }
+    const nextOutcome = scoreLaunchRoll(outcome.dice, nextBase + nextRetry);
+    setBaseDifficulty(nextBase);
+    setRetryBonus(nextRetry);
+    setBonusRemoved(nextRemoved);
+    setOutcome(nextOutcome);
+    void persistStOutcome(nextOutcome, nextBase, nextRetry);
+  };
+
+  const onStDiffMinus = () => {
+    if (!outcome || stBusy || busy) return;
+    let nextBase = baseDifficulty;
+    let nextRetry = retryBonus;
+    let nextRemoved = bonusRemoved;
+    if (nextRetry > 0) {
+      nextRetry -= 1;
+      nextRemoved += 1;
+    } else if (nextBase > 0) {
+      nextBase -= 1;
+    } else {
+      return;
+    }
+    const nextOutcome = scoreLaunchRoll(outcome.dice, nextBase + nextRetry);
+    setBaseDifficulty(nextBase);
+    setRetryBonus(nextRetry);
+    setBonusRemoved(nextRemoved);
+    setOutcome(nextOutcome);
+    void persistStOutcome(nextOutcome, nextBase, nextRetry);
+  };
+
+  const handleStReset = async () => {
+    if (!onStReset || stBusy || busy) return;
+    setStBusy(true);
+    try {
+      await onStReset();
+    } finally {
+      setStBusy(false);
+    }
+  };
+
   useGSAP(
     () => {
       if (phase !== "rolling" || !outcome) return;
 
       const tray = trayRef.current;
       const trayVeil = trayVeilRef.current;
+      const trayRoll = trayRollRef.current;
       const summary = summaryRef.current;
       const summaryInner = summaryInnerRef.current;
       const closeBtn = closeBtnRef.current;
-      const rollBtn = rollBtnRef.current;
       const resultActions = resultActionsRef.current;
       if (!tray) return;
 
@@ -126,19 +277,20 @@ export function LaunchRollOverlay({
       const dieShadow = "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65))";
       const blankBright = `brightness(1) ${dieShadow}`;
       const blankBlack = `brightness(0) ${dieShadow}`;
-      const exitChrome = [closeBtn, rollBtn].filter(Boolean);
+      const exitChrome = [closeBtn, trayRoll].filter(Boolean);
       const summaryBorder = summaryBorderColor(outcome);
       const trayBorderLit = "rgba(219, 199, 114, 0.45)";
       const reduced = prefersReducedMotion();
 
       if (reduced) {
-        gsap.set([rollBtn, closeBtn, resultActions, summaryInner, trayVeil].filter(Boolean), {
-          clearProps: "all",
-        });
+        gsap.set(
+          [closeBtn, trayRoll, resultActions, summaryInner, trayVeil].filter(Boolean),
+          { clearProps: "all" },
+        );
         gsap.set(dice, { clearProps: "all" });
         if (blanks.length > 0) gsap.set(blanks, { filter: blankBlack });
         if (closeBtn) gsap.set(closeBtn, { autoAlpha: 0 });
-        if (rollBtn) gsap.set(rollBtn, { autoAlpha: 0 });
+        if (trayRoll) gsap.set(trayRoll, { autoAlpha: 0 });
         if (trayVeil) gsap.set(trayVeil, { autoAlpha: 0 });
         if (tray) gsap.set(tray, { borderColor: trayBorderLit });
         if (summary) gsap.set(summary, { borderColor: summaryBorder });
@@ -151,6 +303,7 @@ export function LaunchRollOverlay({
       if (summaryInner) gsap.set(summaryInner, { autoAlpha: 0, y: 12 });
       if (resultActions) gsap.set(resultActions, { autoAlpha: 0, y: 10 });
       if (trayVeil) gsap.set(trayVeil, { autoAlpha: 1 });
+      if (trayRoll) gsap.set(trayRoll, { autoAlpha: 1 });
       gsap.set(tray, { borderColor: "#000000" });
       if (summary) gsap.set(summary, { borderColor: "#000000" });
       gsap.set(dice, {
@@ -280,11 +433,15 @@ export function LaunchRollOverlay({
   const showDice = phase !== "idle" && outcome != null;
   const showResultCopy = phase !== "idle" && outcome != null;
   const showResultActions = allowPlayerActions && phase !== "idle" && outcome != null;
-  const showRollButton = allowPlayerActions && (phase === "idle" || phase === "rolling");
+  const showStActions =
+    storytellerControls && !allowPlayerActions && phase === "done" && outcome != null;
+  const showTrayRoll = allowPlayerActions && (phase === "idle" || phase === "rolling");
+  const trayInteractive =
+    allowPlayerActions && phase === "idle" && !busy && !recording;
   // Keep the close X mounted (hidden after settle) so the header never loses height.
   const closeInteractive = phase === "idle" && !recording;
   const trayLit = phase === "done";
-  const actionsBusy = busy || recording || phase === "rolling";
+  const actionsBusy = busy || recording || phase === "rolling" || stBusy;
 
   return (
     <div className="launch-roll-backdrop" role="presentation">
@@ -318,10 +475,32 @@ export function LaunchRollOverlay({
 
           <div
             ref={trayRef}
-            className={`launch-roll__tray${trayLit ? " launch-roll__tray--lit" : ""}`}
+            className={[
+              "launch-roll__tray",
+              trayLit ? "launch-roll__tray--lit" : "",
+              trayInteractive ? "launch-roll__tray--armed" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            role={trayInteractive ? "button" : undefined}
+            tabIndex={trayInteractive ? 0 : undefined}
             aria-label={
-              showDice ? `${outcome.poolSize} dice` : "Dice tray — waiting to roll"
+              trayInteractive
+                ? "Dice tray — press to roll"
+                : showDice
+                  ? `${outcome!.poolSize} dice`
+                  : "Dice tray"
             }
+            onClick={() => {
+              if (trayInteractive) void startRoll();
+            }}
+            onKeyDown={(event) => {
+              if (!trayInteractive) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                void startRoll();
+              }
+            }}
           >
             <img
               className="launch-roll__tray-particles"
@@ -336,6 +515,15 @@ export function LaunchRollOverlay({
               aria-hidden
               style={phase === "done" ? { opacity: 0 } : undefined}
             />
+            {showTrayRoll ? (
+              <span
+                ref={trayRollRef}
+                className="launch-roll__tray-roll"
+                aria-hidden
+              >
+                ROLL
+              </span>
+            ) : null}
             {showDice && outcome.dice.length === 0 ? (
               <p className="launch-roll__empty">No dice in the pool.</p>
             ) : null}
@@ -392,17 +580,14 @@ export function LaunchRollOverlay({
         </div>
 
         <footer className="launch-roll__actions">
-          {/* Both slots stay mounted so footer height never jumps mid-animation. */}
+          {/* Invisible Roll placeholder keeps footer height stable for later control rows. */}
           <button
             ref={rollBtnRef}
             type="button"
-            className={`project-modal__btn project-modal__btn--gold launch-roll__roll-btn${
-              showRollButton ? "" : " launch-roll__roll-btn--hidden"
-            }`}
-            disabled={busy || recording || phase !== "idle"}
-            aria-hidden={!showRollButton}
-            tabIndex={showRollButton ? 0 : -1}
-            onClick={() => void startRoll()}
+            className="project-modal__btn project-modal__btn--gold launch-roll__roll-btn launch-roll__roll-btn--hidden"
+            disabled
+            aria-hidden
+            tabIndex={-1}
           >
             Roll
           </button>
@@ -430,6 +615,27 @@ export function LaunchRollOverlay({
               <LaunchResultActionsSpacer />
             )}
           </div>
+          <div
+            ref={stActionsRef}
+            className={`launch-roll__st-actions${
+              showStActions ? "" : " launch-roll__st-actions--placeholder"
+            }`}
+            aria-hidden={!showStActions}
+          >
+            {showStActions ? (
+              <LaunchStorytellerActions
+                busy={actionsBusy}
+                canRemoveDie={(outcome?.dice.length ?? 0) > 0}
+                onAddDie={onStAddDie}
+                onRemoveDie={onStRemoveDie}
+                onReset={() => void handleStReset()}
+                onDiffPlus={onStDiffPlus}
+                onDiffMinus={onStDiffMinus}
+              />
+            ) : (
+              <LaunchStorytellerActionsSpacer />
+            )}
+          </div>
         </footer>
       </div>
     </div>
@@ -448,6 +654,79 @@ function LaunchResultActionsSpacer() {
       </button>
       <button type="button" className="project-modal__btn project-modal__btn--complicate" tabIndex={-1} aria-hidden>
         Complicate
+      </button>
+    </>
+  );
+}
+
+function LaunchStorytellerActionsSpacer() {
+  return (
+    <>
+      <button type="button" className="project-modal__btn project-modal__btn--gold" tabIndex={-1} aria-hidden>
+        +/− DIE
+      </button>
+      <button type="button" className="project-modal__btn project-modal__btn--danger" tabIndex={-1} aria-hidden>
+        RESET
+      </button>
+      <button type="button" className="project-modal__btn project-modal__btn--gold" tabIndex={-1} aria-hidden>
+        +/− DIFF
+      </button>
+    </>
+  );
+}
+
+function LaunchStorytellerActions({
+  busy,
+  canRemoveDie,
+  onAddDie,
+  onRemoveDie,
+  onReset,
+  onDiffPlus,
+  onDiffMinus,
+}: {
+  busy: boolean;
+  canRemoveDie: boolean;
+  onAddDie: () => void;
+  onRemoveDie: () => void;
+  onReset: () => void;
+  onDiffPlus: () => void;
+  onDiffMinus: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        className="project-modal__btn project-modal__btn--gold"
+        disabled={busy}
+        onClick={onAddDie}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (busy || !canRemoveDie) return;
+          onRemoveDie();
+        }}
+      >
+        +/− DIE
+      </button>
+      <button
+        type="button"
+        className="project-modal__btn project-modal__btn--danger"
+        disabled={busy}
+        onClick={onReset}
+      >
+        RESET
+      </button>
+      <button
+        type="button"
+        className="project-modal__btn project-modal__btn--gold"
+        disabled={busy}
+        onClick={onDiffPlus}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (busy) return;
+          onDiffMinus();
+        }}
+      >
+        +/− DIFF
       </button>
     </>
   );

@@ -52,7 +52,7 @@ describe("formatLaunchPoolSummary", () => {
         launchModifier: 4,
         difficulty: 6,
       }),
-    ).toBe("Etiquette (2+) + Influence: Muslim Community (3) + 4 • vs Difficulty 6");
+    ).toBe("Etiquette (2+) + Influence: Muslim Community (3) + 4 vs Difficulty 6");
   });
 });
 

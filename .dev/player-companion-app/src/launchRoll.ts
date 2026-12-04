@@ -63,7 +63,7 @@ export function buildLaunchPoolSize(input: LaunchPoolInput): number {
   return Math.max(0, skill + specialty + advantage + modifier);
 }
 
-/** e.g. Etiquette (2+) + Influence: Muslim Community (3) + 4 • vs Difficulty 6 */
+/** e.g. Etiquette (2+) + Influence: Muslim Community (3) + 4 vs Difficulty 6 */
 export function formatLaunchPoolSummary(input: LaunchPoolSummaryInput): string {
   const skillDots = Math.max(0, Math.floor(input.skillDots));
   const advDots = Math.max(0, Math.floor(input.advDots));
@@ -75,7 +75,7 @@ export function formatLaunchPoolSummary(input: LaunchPoolSummaryInput): string {
   if (mod !== 0) {
     line += ` ${mod < 0 ? "−" : "+"} ${Math.abs(mod)}`;
   }
-  line += ` • vs Difficulty ${difficulty}`;
+  line += ` vs Difficulty ${difficulty}`;
   return line;
 }
 
