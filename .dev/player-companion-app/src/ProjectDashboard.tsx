@@ -44,6 +44,7 @@ import {
 import {
   fetchChronicleSnapshot,
   type ChronicleAdvantage,
+  type ChroniclePcSlice,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
@@ -72,12 +73,124 @@ const SHORT_MONTHS = [
   "Dec.",
 ] as const;
 
+const LONG_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+function ordinalDay(day: number): string {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+}
+
 function formatShortDate(
   day: { year: number; month: number; day: number } | null | undefined,
 ): string {
   if (!day) return "—";
   const month = SHORT_MONTHS[Math.max(0, Math.min(11, day.month - 1))] ?? "—";
   return `${month} ${day.day}, ${day.year}`;
+}
+
+/** Long-form in-game date for the Project Dashboard footer (e.g. September 22nd, 2026). */
+function formatLongOrdinalDate(
+  day: { year: number; month: number; day: number } | null | undefined,
+): string | null {
+  if (!day) return null;
+  const month = LONG_MONTHS[Math.max(0, Math.min(11, day.month - 1))];
+  if (!month) return null;
+  return `${month} ${ordinalDay(day.day)}, ${day.year}`;
+}
+
+/** Ensure each line of Rewards text starts with a bullet once any content exists. */
+function withLineBullets(value: string): string {
+  if (!value.trim()) return value.trim() === "" ? "" : value;
+  return value
+    .split("\n")
+    .map((line) => {
+      if (line.startsWith("• ")) return line;
+      if (line.startsWith("•")) return `• ${line.slice(1).replace(/^\s*/, "")}`;
+      return `• ${line}`;
+    })
+    .join("\n");
+}
+
+type AdvantageCategory = "background" | "merit";
+
+function advantageCategoryOf(entry: ChronicleAdvantage): AdvantageCategory | null {
+  const raw = (entry as ChronicleAdvantage & { category?: string }).category;
+  if (!raw || typeof raw !== "string") return null;
+  const lower = raw.trim().toLowerCase();
+  if (!lower) return null;
+  if (lower.includes("merit")) return "merit";
+  return "background";
+}
+
+function skillSpecialtiesFor(
+  pc: { specialties?: Readonly<Record<string, readonly string[] | string>> } | null | undefined,
+  skill: string,
+): string[] {
+  const raw = pc?.specialties?.[skill];
+  if (Array.isArray(raw)) return raw.map(String).map((part) => part.trim()).filter(Boolean);
+  if (typeof raw === "string" && raw.trim()) return [raw.trim()];
+  return [];
+}
+
+function skillOptionStyle(value: number): { color: string; fontStyle?: "italic"; textTransform?: "uppercase" } {
+  if (value >= 4) return { color: "#FFFFFF", textTransform: "uppercase" };
+  if (value === 3) return { color: "#FFFFFF" };
+  if (value >= 1) return { color: "#AAAAAA" };
+  return { color: "#777777", fontStyle: "italic" };
+}
+
+function advantageOptionClass(
+  source: "pc" | "coterie",
+  category: AdvantageCategory | null,
+): string {
+  if (!category) return source === "coterie" ? "project-advantage-option--coterie" : "";
+  if (source === "coterie") {
+    return category === "merit"
+      ? "project-advantage-option--coterie-merit"
+      : "project-advantage-option--coterie-bg";
+  }
+  return category === "merit"
+    ? "project-advantage-option--pc-merit"
+    : "project-advantage-option--pc-bg";
+}
+
+function sortAdvantagesForSelect(
+  entries: readonly ChronicleAdvantage[],
+): ChronicleAdvantage[] {
+  const rank = (entry: ChronicleAdvantage) => {
+    const cat = advantageCategoryOf(entry);
+    if (cat === "merit") return 1;
+    if (cat === "background") return 0;
+    return 0;
+  };
+  return [...entries].sort((a, b) => {
+    const byCat = rank(a) - rank(b);
+    if (byCat !== 0) return byCat;
+    return (a.label || a.name).localeCompare(b.label || b.name);
+  });
 }
 
 function formatIncrementLabel(num: number, unit: string): string {
@@ -165,10 +278,12 @@ function SignedIntInput({
   value,
   disabled,
   onChange,
+  min,
 }: {
   value: number;
   disabled?: boolean;
   onChange: (next: number) => void;
+  min?: number;
 }) {
   const [focused, setFocused] = useState(false);
   const [text, setText] = useState(String(value));
@@ -177,10 +292,14 @@ function SignedIntInput({
     if (!focused) setText(String(value));
   }, [value, focused]);
 
+  const clamp = (next: number) =>
+    min !== undefined ? Math.max(min, next) : next;
+
   const commit = (raw: string) => {
     if (raw.trim() === "" || raw === "-" || raw === "+") {
-      onChange(0);
-      setText("0");
+      const next = clamp(0);
+      onChange(next);
+      setText(String(next));
       return;
     }
     const n = Number(raw);
@@ -188,7 +307,7 @@ function SignedIntInput({
       setText(String(value));
       return;
     }
-    const next = Math.trunc(n);
+    const next = clamp(Math.trunc(n));
     onChange(next);
     setText(String(next));
   };
@@ -213,10 +332,122 @@ function SignedIntInput({
         setText(raw);
         if (raw !== "" && raw !== "-" && raw !== "+") {
           const n = Number(raw);
-          if (Number.isFinite(n)) onChange(Math.trunc(n));
+          if (Number.isFinite(n)) onChange(clamp(Math.trunc(n)));
         }
       }}
+      onWheel={(event) => {
+        if (disabled) return;
+        event.preventDefault();
+        const delta = event.deltaY < 0 ? 1 : -1;
+        const base =
+          focused && (text.trim() === "" || text === "-" || text === "+")
+            ? 0
+            : focused && /^-?\d+$/.test(text.trim())
+              ? Number(text.trim())
+              : value;
+        const next = clamp(Math.trunc(base) + delta);
+        onChange(next);
+        if (focused) setText(String(next));
+      }}
     />
+  );
+}
+
+/** Native number field with wheel increment (empty acts as 0). */
+function WheelNumberInput({
+  value,
+  disabled,
+  min,
+  onChange,
+}: {
+  value: number | null;
+  disabled?: boolean;
+  min?: number;
+  onChange: (next: number | null) => void;
+}) {
+  const clamp = (next: number) =>
+    min !== undefined ? Math.max(min, next) : next;
+
+  return (
+    <input
+      type="number"
+      min={min}
+      disabled={disabled}
+      value={value ?? ""}
+      onChange={(event) => {
+        const raw = event.target.value;
+        if (raw === "") {
+          onChange(null);
+          return;
+        }
+        onChange(clamp(Number(raw) || 0));
+      }}
+      onWheel={(event) => {
+        if (disabled) return;
+        event.preventDefault();
+        const delta = event.deltaY < 0 ? 1 : -1;
+        const base = value == null || !Number.isFinite(value) ? 0 : value;
+        onChange(clamp(base + delta));
+      }}
+    />
+  );
+}
+
+/** Calendar-only start date: shows "Sep. 30, 2026"; click opens the native picker (no free typing). */
+function StartDatePicker({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: { year: number; month: number; day: number } | null;
+  disabled?: boolean;
+  onChange: (next: { year: number; month: number; day: number } | null) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const iso = value
+    ? `${value.year}-${String(value.month).padStart(2, "0")}-${String(value.day).padStart(2, "0")}`
+    : "";
+
+  const openPicker = () => {
+    const el = inputRef.current;
+    if (!el || disabled) return;
+    try {
+      el.showPicker?.();
+    } catch {
+      el.focus();
+      el.click();
+    }
+  };
+
+  return (
+    <div className="project-modal__date-picker">
+      <button
+        type="button"
+        className="project-modal__date-display"
+        disabled={disabled}
+        onClick={openPicker}
+      >
+        {formatShortDate(value)}
+      </button>
+      <input
+        ref={inputRef}
+        type="date"
+        className="project-modal__date-native"
+        disabled={disabled}
+        value={iso}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const raw = event.target.value;
+          if (!raw) {
+            onChange(null);
+            return;
+          }
+          const [year, month, day] = raw.split("-").map(Number);
+          onChange({ year: year!, month: month!, day: day! });
+        }}
+      />
+    </div>
   );
 }
 
@@ -285,6 +516,7 @@ function cardPropsForProject(
   banner: string;
   icon: string;
   attention: boolean;
+  retryBonus?: number;
 } {
   if (row.status === "finished") {
     return {
@@ -328,10 +560,11 @@ function cardPropsForProject(
     const bonus = row.draft?.retryDifficultyBonus ?? 0;
     return {
       cardType: "roll",
-      banner: bonus > 0 ? `READY! +${bonus}` : "READY!",
+      banner: "READY!",
       icon: "/assets/icons/projects/project-roll.svg",
       // Ready / Launch is the player's turn — not Storyteller-actionable.
       attention: !storyteller,
+      retryBonus: bonus > 0 ? bonus : undefined,
     };
   }
   if (row.status === "open" && (row.stage === "stake" || row.stage === "storyteller-finish")) {
@@ -387,10 +620,13 @@ function HoldButton({
   label,
   onComplete,
   disabled,
+  tone = "danger",
 }: {
   label: string;
   onComplete: () => void;
   disabled?: boolean;
+  /** Danger (Delete/Abandon) or gold (Withdraw) click-to-fill. */
+  tone?: "danger" | "gold";
 }) {
   const [holding, setHolding] = useState(false);
   const [nudge, setNudge] = useState(false);
@@ -420,15 +656,16 @@ function HoldButton({
     window.requestAnimationFrame(() => setNudge(true));
   };
 
+  const toneClass =
+    tone === "gold"
+      ? "project-modal__btn project-modal__btn--hold-gold hold-btn hold-btn--gold"
+      : "project-modal__btn project-modal__btn--danger hold-btn";
+
   return (
     <button
       ref={buttonRef}
       type="button"
-      className={[
-        "project-modal__btn project-modal__btn--danger hold-btn",
-        holding ? "holding" : "",
-        nudge ? "nudge" : "",
-      ]
+      className={[toneClass, holding ? "holding" : "", nudge ? "nudge" : ""]
         .filter(Boolean)
         .join(" ")}
       disabled={disabled}
@@ -509,27 +746,53 @@ function AdvantageSelectOptions({
   pcAdvantages: readonly ChronicleAdvantage[];
   coterieAdvantages: readonly ChronicleAdvantage[];
 }) {
+  const sortedPc = sortAdvantagesForSelect(pcAdvantages);
+  const sortedCoterie = sortAdvantagesForSelect(coterieAdvantages);
+  const hasCategories =
+    sortedPc.some((entry) => advantageCategoryOf(entry) != null) ||
+    sortedCoterie.some((entry) => advantageCategoryOf(entry) != null);
+
+  const ordered: { entry: ChronicleAdvantage; source: "pc" | "coterie" }[] = [];
+  if (hasCategories) {
+    const pushByCat = (source: "pc" | "coterie", cat: AdvantageCategory) => {
+      const list = source === "pc" ? sortedPc : sortedCoterie;
+      for (const entry of list) {
+        if (advantageCategoryOf(entry) === cat) ordered.push({ entry, source });
+      }
+    };
+    // Backgrounds (PC → coterie), then Merits (PC → coterie); uncategorized ride with backgrounds.
+    pushByCat("pc", "background");
+    for (const entry of sortedPc) {
+      if (advantageCategoryOf(entry) == null) ordered.push({ entry, source: "pc" });
+    }
+    pushByCat("coterie", "background");
+    for (const entry of sortedCoterie) {
+      if (advantageCategoryOf(entry) == null) ordered.push({ entry, source: "coterie" });
+    }
+    pushByCat("pc", "merit");
+    pushByCat("coterie", "merit");
+  } else {
+    for (const entry of sortedPc) ordered.push({ entry, source: "pc" });
+    for (const entry of sortedCoterie) ordered.push({ entry, source: "coterie" });
+  }
+
   return (
     <>
       <option value="">—</option>
-      {pcAdvantages.map((entry) => {
-        const value = advantageOptionValue(entry, false);
+      {ordered.map(({ entry, source }) => {
+        const value = advantageOptionValue(entry, source === "coterie");
+        const cat = advantageCategoryOf(entry);
+        const label =
+          source === "coterie"
+            ? `Coterie: ${entry.label || entry.name} (${entry.free})`
+            : `${entry.label || entry.name} (${entry.free})`;
         return (
-          <option key={`pc:${value}`} value={value}>
-            {entry.label || entry.name} ({entry.free})
-          </option>
-        );
-      })}
-      {coterieAdvantages.length > 0 ? (
-        <option value="" disabled>
-          — — — — —
-        </option>
-      ) : null}
-      {coterieAdvantages.map((entry) => {
-        const value = advantageOptionValue(entry, true);
-        return (
-          <option key={`cot:${value}`} value={value}>
-            Coterie: {entry.label || entry.name} ({entry.free})
+          <option
+            key={`${source}:${value}`}
+            value={value}
+            className={advantageOptionClass(source, cat)}
+          >
+            {label}
           </option>
         );
       })}
@@ -981,6 +1244,7 @@ export function ProjectDashboard({
                     props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
                   }
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  retryBonus={props.retryBonus}
                   ownerColor={characterSeatHex(row.charKey)}
                   onClick={openDeck}
                 />
@@ -1099,6 +1363,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
+                  retryBonus={props.retryBonus}
                   ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => openProject(row)}
                 />
@@ -1196,6 +1461,17 @@ export function ProjectDashboard({
           Load debug projects
         </button>
       ) : null}
+
+      {(() => {
+        const longDate = formatLongOrdinalDate(snapshot?.presentDay);
+        if (!longDate) return null;
+        return (
+          <footer className="project-dashboard-ingame-date" aria-label="In-game date">
+            <span className="project-dashboard-ingame-date__label">In-Game Date:</span>
+            <span className="project-dashboard-ingame-date__value">{longDate}</span>
+          </footer>
+        );
+      })()}
 
       {active && modal && modal !== "launch-roll" && modal !== "stake" && modal !== "ongoing" && (
         <ProjectModal
@@ -1706,6 +1982,7 @@ function ProjectCard({
   endDate,
   ownerColor,
   attention = false,
+  retryBonus,
 }: {
   cardType:
     | "draft"
@@ -1725,6 +2002,7 @@ function ProjectCard({
   endDate?: string | null;
   ownerColor?: string;
   attention?: boolean;
+  retryBonus?: number;
 }) {
   const typeClass =
     cardType === "complications-waiting"
@@ -1740,17 +2018,25 @@ function ProjectCard({
   if (ownerColor) {
     style["--owner-color"] = ownerColor;
   }
+  const showRetry = Boolean(retryBonus && retryBonus > 0);
   return (
     <button
       type="button"
       className={`project-card ${typeClass}${pulse ? " project-card--attention" : ""}${
         ownerColor ? " project-card--owner-tint" : ""
-      }`}
+      }${showRetry ? " project-card--retry-bonus" : ""}`}
       style={Object.keys(style).length > 0 ? style : undefined}
       onClick={onClick}
     >
       <span className="project-card-top-banner">{banner}</span>
-      <img src={icon} alt="" />
+      <span className="project-card-icon-wrap">
+        <img src={icon} alt="" />
+        {showRetry ? (
+          <span className="project-card-retry-badge" aria-label={`Difficulty +${retryBonus}`}>
+            +{retryBonus}
+          </span>
+        ) : null}
+      </span>
       <h3>{title}</h3>
       {cardType === "ongoing" && endDate && (
         <span className="project-ongoing-end-date">{endDate}</span>
@@ -1788,7 +2074,10 @@ function ProjectModal({
     () => row.draft ?? emptyProjectDraft("", row.charKey),
   );
   const [editingTitle, setEditingTitle] = useState(false);
-  const lockedPlayer = mode !== "draft";
+  const [goalPulse, setGoalPulse] = useState(false);
+  const [otherContributorsText, setOtherContributorsText] = useState(() =>
+    (row.draft ?? emptyProjectDraft("", row.charKey)).otherContributors.join(", "),
+  );
   const stEdit = storyteller && mode === "submitted";
   const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
   const roomy = mode === "draft" || mode === "ready" || stEdit;
@@ -1806,7 +2095,9 @@ function ProjectModal({
     } else {
       setDraft(next);
     }
+    setOtherContributorsText(next.otherContributors.join(", "));
     setEditingTitle(false);
+    setGoalPulse(false);
   }, [row, stEdit, snapshot?.presentDay?.year, snapshot?.presentDay?.month, snapshot?.presentDay?.day]);
 
   // If the chronicle snapshot arrives after the modal is already open, fill Start then.
@@ -1822,11 +2113,23 @@ function ProjectModal({
     });
   }, [stEdit, snapshot?.presentDay?.year, snapshot?.presentDay?.month, snapshot?.presentDay?.day]);
 
-  const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
-  const skills = V5_SKILLS.map((skill) => {
-    const value = pcSkills?.[skill] ?? 0;
-    return { skill, value, label: formatSkillLabel(skill) };
-  });
+  const pcSlice = snapshot?.pcs?.[row.charKey];
+  const pcSkills = pcSlice?.skills;
+  const skills = [...V5_SKILLS]
+    .map((skill) => {
+      const value = pcSkills?.[skill] ?? 0;
+      // Optional specialties degrade gracefully when the snapshot omits them.
+      const specialties = skillSpecialtiesFor(
+        pcSlice as
+          | (ChroniclePcSlice & {
+              specialties?: Readonly<Record<string, readonly string[] | string>>;
+            })
+          | undefined,
+        skill,
+      );
+      return { skill, value, label: formatSkillLabel(skill), specialties };
+    })
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
   const advantages = snapshot?.advantages?.[row.charKey] ?? [];
   const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
   const hasChronicleLists = Boolean(snapshot && (pcSkills || advantages.length > 0 || snapshot.presentDay));
@@ -1880,7 +2183,8 @@ function ProjectModal({
           "project-modal",
           stEdit ? "project-modal--storyteller" : "",
           roomy ? "project-modal--roomy" : "",
-          mode === "ready" && !storyteller ? "project-modal--ready-player" : "",
+          mode === "ready" ? "project-modal--ready-player" : "",
+          mode === "ready" && storyteller ? "project-modal--ready-st" : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -1925,20 +2229,25 @@ function ProjectModal({
 
         <div className="project-modal__body">
           {mode === "draft" && !storyteller && draft.reviewNotes.trim() && (
-            <aside className="project-modal__review-banner" aria-label="Storyteller review notes">
+            <aside
+              className="project-modal__review-banner project-modal__review-banner--pulse"
+              aria-label="Storyteller review notes"
+            >
               <p>{draft.reviewNotes}</p>
             </aside>
           )}
           {stEdit && draft.forReview.trim() && (
-            <aside className="project-modal__review-banner" aria-label="Player review notes">
+            <aside
+              className="project-modal__review-banner project-modal__review-banner--pulse"
+              aria-label="Player review notes"
+            >
               <p>{draft.forReview}</p>
             </aside>
           )}
 
           {stEdit && (
             <section className="project-modal__section">
-              <label className="project-modal__field project-modal__field--goal project-modal__field--inline">
-                <span>Goal</span>
+              <label className="project-modal__field project-modal__field--goal-ready">
                 <input
                   type="text"
                   value={draft.goal}
@@ -1965,23 +2274,30 @@ function ProjectModal({
                     rows={6}
                     value={draft.notes}
                     disabled={busy}
-                    placeholder="Private notes for yourself — the Storyteller never sees these"
+                    placeholder='Use this section to draft ideas or incomplete plans, anything you like. (The Storyteller is not shown with these.) You can "SAVE" this Project at any time; it will remain in your "Draft Projects" section, where you can return to it later.'
                     onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
                   />
                 </label>
               </section>
               <section className="project-modal__section">
                 <label
-                  className={`project-modal__field project-modal__field--goal${
-                    draft.goal.trim() ? "" : " project-modal__field--required"
-                  }`}
+                  className={[
+                    "project-modal__field project-modal__field--goal",
+                    draft.goal.trim() ? "" : "project-modal__field--required",
+                    goalPulse ? "project-modal__field--goal-pulse" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
                   <span>Goal</span>
                   <input
                     type="text"
                     value={draft.goal}
                     disabled={busy}
-                    placeholder="What is the final goal of this project? (required to submit)"
+                    placeholder="REQUIRED: What is the Goal of this Project?"
+                    onAnimationEnd={(event) => {
+                      if (event.animationName.includes("goal-pulse-once")) setGoalPulse(false);
+                    }}
                     onChange={(event) => setDraft({ ...draft, goal: event.target.value })}
                   />
                 </label>
@@ -1989,23 +2305,23 @@ function ProjectModal({
               <section className="project-modal__section">
                 <div className="project-modal__row project-modal__row--3">
                   <label className="project-modal__field">
-                    <span>Proposed Stake</span>
-                    <textarea
-                      rows={4}
-                      value={draft.proposedStake}
-                      disabled={busy}
-                      placeholder="How do you plan to meet any required stake?"
-                      onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
-                    />
-                  </label>
-                  <label className="project-modal__field">
                     <span>Proposed Traits</span>
                     <textarea
                       rows={4}
                       value={draft.proposedTraits}
                       disabled={busy}
-                      placeholder="Suggested Advantage + Skill to roll"
+                      placeholder="(Optional) Suggest which Skill + Advantage should form the Launch roll."
                       onChange={(event) => setDraft({ ...draft, proposedTraits: event.target.value })}
+                    />
+                  </label>
+                  <label className="project-modal__field">
+                    <span>Proposed Stake</span>
+                    <textarea
+                      rows={4}
+                      value={draft.proposedStake}
+                      disabled={busy}
+                      placeholder="(Optional) Describe other Advantages you (or the coterie) possesses that might be used to meet the required stake, if the Launch roll Advantage is insufficient."
+                      onChange={(event) => setDraft({ ...draft, proposedStake: event.target.value })}
                     />
                   </label>
                   <label className="project-modal__field">
@@ -2014,7 +2330,7 @@ function ProjectModal({
                       rows={4}
                       value={draft.proposedRewards}
                       disabled={busy}
-                      placeholder="Ideas for mechanical rewards if this succeeds"
+                      placeholder="(Optional) Suggest how the Project Goal might be translated into mechanical benefits, such as new Advantages."
                       onChange={(event) => setDraft({ ...draft, proposedRewards: event.target.value })}
                     />
                   </label>
@@ -2025,7 +2341,11 @@ function ProjectModal({
                     rows={5}
                     value={draft.launchNotes}
                     disabled={busy}
-                    placeholder="Memoriam, site/district aspects, special powers, and who else might contribute (advisory only)"
+                    placeholder={`Describe anything that might affect the Launch roll or Project stake:
+• Whether you intend to start this Project during a Memoriam.
+• If you are taking advantage of any relevant Site or District Aspects.
+• If others (PCs or NPCs) have agreed to assist you with this Project.
+• Any other relevant details the Storyteller should know about.`}
                     onChange={(event) => setDraft({ ...draft, launchNotes: event.target.value })}
                   />
                 </label>
@@ -2035,19 +2355,16 @@ function ProjectModal({
 
           {mode === "submitted" && !storyteller && (
             <section className="project-modal__section">
-              <p className="project-modal__goal-inline">
-                <span className="project-modal__goal-inline-label">Goal:</span>{" "}
-                <span className="project-modal__goal-text">{draft.goal || "—"}</span>
-              </p>
+              <p className="project-ready-goal">{draft.goal || "—"}</p>
               {(draft.proposedStake || draft.proposedTraits || draft.proposedRewards) && (
                 <div className="project-modal__proposals-plain">
                   <div>
-                    <span>Proposed Stake</span>
-                    <p>{draft.proposedStake || "—"}</p>
-                  </div>
-                  <div>
                     <span>Proposed Traits</span>
                     <p>{draft.proposedTraits || "—"}</p>
+                  </div>
+                  <div>
+                    <span>Proposed Stake</span>
+                    <p>{draft.proposedStake || "—"}</p>
                   </div>
                   <div>
                     <span>Proposed Rewards</span>
@@ -2064,20 +2381,17 @@ function ProjectModal({
             </section>
           )}
 
-          {mode === "ready" && storyteller && (
-            <section className="project-modal__section">
-              <ReadySummary draft={draft} end={end} />
-            </section>
-          )}
-
-          {mode === "ready" && !storyteller && (
+          {mode === "ready" && (
             <ReadyLaunchPanel
               draft={draft}
+              ownerKey={row.charKey}
               end={end}
               skills={skills}
               advantages={advantages}
               coterieAdvantages={coterieAdvantages}
               busy={busy}
+              interactive={!storyteller}
+              showReview={!storyteller}
               onLaunch={onLaunchRoll}
               onForReviewChange={(value) => setDraft({ ...draft, forReview: value })}
             />
@@ -2088,12 +2402,12 @@ function ProjectModal({
               <section className="project-modal__section">
                 <div className="project-modal__proposals-plain">
                   <div>
-                    <span>Proposed Stake</span>
-                    <p>{draft.proposedStake || "—"}</p>
-                  </div>
-                  <div>
                     <span>Proposed Traits</span>
                     <p>{draft.proposedTraits || "—"}</p>
+                  </div>
+                  <div>
+                    <span>Proposed Stake</span>
+                    <p>{draft.proposedStake || "—"}</p>
                   </div>
                   <div>
                     <span>Proposed Rewards</span>
@@ -2134,50 +2448,29 @@ function ProjectModal({
                   </label>
                   <label className="project-modal__field project-modal__field--num">
                     <span>× Num</span>
-                    <input
-                      type="number"
+                    <WheelNumberInput
                       min={1}
                       value={draft.incrementNum}
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={(next) =>
                         setDraft({
                           ...draft,
-                          incrementNum: Math.max(1, Number(event.target.value) || 1),
+                          incrementNum: Math.max(1, next ?? 0),
                         })
                       }
                     />
                   </label>
                   <label className="project-modal__field project-modal__field--shrink">
                     <span>Start Date</span>
-                    <input
-                      type="date"
+                    <StartDatePicker
+                      value={draft.startDate}
                       disabled={busy}
-                      value={
-                        draft.startDate
-                          ? `${draft.startDate.year}-${String(draft.startDate.month).padStart(2, "0")}-${String(draft.startDate.day).padStart(2, "0")}`
-                          : ""
-                      }
-                      onChange={(event) => {
-                        const raw = event.target.value;
-                        if (!raw) {
-                          setDraft({ ...draft, startDate: null });
-                          return;
-                        }
-                        const [year, month, day] = raw.split("-").map(Number);
-                        setDraft({
-                          ...draft,
-                          startDate: { year: year!, month: month!, day: day! },
-                        });
-                      }}
+                      onChange={(startDate) => setDraft({ ...draft, startDate })}
                     />
                   </label>
                   <div className="project-modal__plain project-modal__plain--compact">
                     <span>End Date</span>
-                    <p>
-                      {end
-                        ? `${end.year}-${String(end.month).padStart(2, "0")}-${String(end.day).padStart(2, "0")}`
-                        : "—"}
-                    </p>
+                    <p>{formatShortDate(end)}</p>
                   </div>
                   <div className="project-modal__plain project-modal__plain--compact">
                     <span>Die</span>
@@ -2206,32 +2499,24 @@ function ProjectModal({
                 <div className="project-modal__row project-modal__row--launch">
                   <label className="project-modal__field project-modal__field--num">
                     <span>Scope</span>
-                    <input
-                      type="number"
-                      value={draft.scope ?? ""}
+                    <WheelNumberInput
+                      value={draft.scope}
                       disabled={busy}
-                      onChange={(event) => {
-                        const scope = event.target.value === "" ? null : Number(event.target.value);
+                      onChange={(scope) =>
                         setDraft({
                           ...draft,
                           scope,
                           difficulty: scope === null ? draft.difficulty : scope + 2,
-                        });
-                      }}
+                        })
+                      }
                     />
                   </label>
                   <label className="project-modal__field project-modal__field--num">
                     <span>Diff</span>
-                    <input
-                      type="number"
-                      value={draft.difficulty ?? ""}
+                    <WheelNumberInput
+                      value={draft.difficulty}
                       disabled={busy}
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          difficulty: event.target.value === "" ? null : Number(event.target.value),
-                        })
-                      }
+                      onChange={(difficulty) => setDraft({ ...draft, difficulty })}
                     />
                   </label>
                   <label className="project-modal__field project-modal__field--shrink">
@@ -2242,11 +2527,22 @@ function ProjectModal({
                       onChange={(event) => setDraft({ ...draft, launchSkill: event.target.value })}
                     >
                       <option value="">—</option>
-                      {skills.map(({ skill, value, label }) => (
-                        <option key={skill} value={skill}>
-                          {label} ({value})
-                        </option>
-                      ))}
+                      {skills.map(({ skill, value, label, specialties }) => {
+                        const specialtySuffix =
+                          specialties.length > 0
+                            ? ` (${specialties.join(", ")})`
+                            : "";
+                        return (
+                          <option
+                            key={skill}
+                            value={skill}
+                            style={skillOptionStyle(value)}
+                          >
+                            {value >= 4 ? label.toUpperCase() : label} ({value})
+                            {specialtySuffix}
+                          </option>
+                        );
+                      })}
                     </select>
                   </label>
                   <label className="project-modal__check">
@@ -2317,19 +2613,21 @@ function ProjectModal({
                   </div>
                   <input
                     className="project-modal__other-contributors"
-                    value={draft.otherContributors.join(", ")}
+                    value={otherContributorsText}
                     disabled={busy}
                     aria-label="Other contributors"
-                    placeholder="Other Contributors, comma-delimited"
-                    onChange={(event) =>
+                    placeholder="Other Contributors (spaces and commas OK)"
+                    onChange={(event) => {
+                      const text = event.target.value;
+                      setOtherContributorsText(text);
                       setDraft({
                         ...draft,
-                        otherContributors: event.target.value
+                        otherContributors: text
                           .split(",")
                           .map((part) => part.trim())
                           .filter(Boolean),
-                      })
-                    }
+                      });
+                    }}
                   />
                 </div>
               </section>
@@ -2342,7 +2640,9 @@ function ProjectModal({
                       rows={2}
                       value={draft.rewards}
                       disabled={busy}
-                      onChange={(event) => setDraft({ ...draft, rewards: event.target.value })}
+                      onChange={(event) =>
+                        setDraft({ ...draft, rewards: withLineBullets(event.target.value) })
+                      }
                     />
                   </label>
                   <label className="project-modal__field">
@@ -2401,8 +2701,13 @@ function ProjectModal({
               <button
                 type="button"
                 className="project-modal__btn project-modal__btn--gold"
-                disabled={busy || !draft.goal.trim()}
-                onClick={() =>
+                disabled={busy}
+                onClick={() => {
+                  if (!draft.goal.trim()) {
+                    setGoalPulse(false);
+                    window.requestAnimationFrame(() => setGoalPulse(true));
+                    return;
+                  }
                   void run(async () => {
                     await patchProject(row.id, join.role, join.token, {
                       title: draft.title,
@@ -2415,8 +2720,8 @@ function ProjectModal({
                     });
                     await projectAction(row.id, join.role, join.token, "submit");
                     onClose();
-                  })
-                }
+                  });
+                }}
               >
                 Submit
               </button>
@@ -2433,19 +2738,17 @@ function ProjectModal({
             </>
           )}
           {mode === "submitted" && !storyteller && (
-            <button
-              type="button"
-              className="project-modal__btn project-modal__btn--gold"
+            <HoldButton
+              label="Withdraw"
+              tone="gold"
               disabled={busy}
-              onClick={() =>
+              onComplete={() =>
                 void run(async () => {
                   await projectAction(row.id, join.role, join.token, "withdraw");
                   onClose();
                 })
               }
-            >
-              Withdraw
-            </button>
+            />
           )}
           {stEdit && (
             <>
@@ -2525,19 +2828,17 @@ function ProjectModal({
               >
                 Return
               </button>
-              <button
-                type="button"
-                className="project-modal__btn project-modal__btn--gold"
+              <HoldButton
+                label="Withdraw"
+                tone="gold"
                 disabled={busy}
-                onClick={() =>
+                onComplete={() =>
                   void run(async () => {
                     await projectAction(row.id, join.role, join.token, "withdraw");
                     onClose();
                   })
                 }
-              >
-                Withdraw
-              </button>
+              />
               <HoldButton
                 label="Abandon"
                 disabled={busy}
@@ -2551,19 +2852,17 @@ function ProjectModal({
             </>
           )}
           {mode === "ready" && storyteller && (
-            <button
-              type="button"
-              className="project-modal__btn project-modal__btn--gold"
+            <HoldButton
+              label="Withdraw"
+              tone="gold"
               disabled={busy}
-              onClick={() =>
+              onComplete={() =>
                 void run(async () => {
                   await projectAction(row.id, join.role, join.token, "withdraw");
                   onClose();
                 })
               }
-            >
-              Withdraw
-            </button>
+            />
           )}
         </footer>
       </div>
@@ -2707,22 +3006,70 @@ function LaunchPoolButton({
   );
 }
 
+function ReadyContributorsStrip({
+  draft,
+  ownerKey,
+}: {
+  draft: ProjectDraft;
+  ownerKey: CharacterKey;
+}) {
+  const pcs = draft.pcContributors
+    .filter(isCharacterKey)
+    .filter((key) => key !== ownerKey)
+    .map((key) => ({ key, label: characterLabel(key), kind: "pc" as const }));
+  const npcs = draft.otherContributors
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((label, index) => ({ key: `npc:${index}:${label}`, label, kind: "npc" as const }));
+  const people = [...pcs, ...npcs];
+  if (people.length === 0) return null;
+
+  return (
+    <div className="project-ready-contributors">
+      <span className="project-ready-tiny-label">Contributing:</span>
+      {people.map((person, index) => (
+        <span key={person.key} className="project-ready-contributors__item">
+          {index > 0 ? (
+            <span className="contributor-divider" aria-hidden="true">
+              ◆
+            </span>
+          ) : null}
+          <span
+            className={
+              person.kind === "npc" ? "contributor contributor-npc" : "contributor contributor-pc"
+            }
+          >
+            {person.label}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function ReadyLaunchPanel({
   draft,
+  ownerKey,
   end: endIn,
   skills,
   advantages,
   coterieAdvantages,
   busy,
+  interactive = true,
+  showReview = true,
   onLaunch,
   onForReviewChange,
 }: {
   draft: ProjectDraft;
+  ownerKey: CharacterKey;
   end: ReturnType<typeof endDateFrom>;
   skills: readonly { skill: string; value: number; label: string }[];
   advantages: readonly { name: string; focus: string; label: string; free: number }[];
   coterieAdvantages: readonly { name: string; focus: string; label: string; free: number }[];
   busy: boolean;
+  /** Player can click Launch; Storyteller sees a non-interactive pool strip. */
+  interactive?: boolean;
+  showReview?: boolean;
   onLaunch: () => void;
   onForReviewChange: (value: string) => void;
 }) {
@@ -2783,6 +3130,8 @@ function ReadyLaunchPanel({
         </div>
       </div>
 
+      <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} />
+
       <div className="project-ready-dates">
         <span className="project-ready-date-start">{formatShortDate(draft.startDate)}</span>
         <span className="project-ready-date-dash" aria-hidden="true">
@@ -2798,89 +3147,57 @@ function ReadyLaunchPanel({
         <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
       </div>
 
-      <LaunchPoolButton
-        busy={busy}
-        onLaunch={onLaunch}
-        skillName={skillName}
-        skillDots={skillDots}
-        specialty={draft.specialty}
-        advLabel={advLabel}
-        advDots={advDots}
-        mod={mod}
-        difficulty={difficulty}
-      />
-
-      <hr className="project-modal__ready-break" />
-
-      {!draft.isFinalDecision && (
-        <textarea
-          className="project-modal__ready-review"
-          rows={4}
-          value={draft.forReview}
-          disabled={busy}
-          placeholder={
-            'Or, if you would like the Storyteller to make any changes to the above, explain why here then “Return”.  You may also “Withdraw” the Project to make changes before submitting it again, or “Abandon” the Project entirely.'
-          }
-          onChange={(event) => onForReviewChange(event.target.value)}
+      {interactive ? (
+        <LaunchPoolButton
+          busy={busy}
+          onLaunch={onLaunch}
+          skillName={skillName}
+          skillDots={skillDots}
+          specialty={draft.specialty}
+          advLabel={advLabel}
+          advDots={advDots}
+          mod={mod}
+          difficulty={difficulty}
         />
+      ) : (
+        <div className="project-launch-pool project-launch-pool--static" aria-label="Launch pool">
+          <span className="project-launch-pool__fit">
+            <span className="project-launch-trait">{skillName}</span>
+            <span className="project-launch-trait-dots">
+              {skillDots}
+              {draft.specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+            </span>
+            <span className="project-launch-sign">+</span>
+            <span className="project-launch-trait">{advLabel}</span>
+            <span className="project-launch-trait-dots">{advDots}</span>
+            {mod !== 0 ? (
+              <>
+                <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
+                <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
+              </>
+            ) : null}
+            <span className="project-launch-vs">vs. Difficulty</span>
+            <span className="project-launch-difficulty">{difficulty}</span>
+          </span>
+        </div>
       )}
-    </section>
-  );
-}
 
-function ReadySummary({
-  draft,
-  end,
-}: {
-  draft: ProjectDraft;
-  end: ReturnType<typeof endDateFrom>;
-}) {
-  return (
-    <div className="project-modal__summary-grid">
-      <div className="project-modal__plain">
-        <span>Goal</span>
-        <p className="project-modal__goal-text">{draft.goal || "—"}</p>
-      </div>
-      <div className="project-modal__proposals-plain project-modal__proposals-plain--summary">
-        <div>
-          <span>Duration</span>
-          <p>
-            {draft.incrementNum} {draft.incrementUnit || "—"}
-          </p>
-        </div>
-        <div>
-          <span>Start → End</span>
-          <p>
-            {formatShortDate(draft.startDate)}
-            {" → "}
-            {formatShortDate(end)}
-          </p>
-        </div>
-        <div>
-          <span>Scope / Diff</span>
-          <p>
-            {draft.scope ?? "—"} / {draft.difficulty ?? "—"}
-          </p>
-        </div>
-        <div>
-          <span>Pool</span>
-          <p>
-            {draft.launchSkill || "—"}
-            {draft.specialty ? " +spec" : ""}
-            {draft.launchAdvantage ? ` + ${draft.launchAdvantage.split("|")[0]}` : ""}
-            {draft.launchModifier
-              ? ` ${draft.launchModifier >= 0 ? "+" : ""}${draft.launchModifier}`
-              : ""}
-          </p>
-        </div>
-      </div>
-      {draft.rewards && (
-        <div className="project-modal__plain">
-          <span>Rewards</span>
-          <p>{draft.rewards}</p>
-        </div>
-      )}
-    </div>
+      {showReview && !draft.isFinalDecision ? (
+        <>
+          <hr className="project-modal__ready-break" />
+          <textarea
+            className="project-modal__ready-review"
+            rows={4}
+            value={draft.forReview}
+            disabled={busy}
+            placeholder={
+              'Or, if you would like the Storyteller to make any changes to the above, explain why here then “Return”.  You may also “Withdraw” the Project to make changes before submitting it again, or “Abandon” the Project entirely.'
+            }
+            onChange={(event) => onForReviewChange(event.target.value)}
+          />
+        </>
+      ) : null}
+    </section>
   );
 }
 
