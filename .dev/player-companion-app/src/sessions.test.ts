@@ -3,7 +3,9 @@ import {
   approveComplete,
   emptyProjectDraft,
   endDateFrom,
+  isProjectDue,
   libraryRowNeedsPlayerAction,
+  ongoingProgressFilled,
   waitingOnPlayer,
   type LibrarySession,
 } from "./sessions";
@@ -100,5 +102,20 @@ describe("approve and endDate", () => {
       projectDie: 2,
       projectDieModifier: 0,
     })).toEqual({ year: 2026, month: 3, day: 10 });
+  });
+
+  it("fills ongoing progress from present day elapsed increments", () => {
+    const draft = {
+      startDate: { year: 2026, month: 1, day: 15 },
+      incrementUnit: "months" as const,
+      incrementNum: 1,
+      projectDie: 10,
+      projectDieModifier: 0,
+    };
+    expect(ongoingProgressFilled(draft, { year: 2026, month: 1, day: 15 })).toBe(0);
+    expect(ongoingProgressFilled(draft, { year: 2026, month: 9, day: 22 })).toBe(8);
+    expect(isProjectDue(draft, { year: 2026, month: 9, day: 22 })).toBe(false);
+    expect(isProjectDue(draft, { year: 2026, month: 11, day: 15 })).toBe(true);
+    expect(ongoingProgressFilled(draft, { year: 2026, month: 11, day: 30 })).toBe(10);
   });
 });

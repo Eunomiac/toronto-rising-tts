@@ -507,6 +507,89 @@ function addCalendarDays(date: ProjectDate, days: number): ProjectDate {
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
 
+export function compareProjectDates(a: ProjectDate, b: ProjectDate): number {
+  if (a.year !== b.year) return a.year - b.year;
+  if (a.month !== b.month) return a.month - b.month;
+  return a.day - b.day;
+}
+
+function advanceOneIncrement(
+  current: ProjectDate,
+  unit: IncrementUnit,
+  incrementNum: number,
+  direction: 1 | -1 = 1,
+): ProjectDate {
+  const n = Math.max(1, Math.floor(incrementNum) || 1) * direction;
+  switch (unit) {
+    case "days":
+      return addCalendarDays(current, n);
+    case "weeks":
+      return addCalendarDays(current, 7 * n);
+    case "fortnights":
+      return addCalendarDays(current, 14 * n);
+    case "months":
+      return addCalendarMonths(current, n);
+    case "seasons":
+      return addCalendarMonths(current, 3 * n);
+    case "years":
+      return addCalendarMonths(current, 12 * n);
+    case "decades":
+      return addCalendarMonths(current, 120 * n);
+    default:
+      return current;
+  }
+}
+
+/** Whole increments from start → present (floor). 0 if present <= start. */
+export function countElapsedIncrements(
+  draft: Pick<ProjectDraft, "startDate" | "incrementUnit" | "incrementNum">,
+  present: ProjectDate,
+): number {
+  if (!draft.startDate || !draft.incrementUnit) return 0;
+  if (compareProjectDates(present, draft.startDate) <= 0) return 0;
+  let elapsed = 0;
+  let cursor = { ...draft.startDate };
+  for (let i = 0; i < 5000; i += 1) {
+    const next = advanceOneIncrement(cursor, draft.incrementUnit, draft.incrementNum, 1);
+    if (compareProjectDates(next, present) > 0) break;
+    elapsed += 1;
+    cursor = next;
+  }
+  return elapsed;
+}
+
+/**
+ * How many of the ten ongoing banner slots should be filled (0–10), from present day.
+ * Mirrors TTS `deriveDieAndEnd` elapsed vs duration.
+ */
+export function ongoingProgressFilled(
+  draft: Pick<
+    ProjectDraft,
+    "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
+  >,
+  present: ProjectDate | null | undefined,
+): number {
+  if (!present || !draft.startDate || !draft.incrementUnit) return 0;
+  const duration = Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
+  if (duration <= 0) return 10;
+  const elapsed = countElapsedIncrements(draft, present);
+  return Math.max(0, Math.min(10, elapsed));
+}
+
+/** True when the derived end date is on or before the present-day clock. */
+export function isProjectDue(
+  draft: Pick<
+    ProjectDraft,
+    "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
+  > | undefined,
+  present: ProjectDate | null | undefined,
+): boolean {
+  if (!draft || !present) return false;
+  const end = endDateFrom(draft);
+  if (!end) return false;
+  return compareProjectDates(present, end) >= 0;
+}
+
 /** Blocks of incrementNum × incrementUnit added (projectDie + projectDieModifier) times to startDate. */
 export function endDateFrom(draft: Pick<
   ProjectDraft,
@@ -515,60 +598,16 @@ export function endDateFrom(draft: Pick<
   if (!draft.startDate || !draft.incrementUnit) return null;
   const blocks = draft.projectDie + draft.projectDieModifier;
   if (!Number.isFinite(blocks)) return null;
-  const n = Math.max(1, Math.floor(draft.incrementNum) || 1);
   let date = { ...draft.startDate };
   const steps = blocks;
   if (steps === 0) return date;
-  const applyOne = (current: ProjectDate): ProjectDate => {
-    switch (draft.incrementUnit) {
-      case "days":
-        return addCalendarDays(current, n);
-      case "weeks":
-        return addCalendarDays(current, 7 * n);
-      case "fortnights":
-        return addCalendarDays(current, 14 * n);
-      case "months":
-        return addCalendarMonths(current, n);
-      case "seasons":
-        return addCalendarMonths(current, 3 * n);
-      case "years":
-        return addCalendarMonths(current, 12 * n);
-      case "decades":
-        return addCalendarMonths(current, 120 * n);
-      default:
-        return current;
-    }
-  };
   if (steps > 0) {
-    for (let i = 0; i < steps; i += 1) date = applyOne(date);
+    for (let i = 0; i < steps; i += 1) {
+      date = advanceOneIncrement(date, draft.incrementUnit, draft.incrementNum, 1);
+    }
   } else {
-    // Negative effective die: walk backward by inverting one-block steps approximately via days/months.
     for (let i = 0; i > steps; i -= 1) {
-      switch (draft.incrementUnit) {
-        case "days":
-          date = addCalendarDays(date, -n);
-          break;
-        case "weeks":
-          date = addCalendarDays(date, -7 * n);
-          break;
-        case "fortnights":
-          date = addCalendarDays(date, -14 * n);
-          break;
-        case "months":
-          date = addCalendarMonths(date, -n);
-          break;
-        case "seasons":
-          date = addCalendarMonths(date, -3 * n);
-          break;
-        case "years":
-          date = addCalendarMonths(date, -12 * n);
-          break;
-        case "decades":
-          date = addCalendarMonths(date, -120 * n);
-          break;
-        default:
-          break;
-      }
+      date = advanceOneIncrement(date, draft.incrementUnit, draft.incrementNum, -1);
     }
   }
   return date;

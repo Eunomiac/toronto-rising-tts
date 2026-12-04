@@ -160,8 +160,8 @@ const HOVER_RAISE = { y: -14, z: 18, scale: 1.02 } as const;
 export function magneticLift(el: Element | null, on: boolean) {
   if (!el) return;
   const root = el as HTMLElement;
-  // Opening deal owns slot transforms — never killTweensOf mid-drop.
-  if (root.closest(".is-dealing")) return;
+  // Opening deal / physical flip own slot transforms — never killTweensOf mid-motion.
+  if (root.closest(".is-dealing") || root.classList.contains("is-flipping")) return;
   // Undo any older flipper-only lift so it cannot fight the slot raise.
   const flipper = root.querySelector(".card-flipper");
   if (flipper) gsap.set(flipper, { y: 0, z: 0, scale: 1 });
@@ -333,20 +333,25 @@ export function physicalFlip(
 
   if (!flipper || prefersReducedMotion()) {
     slotEl.classList.add("is-flipped");
+    slotEl.classList.remove("is-flipping");
     onDone?.();
     return;
   }
 
+  gsap.killTweensOf(slotEl);
+  gsap.killTweensOf(flipper);
+  slotEl.classList.add("is-flipping");
   const tl = gsap.timeline({
     onComplete: () => {
       slotEl.classList.add("is-flipped");
+      slotEl.classList.remove("is-flipping");
       gsap.set(flipper, { clearProps: "transform" });
       gsap.set(slotEl, { clearProps: "y,z,scale" });
       onDone?.();
     },
   });
-  // Same raise language as magneticLift, full flip distance.
-  gsap.killTweensOf(slotEl);
+  // Raise, hold through the full rotate, then drop — never overlap drop with flip
+  // (that clipped the card through the board when hover lift also fought the tween).
   tl.to(slotEl, {
     y: FLIP_RAISE.y,
     z: FLIP_RAISE.z,
@@ -354,26 +359,18 @@ export function physicalFlip(
     duration: 0.22,
     ease: "power2.out",
   });
-  tl.to(
-    flipper,
-    {
-      rotateY: 180,
-      duration: 0.48,
-      ease: "power2.inOut",
-    },
-    "-=0.04",
-  );
-  tl.to(
-    slotEl,
-    {
-      y: 0,
-      z: 0,
-      scale: 1,
-      duration: 0.28,
-      ease: "power2.in",
-    },
-    "-=0.12",
-  );
+  tl.to(flipper, {
+    rotateY: 180,
+    duration: 0.48,
+    ease: "power2.inOut",
+  });
+  tl.to(slotEl, {
+    y: 0,
+    z: 0,
+    scale: 1,
+    duration: 0.28,
+    ease: "power2.in",
+  });
 }
 
 /** Discard: slide down the board, then fall into the abyss. */

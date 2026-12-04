@@ -24,6 +24,8 @@ import {
   fetchLibrary,
   hubHref,
   isProjectContributor,
+  isProjectDue,
+  ongoingProgressFilled,
   patchProject,
   projectAction,
   projectDashboardTitle,
@@ -44,6 +46,7 @@ import {
   fetchChronicleSnapshot,
   type ChronicleAdvantage,
   type ChroniclePcSlice,
+  type ChroniclePresentDay,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
@@ -586,6 +589,7 @@ function storytellerActionRank(row: LibrarySession): number {
 function cardPropsForProject(
   row: LibrarySession,
   viewer: CompanionUser,
+  presentDay?: ChroniclePresentDay | null,
 ): {
   cardType:
     | "draft"
@@ -601,6 +605,7 @@ function cardPropsForProject(
   icon: string;
   attention: boolean;
   retryBonus?: number;
+  progress?: number;
 } {
   if (row.status === "finished") {
     return {
@@ -660,11 +665,24 @@ function cardPropsForProject(
     };
   }
   if (row.status === "open" && (row.stage === "ongoing" || row.stage === "collected-pending")) {
+    // End date on/before present day → show as Complete (die slots fully resolved).
+    if (isProjectDue(row.draft, presentDay)) {
+      return {
+        cardType: "complete",
+        banner: "COMPLETE",
+        icon: "/assets/icons/projects/project-complete.svg",
+        attention: false,
+      };
+    }
     return {
       cardType: "ongoing",
       banner: "",
       icon: "/assets/icons/projects/project-ongoing.svg",
       attention: false,
+      progress: ongoingProgressFilled(
+        row.draft ?? emptyProjectDraft("", row.charKey),
+        presentDay,
+      ),
     };
   }
   if (row.status === "open" && row.stage === "complications" && row.deckRoomId) {
@@ -1050,19 +1068,26 @@ export function ProjectDashboard({
       return sec === "submitted" || sec === "ready";
     }),
   );
+  const presentDay = snapshot?.presentDay ?? null;
   const inProgress = sortForStorytellerAction(
     projects.filter((row) => {
       const stage = row.stage;
-      return (
-        row.status === "open" &&
-        (stage === "stake" ||
-          stage === "ongoing" ||
-          stage === "storyteller-finish" ||
-          stage === "collected-pending")
-      );
+      if (row.status !== "open") return false;
+      if (stage === "stake" || stage === "storyteller-finish") return true;
+      if (stage === "ongoing" || stage === "collected-pending") {
+        // Due projects move to the Resolved COMPLETE band for display.
+        return !isProjectDue(row.draft, presentDay);
+      }
+      return false;
     }),
   );
-  const completed = projects.filter((row) => row.status === "finished");
+  const completed = projects.filter(
+    (row) =>
+      row.status === "finished" ||
+      (row.status === "open" &&
+        (row.stage === "ongoing" || row.stage === "collected-pending") &&
+        isProjectDue(row.draft, presentDay)),
+  );
   const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
   const isOpenDeckRow = (row: LibrarySession) =>
     row.status === "open" &&
@@ -1210,7 +1235,7 @@ export function ProjectDashboard({
   const showDraftSection = !overview && !storyteller;
   const showSubmittedSection = !overview && (submittedBand.length > 0 || (!storyteller && ownDecks.length > 0));
   const showProgressSection = !overview && inProgress.length > 0;
-  const showResolvedSection = !overview && !storyteller && (completed.length > 0 || abandoned.length > 0);
+  const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
 
   return (
     <main
@@ -1314,7 +1339,7 @@ export function ProjectDashboard({
         <section className="project-dashboard-section project-dashboard-section-overview">
           <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
             {overviewProjects.map((row) => {
-              const props = cardPropsForProject(row, user);
+              const props = cardPropsForProject(row, user, presentDay);
               const openDeck =
                 row.stage === "complications" && row.deckRoomId
                   ? () => onOpen(deckHref(row, user))
@@ -1327,9 +1352,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
-                  progress={
-                    props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
-                  }
+                  progress={props.cardType === "ongoing" ? props.progress : undefined}
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
                   retryBonus={props.retryBonus}
                   ownerColor={characterSeatHex(row.charKey)}
@@ -1366,7 +1389,7 @@ export function ProjectDashboard({
               </button>
             )}
             {drafts.map((row) => {
-              const props = cardPropsForProject(row, user);
+              const props = cardPropsForProject(row, user, presentDay);
               return (
                 <ProjectCard
                   key={row.id}
@@ -1441,7 +1464,7 @@ export function ProjectDashboard({
           </div>
           <div className="project-dashboard-projects-container">
             {submittedBand.map((row) => {
-              const props = cardPropsForProject(row, user);
+              const props = cardPropsForProject(row, user, presentDay);
               return (
                 <ProjectCard
                   key={row.id}
@@ -1483,7 +1506,7 @@ export function ProjectDashboard({
           </div>
           <div className="project-dashboard-projects-container">
             {inProgress.map((row) => {
-              const props = cardPropsForProject(row, user);
+              const props = cardPropsForProject(row, user, presentDay);
               return (
                 <ProjectCard
                   key={row.id}
@@ -1492,9 +1515,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
-                  progress={
-                    props.cardType === "ongoing" ? row.draft?.retryDifficultyBonus ?? 0 : undefined
-                  }
+                  progress={props.cardType === "ongoing" ? props.progress : undefined}
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
                   ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => openProject(row)}
