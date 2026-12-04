@@ -160,6 +160,8 @@ const HOVER_RAISE = { y: -14, z: 18, scale: 1.02 } as const;
 export function magneticLift(el: Element | null, on: boolean) {
   if (!el) return;
   const root = el as HTMLElement;
+  // Opening deal owns slot transforms — never killTweensOf mid-drop.
+  if (root.closest(".is-dealing")) return;
   // Undo any older flipper-only lift so it cannot fight the slot raise.
   const flipper = root.querySelector(".card-flipper");
   if (flipper) gsap.set(flipper, { y: 0, z: 0, scale: 1 });

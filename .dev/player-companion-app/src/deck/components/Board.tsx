@@ -17,6 +17,9 @@ import { CardSlot } from "./CardSlot";
 
 gsap.registerPlugin(useGSAP);
 
+/** Extra quiet time after the last card lands before rock / hover / redeals may touch slots. */
+const DEAL_SETTLE_MS = 500;
+
 export function Board({
   view,
   role,
@@ -38,6 +41,8 @@ export function Board({
   const prevSlots = useRef<(string | null)[]>([]);
   const leapDismiss = useRef<(() => void) | null>(null);
   const lastHighlight = useRef<string | null>(null);
+  const dealTlRef = useRef<gsap.core.Timeline | null>(null);
+  const settleTimerRef = useRef<number>(0);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -47,54 +52,83 @@ export function Board({
     rockRef.current?.resume();
   }, []);
 
+  const clearDealLock = useCallback(() => {
+    gridRef.current?.classList.remove("is-dealing");
+  }, []);
+
+  const beginDealLock = useCallback(() => {
+    gridRef.current?.classList.add("is-dealing");
+  }, []);
+
+  // Table intro only — deal must NOT live in this context. useGSAP revert/kill was
+  // aborting mid-drop and leaving rotateX/opacity stuck.
   useGSAP(
     () => {
       if (!tableRef.current) return;
       introTable(tableRef.current);
-      rockRef.current?.kill();
-      const startRock = window.setTimeout(() => {
-        rockRef.current = tableRock(tableRef.current);
-      }, 1100);
-
-      if (dealtFor.current === view.id) {
-        return () => window.clearTimeout(startRock);
-      }
-      dealtFor.current = view.id;
-      prevSlots.current = view.slots.map((s) => s?.id ?? null);
-
-      let raf = 0;
-      let dealTl: gsap.core.Timeline | undefined;
-      const slotNodes = () =>
-        gridRef.current
-          ? Array.from(gridRef.current.querySelectorAll(".card-slot:not(.empty)"))
-          : [];
-
-      raf = requestAnimationFrame(() => {
-        dealTl = dealFromAbove({
-          slotEls: slotNodes(),
-          tableEl: tableRef.current,
-          onCardLand: () => playSfx("deal"),
-        });
-      });
       return () => {
-        window.cancelAnimationFrame(raf);
-        window.clearTimeout(startRock);
         rockRef.current?.kill();
-        // useGSAP context.revert() also kills in-flight deal tweens; snap so
-        // cards never stay at the drop "from" pose (opacity 0 / rotateX -28).
-        dealTl?.kill();
-        snapDealRest(slotNodes());
-        // Strict Mode remount must deal again — do not keep the first pass's flag.
-        dealtFor.current = null;
+        rockRef.current = null;
       };
     },
     { scope: rootRef, dependencies: [view.id] },
   );
 
+  // Initial deal runs in a normal effect so GSAP context cleanup cannot interrupt it.
+  useEffect(() => {
+    if (dealtFor.current === view.id) return;
+    dealtFor.current = view.id;
+    prevSlots.current = view.slots.map((s) => s?.id ?? null);
+
+    let cancelled = false;
+    let raf = 0;
+    beginDealLock();
+    window.clearTimeout(settleTimerRef.current);
+    rockRef.current?.kill();
+    rockRef.current = null;
+
+    raf = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const slots = gridRef.current
+        ? Array.from(gridRef.current.querySelectorAll(".card-slot:not(.empty)"))
+        : [];
+      dealTlRef.current =
+        dealFromAbove({
+          slotEls: slots,
+          tableEl: tableRef.current,
+          onCardLand: () => playSfx("deal"),
+          onComplete: () => {
+            // Half-second settle before rock / pointer / replacement path may run.
+            settleTimerRef.current = window.setTimeout(() => {
+              if (cancelled) return;
+              clearDealLock();
+              rockRef.current?.kill();
+              rockRef.current = tableRock(tableRef.current);
+            }, DEAL_SETTLE_MS);
+          },
+        }) ?? null;
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimerRef.current);
+      // Leave in-flight deal tweens alone — killing them was the interrupt.
+      // Strict Mode remount keeps dealtFor so the second mount skips a second deal;
+      // fresh nodes render at rest (visible), which is preferable to mid-drop kills.
+      dealTlRef.current = null;
+    };
+  }, [view.id, beginDealLock, clearDealLock]);
+
   useEffect(() => {
     const prev = prevSlots.current;
     const next = view.slots.map((s) => s?.id ?? null);
-    if (prev.length === 10) {
+
+    const applyReplacements = () => {
+      if (prev.length !== 10) {
+        prevSlots.current = next;
+        return;
+      }
       for (let i = 0; i < 10; i++) {
         // React remounts the slot on id change before this effect runs, so the
         // DOM node is already the replacement — deal it in; do not discardOffBoard
@@ -111,8 +145,20 @@ export function Board({
           }
         }
       }
+      prevSlots.current = next;
+    };
+
+    // Do not killTweensOf / redeal while the opening deal is still settling.
+    if (gridRef.current?.classList.contains("is-dealing")) {
+      const timer = window.setInterval(() => {
+        if (!gridRef.current?.classList.contains("is-dealing")) {
+          window.clearInterval(timer);
+          applyReplacements();
+        }
+      }, DEAL_SETTLE_MS);
+      return () => window.clearInterval(timer);
     }
-    prevSlots.current = next;
+    applyReplacements();
   }, [view.slots, view.discardCount]);
 
   useEffect(

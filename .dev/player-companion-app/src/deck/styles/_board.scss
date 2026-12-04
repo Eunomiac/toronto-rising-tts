@@ -107,6 +107,11 @@
   }
 }
 
+.slot-grid.is-dealing {
+  // Block hover lift (and clicks) until the opening deal + settle finish.
+  pointer-events: none;
+}
+
 .card-slot {
   position: relative;
   appearance: none;
