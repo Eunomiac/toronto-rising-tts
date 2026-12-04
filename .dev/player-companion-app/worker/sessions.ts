@@ -570,8 +570,6 @@ export function ongoingProgressFilled(
   present: ProjectDate | null | undefined,
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
-  const duration = Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
-  if (duration <= 0) return 10;
   const elapsed = countElapsedIncrements(draft, present);
   return Math.max(0, Math.min(10, elapsed));
 }
