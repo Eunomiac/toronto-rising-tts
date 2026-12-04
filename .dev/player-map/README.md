@@ -6,7 +6,7 @@ Public address: <https://toronto-rising.player-companion-app.workers.dev>
 
 ## Local development
 
-**From Cursor / VS Code:** Run Task → **PLAYER MAP**. Checks map data, starts the local server at `http://127.0.0.1:5173`, and opens the **Cursor** Chrome profile (`npm run player-map:dev` from the repo root). That local server is the one with **Debug notes**. The public map on Cloudflare does not include them. A Full build already regenerates this map data from the same Sheet snapshot as the rest of the chronicle; the local task only checks that those files are still current.
+**From Cursor / VS Code:** Run Task → **PLAYER MAP**. Starts the companion API worker on port **8789** and the local Vite map server, then opens the **Cursor** Chrome profile (`npm run player-map:dev` from the repo root). That local server is the one with **Debug notes**. The public map on Cloudflare does not include them. A Full build already regenerates this map data from the same Sheet snapshot as the rest of the chronicle; the local task only checks that those files are still current.
 
 ```powershell
 cd .dev/player-map
