@@ -9,6 +9,7 @@ import {
   introTable,
   leapToRead,
   selectionPulse,
+  snapDealRest,
   tableRock,
 } from "../motion";
 import { playSfx } from "../audio/sfx";
@@ -61,20 +62,30 @@ export function Board({
       dealtFor.current = view.id;
       prevSlots.current = view.slots.map((s) => s?.id ?? null);
 
-      const run = () => {
-        const slots = gridRef.current
+      let raf = 0;
+      let dealTl: gsap.core.Timeline | undefined;
+      const slotNodes = () =>
+        gridRef.current
           ? Array.from(gridRef.current.querySelectorAll(".card-slot:not(.empty)"))
           : [];
-        dealFromAbove({
-          slotEls: slots,
+
+      raf = requestAnimationFrame(() => {
+        dealTl = dealFromAbove({
+          slotEls: slotNodes(),
           tableEl: tableRef.current,
           onCardLand: () => playSfx("deal"),
         });
-      };
-      requestAnimationFrame(run);
+      });
       return () => {
+        window.cancelAnimationFrame(raf);
         window.clearTimeout(startRock);
         rockRef.current?.kill();
+        // useGSAP context.revert() also kills in-flight deal tweens; snap so
+        // cards never stay at the drop "from" pose (opacity 0 / rotateX -28).
+        dealTl?.kill();
+        snapDealRest(slotNodes());
+        // Strict Mode remount must deal again — do not keep the first pass's flag.
+        dealtFor.current = null;
       };
     },
     { scope: rootRef, dependencies: [view.id] },
@@ -91,7 +102,7 @@ export function Board({
         if (prev[i] !== next[i] && next[i]) {
           const el = gridRef.current?.querySelectorAll(".card-slot")[i];
           if (el && !el.classList.contains("empty")) {
-            gsap.killTweensOf(el);
+            snapDealRest([el]);
             dealFromAbove({
               slotEls: [el],
               tableEl: tableRef.current,

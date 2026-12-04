@@ -90,21 +90,31 @@ export function tableJolt(table: Element | null) {
   );
 }
 
-/** Cards drop from above onto their slots. Prefer fromTo so interrupted deals do not leave autoAlpha:0. */
+/** Resting deal pose — use after kill/revert so cards never stay mid-drop. */
+export function snapDealRest(slotEls: Element | Element[] | NodeListOf<Element>) {
+  const list = Array.from(slotEls as ArrayLike<Element>);
+  if (!list.length) return;
+  gsap.killTweensOf(list);
+  gsap.set(list, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, scaleY: 1 });
+}
+
+/**
+ * Cards drop from above onto their slots.
+ * Prefer fromTo; callers must snapDealRest if they kill/revert mid-deal (useGSAP cleanup).
+ */
 export function dealFromAbove(opts: {
   slotEls: Element[];
   tableEl?: Element | null;
   onCardLand?: (index: number) => void;
   onComplete?: () => void;
-}) {
+}): gsap.core.Timeline | undefined {
   const { slotEls, tableEl, onCardLand, onComplete } = opts;
   if (!slotEls.length) {
     onComplete?.();
     return;
   }
   if (prefersReducedMotion()) {
-    gsap.killTweensOf(slotEls);
-    gsap.set(slotEls, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, scaleY: 1 });
+    snapDealRest(slotEls);
     onComplete?.();
     return;
   }
@@ -122,11 +132,12 @@ export function dealFromAbove(opts: {
         scale: 1,
         duration: 0.55,
         ease: "power3.in",
+        overwrite: "auto",
         onComplete: () => {
           gsap.fromTo(
             slot,
             { scaleY: 0.9 },
-            { scaleY: 1, duration: 0.2, ease: "back.out(2.4)" },
+            { scaleY: 1, duration: 0.2, ease: "back.out(2.4)", overwrite: "auto" },
           );
           if (i % 3 === 0) tableJolt(tableEl ?? null);
           onCardLand?.(i);
@@ -135,6 +146,7 @@ export function dealFromAbove(opts: {
       i * 0.05,
     );
   });
+  return tl;
 }
 
 /** Same rise the physical flip opens with — hover uses a smaller copy. */
