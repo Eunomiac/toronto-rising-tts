@@ -122,11 +122,21 @@ local function snapshotPayload(extra)
     sources[#sources + 1] = { key = key, label = key == "coterie" and "Coterie" or charNameFor(key), color = color }
     local list = {}
     for _, adv in ipairs(Projects.listAdvantagesForSource(key)) do
+      local category = adv.category
+      if type(category) ~= "string" or category == "" then
+        local arrayKey = type(adv.arrayKey) == "string" and adv.arrayKey or ""
+        if arrayKey:find("Merits", 1, true) then
+          category = "merits"
+        else
+          category = "backgrounds"
+        end
+      end
       list[#list + 1] = {
         name = adv.name,
         focus = adv.focus or "",
         label = adv.label,
         free = Projects.freeDotsForAdvantage(key, adv.name, adv.focus, nil),
+        category = category,
       }
     end
     advantages[key] = list

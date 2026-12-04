@@ -41,6 +41,15 @@ export type ChronicleAdvantage = {
   readonly focus: string;
   readonly label: string;
   readonly free: number;
+  /** Background vs Merit — from sheet list membership. Optional for older pushes. */
+  readonly category?: "backgrounds" | "merits";
+};
+
+export type ChronicleSpecialty = {
+  readonly skill: string;
+  readonly name: string;
+  readonly type?: string;
+  readonly decade?: number;
 };
 
 export type ChronicleDiscipline = {
@@ -53,6 +62,7 @@ export type ChronicleDiscipline = {
 
 export type ChroniclePcSlice = {
   readonly skills: Readonly<Record<string, number>>;
+  readonly specialties?: readonly ChronicleSpecialty[];
   readonly clan: string;
   readonly convictions: readonly string[];
   readonly disciplines: readonly ChronicleDiscipline[];
@@ -165,7 +175,7 @@ function validateDomainControl(value: unknown, where: string): string | null {
 
 function validatePcSlice(value: unknown, where: string): string | null {
   if (!isRecord(value)) return `${where} must be an object`;
-  const err = expectKeys(where, value, [
+  const baseKeys = [
     'beastDebilitation',
     'clan',
     'convictions',
@@ -173,13 +183,32 @@ function validatePcSlice(value: unknown, where: string): string | null {
     'domainControl',
     'skills',
     'touchstones',
-  ]);
+  ] as const;
+  const withSpecs = [...baseKeys, 'specialties'] as const;
+  const err =
+    expectKeys(where, value, withSpecs) === null
+      ? null
+      : expectKeys(where, value, baseKeys);
   if (err) return err;
   if (typeof value.clan !== 'string') return `${where}.clan must be a string`;
   if (!isRecord(value.skills)) return `${where}.skills must be an object`;
   for (const [skill, dots] of Object.entries(value.skills)) {
     if (typeof dots !== 'number' || !Number.isFinite(dots)) {
       return `${where}.skills.${skill} must be a number`;
+    }
+  }
+  if (value.specialties !== undefined) {
+    if (!Array.isArray(value.specialties)) return `${where}.specialties must be an array`;
+    for (let i = 0; i < value.specialties.length; i++) {
+      const row = value.specialties[i];
+      const path = `${where}.specialties[${i}]`;
+      if (!isRecord(row)) return `${path} must be an object`;
+      if (typeof row.skill !== 'string' || !row.skill) return `${path}.skill is required`;
+      if (typeof row.name !== 'string' || !row.name) return `${path}.name is required`;
+      if (row.type !== undefined && typeof row.type !== 'string') return `${path}.type must be a string`;
+      if (row.decade !== undefined && (typeof row.decade !== 'number' || !Number.isFinite(row.decade))) {
+        return `${path}.decade must be a number`;
+      }
     }
   }
   if (!Array.isArray(value.convictions)) return `${where}.convictions must be an array`;
@@ -267,12 +296,22 @@ export function validateChronicleSnapshot(body: unknown, sessionCode: string): s
       const row = rows[i];
       const path = `advantages.${sourceKey}[${i}]`;
       if (!isRecord(row)) return `${path} must be an object`;
-      const aErr = expectKeys(path, row, ['focus', 'free', 'label', 'name']);
+      const aErr =
+        expectKeys(path, row, ['category', 'focus', 'free', 'label', 'name']) === null
+          ? null
+          : expectKeys(path, row, ['focus', 'free', 'label', 'name']);
       if (aErr) return aErr;
       if (typeof row.name !== 'string' || typeof row.focus !== 'string' || typeof row.label !== 'string') {
         return `${path} name/focus/label must be strings`;
       }
       if (typeof row.free !== 'number' || !Number.isFinite(row.free)) return `${path}.free must be a number`;
+      if (
+        row.category !== undefined
+        && row.category !== 'backgrounds'
+        && row.category !== 'merits'
+      ) {
+        return `${path}.category must be backgrounds|merits`;
+      }
     }
   }
   if (!Array.isArray(body.projects)) return 'projects must be an array';

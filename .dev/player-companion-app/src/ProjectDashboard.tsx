@@ -137,21 +137,37 @@ function withLineBullets(value: string): string {
 type AdvantageCategory = "background" | "merit";
 
 function advantageCategoryOf(entry: ChronicleAdvantage): AdvantageCategory | null {
-  const raw = (entry as ChronicleAdvantage & { category?: string }).category;
+  const raw = entry.category;
   if (!raw || typeof raw !== "string") return null;
   const lower = raw.trim().toLowerCase();
   if (!lower) return null;
-  if (lower.includes("merit")) return "merit";
+  if (lower === "merits" || lower.includes("merit")) return "merit";
+  if (lower === "backgrounds" || lower.includes("background")) return "background";
   return "background";
 }
 
 function skillSpecialtiesFor(
-  pc: { specialties?: Readonly<Record<string, readonly string[] | string>> } | null | undefined,
+  pc:
+    | {
+        specialties?:
+          | readonly { skill: string; name: string }[]
+          | Readonly<Record<string, readonly string[] | string>>;
+      }
+    | null
+    | undefined,
   skill: string,
 ): string[] {
-  const raw = pc?.specialties?.[skill];
-  if (Array.isArray(raw)) return raw.map(String).map((part) => part.trim()).filter(Boolean);
-  if (typeof raw === "string" && raw.trim()) return [raw.trim()];
+  const raw = pc?.specialties;
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .filter((row) => typeof row === "object" && row && (row as { skill?: string }).skill === skill)
+      .map((row) => String((row as { name: string }).name).trim())
+      .filter(Boolean);
+  }
+  const bySkill = (raw as Record<string, readonly string[] | string>)[skill];
+  if (Array.isArray(bySkill)) return bySkill.map(String).map((part) => part.trim()).filter(Boolean);
+  if (typeof bySkill === "string" && bySkill.trim()) return [bySkill.trim()];
   return [];
 }
 
@@ -2119,14 +2135,7 @@ function ProjectModal({
     .map((skill) => {
       const value = pcSkills?.[skill] ?? 0;
       // Optional specialties degrade gracefully when the snapshot omits them.
-      const specialties = skillSpecialtiesFor(
-        pcSlice as
-          | (ChroniclePcSlice & {
-              specialties?: Readonly<Record<string, readonly string[] | string>>;
-            })
-          | undefined,
-        skill,
-      );
+      const specialties = skillSpecialtiesFor(pcSlice, skill);
       return { skill, value, label: formatSkillLabel(skill), specialties };
     })
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));

@@ -26,6 +26,12 @@ export type ChronicleSnapshot = {
   readonly sources: readonly { readonly key: string; readonly label: string; readonly color?: string }[];
   readonly pcs: Readonly<Record<string, {
     readonly skills: Readonly<Record<string, number>>;
+    readonly specialties: readonly {
+      readonly skill: string;
+      readonly name: string;
+      readonly type?: string;
+      readonly decade?: number;
+    }[];
     readonly clan: string;
     readonly convictions: readonly string[];
     readonly disciplines: readonly {
@@ -45,6 +51,7 @@ export type ChronicleSnapshot = {
     readonly focus: string;
     readonly label: string;
     readonly free: number;
+    readonly category: "backgrounds" | "merits";
   }[]>>;
   readonly projects: readonly {
     readonly id: string;
@@ -151,6 +158,36 @@ const parseSkills = (seat: Record<string, unknown>, playerData: Record<string, u
   return out;
 };
 
+const parseSpecialties = (
+  seat: Record<string, unknown>,
+  playerData: Record<string, unknown>,
+): { skill: string; name: string; type?: string; decade?: number }[] => {
+  const stats = isRecord(playerData.stats) ? playerData.stats : {};
+  const fromSeat = asArray(seat.specialties);
+  const fromStats = asArray(stats.specialties);
+  const source = fromSeat.length > 0 ? fromSeat : fromStats;
+  const out: { skill: string; name: string; type?: string; decade?: number }[] = [];
+  for (const row of source) {
+    if (!isRecord(row)) continue;
+    const skill = asString(row.skill);
+    const name = asString(row.name);
+    if (!skill || !name) continue;
+    const entry: { skill: string; name: string; type?: string; decade?: number } = { skill, name };
+    if (typeof row.type === "string" && row.type) entry.type = row.type;
+    if (typeof row.decade === "number" && Number.isFinite(row.decade)) entry.decade = row.decade;
+    out.push(entry);
+  }
+  return out;
+};
+
+const parseAdvantageCategory = (row: Record<string, unknown>): "backgrounds" | "merits" => {
+  const raw = asString(row.category);
+  if (raw === "merits" || raw === "backgrounds") return raw;
+  const arrayKey = asString(row.arrayKey);
+  if (arrayKey.includes("Merits")) return "merits";
+  return "backgrounds";
+};
+
 const beastDebilitation = (seat: Record<string, unknown>) =>
   asArray(seat.personalCards).flatMap((card) => {
     if (!isRecord(card)) return [];
@@ -207,7 +244,10 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
     }];
   });
 
-  const advantages: Record<string, { name: string; focus: string; label: string; free: number }[]> = {};
+  const advantages: Record<
+    string,
+    { name: string; focus: string; label: string; free: number; category: "backgrounds" | "merits" }[]
+  > = {};
   if (isRecord(projectsRaw.advantages)) {
     for (const [key, list] of Object.entries(projectsRaw.advantages)) {
       advantages[key] = asArray(list).flatMap((row) => {
@@ -217,6 +257,7 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
           focus: asString(row.focus),
           label: asString(row.label) || row.name,
           free: Math.floor(asNumber(row.free)),
+          category: parseAdvantageCategory(row),
         }];
       });
     }
@@ -255,6 +296,7 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
     const playerData = isRecord(seat.playerData) ? seat.playerData : {};
     pcs[charKey] = {
       skills: parseSkills(seat, playerData),
+      specialties: parseSpecialties(seat, playerData),
       clan: asString(seat.clan),
       convictions: asArray(seat.convictions).filter((line): line is string => typeof line === "string"),
       disciplines: parseDisciplines(playerData),

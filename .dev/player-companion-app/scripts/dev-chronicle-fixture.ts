@@ -45,36 +45,53 @@ const SKILL_DEFAULTS: Record<string, number> = {
   technology: 1,
 };
 
-const ADVANTAGES: Record<CharKey, { name: string; focus: string; label: string; free: number }[]> = {
+type Adv = {
+  name: string;
+  focus: string;
+  label: string;
+  free: number;
+  category: "backgrounds" | "merits";
+};
+
+const ADVANTAGES: Record<CharKey, Adv[]> = {
   fomorach: [
-    { name: "Haven", focus: "", label: "Haven", free: 2 },
-    { name: "Herd", focus: "", label: "Herd", free: 1 },
+    { name: "Haven", focus: "", label: "Haven", free: 2, category: "backgrounds" },
+    { name: "Herd", focus: "", label: "Herd", free: 1, category: "backgrounds" },
   ],
   rashid: [
-    { name: "Contacts", focus: "Street", label: "Contacts (Street)", free: 2 },
-    { name: "Resources", focus: "", label: "Resources", free: 1 },
+    { name: "Contacts", focus: "Street", label: "Contacts (Street)", free: 2, category: "backgrounds" },
+    { name: "Resources", focus: "", label: "Resources", free: 1, category: "backgrounds" },
   ],
   lordLucien: [
-    { name: "Status", focus: "Camarilla", label: "Status (Camarilla)", free: 3 },
-    { name: "Resources", focus: "", label: "Resources", free: 3 },
-    { name: "Retainers", focus: "", label: "Retainers", free: 2 },
+    { name: "Status", focus: "Camarilla", label: "Status (Camarilla)", free: 3, category: "backgrounds" },
+    { name: "Resources", focus: "", label: "Resources", free: 3, category: "backgrounds" },
+    { name: "Retainers", focus: "", label: "Retainers", free: 2, category: "backgrounds" },
   ],
   aishe: [
-    { name: "Status", focus: "", label: "Status", free: 2 },
-    { name: "Allies", focus: "Pack", label: "Allies (Pack)", free: 2 },
-    { name: "Haven", focus: "", label: "Haven", free: 1 },
-    { name: "Influence", focus: "City Hall", label: "Influence (City Hall)", free: 4 },
+    { name: "Status", focus: "", label: "Status", free: 2, category: "backgrounds" },
+    { name: "Allies", focus: "Pack", label: "Allies (Pack)", free: 2, category: "backgrounds" },
+    { name: "Haven", focus: "", label: "Haven", free: 1, category: "backgrounds" },
+    { name: "Influence", focus: "City Hall", label: "Influence (City Hall)", free: 4, category: "backgrounds" },
   ],
   blackCaesar: [
-    { name: "Influence", focus: "Docks", label: "Influence (Docks)", free: 2 },
-    { name: "Resources", focus: "", label: "Resources", free: 2 },
+    { name: "Influence", focus: "Docks", label: "Influence (Docks)", free: 2, category: "backgrounds" },
+    { name: "Resources", focus: "", label: "Resources", free: 2, category: "backgrounds" },
   ],
+};
+
+const SPECIALTIES: Record<CharKey, { skill: string; name: string; type: string }[]> = {
+  fomorach: [{ skill: "survival", name: "Urban", type: "standard" }],
+  rashid: [{ skill: "investigation", name: "Dead-Reckoning", type: "standard" }],
+  lordLucien: [{ skill: "etiquette", name: "Camarilla Court", type: "standard" }],
+  aishe: [{ skill: "animalKen", name: "Pack", type: "standard" }],
+  blackCaesar: [{ skill: "streetwise", name: "Docks", type: "standard" }],
 };
 
 function pcSlice(key: CharKey) {
   const meta = LABELS[key];
   return {
     skills: { ...SKILL_DEFAULTS },
+    specialties: SPECIALTIES[key],
     clan: meta.clan,
     convictions: [] as string[],
     disciplines: [] as unknown[],
