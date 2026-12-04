@@ -3428,6 +3428,16 @@ function GlobalRegisterTrackerDisplay(cfg)
     }
 end
 
+--- Page 3 advantage lists with StatMod painted on. Object scripts call this instead of bundling mechanic params.
+--- @param params table|nil `{ stats, mechanics }`
+--- @return table|nil `{ backgrounds, merits, flaws }`
+function GlobalPage3AdvantageLists(params)
+    if type(params) ~= "table" then
+        return nil
+    end
+    return require("lib.mechanic_params").page3Lists(params.stats, params.mechanics)
+end
+
 --- Build character sheet dot/box UI attribute updates (object scripts call via Global.call).
 --- TTS `call()` forwards only one parameter — pass a single params table.
 --- @param params table { playerID: string, pageNum: number|nil }

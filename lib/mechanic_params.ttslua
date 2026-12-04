@@ -566,6 +566,56 @@ function MP.advantageTempAndDisabled(advantages, name, focus, base, storedTemp)
   return tempCount, disabledCount
 end
 
+--- Copy page 3 advantage lists and paint StatMod onto temp and disabled.
+--- The character sheet object asks Global for this so it does not bundle this module.
+--- @param stats table|nil
+--- @param mechanics table|nil
+--- @return table `{ backgrounds, merits, flaws }`
+function MP.page3Lists(stats, mechanics)
+  stats = type(stats) == "table" and stats or {}
+  local _, _, advantages = MP.collectStatMods(stats, mechanics)
+  local function paint(entries)
+    if type(entries) ~= "table" then
+      return {}
+    end
+    if type(advantages) ~= "table" or #advantages == 0 then
+      return entries
+    end
+    local out = {}
+    for i = 1, #entries do
+      local entry = entries[i]
+      local tempCount = 0
+      local disabledCount = 0
+      if type(entry) == "table" then
+        tempCount, disabledCount = MP.advantageTempAndDisabled(
+          advantages, entry.name, entry.focus, entry.base, entry.temp
+        )
+      end
+      if (tempCount ~= 0 or disabledCount ~= 0) and type(entry) == "table" then
+        local copy = {}
+        for key, value in pairs(entry) do
+          copy[key] = value
+        end
+        if tempCount ~= 0 then
+          copy.temp = math.floor(tonumber(entry.temp) or 0) + tempCount
+        end
+        if disabledCount ~= 0 then
+          copy.disabled = math.floor(tonumber(entry.disabled) or 0) + disabledCount
+        end
+        out[i] = copy
+      else
+        out[i] = entry
+      end
+    end
+    return out
+  end
+  return {
+    backgrounds = paint(stats.backgrounds),
+    merits = paint(stats.merits),
+    flaws = paint(stats.flaws),
+  }
+end
+
 --- How much Health or Willpower should move because a StatMod changed Stamina, Resolve, or Composure.
 --- The tracker moves by the same amount the trait's rating moved.
 --- @param stats table|nil

@@ -94,7 +94,7 @@ Columns: **Delivery** = host-executed event vs clicker-only. **Tier** = A UI / B
 | `GlobalPostRollModifyPool` / `GlobalPostRollAddDie` / `GlobalPostRollRemoveDie` | B+C | W4 | ST post-roll pool |
 | `GlobalStRerollDiceByGuids` | B+C | W4 | ST roll panel selective dice reroll (TOR-224) |
 | `GlobalClearFinishedRollsOffTable` | B+C | — | Called from `RSL.alertAndBlockIfDiceOnTable` (scene apply, table switch) only when dice are loose: clears finished, broadcast rolls (PC post-broadcast cleanup, confirmed non-held ST drawers); clears nothing while a roll is live or a drawer holds its result |
-| `GlobalGetRollPhase`, `GlobalResolveSheetPlayerID`, `GlobalGetMergedPlayerData`, `GlobalGetRelationshipsForChar`, `GlobalGetSeatLayoutCenterPoint`, `GlobalIsPlayerDiceBagEnabled`, `GlobalCollectSheetImageUpdates`, `GlobalCollectPersonalConditionSheetUpdates` | A | — | read-only (`GlobalGetRelationshipsForChar`: Page 4 object scripts, called from the page fingerprint on each sheet refresh). Personal-condition paint is attributes for page 1 resonance/dyscrasia and the six page 2 cards. |
+| `GlobalGetRollPhase`, `GlobalResolveSheetPlayerID`, `GlobalGetMergedPlayerData`, `GlobalGetRelationshipsForChar`, `GlobalGetSeatLayoutCenterPoint`, `GlobalIsPlayerDiceBagEnabled`, `GlobalCollectSheetImageUpdates`, `GlobalCollectPersonalConditionSheetUpdates`, `GlobalPage3AdvantageLists` | A | — | read-only (`GlobalGetRelationshipsForChar`: Page 4 object scripts, called from the page fingerprint on each sheet refresh). Personal-condition paint is attributes for page 1 resonance/dyscrasia and the six page 2 cards. Page 3 asks for advantage lists with StatMod already painted, so the sheet object does not bundle the mechanic parser. |
 
 ### Sync orchestrator
 
