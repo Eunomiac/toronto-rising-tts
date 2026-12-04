@@ -24,8 +24,9 @@ export type DebugSeedTokenFactory = {
 /**
  * Chronicle “today” for debug seeds — keep in sync with
  * `scripts/dev-chronicle-fixture.ts` `presentDay`.
- * Most fixtures start just before this day so projectDie×increment ends stay future;
+ * Most fixtures start on or before this day so projectDie×increment ends stay future;
  * dedicated samples cover past-due and zero-duration Complete.
+ * Start dates must never be after present day (projects cannot start in the future).
  */
 export const DEBUG_PRESENT_DAY: NonNullable<ProjectDraft["startDate"]> = {
   year: 2026,
@@ -33,7 +34,7 @@ export const DEBUG_PRESENT_DAY: NonNullable<ProjectDraft["startDate"]> = {
   day: 4,
 };
 
-/** Default start for configured fixtures (a few days before present). */
+/** Default start for configured fixtures (a few days before present, never after). */
 const START: ProjectDraft["startDate"] = { year: 2026, month: 12, day: 1 };
 
 /** Rotate duration knobs so debug end-date banners are not all identical. */

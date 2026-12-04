@@ -65,6 +65,18 @@ describe("project debug fixtures", () => {
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stToken).toBe("st-debug");
   });
 
+  it("never starts a debug project after the chronicle present day", () => {
+    const fixtures = buildDebugProjectFixtures(tokens());
+    for (const row of fixtures) {
+      const start = row.draft?.startDate;
+      if (!start) continue;
+      expect(
+        compareProjectDates(start, DEBUG_PRESENT_DAY),
+        `${row.draft?.title} start ${JSON.stringify(start)}`,
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+
   it("keeps configured end dates in the future except Backdated and Zero Duration", () => {
     const fixtures = buildDebugProjectFixtures(tokens());
     const pastOrToday = new Set(["Backdated", "Zero Duration"]);

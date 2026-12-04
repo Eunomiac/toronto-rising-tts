@@ -17,6 +17,7 @@ import {
 } from "./identity";
 import {
   approveComplete,
+  compareProjectDates,
   createProject,
   deckHref,
   emptyProjectDraft,
@@ -488,20 +489,26 @@ function WheelNumberInput({
   );
 }
 
+function toDateIso(value: { year: number; month: number; day: number }): string {
+  return `${value.year}-${String(value.month).padStart(2, "0")}-${String(value.day).padStart(2, "0")}`;
+}
+
 /** Calendar-only start date: shows "Sep. 30, 2026"; click opens the native picker (no free typing). */
 function StartDatePicker({
   value,
   disabled,
+  maxDate,
   onChange,
 }: {
   value: { year: number; month: number; day: number } | null;
   disabled?: boolean;
+  /** Chronicle present day — projects cannot start after today. */
+  maxDate?: { year: number; month: number; day: number } | null;
   onChange: (next: { year: number; month: number; day: number } | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const iso = value
-    ? `${value.year}-${String(value.month).padStart(2, "0")}-${String(value.day).padStart(2, "0")}`
-    : "";
+  const iso = value ? toDateIso(value) : "";
+  const maxIso = maxDate ? toDateIso(maxDate) : undefined;
 
   const openPicker = () => {
     const el = inputRef.current;
@@ -530,6 +537,7 @@ function StartDatePicker({
         className="project-modal__date-native"
         disabled={disabled}
         value={iso}
+        max={maxIso}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -539,7 +547,11 @@ function StartDatePicker({
             return;
           }
           const [year, month, day] = raw.split("-").map(Number);
-          onChange({ year: year!, month: month!, day: day! });
+          let next = { year: year!, month: month!, day: day! };
+          if (maxDate && compareProjectDates(next, maxDate) > 0) {
+            next = { ...maxDate };
+          }
+          onChange(next);
         }}
       />
     </div>
@@ -2413,32 +2425,47 @@ function ProjectModal({
   const contributorCount = draft.pcContributors.length + draft.otherContributors.length;
 
   useEffect(() => {
-    const next = row.draft ?? emptyProjectDraft("", row.charKey);
+    let next = row.draft ?? emptyProjectDraft("", row.charKey);
+    const day = snapshot?.presentDay;
     // ST submitted form: default Start to the chronicle present-day clock when unset.
-    if (stEdit && !next.startDate && snapshot?.presentDay) {
-      const day = snapshot.presentDay;
-      setDraft({
-        ...next,
-        startDate: { year: day.year, month: day.month, day: day.day },
-      });
-    } else {
-      setDraft(next);
+    // Never keep a start after present day — projects cannot begin in the future.
+    if (stEdit && day) {
+      if (!next.startDate) {
+        next = {
+          ...next,
+          startDate: { year: day.year, month: day.month, day: day.day },
+        };
+      } else if (compareProjectDates(next.startDate, day) > 0) {
+        next = {
+          ...next,
+          startDate: { year: day.year, month: day.month, day: day.day },
+        };
+      }
     }
+    setDraft(next);
     setOtherContributorsText(next.otherContributors.join(", "));
     setEditingTitle(false);
     setGoalPulse(false);
   }, [row, stEdit, snapshot?.presentDay?.year, snapshot?.presentDay?.month, snapshot?.presentDay?.day]);
 
-  // If the chronicle snapshot arrives after the modal is already open, fill Start then.
+  // If the chronicle snapshot arrives after the modal is already open, fill / clamp Start.
   useEffect(() => {
     if (!stEdit || !snapshot?.presentDay) return;
     const day = snapshot.presentDay;
     setDraft((current) => {
-      if (current.startDate) return current;
-      return {
-        ...current,
-        startDate: { year: day.year, month: day.month, day: day.day },
-      };
+      if (!current.startDate) {
+        return {
+          ...current,
+          startDate: { year: day.year, month: day.month, day: day.day },
+        };
+      }
+      if (compareProjectDates(current.startDate, day) > 0) {
+        return {
+          ...current,
+          startDate: { year: day.year, month: day.month, day: day.day },
+        };
+      }
+      return current;
     });
   }, [stEdit, snapshot?.presentDay?.year, snapshot?.presentDay?.month, snapshot?.presentDay?.day]);
 
@@ -2787,6 +2814,7 @@ function ProjectModal({
                     <StartDatePicker
                       value={draft.startDate}
                       disabled={busy}
+                      maxDate={snapshot?.presentDay ?? null}
                       onChange={(startDate) => setDraft({ ...draft, startDate })}
                     />
                   </label>

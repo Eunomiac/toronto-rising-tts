@@ -2,6 +2,7 @@ import { isStoryteller, type CharacterKey, type CompanionUser } from "./identity
 import {
   approveComplete,
   baseRequiredStake,
+  compareProjectDates,
   endDateFrom,
   emptyProjectDraft,
   isProjectContributor,
@@ -295,6 +296,7 @@ export async function seedDebugProjects(token: string): Promise<{
 
 export {
   approveComplete,
+  compareProjectDates,
   emptyProjectDraft,
   endDateFrom,
   isProjectDue,
