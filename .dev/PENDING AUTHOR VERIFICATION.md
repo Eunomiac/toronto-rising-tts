@@ -31,6 +31,22 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🔴 TOR-831 — Chronicle snapshot sends Background/Merit category and skill specialties
+
+**How to verify:** Save & Play so the projects snapshot includes advantage `category`. Restart or refresh the Storyteller Dashboard so it can push a live chronicle snapshot. On the companion Project Dashboard, open a Submitted project as Storyteller. In the Skill dropdown, a skill that has specialties should list them after the rating (for example Investigation (2) (Dead-Reckoning)). In the Advantage dropdown, Backgrounds should sort above Merits, and Merits should look italic and a bit dimmer.
+
+#### 🟡 TOR-830 — StatMod, a Willpower reroll link, and No Resonance
+
+An agent can check the id parsing. You still need to see the sheet dots, the resonance tag, and a Willpower reroll in TTS.
+
+**How to verify:** Save & Play, then load the chronicle save you already have. On the Storyteller Dashboard, open a seat that has a resonance and add a Condition whose mechanic is No Resonance. The resonance tag and any dyscrasia should leave the character sheet. The resonance grid should still show the stored resonance, with a note that it is not on the sheet. Remove that Condition and the tag should come back. Add a Condition with the custom mechanic `StatMod:Awareness:-2`. Two Awareness dots should show as disabled and should not count, and they should return to normal when you remove the Condition. A bonus such as `StatMod:politics:2` should add two white temporary Politics dots. `StatMod:resolve:half` should disable half of Resolve, counting temporary dots and rounding up, and Willpower should drop by that same amount. `StatMod:stamina:zero` should disable every Stamina dot and drop Health by that same amount. Launch rolls at the Discovery District should gain 2 dice from `RollMod:launch:2`. A Willpower reroll limit of 2 is now `WPRerollLimit:2`, and a session-start refresh of 1 is `WPRefresh:1`. For a character with more than one Status, `StatMod:Status:Camarilla:+1` should move only the Camarilla Status dots. Add `WPRerollLink:` plus another character's key, such as `WPRerollLink:aishe`, then spend Willpower to reroll. The named character should take one superficial Willpower damage. The mechanic list should no longer offer Major Claim: West Queen West, Major Claim: Dupont by the Castle, Oracular Static, or a separate Blood Potency +1 entry. Those are now `StatMod:politics:2`, `StatMod:etiquette:2`, `StatMod:awareness:-2`, and `StatMod:bloodPotency:1`. Take the table to Dupont by the Castle. A character who has Blood Potency should gain one dot from the district. A character with no Blood Potency rating should not gain a tracker.
+
+#### 🟡 TOR-829 — Mechanic map is no longer called a list of Conditions
+
+An agent can confirm the saved names after a load. You still need to see the live seats and the dashboard labels.
+
+**How to verify:** Save & Play, then load the chronicle save you already have. Seats that had frenzy, a blindfold, torpor, or a location effect should still have them. On the Storyteller Dashboard Scenes tab, the scene list is labeled Mechanics, and a district or site that carries an effect still shows it. Open roll options during a roll: the toggles are labeled Roll mechanics, and Apply still changes that roll. Add a sheet Condition that names a mechanic, remove the card, and confirm that mechanic turns off only when the card owned it.
+
 #### 🔴 TOR-828 — Companion always uses tts-tr (no session= in the address)
 
 **How to verify:** Publish the companion (FULL or `player-map:publish`) and restart the Storyteller Dashboard so the hard-coded push is live. In a fresh browser with no site data, open the companion with no query string, pick a character, and confirm the address gets `user=` but not `session=`. Open Project Dashboard and a project as Storyteller: skills / advantages / present day should still load after a chronicle push. Dashboard “open project” links should work the same without `session=` in the URL.
