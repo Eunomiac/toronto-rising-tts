@@ -578,18 +578,13 @@ export function ongoingProgressFilled(
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
   const duration = projectDurationBlocks(draft);
-  // Zero duration is incomplete setup — do not paint the die as finished.
-  if (duration < 1) return 0;
+  // Zero duration → end equals start; treat the die as fully resolved once due.
+  if (duration <= 0) return compareProjectDates(present, draft.startDate) >= 0 ? 10 : 0;
   const elapsed = countElapsedIncrements(draft, present);
   return Math.max(0, Math.min(10, elapsed));
 }
 
-/**
- * True when the derived end date is on or before the present-day clock.
- * That date compare is the whole rule. Duration must be at least one block first:
- * with a zero die, endDateFrom collapses to startDate, and the same compare would
- * falsely mark a brand-new Ongoing project Complete.
- */
+/** True when the derived end date is on or before the present-day clock. */
 export function isProjectDue(
   draft: Pick<
     ProjectDraft,
@@ -598,8 +593,6 @@ export function isProjectDue(
   present: ProjectDate | null | undefined,
 ): boolean {
   if (!draft || !present) return false;
-  if (!draft.startDate || !draft.incrementUnit) return false;
-  if (projectDurationBlocks(draft) < 1) return false;
   const end = endDateFrom(draft);
   if (!end) return false;
   return compareProjectDates(present, end) >= 0;
