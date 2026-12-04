@@ -74,13 +74,17 @@ export function Board({
     { scope: rootRef, dependencies: [view.id] },
   );
 
-  // Initial deal runs in a normal effect so GSAP context cleanup cannot interrupt it.
+  // Initial deal runs in a normal effect so useGSAP context.revert cannot abort it.
+  // Strict Mode remounts once: cleanup must clear dealtFor and snap any in-flight
+  // drop so the second mount can deal on the live nodes (skipping left cards stuck
+  // visible with no animation, and could leave is-dealing / pointer-events none).
   useEffect(() => {
     if (dealtFor.current === view.id) return;
     dealtFor.current = view.id;
     prevSlots.current = view.slots.map((s) => s?.id ?? null);
 
     let cancelled = false;
+    let finished = false;
     let raf = 0;
     beginDealLock();
     window.clearTimeout(settleTimerRef.current);
@@ -101,6 +105,7 @@ export function Board({
             // Half-second settle before rock / pointer / replacement path may run.
             settleTimerRef.current = window.setTimeout(() => {
               if (cancelled) return;
+              finished = true;
               clearDealLock();
               rockRef.current?.kill();
               rockRef.current = tableRock(tableRef.current);
@@ -113,10 +118,16 @@ export function Board({
       cancelled = true;
       window.cancelAnimationFrame(raf);
       window.clearTimeout(settleTimerRef.current);
-      // Leave in-flight deal tweens alone — killing them was the interrupt.
-      // Strict Mode remount keeps dealtFor so the second mount skips a second deal;
-      // fresh nodes render at rest (visible), which is preferable to mid-drop kills.
+      const tl = dealTlRef.current;
       dealTlRef.current = null;
+      if (tl) tl.kill();
+      const grid = gridRef.current;
+      if (grid) {
+        snapDealRest(Array.from(grid.querySelectorAll(".card-slot:not(.empty)")));
+        grid.classList.remove("is-dealing");
+      }
+      // Incomplete deal (Strict Mode first pass, or aborted id change): allow a fresh run.
+      if (!finished) dealtFor.current = null;
     };
   }, [view.id, beginDealLock, clearDealLock]);
 

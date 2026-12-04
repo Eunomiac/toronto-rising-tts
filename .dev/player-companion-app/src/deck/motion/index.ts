@@ -154,25 +154,29 @@ const FLIP_RAISE = { y: -48, z: 60, scale: 1.06 } as const;
 const HOVER_RAISE = { y: -14, z: 18, scale: 1.02 } as const;
 
 /**
- * Face-down hover: same off-board raise as the start of physicalFlip
- * (y + z + scale on the slot), just a shorter distance.
+ * Face-down hover: same raise distances as the start of physicalFlip, applied to
+ * the inner flipper only. Transforming the slot button itself (y/z/scale) under
+ * the tipped perspective bloated hit-testing so the first hover ate the board.
  */
 export function magneticLift(el: Element | null, on: boolean) {
   if (!el) return;
   const root = el as HTMLElement;
   // Opening deal / physical flip own slot transforms — never killTweensOf mid-motion.
   if (root.closest(".is-dealing") || root.classList.contains("is-flipping")) return;
-  // Undo any older flipper-only lift so it cannot fight the slot raise.
-  const flipper = root.querySelector(".card-flipper");
-  if (flipper) gsap.set(flipper, { y: 0, z: 0, scale: 1 });
+  const flipper = root.querySelector(".card-flipper") as HTMLElement | null;
+  if (!flipper) return;
+
+  // Clear any leftover slot-level hover raise from older builds.
+  gsap.killTweensOf(root);
+  gsap.set(root, { y: 0, z: 0, scale: 1 });
 
   if (prefersReducedMotion()) {
-    gsap.set(root, { y: 0, z: 0, scale: 1 });
+    gsap.set(flipper, { y: 0, z: 0, scale: 1 });
     return;
   }
 
-  gsap.killTweensOf(root);
-  gsap.to(root, {
+  gsap.killTweensOf(flipper);
+  gsap.to(flipper, {
     y: on ? HOVER_RAISE.y : 0,
     z: on ? HOVER_RAISE.z : 0,
     scale: on ? HOVER_RAISE.scale : 1,
