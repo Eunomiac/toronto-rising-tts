@@ -23,19 +23,19 @@ export type DebugSeedTokenFactory = {
 
 /**
  * Chronicle “today” for debug seeds — keep in sync with
- * `scripts/dev-chronicle-fixture.ts` `presentDay`.
+ * `scripts/dev-chronicle-fixture.ts` `presentDay` (Toronto Rising in-game date).
  * Most fixtures start on or before this day so projectDie×increment ends stay future;
  * dedicated samples cover past-due and zero-duration Complete.
  * Start dates must never be after present day (projects cannot start in the future).
  */
 export const DEBUG_PRESENT_DAY: NonNullable<ProjectDraft["startDate"]> = {
   year: 2026,
-  month: 12,
-  day: 4,
+  month: 9,
+  day: 22,
 };
 
-/** Default start for configured fixtures (a few days before present, never after). */
-const START: ProjectDraft["startDate"] = { year: 2026, month: 12, day: 1 };
+/** Default start for configured fixtures (before present, never after). */
+const START: ProjectDraft["startDate"] = { year: 2026, month: 9, day: 1 };
 
 /** Rotate duration knobs so debug end-date banners are not all identical. */
 const DEBUG_DURATIONS: readonly Pick<ProjectDraft, "incrementUnit" | "incrementNum">[] = [
@@ -481,8 +481,8 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
         "aishe",
         "Post-stake Ongoing card — end-date banner and progress chrome only (no further mechanics yet).",
         {
-          // Future end relative to DEBUG_PRESENT_DAY so this stays In Progress.
-          startDate: { year: 2026, month: 11, day: 1 },
+          // Start on/before present; end stays in the future so this stays In Progress.
+          startDate: { year: 2026, month: 9, day: 1 },
           incrementUnit: "months",
           incrementNum: 1,
           projectDie: 10,
