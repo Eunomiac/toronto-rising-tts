@@ -21,7 +21,20 @@ export type DebugSeedTokenFactory = {
   now?: number;
 };
 
-const START: ProjectDraft["startDate"] = { year: 2026, month: 1, day: 15 };
+/**
+ * Chronicle “today” for debug seeds — keep in sync with
+ * `scripts/dev-chronicle-fixture.ts` `presentDay`.
+ * Most fixtures start just before this day so projectDie×increment ends stay future;
+ * dedicated samples cover past-due and zero-duration Complete.
+ */
+export const DEBUG_PRESENT_DAY: NonNullable<ProjectDraft["startDate"]> = {
+  year: 2026,
+  month: 12,
+  day: 4,
+};
+
+/** Default start for configured fixtures (a few days before present). */
+const START: ProjectDraft["startDate"] = { year: 2026, month: 12, day: 1 };
 
 /** Rotate duration knobs so debug end-date banners are not all identical. */
 const DEBUG_DURATIONS: readonly Pick<ProjectDraft, "incrementUnit" | "incrementNum">[] = [
@@ -467,12 +480,51 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
         "aishe",
         "Post-stake Ongoing card — end-date banner and progress chrome only (no further mechanics yet).",
         {
-          // Pin a future end relative to the Sep 22 present-day fixture so this
-          // stays under In Progress instead of flipping to Resolved Complete.
-          startDate: { year: 2026, month: 9, day: 1 },
+          // Future end relative to DEBUG_PRESENT_DAY so this stays In Progress.
+          startDate: { year: 2026, month: 11, day: 1 },
           incrementUnit: "months",
           incrementNum: 1,
           projectDie: 10,
+          projectDieModifier: 0,
+        },
+      ),
+      finalTotal: 1,
+      subjectMargin: 1,
+      subjectResult: "Win",
+      createdAtOffset: next(),
+    }),
+    session(tokens, {
+      charKey: "rashid",
+      stage: "ongoing",
+      draft: configuredDraft(
+        "Backdated",
+        "rashid",
+        "Ongoing with an end date already past the chronicle present day — shows under Resolved as Complete.",
+        {
+          startDate: { year: 2026, month: 6, day: 1 },
+          incrementUnit: "months",
+          incrementNum: 1,
+          projectDie: 3,
+          projectDieModifier: 0,
+        },
+      ),
+      finalTotal: 1,
+      subjectMargin: 1,
+      subjectResult: "Win",
+      createdAtOffset: next(),
+    }),
+    session(tokens, {
+      charKey: "fomorach",
+      stage: "ongoing",
+      draft: configuredDraft(
+        "Zero Duration",
+        "fomorach",
+        "Zero project-die duration; start equals present day — end is today, so Complete immediately.",
+        {
+          startDate: { ...DEBUG_PRESENT_DAY },
+          incrementUnit: "months",
+          incrementNum: 1,
+          projectDie: 0,
           projectDieModifier: 0,
         },
       ),

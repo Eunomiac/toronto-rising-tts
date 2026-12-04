@@ -4,6 +4,9 @@
 import { describe, expect, it } from "vitest";
 import {
   approveComplete,
+  compareProjectDates,
+  endDateFrom,
+  isProjectDue,
   requiredStake,
   stakeNeedsAttention,
   stakeRequirementsMet,
@@ -12,6 +15,7 @@ import {
   buildDebugProjectFixtures,
   configuredDraft,
   DEBUG_COMPLICATIONS_TITLE,
+  DEBUG_PRESENT_DAY,
   outcomeCrit,
   outcomeWin,
   replaceProjectSessions,
@@ -50,11 +54,36 @@ describe("project debug fixtures", () => {
     expect(byTitle["Outcome Crit"]?.draft?.launchOutcome?.label).toBe("Critical Win");
     expect(byTitle["Complete"]?.status).toBe("finished");
     expect(byTitle["Abandoned"]?.status).toBe("abandoned");
+    expect(byTitle["Backdated"]?.stage).toBe("ongoing");
+    expect(byTitle["Zero Duration"]?.stage).toBe("ongoing");
+    expect(byTitle["Zero Duration"]?.draft?.projectDie).toBe(0);
+    expect(byTitle["Zero Duration"]?.draft?.startDate).toEqual(DEBUG_PRESENT_DAY);
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stage).toBe("complications");
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.deckRoomId).toBeUndefined();
     // Watch / deckHref authorize with session.stToken — must stay the shared library token
     // (seed wires GameRoom with the same stToken; do not invent a divergent room ST token).
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stToken).toBe("st-debug");
+  });
+
+  it("keeps configured end dates in the future except Backdated and Zero Duration", () => {
+    const fixtures = buildDebugProjectFixtures(tokens());
+    const pastOrToday = new Set(["Backdated", "Zero Duration"]);
+    for (const row of fixtures) {
+      const draft = row.draft;
+      if (!draft?.startDate || !draft.incrementUnit) continue;
+      const end = endDateFrom(draft);
+      expect(end, row.draft?.title).not.toBeNull();
+      const title = draft.title;
+      if (pastOrToday.has(title)) {
+        expect(isProjectDue(draft, DEBUG_PRESENT_DAY), title).toBe(true);
+      } else {
+        expect(compareProjectDates(DEBUG_PRESENT_DAY, end!), title).toBeLessThan(0);
+      }
+    }
+    const zero = fixtures.find((row) => row.draft?.title === "Zero Duration")!;
+    expect(endDateFrom(zero.draft!)).toEqual(DEBUG_PRESENT_DAY);
+    const backdated = fixtures.find((row) => row.draft?.title === "Backdated")!;
+    expect(compareProjectDates(endDateFrom(backdated.draft!)!, DEBUG_PRESENT_DAY)).toBeLessThan(0);
   });
 
   it("matches stake helpers for Solo vs Met", () => {

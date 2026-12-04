@@ -109,7 +109,7 @@ export function devChronicleFixture(sessionCode: string) {
     sessionCode,
     updatedAt: new Date().toISOString(),
     source: "offline" as const,
-    presentDay: { year: 2026, month: 9, day: 22 },
+    presentDay: { year: 2026, month: 12, day: 4 },
     sources: [
       ...CHAR_KEYS.map((key) => ({
         key,
