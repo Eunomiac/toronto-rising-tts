@@ -1,6 +1,7 @@
-import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import type { PublicGameView } from "../engine/game";
 import {
+  clearMagneticLift,
   enhancePulse,
   magneticLift,
   negateFlash,
@@ -51,6 +52,11 @@ export function CardSlot({
   const trackedId = useRef(slot?.id ?? null);
   const longPress = useRef<number | null>(null);
   const flipping = useRef(false);
+  const onFaceUpEnterRef = useRef(onFaceUpEnter);
+  onFaceUpEnterRef.current = onFaceUpEnter;
+
+  // State (not a ref) so hover handlers switch to leap-to-read as soon as the flip finishes.
+  const [faceUpChrome, setFaceUpChrome] = useState(() => slot?.up ?? false);
 
   // Reset transition trackers when this button hosts a different card id.
   useEffect(() => {
@@ -60,6 +66,8 @@ export function CardSlot({
       wasUp.current = slot.up;
       wasEnhanced.current = slot.enhanced;
       wasNegated.current = slot.negated;
+      setFaceUpChrome(slot.up);
+      flipping.current = false;
     }
   }, [slot]);
 
@@ -69,16 +77,26 @@ export function CardSlot({
     if (slot.up && !wasUp.current && slot.imageStem) {
       wasUp.current = true;
       flipping.current = true;
+      setFaceUpChrome(false);
+      clearMagneticLift(ref.current);
       physicalFlip(ref.current, faceSrcFor(slot), () => {
         flipping.current = false;
+        setFaceUpChrome(true);
+        // Pointer often never leaves during the flip — open the read hover if still over.
+        const el = ref.current;
+        if (el?.matches(":hover")) {
+          onFaceUpEnterRef.current(el);
+        }
       });
       return;
     }
     if (slot.up && wasUp.current) {
       ref.current?.classList.add("is-flipped");
+      setFaceUpChrome(true);
     }
     if (!slot.up) {
       flipping.current = false;
+      setFaceUpChrome(false);
     }
   }, [slot]);
 
@@ -102,12 +120,10 @@ export function CardSlot({
     return <div className="card-slot empty" aria-hidden />;
   }
 
-  // Local flip bookkeeping only — using slot.up here would flash the face before the animation.
-  const localFaceUp = wasUp.current;
   // Art is allowed in the DOM only after the public view includes imageStem (face-up).
   const faceSrc = slot.imageStem ? faceSrcFor(slot) : "";
   const showRevalue =
-    localFaceUp &&
+    faceUpChrome &&
     slot.revalued &&
     Number.isInteger(slot.value) &&
     slot.value >= -5 &&
@@ -119,8 +135,8 @@ export function CardSlot({
       type="button"
       className={[
         "card-slot",
-        localFaceUp ? "face-up" : "face-down",
-        localFaceUp ? "is-flipped" : "",
+        faceUpChrome ? "face-up" : "face-down",
+        faceUpChrome ? "is-flipped" : "",
         selected && storyteller ? "selected" : "",
         highlighted ? "highlight-pick" : "",
         canFlip ? "flippable" : "",
@@ -129,10 +145,11 @@ export function CardSlot({
         .filter(Boolean)
         .join(" ")}
       onClick={() => {
-        if (flipping.current) return;
+        if (flipping.current || ref.current?.classList.contains("is-flipping")) return;
         pressFeedback(ref.current);
         if (!slot.up && canFlip) {
           // Do not paint the face locally — wait for the revealed public view.
+          clearMagneticLift(ref.current);
           flipping.current = true;
           onFlip();
           return;
@@ -159,7 +176,8 @@ export function CardSlot({
       }}
       onPointerEnter={() => {
         if (!ref.current) return;
-        if (!localFaceUp) {
+        if (flipping.current || ref.current.classList.contains("is-flipping")) return;
+        if (!faceUpChrome) {
           magneticLift(ref.current, true);
           return;
         }
@@ -167,15 +185,16 @@ export function CardSlot({
       }}
       onPointerLeave={() => {
         if (longPress.current) window.clearTimeout(longPress.current);
-        if (!localFaceUp) {
+        if (flipping.current || ref.current?.classList.contains("is-flipping")) return;
+        if (!faceUpChrome) {
           magneticLift(ref.current, false);
           return;
         }
         onFaceUpLeave();
       }}
-      disabled={localFaceUp ? false : !canFlip}
+      disabled={faceUpChrome ? false : !canFlip}
       aria-label={
-        localFaceUp && slot.name
+        faceUpChrome && slot.name
           ? `${slot.name}${slot.enhanced ? " (enhanced)" : ""}${slot.negated ? " (negated)" : ""}`
           : `Face-down complication in slot ${slot.slot}`
       }
@@ -193,7 +212,7 @@ export function CardSlot({
             alt=""
             draggable={false}
           />
-          {localFaceUp && slot.negated && (
+          {faceUpChrome && slot.negated && (
             <img
               className="card-overlay negated"
               src="/assets/overlays/overlay-negated.webp"

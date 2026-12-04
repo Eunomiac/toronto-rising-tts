@@ -171,8 +171,8 @@ export function magneticLift(el: Element | null, on: boolean) {
   gsap.killTweensOf(root);
   gsap.set(root, { y: 0, z: 0, scale: 1 });
 
-  // Never raise during deal/flip — but always allow settle-to-rest on leave.
-  if (on && (root.closest(".is-dealing") || root.classList.contains("is-flipping"))) {
+  // Never touch the flipper during deal/flip — leave used to kill rotateY mid-flip.
+  if (root.closest(".is-dealing") || root.classList.contains("is-flipping")) {
     return;
   }
 
@@ -215,6 +215,18 @@ export function magneticLift(el: Element | null, on: boolean) {
       overwrite: "auto",
     },
   );
+}
+
+/** Snap face-down hover raise off before a flip starts (safe while not is-flipping yet). */
+export function clearMagneticLift(el: Element | null) {
+  if (!el) return;
+  const root = el as HTMLElement;
+  const flipper = root.querySelector(".card-flipper") as HTMLElement | null;
+  gsap.killTweensOf(root);
+  gsap.set(root, { y: 0, z: 0, scale: 1 });
+  if (!flipper || root.classList.contains("is-flipping")) return;
+  gsap.killTweensOf(flipper);
+  gsap.set(flipper, { y: 0, z: 0, scale: 1 });
 }
 
 /** Real face art is 630×879 (not the old 416×542 authoring note). */
