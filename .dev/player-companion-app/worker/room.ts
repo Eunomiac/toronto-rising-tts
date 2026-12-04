@@ -183,9 +183,10 @@ export class GameRoom extends Server<RoomEnv> {
     const role = state?.role;
     if (!role) return;
     const view = publicView(this.game);
+    const sessionId = this.meta?.sessionId;
     const msg: ServerMessage = this.game.ended
-      ? { type: "ended", view }
-      : { type: "state", view, role };
+      ? { type: "ended", view, sessionId }
+      : { type: "state", view, role, sessionId };
     this.send(conn, msg);
   }
 
@@ -208,8 +209,10 @@ export class GameRoom extends Server<RoomEnv> {
       const wasEnded = this.game.ended;
       this.applyIntent(state.role, parsed.intent);
       await this.persist();
-      this.broadcastState();
+      // Resolve the project (or finish the table-roll) before clients see `ended`,
+      // so a Stop → dashboard handoff loads the updated stage on first fetch.
       if (this.game?.ended && !wasEnded) await this.notifyFinished();
+      this.broadcastState();
     } catch (err) {
       this.send(conn, {
         type: "error",

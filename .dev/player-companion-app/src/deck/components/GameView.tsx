@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
@@ -9,13 +10,26 @@ export function GameView({
   role,
   token,
   playerUrl,
+  onEnded,
 }: {
   roomId: string;
   role: ClientRole;
   token: string;
   playerUrl?: string;
+  /** Fired once when this client first sees the sealed board (player Stop / auto-end). */
+  onEnded?: (sessionId: string | null) => void;
 }) {
-  const { view, error, connected, sendIntent } = useGameRoom(roomId, role, token);
+  const { view, sessionId, error, connected, sendIntent } = useGameRoom(roomId, role, token);
+  const wasEnded = useRef(false);
+
+  useEffect(() => {
+    if (!view) return;
+    if (view.ended && !wasEnded.current) {
+      wasEnded.current = true;
+      onEnded?.(sessionId);
+    }
+    if (!view.ended) wasEnded.current = false;
+  }, [view, sessionId, onEnded]);
 
   if (error && !view) {
     return (

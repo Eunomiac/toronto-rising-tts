@@ -976,7 +976,15 @@ export function ProjectDashboard({
           const hit = list.find((row) => row.id === focusId);
           if (hit?.kind === "project-launch") {
             setActive(hit);
-            if (storyteller) {
+            if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
+            // Post-Complications handoff from Stop / auto-seal.
+            if (hit.stage === "complications-failed") {
+              setModal("complications-failed");
+            } else if (hit.stage === "stake" || hit.stage === "storyteller-finish") {
+              setModal("stake");
+            } else if (hit.stage === "ongoing") {
+              setModal("ongoing");
+            } else if (storyteller) {
               if (hit.draft?.launchOutcome) {
                 setModal("launch-roll");
               } else if (hit.stage === "ready" || hit.stage === "roll") {
@@ -1010,7 +1018,6 @@ export function ProjectDashboard({
                       : "draft",
               );
             }
-            if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
           }
         }
       })

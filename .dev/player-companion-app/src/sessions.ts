@@ -119,6 +119,8 @@ export function deckHref(row: LibrarySession, user: CompanionUser): string {
   qs.set("role", row.join.role);
   qs.set("token", row.join.token);
   qs.set("user", user);
+  // Project / table-roll library id — not chronicle `session=` (always tts-tr).
+  qs.set("project", row.id);
   return `/g/${row.deckRoomId}?${qs.toString()}`;
 }
 

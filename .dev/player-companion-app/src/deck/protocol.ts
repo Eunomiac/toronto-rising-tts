@@ -30,9 +30,9 @@ export type GameIntent =
 
 /** Messages room → client */
 export type ServerMessage =
-  | { type: "state"; view: PublicGameView; role: ClientRole }
+  | { type: "state"; view: PublicGameView; role: ClientRole; sessionId?: string }
   | { type: "error"; message: string }
-  | { type: "ended"; view: PublicGameView };
+  | { type: "ended"; view: PublicGameView; sessionId?: string };
 
 export interface CreateRoomRequest {
   target: TargetRoll;

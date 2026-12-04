@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { readIdentity } from "../identity";
 import { hubHref } from "../sessions";
 import type { ClientRole } from "./engine/types";
@@ -14,19 +15,33 @@ export function DeckScreen({
   token: string;
 }) {
   const identity = readIdentity(window.location.search);
+  const projectFromUrl = new URLSearchParams(window.location.search).get("project");
 
   const go = (path: string) => {
     window.history.pushState(null, "", path);
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
-  const backToDashboard = () => {
-    if (identity.user) {
-      go(hubHref(identity.user));
-      return;
-    }
-    go("/");
-  };
+  const backToDashboard = useCallback(
+    (focusSessionId?: string | null) => {
+      if (identity.user) {
+        const focus = focusSessionId || projectFromUrl;
+        go(hubHref(identity.user, focus ? { focus } : undefined));
+        return;
+      }
+      go("/");
+    },
+    [identity.user, projectFromUrl],
+  );
+
+  const onEnded = useCallback(
+    (sessionId: string | null) => {
+      // Only the seated player leaves automatically; watchers stay on the sealed board.
+      if (role !== "player") return;
+      backToDashboard(sessionId);
+    },
+    [role, backToDashboard],
+  );
 
   return (
     <>
@@ -34,11 +49,11 @@ export function DeckScreen({
         type="button"
         className="companion-back companion-back--deck-close"
         aria-label="Close and return to Project Dashboard"
-        onClick={backToDashboard}
+        onClick={() => backToDashboard(projectFromUrl)}
       >
         X
       </button>
-      <GameView roomId={roomId} role={role} token={token} />
+      <GameView roomId={roomId} role={role} token={token} onEnded={onEnded} />
     </>
   );
 }

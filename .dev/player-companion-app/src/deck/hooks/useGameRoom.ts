@@ -6,6 +6,7 @@ import type { ClientMessage, GameIntent, ServerMessage } from "../protocol";
 
 export function useGameRoom(roomId: string, role: ClientRole, token: string) {
   const [view, setView] = useState<PublicGameView | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<PartySocket | null>(null);
@@ -38,6 +39,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
         }
         if (msg.type === "state" || msg.type === "ended") {
           setView(msg.view);
+          if (msg.sessionId) setSessionId(msg.sessionId);
           setError(null);
         }
       } catch {
@@ -61,5 +63,5 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
     socket.send(JSON.stringify(msg));
   }, []);
 
-  return { view, error, connected, sendIntent };
+  return { view, sessionId, error, connected, sendIntent };
 }
