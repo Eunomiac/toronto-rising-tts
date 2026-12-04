@@ -290,8 +290,19 @@ export function discardCard(
   } else if (slot != null) {
     draw(g, slot, rng);
   }
+  // Never leave a primary slot empty while the deck still has cards.
+  fillEmptyPrimarySlots(g, rng);
   touch(g);
   return true;
+}
+
+/** Fill any empty primary slots (1–10) from the deck. */
+export function fillEmptyPrimarySlots(g: GameState, rng: Rng = Math.random) {
+  for (let i = 1; i <= 10; i++) {
+    if (!g.slots[i] && deckIds(g).length > 0) {
+      draw(g, i, rng);
+    }
+  }
 }
 
 /** @deprecated use discardCard */

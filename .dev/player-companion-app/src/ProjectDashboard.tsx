@@ -1605,6 +1605,7 @@ function ProjectLaunchRoll({
   onOpenDeck: (href: string) => void;
 }) {
   const draft = row.draft ?? emptyProjectDraft("", row.charKey);
+  const allowPlayerActions = isCharacterKey(user) && user === row.charKey;
   const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
   const skills = V5_SKILLS.map((skill) => {
     const value = pcSkills?.[skill] ?? 0;
@@ -1683,8 +1684,9 @@ function ProjectLaunchRoll({
       launchModifier={draft.launchModifier || 0}
       difficulty={difficulty}
       busy={busy}
+      allowPlayerActions={allowPlayerActions}
       initialOutcome={draft.launchOutcome ?? null}
-      onRecordRoll={(outcome) => recordRoll(outcome)}
+      onRecordRoll={allowPlayerActions ? (outcome) => recordRoll(outcome) : undefined}
       onConfirm={(outcome) => void runAction("confirm", outcome)}
       onRetry={(outcome) => void runAction("retry", outcome)}
       onAbandon={(outcome) => void runAction("abandon", outcome)}

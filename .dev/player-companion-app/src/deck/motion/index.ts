@@ -90,7 +90,7 @@ export function tableJolt(table: Element | null) {
   );
 }
 
-/** Cards drop from above onto their slots. */
+/** Cards drop from above onto their slots. Prefer fromTo so interrupted deals do not leave autoAlpha:0. */
 export function dealFromAbove(opts: {
   slotEls: Element[];
   tableEl?: Element | null;
@@ -103,16 +103,18 @@ export function dealFromAbove(opts: {
     return;
   }
   if (prefersReducedMotion()) {
-    gsap.set(slotEls, { autoAlpha: 1, y: 0, rotateX: 0 });
+    gsap.killTweensOf(slotEls);
+    gsap.set(slotEls, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, scaleY: 1 });
     onComplete?.();
     return;
   }
 
   const tl = gsap.timeline({ onComplete });
   slotEls.forEach((slot, i) => {
-    gsap.set(slot, { autoAlpha: 0, y: -420 - (i % 5) * 30, rotateX: -28, scale: 0.92 });
-    tl.to(
+    gsap.killTweensOf(slot);
+    tl.fromTo(
       slot,
+      { autoAlpha: 0, y: -420 - (i % 5) * 30, rotateX: -28, scale: 0.92, scaleY: 1 },
       {
         autoAlpha: 1,
         y: 0,

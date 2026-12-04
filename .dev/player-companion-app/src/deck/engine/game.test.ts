@@ -201,6 +201,19 @@ describe("enhance / negate / discard", () => {
     expect(g.slots[1]).toBeTruthy();
     expect(g.slots[1]).not.toBe(id);
   });
+
+  it("discard keeps all primary slots filled while the deck has cards", () => {
+    const g = createGame(target, catalog, () => 0);
+    for (let i = 1; i <= 10; i++) {
+      expect(g.slots[i]).toBeTruthy();
+    }
+    const id = g.slots[3]!;
+    g.cards[id].up = true;
+    discardCard(g, id, () => 0);
+    for (let i = 1; i <= 10; i++) {
+      expect(g.slots[i], `slot ${i}`).toBeTruthy();
+    }
+  });
 });
 
 describe("end", () => {

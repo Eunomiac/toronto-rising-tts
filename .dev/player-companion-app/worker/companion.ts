@@ -469,10 +469,10 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
   );
   if (complications) {
     const roomId = randomToken().slice(0, 12);
-    const roomStToken = randomToken();
     const roomPlayerToken = randomToken();
     const roomObserverToken = randomToken();
     // GameRoom catalog keys are RollType values (`launch`), not session kind.
+    // Use the shared library stToken so Watch / deckHref (storyteller + session.stToken) authorize.
     const target: TableRollSubject = {
       rollId: complications.id,
       color: CHARACTER_SEAT_COLOR[complications.charKey],
@@ -491,7 +491,7 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
         },
         body: JSON.stringify({
           target,
-          stToken: roomStToken,
+          stToken,
           playerToken: roomPlayerToken,
           observerToken: roomObserverToken,
           sessionId: complications.id,
@@ -507,7 +507,6 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
     complications.deckRoomId = roomId;
     complications.playerToken = roomPlayerToken;
     complications.observerToken = roomObserverToken;
-    // Keep shared library stToken on the session; deck join uses deckRoomId + role URLs.
     complications.subject = target;
   }
 

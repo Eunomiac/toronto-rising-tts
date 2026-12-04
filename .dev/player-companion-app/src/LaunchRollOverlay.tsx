@@ -20,6 +20,11 @@ export type LaunchRollOverlayProps = LaunchPoolInput & {
   advLabel: string;
   difficulty: number;
   busy?: boolean;
+  /**
+   * Owner/player may roll and choose Confirm/Retry/Abandon/Complicate.
+   * Storyteller / watchers must not see those actions (they 400 on the API).
+   */
+  allowPlayerActions?: boolean;
   /** When set, skip idle Roll and show the settled decision UI (reload recovery). */
   initialOutcome?: LaunchRollOutcome | null;
   /** Persist the roll as soon as dice are generated (before / during theater). */
@@ -43,6 +48,7 @@ export function LaunchRollOverlay({
   launchModifier,
   difficulty,
   busy = false,
+  allowPlayerActions = true,
   initialOutcome = null,
   onRecordRoll,
   onConfirm,
@@ -273,8 +279,8 @@ export function LaunchRollOverlay({
   const headline = outcome ? formatLaunchResultHeadline(outcome) : "";
   const showDice = phase !== "idle" && outcome != null;
   const showResultCopy = phase !== "idle" && outcome != null;
-  const showResultActions = phase !== "idle" && outcome != null;
-  const showRollButton = phase === "idle" || phase === "rolling";
+  const showResultActions = allowPlayerActions && phase !== "idle" && outcome != null;
+  const showRollButton = allowPlayerActions && (phase === "idle" || phase === "rolling");
   // Keep the close X mounted (hidden after settle) so the header never loses height.
   const closeInteractive = phase === "idle" && !recording;
   const trayLit = phase === "done";

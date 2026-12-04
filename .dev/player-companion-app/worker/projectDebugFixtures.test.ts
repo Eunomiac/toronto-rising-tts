@@ -52,6 +52,9 @@ describe("project debug fixtures", () => {
     expect(byTitle["Abandoned"]?.status).toBe("abandoned");
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stage).toBe("complications");
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.deckRoomId).toBeUndefined();
+    // Watch / deckHref authorize with session.stToken — must stay the shared library token
+    // (seed wires GameRoom with the same stToken; do not invent a divergent room ST token).
+    expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stToken).toBe("st-debug");
   });
 
   it("matches stake helpers for Solo vs Met", () => {

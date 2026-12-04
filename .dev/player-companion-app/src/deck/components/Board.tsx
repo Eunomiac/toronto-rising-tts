@@ -6,7 +6,6 @@ import type { PublicGameView } from "../engine/game";
 import type { GameIntent } from "../protocol";
 import {
   dealFromAbove,
-  discardOffBoard,
   introTable,
   leapToRead,
   selectionPulse,
@@ -96,18 +95,17 @@ export function Board({
     const next = view.slots.map((s) => s?.id ?? null);
     if (prev.length === 10) {
       for (let i = 0; i < 10; i++) {
-        if (prev[i] && prev[i] !== next[i]) {
+        // React remounts the slot on id change before this effect runs, so the
+        // DOM node is already the replacement — deal it in; do not discardOffBoard
+        // the new card (that left replacements stuck at autoAlpha: 0).
+        if (prev[i] !== next[i] && next[i]) {
           const el = gridRef.current?.querySelectorAll(".card-slot")[i];
           if (el && !el.classList.contains("empty")) {
-            discardOffBoard(el, () => {
-              const replacement = gridRef.current?.querySelectorAll(".card-slot")[i];
-              if (replacement && !replacement.classList.contains("empty")) {
-                dealFromAbove({
-                  slotEls: [replacement],
-                  tableEl: tableRef.current,
-                  onCardLand: () => playSfx("deal"),
-                });
-              }
+            gsap.killTweensOf(el);
+            dealFromAbove({
+              slotEls: [el],
+              tableEl: tableRef.current,
+              onCardLand: () => playSfx("deal"),
             });
           }
         }

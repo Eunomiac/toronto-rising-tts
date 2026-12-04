@@ -607,6 +607,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
 
     &.card-type-new {
+      // Always first in Draft — ahead of RETURNED attention cards (order: -1).
+      order: -10;
       // Sit left of the draft pack (into the section pad gutter).
       margin-left: calc(0.5rem - var(--new-card-shift));
       margin-right: calc(0.5rem + var(--new-card-shift) + 0.75rem);
