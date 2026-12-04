@@ -59,7 +59,7 @@ The sheet columns for queued instructions and broadcasts are filled for the card
 
 The project editor on the dashboard already has the lists named in the first half of [Prompt Lists.md](Prompt%20Lists.md): free advantage dots, player and coterie projects, and the five characters. The character sheet already has convictions, disciplines and powers, conditions, touchstones, and clan. The Compulsion catalog already has compulsion names. Domain control and chronicle tenets are specified in [Prompt Lists Response.md](Prompt%20Lists%20Response.md); named NPCs, prey, boons, and NPC projects are not companion pickers. Merger Phase 2 **U7a** pushes that full chronicle snapshot Dashboard → companion; Phase 3 only wires prompt UI to that store. Together, these two documents plus Merger R18 are the reference for list supply.
 
-Project Launch on the phone is specified in [From Project Start to Roll](../From%20Project%20Start%20to%20Roll/From%20Project%20Start%20to%20Roll.md) (supersedes Merger U7 goal → Open Roll). Launch dice / Lock & Begin remain later sections. U7a still supplies chronicle lists.
+Project Launch on the phone is specified in [Projects](../From%20Project%20Start%20to%20Roll/From%20Project%20Start%20to%20Roll.md) (supersedes Merger U7 goal → Open Roll). Launch dice / Lock & Begin remain later sections. U7a still supplies chronicle lists.
 
 ## What remains
 

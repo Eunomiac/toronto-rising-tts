@@ -3239,7 +3239,7 @@ C.MemoriamSkyboxKeysByCharacter = buildMemoriamSkyboxKeysByCharacter(C.MemoriamS
 -- Sites (`lib/locations_catalog.ttslua`, generated from the SITES tab's "Parsing for TTS Output" columns).
 -- Every site has `name`, `soundscape.location`, `isIndoors`, `weatherDucking` and `isTopFogActive`; `district` points at a
 -- `C.Districts` entry; site card art is the Custom UI asset `siteCard_<key>`.
--- Optional `conditions` (sites and districts): manual condition ids applied while the location is live (`core/conditions.ttslua`).
+-- Optional `mechanics` (sites and districts): mechanic ids applied while the location is live (`core/mechanics.ttslua`).
 -- Optional `offsetXY` ("<x> <y>"): map pin position on the city map.
 -- Optional `skybox` (string): catalog key into `C.Skyboxes`. Applied via `Scenes.reconcileSkyboxFromState` when this site is live
 -- (`sessionScene.siteKey`) and `sessionScene.skyboxOverride` is unset. When omitted, a random entry from `C.GenericSkyboxes` is used.

@@ -118,7 +118,7 @@ end
 --- @param dotKey string
 --- @param clampMax number|nil default 5
 --- @return number
-function PSC.dotRatingFromStats(stats, resolvedStatChanges, dotKey, clampMax)
+function PSC.dotRatingFromStats(stats, resolvedStatChanges, dotKey, clampMax, resolvedStatDisabled)
   local base = 0
   if type(stats) == "table" then
     if dotKey == "bloodPotency" and type(stats.bloodPotency) == "table" then
@@ -131,34 +131,44 @@ function PSC.dotRatingFromStats(stats, resolvedStatChanges, dotKey, clampMax)
       base = tonumber(stats.disciplines[dotKey].base) or 0
     end
   end
+  local disabled = 0
+  if type(resolvedStatDisabled) == "table" then
+    disabled = math.max(0, tonumber(resolvedStatDisabled[dotKey]) or 0)
+  end
   local maxRating = tonumber(clampMax) or 5
-  local rating = base + PSC.effectiveTempForDot(stats, resolvedStatChanges, dotKey)
+  local rating = base + PSC.effectiveTempForDot(stats, resolvedStatChanges, dotKey) - disabled
   return math.max(0, math.min(maxRating, math.floor(rating)))
 end
 
 --- Image asset for a painted fill slot (blank-base sheets).
+--- Positive `eff` adds white temporary dots. Negative `eff` and `disabled` both mark
+--- dots from the right of the shown line. Page 1 uses `dot_grey` for a dot that does not count.
 --- @param key string
 --- @param base number
 --- @param eff number temp+condition delta
 --- @param slot number 1..5
+--- @param disabled number|nil StatMod penalties and any other disabled-dot count
 --- @return boolean active
 --- @return string|nil imageName
-function PSC.resolveDotSlotImage(key, base, eff, slot)
-  local rating = base + eff
+function PSC.resolveDotSlotImage(key, base, eff, slot, disabled)
   local fillImage = "dot_yellow"
   if key == "bloodPotency" then
     fillImage = "dot_red"
   end
-  if slot <= base and slot <= rating then
-    return true, fillImage
+  local tempUp = math.max(0, eff)
+  local tempDown = math.max(0, -eff)
+  local shown = base + tempUp
+  local greyCount = math.max(0, math.floor(tonumber(disabled) or 0)) + tempDown
+  if slot < 1 or slot > shown then
+    return false, nil
   end
-  if eff > 0 and slot > base and slot <= rating then
-    return true, "dot_white"
-  end
-  if eff < 0 and slot > rating and slot <= base then
+  if greyCount > 0 and slot > shown - greyCount then
     return true, "dot_grey"
   end
-  return false, nil
+  if slot > base then
+    return true, "dot_white"
+  end
+  return true, fillImage
 end
 
 --- Build XML attribute updates for character sheet objects.
@@ -167,7 +177,7 @@ end
 --- @param resolvedStatChanges table|nil merged statChanges from condition_effects
 --- @param pageNum number|nil sheet index from object name; see `PSC.SHEET_PAGE_UPDATE_PROFILE`
 --- @return table[] list of { id = string, attributes = { active = "true"|"false", image?: string } }
-function PSC.collectSheetImageUpdates(stats, resolvedStatChanges, pageNum)
+function PSC.collectSheetImageUpdates(stats, resolvedStatChanges, pageNum, resolvedStatDisabled)
   local updates = {}
   --- @param imageName string|nil when set, applied as `image` (custom-ui asset name)
   local function add(id, active, imageName)
@@ -202,8 +212,12 @@ function PSC.collectSheetImageUpdates(stats, resolvedStatChanges, pageNum)
       base = tonumber(stats.disciplines[key].base) or 0
     end
     local eff = PSC.effectiveTempForDot(stats, resolvedStatChanges, key)
+    local disabled = 0
+    if type(resolvedStatDisabled) == "table" then
+      disabled = math.max(0, tonumber(resolvedStatDisabled[key]) or 0)
+    end
     for slot = 1, 5 do
-      local active, imageName = PSC.resolveDotSlotImage(key, base, eff, slot)
+      local active, imageName = PSC.resolveDotSlotImage(key, base, eff, slot, disabled)
       add("dot_" .. key .. "_" .. slot, active, imageName)
     end
   end

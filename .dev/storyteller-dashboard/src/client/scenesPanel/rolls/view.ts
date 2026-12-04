@@ -133,28 +133,28 @@ export const draftFromView = (view: RollOptionsView): RollOptionsDraft => ({
   rollType: view.rollType,
   permanent: view.permanent,
   structural: view.structural,
-  conditions: Object.fromEntries(view.conditions.map((condition) => [condition.id, condition.on])),
+  mechanics: Object.fromEntries(view.mechanics.map((condition) => [condition.id, condition.on])),
   rerolls: view.rerolls,
   diceRerolled: view.diceRerolled
 });
 
-/** A structural rule and the roll condition that negates it always disagree (the TTS modal keeps them in step). */
+/** A structural rule and the roll mechanic that negates it always disagree (the TTS modal keeps them in step). */
 export const toggleStructural = (draft: RollOptionsDraft, key: string, negating: Readonly<Record<string, string>>): RollOptionsDraft => {
   const on = draft.structural[key] !== true;
   const condition = negating[key];
   return {
     ...draft,
     structural: { ...draft.structural, [key]: on },
-    ...(condition !== undefined && condition in draft.conditions ? { conditions: { ...draft.conditions, [condition]: !on } } : {})
+    ...(condition !== undefined && condition in draft.mechanics ? { mechanics: { ...draft.mechanics, [condition]: !on } } : {})
   };
 };
 
 export const toggleCondition = (draft: RollOptionsDraft, id: string, negating: Readonly<Record<string, string>>): RollOptionsDraft => {
-  const on = draft.conditions[id] !== true;
+  const on = draft.mechanics[id] !== true;
   const structuralKey = Object.keys(negating).find((key) => negating[key] === id);
   return {
     ...draft,
-    conditions: { ...draft.conditions, [id]: on },
+    mechanics: { ...draft.mechanics, [id]: on },
     ...(structuralKey !== undefined ? { structural: { ...draft.structural, [structuralKey]: !on } } : {})
   };
 };

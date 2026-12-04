@@ -9,7 +9,7 @@ local ES = {}
 
 local S = require("core.state")
 local C = require("lib.constants")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local PSC = require("lib.pc_sheet_collect")
 local P = require("lib.pc_stats")
 local CD = require("lib.condition_defs")
@@ -46,8 +46,12 @@ local function emptyContext(playerID)
     playerID = playerID,
     stats = {},
     statChanges = {},
+    statDisabled = {},
+    advantageChanges = {},
     resolved = {
       statChanges = {},
+      statDisabled = {},
+      advantageChanges = {},
       hudElementIds = {},
       lightingModes = {},
     },
@@ -79,7 +83,7 @@ local function emptyContext(playerID)
       return 0
     end,
     rollPolicy = function()
-      return Conditions.resolveRollPolicy(playerID)
+      return Mechanics.resolveRollPolicy(playerID)
     end,
   }
 end
@@ -96,13 +100,16 @@ local function buildContext(playerID)
     stats = {}
   end
 
-  local resolved = Conditions.resolveForPlayer(playerID)
+  local resolved = Mechanics.resolveForPlayer(playerID)
   local statChanges = resolved.statChanges or {}
+  local statDisabled = resolved.statDisabled or {}
 
   local ctx = {
     playerID = playerID,
     stats = stats,
     statChanges = statChanges,
+    statDisabled = statDisabled,
+    advantageChanges = resolved.advantageChanges or {},
     resolved = resolved,
   }
 
@@ -117,9 +124,9 @@ local function buildContext(playerID)
   --- @return number
   function ctx.dotRating(key, clampMax)
     if key == "bloodPotency" then
-      return ES.bloodPotencyRatingFromStats(stats, statChanges)
+      return ctx.bloodPotencyRating()
     end
-    return PSC.dotRatingFromStats(stats, statChanges, key, clampMax)
+    return PSC.dotRatingFromStats(stats, statChanges, key, clampMax, statDisabled)
   end
 
   --- @param key string
@@ -147,11 +154,19 @@ local function buildContext(playerID)
   end
 
   function ctx.bloodPotencyRating()
-    return ES.bloodPotencyRatingFromStats(stats, statChanges)
+    local rating = ES.bloodPotencyRatingFromStats(stats, statChanges)
+    local off = tonumber(statDisabled.bloodPotency) or 0
+    return math.max(0, math.min(10, rating - off))
   end
 
   function ctx.bloodPotencyDerived()
-    return ES.bloodPotencyDerivedFromStats(stats, statChanges)
+    local adjusted = {}
+    for key, value in pairs(statChanges) do
+      adjusted[key] = value
+    end
+    local off = tonumber(statDisabled.bloodPotency) or 0
+    adjusted.bloodPotency = (tonumber(statChanges.bloodPotency) or 0) - off
+    return ES.bloodPotencyDerivedFromStats(stats, adjusted)
   end
 
   --- @param key string hunger|xp|other scalar — no condition merge in v1
@@ -171,7 +186,7 @@ local function buildContext(playerID)
   end
 
   function ctx.rollPolicy()
-    return Conditions.resolveRollPolicy(playerID)
+    return Mechanics.resolveRollPolicy(playerID)
   end
 
   return ctx

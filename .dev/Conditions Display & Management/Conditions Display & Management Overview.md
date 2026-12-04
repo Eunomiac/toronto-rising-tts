@@ -69,7 +69,9 @@ Read this when:
 
 Source of truth:
 - `playerData[playerId].personalConditions` (`lib/personal_conditions.ttslua`, `core/personal_conditions.ttslua`)
-- `playerData[playerId].conditions` stays the mechanic map. A card's optional `condition` turns that mechanic on, and removing the card turns it off only when that card turned it on.
+- A sheet Condition's `id` comes from the caller, or from `PC.newConditionId` when the caller does not pass one. It does not depend on the target player. Applying that id again does nothing. `seq` is only the same-minute sheet order, assigned when the card lands.
+- A Condition may store `durationRule` (`{ kind, offset? }` or a `Clock` date) instead of a resolved ending. Apply (`PC.resolveDurationRule`) writes `removalTrigger` and `duration` from the live session. The sheet and the due prompts keep reading `removalTrigger`. Editing or skipping that ending clears `durationRule`. The Storyteller form sends `kind` instead; apply writes the same trigger.
+- `playerData[playerId].mechanics` is the mechanic on/off map. A card's optional `mechanic` names one id, or a list of ids. `ownsMechanic` true means removing the sheet Condition clears every mechanic that card names. The Storyteller form still owns a mechanic only when the card was the thing that turned it on. An explicit `ownsMechanic = true` keeps that claim even if the mechanic was already on.
 - Resonance and an optional dyscrasia share one card (`displayType = "resonance"`). That card's ending is always `ChangeOfBlood`: Hunger dropping, or Hunger reaching 5, asks before both come off together. The ending cannot be changed. Page 2 uses the other cards, eight on the sheet at a time. Title and subtitle take `textColor` `white`, `gold`, or `red`.
 - A calendar removal is stored as `Clock:YYYY-MM-DD`. Dusk is Toronto sunset on that date.
 

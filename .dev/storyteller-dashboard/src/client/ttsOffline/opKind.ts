@@ -54,7 +54,7 @@ const SCENES_DATA = new Set([
   "topFog",
   "lighting",
   "table",
-  "conditions",
+  "mechanics",
   "weatherOverride",
   "upsertScene",
   "setSceneStatus",

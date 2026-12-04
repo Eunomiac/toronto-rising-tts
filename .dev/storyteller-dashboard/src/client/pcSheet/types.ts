@@ -68,6 +68,10 @@ export type SeatSnapshot = {
   readonly hunger: number;
   readonly hungerMax: number;
   readonly resolvedStatChanges: Record<string, number>;
+  /** StatMod penalties: how many dots of this trait are disabled. Bonuses stay in `resolvedStatChanges`. */
+  readonly statDisabled?: Record<string, number>;
+  /** StatMod rows for advantages. A positive modifier is temporary dots; a negative one disables that many. */
+  readonly advantageChanges?: readonly { readonly trait: string; readonly focus: string; readonly modifier: number | string }[];
   readonly badges: Record<string, number>;
   readonly bloodSurge: number;
   readonly mending: number;
@@ -107,6 +111,8 @@ export type PersonalResonance = {
   readonly resonanceType: string;
   readonly dyscrasiaTitle?: string;
   readonly dyscrasiaDescription?: string;
+  /** The card is still stored. No Resonance is keeping it off the sheet. */
+  readonly suppressed?: boolean;
 };
 
 export type PersonalCard = {
@@ -119,7 +125,7 @@ export type PersonalCard = {
   readonly removalTrigger: string;
   readonly triggerLabel: string;
   readonly duration?: string;
-  readonly condition?: string;
+  readonly mechanic?: string;
 };
 
 export type ManualCondition = { readonly id: string; readonly displayName: string };
@@ -194,7 +200,7 @@ export type ApplyCommand =
   | { op: "hunger"; color: SeatColor; delta: number }
   | { op: "personalResonance"; color: SeatColor; temperament: string; resonanceType: string }
   | { op: "personalDyscrasia"; color: SeatColor; title: string; description: string }
-  | { op: "personalCardAdd"; color: SeatColor; condition?: string; displayOnSheet: boolean; displayType: string; textColor: string; kind: string; session?: number; year?: number; month?: number; day?: number; title: string; subtitle: string; description: string; duration: string; correlationId?: string }
+  | { op: "personalCardAdd"; color: SeatColor; mechanic?: string; displayOnSheet: boolean; displayType: string; textColor: string; kind: string; session?: number; year?: number; month?: number; day?: number; title: string; subtitle: string; description: string; duration: string; correlationId?: string }
   | { op: "complicationConditionDismiss"; color: SeatColor; correlationId: string }
   | { op: "personalCardRemove"; color: SeatColor; id: string }
   | { op: "personalDueConfirm"; color: SeatColor; id: string }

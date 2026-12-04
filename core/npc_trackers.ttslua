@@ -198,7 +198,7 @@ end
 
 --- Small NPC-specific condition state follows named, generic and kept tracker identities.
 function NpcTrackers.setConditionState(key, field, value)
-    local allowed = { conditionStats=true, conditions=true, compulsion=true, corruptAmbition=true,
+    local allowed = { conditionStats=true, mechanics=true, compulsion=true, corruptAmbition=true,
         desirePending=true, stains=true, humanityDelta=true }
     if not allowed[field] then error("Unknown NPC condition state: " .. tostring(field)) end
     local r = ensureRecord(key)

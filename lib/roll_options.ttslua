@@ -140,10 +140,10 @@ function RO.syncStructuralOverlayFromActive(active)
         return
     end
     local CD = require("lib.condition_defs")
-    if type(active.rollConditionOverlay) ~= "table" then
-        active.rollConditionOverlay = { forceOn = {}, forceOff = {} }
+    if type(active.rollMechanicOverlay) ~= "table" then
+        active.rollMechanicOverlay = { forceOn = {}, forceOff = {} }
     end
-    local overlay = active.rollConditionOverlay
+    local overlay = active.rollMechanicOverlay
     if type(overlay.forceOn) ~= "table" then
         overlay.forceOn = {}
     end

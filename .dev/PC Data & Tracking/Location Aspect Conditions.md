@@ -2,9 +2,9 @@
 
 ## Agent routing
 
-Read when changing location conditions, their roll hooks, scene counters, or conditional roll options.
+Read when changing location mechanics, their roll hooks, scene counters, or conditional roll options.
 Source of truth: the DISTRICTS and SITES tabs of **Districts & Sites of Toronto Rising**,
-`lib/condition_defs.ttslua`, `core/location_conditions.ttslua`, and `core/conditions.ttslua`.
+`lib/condition_defs.ttslua`, `core/location_conditions.ttslua`, and `core/mechanics.ttslua`. District, site, and scene lists are `mechanics`.
 The author supplied an XLSX export on 2026-10-19; it was read locally and is not committed.
 
 Verification: `npm run locations:conditions:test`, `npm run locations:import:test`,
@@ -15,7 +15,7 @@ or `texlua`; set `LUA` to choose an executable.
 
 | Condition | Behavior |
 | --- | --- |
-| launchBonus2 | Two extra dice on Launch rolls. |
+| RollMod:launch:2 | Two extra dice on Launch rolls. |
 | memoriamBonus2 | Two extra dice during Memoriam. Outside Memoriam, the Storyteller can enable **Launch increases a criminal Background (+2)** in Roll Options for a Launch in this district. These bonuses do not stack with one another. |
 | messyRouseTallyBonus | One extra die per prior confirmed Messy Critical or completed Rouse check in the scene. Multiple dice resolving one check count once. |
 | messyCompulsion | A confirmed Messy Critical draws a Compulsion using the existing seat-deck workflow. |
@@ -28,8 +28,8 @@ or `texlua`; set `LUA` to choose an executable.
 | rerollSuccessfulRouse | Physically rerolls the dice of a successful Rouse check once and uses the new outcome. Separate Blood Surge and Oblivion checks are handled separately. |
 | setHungerWPReroll | Spending Willpower sets one Hunger die to 10 instead of opening a reroll wave. Without an eligible Hunger die, spending is refused before charging Willpower. |
 | scaryWPReroll | Spending Willpower on a Messy Critical, Bestial Failure, or Total Failure queues a difficulty-3 fear frenzy check after the current roll. |
-| resolveHalved | Halves Resolve before impairment penalties, rounded down, and subtracts the lost Resolve from Willpower capacity. Permanent ratings and damage are preserved. |
-| remorseBonus2 | Two extra standard dice on Remorse rolls. |
+| StatMod:resolve:half | Disables half of Resolve, counting temporary dots and rounding up, and drops Willpower capacity by that same amount. Permanent ratings and damage are preserved. |
+| RollMod:remorse:2 | Two extra standard dice on Remorse rolls. |
 | toxicRouse | A failed Rouse check adds one aggravated Health damage through the usual tracker pipeline. Respects the Rouse automation setting. |
 | scaryStain | Gaining Stains queues a difficulty-4 fury frenzy check; clearing Stains does not. |
 | noObvRouseDice | Oblivion checks still resolve Hunger, but confer no Stains and never present the Hunger-or-Stain choice. |

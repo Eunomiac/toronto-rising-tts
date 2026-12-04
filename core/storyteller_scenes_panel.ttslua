@@ -35,7 +35,7 @@ end
 --- Reconcile hosted PC conditions (location + scene) after session location, scene bundle, or seat presence changes.
 --- @return string[] seat colors whose hosted conditions changed
 local function reconcileHostedConditions(opts)
-    return require("core.conditions").reconcileHostedForSession(opts)
+    return require("core.mechanics").reconcileHostedForSession(opts)
 end
 
 --- Announce seats whose hosted conditions changed (CSHEET dots / BP decals, PCs row, dashboard
@@ -2149,7 +2149,7 @@ function StorytellerScenesPanel.setLiveTopFog(on)
     require("dashboard.push").markWorldDirty({ scene = true })
 end
 
---- Live scene conditions (`sessionScene.conditions`), then hosted conditions follow on every present PC.
+--- Live scene mechanics (`sessionScene.mechanics`), then hosted mechanics follow on every present PC.
 --- @param ids string[] condition ids that may be listed on a scene
 --- @return string|nil error
 function StorytellerScenesPanel.setLiveSceneConditions(ids)
@@ -2161,13 +2161,13 @@ function StorytellerScenesPanel.setLiveSceneConditions(ids)
     for _, id in ipairs(ids) do
         local def = type(id) == "string" and CD.Defs[id] or nil
         if def == nil or not CD.canListInSceneOrLocation(def) then
-            return "`" .. tostring(id) .. "` cannot be a scene condition."
+            return "`" .. tostring(id) .. "` cannot be a scene mechanic."
         end
         if not U.isIn(id, out) then
             out[#out + 1] = id
         end
     end
-    S.setStateVal(out, "sessionScene", "conditions")
+    S.setStateVal(out, "sessionScene", "mechanics")
     reconcileHostedSyncAndPresentSheets("StorytellerScenesPanel.sceneConditions")
     return nil
 end

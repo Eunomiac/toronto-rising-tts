@@ -11,6 +11,7 @@ import {
   advantageTitle,
   isStatusEntry,
   parseAdvantages,
+  advantageStatMod,
   statusDotSlots,
   traitDotSlots,
   type AdvantageCategory,
@@ -34,6 +35,8 @@ const AdvantageBox = ({
   readonly onEdit: (entry: AdvantageEntry) => void;
 }): ReactElement => {
   const staked = stakeFor(ctx, entry);
+  const mod = advantageStatMod(ctx.seat.advantageChanges, entry.name, entry.focus, entry.base, entry.temp);
+  const painted = { ...entry, temp: entry.temp + mod.temp, disabled: entry.disabled + mod.disabled };
   return (
     <div className={`pc-adv-box ${entry.category}`}>
       <header className="pc-adv-title">
@@ -53,7 +56,7 @@ const AdvantageBox = ({
           title={staked > 0 ? `Adjust dots (${staked} staked on projects)` : "Adjust dots"}
           onClick={(event) => ctx.onRing(event, { kind: "advantage", type: entry.category, index: entry.index, name: entry.name })}
         >
-          <DotLine slots={traitDotSlots(entry, staked)} />
+          <DotLine slots={traitDotSlots(painted, staked)} />
         </button>
       </header>
       <div className="pc-adv-content">
@@ -138,7 +141,12 @@ const StatusStrip = ({
   const statuses = backgrounds.filter(isStatusEntry);
   const camarilla = statuses.find((entry) => entry.focus === "Camarilla");
   const clan = statuses.find((entry) => entry.focus !== "Camarilla");
-  const cell = (label: string, entry: AdvantageEntry | undefined): ReactElement => (
+  const cell = (label: string, entry: AdvantageEntry | undefined): ReactElement => {
+    const mod = entry
+      ? advantageStatMod(ctx.seat.advantageChanges, entry.name, entry.focus, entry.base, entry.temp)
+      : { temp: 0, disabled: 0 };
+    const painted = entry ? { ...entry, temp: entry.temp + mod.temp, disabled: entry.disabled + mod.disabled } : undefined;
+    return (
     <div className="pc-status-cell">
       <button
         type="button"
@@ -149,18 +157,19 @@ const StatusStrip = ({
       >
         {label}
       </button>
-      {entry ? (
+      {painted ? (
         <button
           type="button"
           className="pc-status-dots"
           title="Adjust dots"
-          onClick={(event) => ctx.onRing(event, { kind: "advantage", type: "backgrounds", index: entry.index, name: entry.name })}
+          onClick={(event) => ctx.onRing(event, { kind: "advantage", type: "backgrounds", index: painted.index, name: painted.name })}
         >
-          <DotLine slots={statusDotSlots(entry, stakeFor(ctx, entry))} />
+          <DotLine slots={statusDotSlots(painted, stakeFor(ctx, painted))} />
         </button>
       ) : <span className="pc-status-none">—</span>}
     </div>
-  );
+    );
+  };
   return (
     <div className="pc-status-strip">
       {cell("Camarilla Status", camarilla)}

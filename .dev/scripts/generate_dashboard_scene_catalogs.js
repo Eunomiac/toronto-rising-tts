@@ -773,7 +773,7 @@ function main() {
   const districts = parseTopLevelEntries(extractBlock(locationsSrc, "local Districts =")).map((entry) => ({
     key: entry.key,
     name: readStringField(entry.body, "name") || entry.key,
-    conditions: readStringListField(entry.body, "conditions"),
+    mechanics: readStringListField(entry.body, "mechanics"),
     cardUrl: cardUrls.get(`districtCard_${entry.key}`) ?? null,
   }));
   districts.sort((a, b) => a.name.localeCompare(b.name));
@@ -791,7 +791,7 @@ function main() {
       skybox: readStringField(entry.body, "skybox"),
       locationTrack: soundTrackMatch ? soundTrackMatch[1] : null,
       backgroundMusic: backgroundMusicMatch ? backgroundMusicMatch[1] : null,
-      conditions: readStringListField(entry.body, "conditions"),
+      mechanics: readStringListField(entry.body, "mechanics"),
       cardUrl: cardUrls.get(`siteCard_${entry.key}`) ?? null,
     };
   });
@@ -861,6 +861,21 @@ function main() {
       id: readStringField(entry.body, "id") || entry.key,
       displayName: readStringField(entry.body, "displayName") || entry.key,
     }));
+  for (const row of [
+    { id: "StatMod:politics:2", displayName: "Politics +2" },
+    { id: "StatMod:etiquette:2", displayName: "Etiquette +2" },
+    { id: "StatMod:awareness:-2", displayName: "Awareness -2" },
+    { id: "StatMod:bloodPotency:1", displayName: "Blood Potency +1" },
+    { id: "StatMod:resolve:half", displayName: "Resolve halved" },
+    { id: "RollMod:launch:2", displayName: "Launch Dice +2" },
+    { id: "RollMod:remorse:2", displayName: "Remorse Dice +2" },
+    { id: "WPRerollLimit:2", displayName: "Willpower Reroll Limit: 2" },
+    { id: "WPRerollLimit:1", displayName: "Willpower Reroll Limit: 1" },
+    { id: "WPRefresh:low", displayName: "Willpower Refresh: Lower Attribute" },
+    { id: "WPRefresh:1", displayName: "Willpower Refresh: 1" },
+  ]) {
+    if (!conditions.some((entry) => entry.id === row.id)) conditions.push(row);
+  }
 
   const npcRoster = readNpcRoster();
   const characters = parseTopLevelEntries(extractBlock(npcsSrc, "local Characters =")).map((entry) => ({
@@ -981,7 +996,7 @@ function main() {
     featuredTracks,
     backgroundMoods,
     weatherCodes,
-    conditions,
+    mechanics: conditions,
     structuralRollOptions,
     bloodPotency,
     rollTypeRules,

@@ -16,7 +16,7 @@ local HUDBF = {}
 local S = require("core.state")
 local U = require("lib.util")
 local C = require("lib.constants")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local HO = require("core.hud_overlays")
 local Main = require("core.main")
 local LoadTrace = require("core.scene_load_trace")
@@ -164,12 +164,12 @@ local function forEachSeatedPlayer(fn)
 end
 
 --- Clear transition `hudBlindfold` for every playerID recorded at begin (not only currently seated).
---- @param opts table|nil `{ skipAfterChange?: boolean }` forwarded to Conditions.clear
+--- @param opts table|nil `{ skipAfterChange?: boolean }` forwarded to Mechanics.clear
 local function clearTrackedTransitionBlindfolds(opts)
   opts = type(opts) == "table" and opts or nil
   for playerID, _ in pairs(transitionBlindfoldPlayerIds) do
     if type(playerID) == "string" and playerID ~= C.StorytellerID then
-      Conditions.clear(playerID, TRANSITION_CONDITION_KEY, opts)
+      Mechanics.clear(playerID, TRANSITION_CONDITION_KEY, opts)
     end
   end
   transitionBlindfoldPlayerIds = {}
@@ -204,12 +204,12 @@ function HUDBF.clearBlindfoldsForUnoccupiedPcSeats()
     if type(playerID) == "string"
       and playerID ~= C.StorytellerID
       and type(row) == "table"
-      and type(row.conditions) == "table"
-      and row.conditions[TRANSITION_CONDITION_KEY] ~= nil
+      and type(row.mechanics) == "table"
+      and row.mechanics[TRANSITION_CONDITION_KEY] ~= nil
     then
       local seatColor = row.color
       if type(seatColor) == "string" and occupied[seatColor] ~= true then
-        Conditions.clear(playerID, TRANSITION_CONDITION_KEY)
+        Mechanics.clear(playerID, TRANSITION_CONDITION_KEY)
       end
     end
   end
@@ -244,7 +244,7 @@ end
 --- `closeScenesPanel` before starting the transition.
 --- Destination District/Site cards (TOR-425 / TOR-431) arm on the parent before one UI.show when
 --- both `districtKey` and `siteKey` resolve; otherwise cards stay Clear.
---- Condition writes use `skipAfterChange` so Conditions.afterChange cannot UI.show before arming (TOR-441).
+--- Condition writes use `skipAfterChange` so Mechanics.afterChange cannot UI.show before arming (TOR-441).
 --- Default camera snap is owned by staged/simple settle paths (TOR-368) — not here — so early
 --- XmlUI FadeIns are not hitch-frozen by lookAt.
 --- @param optsOrVariant number|table|nil
@@ -303,7 +303,7 @@ function HUDBF.beginTransition(optsOrVariant)
   -- Mutation only: skip afterChange so Conditions cannot UI.show before children are armed.
   forEachSeatedPlayer(function(playerID)
     transitionBlindfoldPlayerIds[playerID] = true
-    Conditions.setEvent(playerID, TRANSITION_CONDITION_KEY, { variant = variant }, {
+    Mechanics.setEvent(playerID, TRANSITION_CONDITION_KEY, { variant = variant }, {
       skipAfterChange = true,
     })
   end)

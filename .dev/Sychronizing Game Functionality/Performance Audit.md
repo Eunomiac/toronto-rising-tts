@@ -61,7 +61,7 @@ Resolved:
 
 - `core/storyteller_scenes_panel.ttslua`: live scene apply, table switch, seat-presence, location apply, and clock apply no longer repeat `StorytellerScenesPanel.refresh()` immediately after `Sync.full`; seat-presence no longer follows `Sync.full` with a second broad `UpdateUIDisplays({ playerHud = true })`.
 - `core/sync.ttslua`: top fog is owned by the explicit scene phase during `Sync.full`; seat presentation still reconciles top fog when called outside that full pass.
-- `core/conditions.ttslua` and `core/storyteller_scenes_panel.ttslua`: hosted-condition reconciliation reports changed seat colors so post-sync CSHEET refreshes use `CharacterSheets.refreshCharacterSheetsForColor` instead of scanning every player color.
+- `core/mechanics.ttslua` and `core/storyteller_scenes_panel.ttslua`: hosted-mechanic reconciliation reports changed seat colors so post-sync CSHEET refreshes use `CharacterSheets.refreshCharacterSheetsForColor` instead of scanning every player color.
 
 Deferred:
 

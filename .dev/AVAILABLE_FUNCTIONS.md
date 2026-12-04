@@ -279,31 +279,31 @@ Use these instead of hand-rolled `string.sub` checks: the PC prefix `playerLight
 | :--------- | :------------- | :--------------- |
 | Hunger | `S.getPlayerVal(color, "hunger")` | `S.setPlayerVal(color, "hunger", value)` |
 | Player stats | `local pid = S.getPlayerID(color); S.getStateVal("playerData", pid, "stats", "willpower", "superficial")` | `S.setStateVal(value, "playerData", pid, "stats", "willpower", "superficial")` |
-| Player conditions (persisted ids) | `S.getStateVal("playerData", pid, "conditions", conditionKey)` | `S.setStateVal(entry, "playerData", pid, "conditions", conditionKey)` — prefer `Conditions.*` mutation APIs |
+| Player mechanics (persisted ids) | `S.getStateVal("playerData", pid, "mechanics", mechanicKey)` | `S.setStateVal(entry, "playerData", pid, "mechanics", mechanicKey)` — prefer `Mechanics.*` mutation APIs |
 | Player HUD | `S.getStateVal("playerData", pid, "hud", "rollData", "active")` | `S.setStateVal(active, "playerData", pid, "hud", "rollData", "active")` |
 | Player rolling light context | `S.getStateVal("playerData", pid, "lighting", "isRolling")` | `S.setStateVal(isRolling, "playerData", pid, "lighting", "isRolling")` |
 | Scene lighting preset | `S.getStateVal("sessionScene", "lightingPresetKey")` | `S.setStateVal(presetKey, "sessionScene", "lightingPresetKey")` |
 
-### Conditions module (`core/conditions.ttslua`)
+### Mechanics module (`core/mechanics.ttslua`)
 
-**Require:** `local Conditions = require("core.conditions")`
+**Require:** `local Mechanics = require("core.mechanics")`
 **Guide:** `.dev/PC Data & Tracking/Conditions System Guide.md`
 
 | Function | Description |
 | :--------- | :------------- |
-| `Conditions.resolveForPlayer(playerID)` | Merged stat/HUD/lighting effects for presentation |
-| `Conditions.resolveRollPolicy(playerID)` | Merged roll policy (snapshot at roll initiate) |
+| `Mechanics.resolveForPlayer(playerID)` | Merged stat/HUD/lighting effects for presentation |
+| `Mechanics.resolveRollPolicy(playerID)` | Merged roll policy (snapshot at roll initiate) |
 | `EffectiveStats.forPlayer(playerID)` | One resolve pass; `trackerMax`, `dotRating`, `bloodPotencyDerived`, etc. |
 | `EffectiveStats.forSeat(color)` | Seat-color convenience for roll paths |
 | `EffectiveStats.trackerMaxFromStats(stats, statChanges, key)` | Pure helper (derive, tests) |
-| `Conditions.effectiveStatDelta(playerID, dotKey)` | Legacy: temp + condition delta for dot lines |
-| `Conditions.effectiveAggregateDelta(playerID, trackerKey)` | Legacy: temp + condition delta for trackers |
-| `Conditions.reconcileDerivedForPlayer(playerID, opts?)` | Recompute derived condition keys from stats; `opts.skipPresentation` leaves the `Sync.player` call to the caller |
-| `Conditions.reconcileHostedForSession(opts?)` | Apply hosted (`location` + `scene`) conditions for present PCs; pass `{ skipPresentation = true }` when caller runs `Sync.full` |
-| `Conditions.setManual(playerID, id, value)` | ST toggle manual condition |
-| `Conditions.setEvent(playerID, id, instance)` | Scene-driven event condition |
-| `Conditions.clear(playerID, id)` | Remove condition key |
-| `Conditions.afterChange(playerID)` | Resolves the seat color and calls `Sync.player` (the only per-seat presentation path) |
+| `Mechanics.effectiveStatDelta(playerID, dotKey)` | Legacy: temp + condition delta for dot lines |
+| `Mechanics.effectiveAggregateDelta(playerID, trackerKey)` | Legacy: temp + condition delta for trackers |
+| `Mechanics.reconcileDerivedForPlayer(playerID, opts?)` | Recompute derived condition keys from stats; `opts.skipPresentation` leaves the `Sync.player` call to the caller |
+| `Mechanics.reconcileHostedForSession(opts?)` | Apply hosted (`location` + `scene`) conditions for present PCs; pass `{ skipPresentation = true }` when caller runs `Sync.full` |
+| `Mechanics.setManual(playerID, id, value)` | ST toggle manual condition |
+| `Mechanics.setEvent(playerID, id, instance)` | Scene-driven event condition |
+| `Mechanics.clear(playerID, id)` | Remove condition key |
+| `Mechanics.afterChange(playerID)` | Resolves the seat color and calls `Sync.player` (the only per-seat presentation path) |
 
 **Roll controller:** `RC.applyRollPolicyToActive(active)` seeds `rollOptions` from `active.rollPolicy`.
 

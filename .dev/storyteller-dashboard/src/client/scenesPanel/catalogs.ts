@@ -30,7 +30,7 @@ export type CatalogSite = {
   readonly locationTrack: string | null;
   /** Site `soundscape.backgroundMusic.playlist` (e.g. `casaLoma`); null when the site uses the default mood. */
   readonly backgroundMusic: string | null;
-  readonly conditions: readonly string[];
+  readonly mechanics: readonly string[];
   /** The Site card image: the save's `siteCard_<key>` UI asset, else the repo copy; null when neither exists. */
   readonly cardUrl: string | null;
 };
@@ -51,14 +51,14 @@ export type SceneCatalogs = {
   readonly pcs: readonly CatalogCharacter[];
   readonly namedNpcs: readonly CatalogCharacter[];
   /** `cardUrl`: the save's `districtCard_<key>` UI asset, null when missing. */
-  readonly districts: readonly { readonly key: string; readonly name: string; readonly conditions: readonly string[]; readonly cardUrl: string | null }[];
+  readonly districts: readonly { readonly key: string; readonly name: string; readonly mechanics: readonly string[]; readonly cardUrl: string | null }[];
   readonly sites: readonly CatalogSite[];
   /** `randomSeating`: the Table B family, which seats each PC in the chair drawn for the session and NPCs after them. */
   readonly tables: readonly { readonly key: string; readonly slotCapacity: number; readonly randomSeating: boolean }[];
   readonly skyboxes: readonly { readonly key: string; readonly display: string }[];
   /** Memoriam periods (`SkyboxesCatalog.MemoriamSkyboxes`), earliest first. */
   readonly memoriamPeriods: readonly MemoriamPeriod[];
-  readonly conditions: readonly { readonly id: string; readonly displayName: string }[];
+  readonly mechanics: readonly { readonly id: string; readonly displayName: string }[];
   readonly pickerGroupLabels: Readonly<Record<string, string>>;
   /** Each group's default leader (`data/npc-roster.json` `bosses`, the chronicle sheet's "Boss?" column). */
   readonly groupBosses: Readonly<Record<string, string>>;

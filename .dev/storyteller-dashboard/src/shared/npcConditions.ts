@@ -21,6 +21,19 @@ const ATTRIBUTE_GROUPS = {
 } as const;
 type TraitChoice = { readonly key: string; readonly delta: number; readonly exceptionalOnly?: boolean };
 
+const statMod = (id: string): { readonly trait: string; readonly modifier: string } | undefined => {
+  const parts = id.split(":");
+  if (parts[0] !== "StatMod" || parts.length < 3) return undefined;
+  return { trait: parts[1]?.trim().toLowerCase() ?? "", modifier: parts[parts.length - 1]?.trim().toLowerCase() ?? "" };
+};
+
+/** Resolve is halved while `StatMod:resolve:half` is on. */
+export const npcResolveHalved = (effects: NpcConditionView | undefined): boolean =>
+  (effects?.conditions ?? []).some((row) => {
+    const parsed = statMod(row.id);
+    return parsed?.trait === "resolve" && parsed.modifier === "half";
+  });
+
 const RATING_KEYS = ["kind", "health", "willpower", "bloodPotency", "humanity",
   "physical", "social", "mental", "supernatural", "generation"] as const;
 
@@ -33,7 +46,7 @@ export const npcTraitAdjustedDice = (dice: number, metadata: NpcRollMetadata, ef
   const traits = rollTraits(metadata);
   const additive = Object.entries(effects.statChanges ?? {}).reduce((sum, [key, delta]) =>
     sum + (traits.includes(normalizeTraitName(key)) ? delta : 0), 0);
-  const multiplier = effects.rollFeatures.resolveHalved && traits.includes("resolve") ? 1 - 0.5 / traits.length : 1;
+  const multiplier = npcResolveHalved(effects) && traits.includes("resolve") ? 1 - 0.5 / traits.length : 1;
   return Math.max(0, Math.floor(dice * multiplier) + additive);
 };
 
@@ -53,8 +66,13 @@ export const applyNpcConditions = (
   if (!effects) return block;
   const d = effects.statChanges ?? {};
   const resolveRating = resolveChoice.rating ?? npcResolveRating(block);
-  const resolveDelta = effects.rollFeatures.resolveHalved && resolveRating !== undefined
-    ? -Math.ceil(resolveRating / 2) : 0;
+  const resolveWord = (effects.conditions ?? []).reduce<"half" | "zero" | undefined>((found, row) => {
+    const parsed = statMod(row.id);
+    if (parsed?.trait !== "resolve") return found;
+    return parsed.modifier === "half" || parsed.modifier === "zero" ? parsed.modifier : found;
+  }, undefined);
+  const resolveDelta = resolveWord === "half" && resolveRating !== undefined ? -Math.ceil(resolveRating / 2)
+    : resolveWord === "zero" && resolveRating !== undefined ? -resolveRating : 0;
   const selectedResolveDelta = resolveChoice.selectedPoolUsesResolve ? resolveDelta : 0;
   const common = (keys: readonly string[]): number => {
     const values = keys.map((key) => d[key] ?? 0);

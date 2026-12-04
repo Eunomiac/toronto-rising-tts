@@ -172,7 +172,8 @@ describe("undamagedWillpower", () => {
 
 describe("custom roll associations", () => {
   const effects = {
-    conditions: [], manual: [], statChanges: { etiquette: 2, awareness: -2 }, rollFeatures: { resolveHalved: true }
+    conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }],
+    manual: [], statChanges: { etiquette: 2, awareness: -2 }, rollFeatures: {}
   };
   const source: NpcStatBlock = {
     ...mylene, exceptional: [{ id: "roll", name: "Focus", dice: 8, traits: ["Resolve", "Etiquette"], difficulty: "2-5" }],

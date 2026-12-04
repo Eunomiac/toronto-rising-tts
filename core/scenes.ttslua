@@ -674,7 +674,7 @@ function Scenes.clearLiveNarrativeForPhaseTransition(opts)
 
     S.setStateVal(nil, "sessionScene", "districtKey")
     S.setStateVal(nil, "sessionScene", "siteKey")
-    S.setStateVal({}, "sessionScene", "conditions")
+    S.setStateVal({}, "sessionScene", "mechanics")
     S.setStateVal({}, "sessionScene", "soundscapeNarrative")
     S.setStateVal(false, "sessionScene", "isTopFogActive")
 
@@ -722,7 +722,7 @@ end
 
 --- @return string[] seat colors whose hosted conditions changed
 local function reconcileHostedConditionsSkipPresentation()
-    return require("core.conditions").reconcileHostedForSession({ skipPresentation = true })
+    return require("core.mechanics").reconcileHostedForSession({ skipPresentation = true })
 end
 
 --- Announce seats whose hosted conditions changed (sheets, PCs row, dashboard push); run after
@@ -760,7 +760,7 @@ local function mutateDefaultNoSceneSessionState(opts)
     else
         S.setStateVal(nil, "sessionScene", "skyboxOverride")
     end
-    S.setStateVal({}, "sessionScene", "conditions")
+    S.setStateVal({}, "sessionScene", "mechanics")
     S.setStateVal({}, "sessionScene", "soundscapeNarrative")
     S.setStateVal(false, "sessionScene", "isTopFogActive")
     S.setStateVal("OutdoorDim", "sessionScene", "lightingPresetKey")

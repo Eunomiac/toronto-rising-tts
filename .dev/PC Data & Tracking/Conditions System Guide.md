@@ -9,7 +9,7 @@ Read this when:
 
 Source of truth:
 - `lib/condition_defs.ttslua`
-- `core/conditions.ttslua`
+- `core/mechanics.ttslua`
 - `lib/condition_effects.ttslua`
 - `lib/condition_roll_policies.ttslua`
 - `lib/effective_stats.ttslua`
@@ -33,7 +33,7 @@ Canonical reference for creating or changing **any** condition in Toronto Rising
 | Value | Meaning |
 | --- | --- |
 | `false` | Automatic only (e.g. torpor, impaired health). Has `derive`; never listed on scene/location import; never `setManual` / `setEvent`. |
-| `true` | May be applied manually, listed on `sessionScene.conditions` / `C.Districts` / `C.Sites`, or toggled from ST UI. May still have `derive` for gating (e.g. `bumpBloodPotency`). |
+| `true` | May be applied manually, listed on `sessionScene.mechanics` / `C.Districts` / `C.Sites`, or toggled from ST UI. May still have `derive` for gating. |
 
 **Effect type** (`type` = roll | stat | ui) is separate from manual applicability — use registry channels (`statChanges`, `roll`, `hud`, `lighting`).
 
@@ -45,13 +45,13 @@ Canonical reference for creating or changing **any** condition in Toronto Rising
 | Storyteller panel toggle (frenzy) | `canApplyManually = true`, no `instanceSchema` → `setManual` / `clear` |
 | Instance payload (blindfold variant) | `canApplyManually = true`, `instanceSchema` → `setEvent` / `clear` |
 | District/site while PC is **present** | `canApplyManually = true` on `C.Districts` / `C.Sites` row + `reconcileHostedForSession` |
-| Scene bundle while PC is **present** | `canApplyManually = true` on `sessionScene.conditions` (scene library row) + `reconcileHostedForSession` |
+| Scene bundle while PC is **present** | `canApplyManually = true` on `sessionScene.mechanics` (scene library row) + `reconcileHostedForSession` |
 
 ### Which effect channels?
 
 | Channel | Registry key | Consumers (do not edit unless new channel) |
 | --- | --- | --- |
-| Stat dots / tracker length | `statChanges` | Sheets (`resolveForPlayer`), **`EffectiveStats.forPlayer`**, legacy `Conditions.effectiveStatDelta` / `effectiveAggregateDelta` |
+| Stat dots / tracker length | `statChanges` | Sheets (`resolveForPlayer`), **`EffectiveStats.forPlayer`**, legacy `Mechanics.effectiveStatDelta` / `effectiveAggregateDelta` |
 | HUD overlay | `hud.overlay` or `hud.blindfoldVariant` | `core/hud_overlays.ttslua` |
 | Seat spotlight | `lighting.seatLight2` | `core/lighting.ttslua` |
 | Roll behavior | `roll = { ... }` | `active.rollPolicy` snapshot → `RC` hooks (see §6) |
@@ -61,21 +61,21 @@ Canonical reference for creating or changing **any** condition in Toronto Rising
 1. Add entry to [`lib/condition_defs.ttslua`](../../lib/condition_defs.ttslua): `id`, `type`, `displayName`, `canApplyManually`, `priority`, effect channels.
 2. If `canApplyManually = false`: add `derive(stats, activeConditions, statChanges?)`; optional `deriveSticky`, `suppressedBy`. If `canApplyManually = true` with hosting: optional `derive` for gating at reconcile time.
 3. Wire **mutation** (skip if reconcile handles it):
-   - Auto (`canApplyManually = false`) → `Conditions.reconcileDerivedForPlayer` on the mutation path
-   - Hosted → `conditions` on district/site row or `sessionScene.conditions`; `reconcileHostedForSession` on scene lifecycle hooks
-   - ST toggle (no `instanceSchema`) → `Conditions.setManual` / `clear`
-   - Instance payload → `Conditions.setEvent` / `clear`
+   - Auto (`canApplyManually = false`) → `Mechanics.reconcileDerivedForPlayer` on the mutation path
+   - Hosted → `mechanics` on a district/site row or `sessionScene.mechanics`; `reconcileHostedForSession` on scene lifecycle hooks
+   - ST toggle (no `instanceSchema`) → `Mechanics.setManual` / `clear`
+   - Instance payload → `Mechanics.setEvent` / `clear`
 4. Roll effect → add `roll = { ... }`; pick tier (§6). Tier 1 = registry only; Tier 3 = handler module.
 5. New HUD overlay → `ui/.templates/panel_overlays.xml` + `HO.allManagedOverlayIdsForSeat`.
 6. Update `ConditionId` in [PC Tracking doc](PC%20Tracking%20&%20State%20Behavior.md) if adding a new id.
-7. **Do not** scatter `CD.Defs` / `playerData.conditions` reads in consumers; **do not** hide reconciliation inside state setters.
+7. **Do not** scatter `CD.Defs` / `playerData.mechanics` reads in consumers; **do not** hide reconciliation inside state setters.
 
 ### Decision tree
 
 ```
 Auto from current stats only (never manual / scene list)?
   → canApplyManually = false (+ derive + reconcileDerivedForPlayer on stat writes)
-Listed on district/site or sessionScene.conditions?
+Listed on a district, site, or sessionScene.mechanics?
   → canApplyManually = true (+ optional derive for gating)
 ST toggles in panel (boolean)?
   → canApplyManually = true, no instanceSchema → setManual
@@ -104,7 +104,7 @@ Changes confirm gating or mandatory full reroll lifecycle?
 | `lib/condition_derive.ttslua` | Derived `suppressedBy` wrapper |
 | `lib/condition_effects.ttslua` | Merge stat/HUD/light for presentation |
 | `lib/condition_roll_policies.ttslua` | Merge `roll` → policy table |
-| `core/conditions.ttslua` | Mutate, reconcile, `resolveForPlayer`, `resolveRollPolicy` |
+| `core/mechanics.ttslua` | Mutate, reconcile, `resolveForPlayer`, `resolveRollPolicy` |
 | `core/roll_condition_handlers.ttslua` | Tier 3 roll lifecycle handlers |
 | `core/roll_controller.ttslua` | Roll FSM (Tier 2/3 hooks only) |
 
@@ -117,12 +117,12 @@ Changes confirm gating or mandatory full reroll lifecycle?
 
 ## 1. Architecture
 
-**Registry** ([`lib/condition_defs.ttslua`](../../lib/condition_defs.ttslua)) defines behavior. **Persisted state** ([`playerData.conditions`](PC%20Tracking%20&%20State%20Behavior.md)) stores only **which** ids are active (plus minimal instance data).
+**Registry** ([`lib/condition_defs.ttslua`](../../lib/condition_defs.ttslua)) defines behavior. **Persisted state** ([`playerData.mechanics`](PC%20Tracking%20&%20State%20Behavior.md)) stores only **which** ids are active (plus minimal instance data).
 
 Two phases on every change:
 
-1. **Mutation** — write/remove keys in `playerData.conditions` (derive reconcile, location reconcile, setManual, setEvent, clear).
-2. **Presentation** — `Sync.player(color)`, the single per-seat announcer (lights, HUD, overlays, sheets, dice-bag visibility, PCs row, dashboard push). `setManual` / `setEvent` / `clear` reach it through `Conditions.afterChange` unless `skipAfterChange`; `reconcileDerivedForPlayer(pid, { skipPresentation = true })` leaves it to the caller. Consumers read **`Conditions.resolveForPlayer`** or **`Conditions.resolveRollPolicy`** on demand.
+1. **Mutation** — write/remove keys in `playerData.mechanics` (derive reconcile, location reconcile, setManual, setEvent, clear).
+2. **Presentation** — `Sync.player(color)`, the single per-seat announcer (lights, HUD, overlays, sheets, dice-bag visibility, PCs row, dashboard push). `setManual` / `setEvent` / `clear` reach it through `Mechanics.afterChange` unless `skipAfterChange`; `reconcileDerivedForPlayer(pid, { skipPresentation = true })` leaves it to the caller. Consumers read **`Mechanics.resolveForPlayer`** or **`Mechanics.resolveRollPolicy`** on demand.
 
 Do not embed world side effects in `S.setStateVal` for stats without an explicit sync/reconcile call afterward.
 
@@ -134,7 +134,7 @@ Do not embed world side effects in `S.setStateVal` for stats without an explicit
 | `lib/condition_derive.ttslua` | `suppressedBy` for derived evaluation |
 | `lib/condition_effects.ttslua` | Merge → `statChanges`, `hudElementIds`, `lightingModes` |
 | `lib/condition_roll_policies.ttslua` | Merge → roll policy snapshot |
-| `core/conditions.ttslua` | Global API: mutate, reconcile, resolve |
+| `core/mechanics.ttslua` | Global API: mutate, reconcile, resolve |
 | `core/roll_condition_handlers.ttslua` | Tier 3 roll hook dispatch |
 
 ---
@@ -144,17 +144,17 @@ Do not embed world side effects in `S.setStateVal` for stats without an explicit
 ### `canApplyManually = false` (automatic only)
 
 - Requires `derive(stats, activeConditions, statChanges?)`.
-- `Conditions.reconcileDerivedForPlayer` adds/removes keys from stats (+ `suppressedBy`, `deriveSticky`).
-- `deriveSticky = true` (torpor): reconcile **adds** when derive is true; **never auto-removes** when false — only `Conditions.clear`.
-- **Cannot** appear on `sessionScene.conditions`, district/site rows, or `setManual` / `setEvent`.
+- `Mechanics.reconcileDerivedForPlayer` adds/removes keys from stats (+ `suppressedBy`, `deriveSticky`).
+- `deriveSticky = true` (torpor): reconcile **adds** when derive is true; **never auto-removes** when false — only `Mechanics.clear`.
+- **Cannot** appear on `sessionScene.mechanics`, district/site rows, or `setManual` / `setEvent`.
 
 ### `canApplyManually = true`
 
 - May be listed on scene import, `C.Districts` / `C.Sites`, or applied via ST APIs.
-- **Boolean toggle:** no `instanceSchema` → `Conditions.setManual(playerID, id, true)`.
-- **Instance payload:** `instanceSchema` present → `Conditions.setEvent(playerID, id, instance)` (e.g. blindfold `variant` 1..6).
-- **Hosted session:** `Conditions.reconcileHostedForSession` applies listed ids to **present** PCs only. Unions site/district rows and `sessionScene.conditions`.
-- Optional `derive` gates who receives a hosted key and when effects apply (e.g. `bumpBloodPotency` only for vampires with BP).
+- **Boolean toggle:** no `instanceSchema` → `Mechanics.setManual(playerID, id, true)`.
+- **Instance payload:** `instanceSchema` present → `Mechanics.setEvent(playerID, id, instance)` (e.g. blindfold `variant` 1..6).
+- **Hosted session:** `Mechanics.reconcileHostedForSession` applies listed ids to **present** PCs only. Unions site/district rows and `sessionScene.mechanics`.
+- Optional `derive` gates who receives a hosted registry key and when effects apply. A hosted `StatMod:bloodPotency:1` waits until the character has a Blood Potency rating.
 
 Pass `{ skipPresentation = true }` to `reconcileHostedForSession` when the caller runs `Sync.full` immediately afterward.
 
@@ -164,7 +164,16 @@ Pass `{ skipPresentation = true }` to `reconcileHostedForSession` when the calle
 
 ### `statChanges`
 
-Merged into presentation via `Conditions.resolveForPlayer`. **Read-time game logic** must use [`lib/effective_stats.ttslua`](../../lib/effective_stats.ttslua) (`EffectiveStats.forPlayer` / `forSeat`) — see §10. Legacy `Conditions.effectiveStatDelta` / `effectiveAggregateDelta` delegate to the same math.
+Merged into presentation via `Mechanics.resolveForPlayer`. **Read-time game logic** must use [`lib/effective_stats.ttslua`](../../lib/effective_stats.ttslua) (`EffectiveStats.forPlayer` / `forSeat`) — see §10. Legacy `Mechanics.effectiveStatDelta` / `effectiveAggregateDelta` delegate to the same math.
+
+These mechanic ids are not registry rows. They are parsed by `lib/mechanic_params.ttslua` and stored as `true` under that exact id:
+
+- `StatMod:<trait>:<modifier>` or `StatMod:<trait>:<trait focus>:<modifier>` adds the modifier to that trait. `2` and `+2` add that many temporary dots. `-2` disables that many dots, so they stay on the line and do not count. `half` disables half the trait's dots, counting temporary dots, rounded up. `zero` disables every dot, counting temporary dots. A bonus and a penalty on the same trait both show. When the trait is Stamina, Health moves by the same amount. When it is Resolve or Composure, Willpower moves by the same amount, and both add together. A trait taken once can omit the focus (`StatMod:politics:2`, `StatMod:Awareness:-2`). An advantage taken more than once needs the focus (`StatMod:Status:Camarilla:+1`). Attribute, skill, and discipline bonuses feed the same read-time temp math as `statChanges`. Penalties are disabled dots. Advantage changes are painted on character sheet page 3. Dupont by the Castle lists `StatMod:bloodPotency:1`. Politics +2, Etiquette +2, and Awareness -2 are the same kind of id (`StatMod:politics:2`, `StatMod:etiquette:2`, `StatMod:awareness:-2`).
+- `RollMod:<rollType>:<modifier>` adds that many dice to rolls of that type. `RollMod:launch:2` and `RollMod:remorse:2` are the launch and remorse bonuses.
+- `WPRerollLimit:<limit>` caps a Willpower reroll at that many dice. `WPRerollLimit:2` and `WPRerollLimit:1` are the usual caps.
+- `WPRefresh:<refresh>` changes the Willpower healed at session start. `low` heals the lower of Resolve or Composure. A number heals that many. `WPRefresh:low` and `WPRefresh:1` are the usual settings.
+- `WPRerollLink:<pc_key>` — when this character spends Willpower to reroll, the named character takes one superficial Willpower damage. `<pc_key>` is that character's key, such as `aishe`.
+- `NoResonance` leaves resonance cards stored and keeps the page 1 resonance tag and dyscrasia off the sheet until it is cleared.
 
 ### `hud` / `lighting`
 
@@ -250,30 +259,9 @@ hudBlindfold = {
 }
 ```
 
-**Hosted location — bumpBloodPotency** (Dupont district):
+**Hosted location — `StatMod:bloodPotency:1`** (Dupont by the Castle): present characters who already have a Blood Potency rating gain +1. A character with no Blood Potency rating does not gain a tracker. Leaving the district clears the id unless a sheet Condition owns it.
 
-```lua
-bumpBloodPotency = {
-  canApplyManually = true,
-  priority = 10,
-  derive = function(stats, _activeConditions)
-    return CD.statsHasBloodPotencyRating(stats)
-  end,
-  statChanges = { bloodPotency = 1 },
-}
-```
-
-**Manual major claim — skill temp bonus** (persists until `Conditions.clear`; dot keys are flat skill names):
-
-```lua
-majorClaim_DupontByTheCastle = {
-  canApplyManually = true,
-  priority = 10,
-  statChanges = { etiquette = 2 },
-}
-```
-
-Apply: `Conditions.setManual(playerID, "majorClaim_DupontByTheCastle", true)` — merges +2 into effective skill temp via `EffectiveStats` / sheet dots without writing `stats.skills.etiquette.temp` directly.
+**Skill bonus — `StatMod:etiquette:2`:** `Mechanics.setManual(playerID, "StatMod:etiquette:2", true)` merges +2 into effective Etiquette via `EffectiveStats` / sheet dots without writing `stats.skills.etiquette.temp` directly. It stays until `Mechanics.clear`. `StatMod:politics:2` and `StatMod:awareness:-2` work the same way.
 
 ---
 
@@ -284,15 +272,15 @@ Registry `roll.features` merges by boolean OR into the roll-policy snapshot. The
 `locationConditions` handler groups their pool, dice, consequence and entry hooks.
 Optional `statChangesFromStats(stats, mergedChanges)` computes stat deltas after earlier
 conditions; Resolve halving uses it without changing permanent ratings.
-Optional per-roll checkboxes use `showInRollOptions`, `requiresCondition` and
+Optional per-roll checkboxes use `showInRollOptions`, `requiresMechanic` and
 `onlyRollType`; the resolver enforces their prerequisites as well as hiding unavailable controls.
 
-Conditions may declare **`roll = { ... }`**. At `RC.initiateRoll`, `Conditions.resolveRollPolicyForActive(playerID, active)` merges persisted conditions plus per-roll `active.rollConditionOverlay` into **`active.rollPolicy`**. `RC.computeEffectiveRollState` seeds effective structural `rollOptions`; `RC` and handlers read the snapshot — never `CD.Defs` directly.
+Conditions may declare **`roll = { ... }`**. At `RC.initiateRoll`, `Mechanics.resolveRollPolicyForActive(playerID, active)` merges persisted conditions plus per-roll `active.rollMechanicOverlay` into **`active.rollPolicy`**. `RC.computeEffectiveRollState` seeds effective structural `rollOptions`; `RC` and handlers read the snapshot — never `CD.Defs` directly.
 
 ### Merge order (with ST roll options)
 
 1. `RO.defaultsForRollType`
-2. **Condition roll policy** (from registry via active `playerData.conditions`)
+2. **Condition roll policy** (from registry via active `playerData.mechanics`)
 3. ST modal overrides — **except** keys listed in `rollPolicy.locked`
 
 ### Policy schema (v1)
@@ -377,7 +365,7 @@ compulsionFullReroll = {
 ## 7. Walkthrough — add a derived stat penalty
 
 1. Add `myCondition` to `CD.Defs` with `canApplyManually = false`, `derive`, `statChanges`, optional `hud`/`lighting`.
-2. Call `Conditions.reconcileDerivedForPlayer(playerID)` from the stat mutation path that should trigger it.
+2. Call `Mechanics.reconcileDerivedForPlayer(playerID)` from the stat mutation path that should trigger it.
 3. No sheet/HUD/light code changes if using existing channels.
 4. Test with `DEBUG.dumpConditions(seatColor)`.
 
@@ -390,7 +378,7 @@ compulsionFullReroll = {
 | Active ids + presentation | `DEBUG.dumpConditions("Brown")` |
 | Effective stat getters | `DEBUG.dumpEffectiveStats("Brown")` |
 | Roll policy on active roll | `DEBUG.dumpRollPolicy("Brown")` |
-| Location condition | Apply Dupont site; verify `bumpBloodPotency` on present PC |
+| Location condition | Apply Dupont by the Castle; a character with Blood Potency gains +1 from `StatMod:bloodPotency:1` |
 | Roll Tier 1 | Blood Surge with multiplier condition; WP reroll hunger toggle |
 | Locked policy | ST modal cannot override `rollPolicy.locked` fields |
 
@@ -398,7 +386,7 @@ compulsionFullReroll = {
 
 ## 9. Effective stats (read-time)
 
-**Single facade:** [`lib/effective_stats.ttslua`](../../lib/effective_stats.ttslua) — one `Conditions.resolveForPlayer` pass per `forPlayer` / `forSeat` call; typed getters by stat family.
+**Single facade:** [`lib/effective_stats.ttslua`](../../lib/effective_stats.ttslua) — one `Mechanics.resolveForPlayer` pass per `forPlayer` / `forSeat` call; typed getters by stat family.
 
 ```lua
 local ES = require("lib.effective_stats")

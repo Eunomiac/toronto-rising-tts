@@ -24,14 +24,14 @@ describe("NPC condition consumers", () => {
     expect(applyNpcConditions(block, effects({ strength: 2 })).physical).toBe(6);
   });
   it("does not invent a Resolve rating from Willpower or a composite pool", () => {
-    const view = applyNpcConditions(block, { ...effects(), wpMax: 6, rollFeatures: { resolveHalved: true } });
+    const view = applyNpcConditions(block, { ...effects(), wpMax: 6, conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }] });
     expect(view.willpower).toBe(6);
     expect(view.mental).toBe(7);
     expect(view.exceptional[1]?.dice).toBe(7);
   });
   it("halves a known Resolve attribute and only its contribution to a combined pool", () => {
     const source = { ...block, exceptional: [...block.exceptional, { id: "r", name: "Resolve", dice: 5 }] };
-    const e = { ...effects(), wpMax: 6, rollFeatures: { resolveHalved: true } };
+    const e = { ...effects(), wpMax: 6, conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }] };
     const view = applyNpcConditions(source, e);
     expect(npcResolveRating(source)).toBe(5);
     expect(view.exceptional.find((pool) => pool.id === "r")?.dice).toBe(2);
@@ -41,7 +41,7 @@ describe("NPC condition consumers", () => {
     expect(source.exceptional[2]?.dice).toBe(5);
   });
   it("uses the ST's Resolve contribution without halving a composite pool total", () => {
-    const e = { ...effects(), wpMax: 6, rollFeatures: { resolveHalved: true } };
+    const e = { ...effects(), wpMax: 6, conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }] };
     expect(npcResolveRating(block)).toBeUndefined();
     const view = applyNpcConditions(block, e, { rating: 5 });
     expect(view.exceptional[1]?.dice).toBe(4);
@@ -53,7 +53,7 @@ describe("NPC condition consumers", () => {
   });
   it("halves Resolve before impairment and restores source values when the condition leaves", () => {
     const source = { ...block, exceptional: [...block.exceptional, { id: "r", name: "Resolve", dice: 5 }] };
-    const e = { ...effects({ intelligence: -2, wits: -2, resolve: -2 }), rollFeatures: { resolveHalved: true } };
+    const e = { ...effects({ intelligence: -2, wits: -2, resolve: -2 }), conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }] };
     const view = applyNpcConditions(source, e);
     expect(view.exceptional[2]?.dice).toBe(0); // floor(5 / 2) - 2.
     expect(view.exceptional[1]?.dice).toBe(2);

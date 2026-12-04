@@ -831,7 +831,7 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
           </Box>
           <Box x={RIGHT_X} y={MAIN_Y} w={RIGHT_W} h={ASPECT_H} className="lab-aspects-box lab-borderless">
             {location && scene && (
-              <ConditionsPanel location={location} conditions={sceneConditions(scene)} onChange={(ids) => send({ op: "conditions", ids })} />
+              <ConditionsPanel location={location} conditions={sceneConditions(scene)} onChange={(ids) => send({ op: "mechanics", ids })} />
             )}
           </Box>
           <Box x={STRIP_X} y={STAGE_Y} w={STAGE_W} h={STAGE_H} className="lab-borderless">

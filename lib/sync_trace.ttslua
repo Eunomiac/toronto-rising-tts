@@ -69,7 +69,7 @@ local function targetList()
     local Phases = require("core.phases")
     local CharacterSheets = require("core.character_sheets")
     local CSL = require("core.csheet_slices")
-    local Conditions = require("core.conditions")
+    local Mechanics = require("core.mechanics")
     local DBV = require("lib.dice_bag_visibility")
     local StatsPanel = require("core.storyteller_stats_panel")
     local ProjectsPanel = require("core.storyteller_projects_panel")
@@ -118,7 +118,7 @@ local function targetList()
         { CharacterSheets, "refreshCharacterSheetsForColor", "CharacterSheets.refreshCharacterSheetsForColor" },
         { CharacterSheets, "refreshAllCharacterSheets", "CharacterSheets.refreshAllCharacterSheets" },
         { CSL, "compute", "CSL.compute" },
-        { Conditions, "afterChange", "Conditions.afterChange" },
+        { Conditions, "afterChange", "Mechanics.afterChange" },
         { DBV, "reconcileForPlayer", "DBV.reconcileForPlayer" },
         { _G, "GlobalDiceBagClick", "GlobalDiceBagClick" },
         { _G, "GlobalSpawnDieFromBag", "GlobalSpawnDieFromBag" },

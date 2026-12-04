@@ -117,8 +117,8 @@ end
 local function computeDesiredVisibility(playerID, seatColor)
   local want = {}
   if type(playerID) == "string" and playerID ~= "" and playerID ~= C.StorytellerID then
-    local Conditions = require("core.conditions")
-    local resolved = Conditions.resolveForPlayer(playerID)
+    local Mechanics = require("core.mechanics")
+    local resolved = Mechanics.resolveForPlayer(playerID)
     if type(resolved.hudElementIds) == "table" then
       for elId, on in pairs(resolved.hudElementIds) do
         if on and type(elId) == "string" then
@@ -224,7 +224,7 @@ local function desiredSharedBlindfoldVariantFromConditions()
     if type(color) == "string" then
       local playerID = S.getPlayerID(color)
       if type(playerID) == "string" and playerID ~= "" and playerID ~= C.StorytellerID then
-        local conditions = S.getStateVal("playerData", playerID, "conditions")
+        local conditions = S.getStateVal("playerData", playerID, "mechanics")
         if type(conditions) == "table" and type(conditions.hudBlindfold) == "table" then
           local variant = tonumber(conditions.hudBlindfold.variant)
           if variant ~= nil and variant >= 1 and variant <= C.BlindfoldVariantCount then

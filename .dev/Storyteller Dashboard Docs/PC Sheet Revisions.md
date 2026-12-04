@@ -36,7 +36,7 @@ Exactly as ATTRIBUTE & SKILL CONTROLS, with two exceptions:
 - [WILLPOWER ONLY] A fourth button that, when clicked, removes up to X superficial damage boxes, where X is the HIGHER of their Resolve or Composure attributes (including temp/disabled dots)
   - `assets/buttons/tracker_refresh.webp`
   - CLOSE THE MENU after this button is clicked.
-- [HEALTH ONLY] A fourth button that, when clicked, removes up to X superficial damage boxes, where X is equal to the character's Mending value. (Query the game for this value each time, and note that this value can be modified by Conditions like bumpBloodPotency -- you should always get the character's current mending value from the proper game functions that account for Conditions)
+- [HEALTH ONLY] A fourth button that, when clicked, removes up to X superficial damage boxes, where X is equal to the character's Mending value. (Query the game for this value each time, and note that this value can be modified by mechanics like `StatMod:bloodPotency:1` -- you should always get the character's current mending value from the proper game functions that account for mechanics)
   - `assets/buttons/tracker_mend.webp`
   - CLOSE THE MENU after this button is clicked.
 

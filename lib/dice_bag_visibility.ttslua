@@ -249,7 +249,7 @@ local function isInFrenzy(color)
     if pid == nil then
         return false
     end
-    return S.getStateVal("playerData", pid, "conditions", "hudFrenzy") ~= nil
+    return S.getStateVal("playerData", pid, "mechanics", "hudFrenzy") ~= nil
 end
 
 --- Apply hunger / rouse / obliv bag visibility for one player seat. Unoccupied PC seats keep

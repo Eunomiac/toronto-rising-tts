@@ -2690,7 +2690,7 @@ function M.SetTableTo(tableKey, opts)
       elseif ScatterMode.isActive() ~= true then
         enterOpts.translateFromStandard = true
       end
-      -- Parent scene Apply / setLiveTable own Conditions.reconcileHostedForSession afterward.
+      -- Parent scene Apply / setLiveTable own Mechanics.reconcileHostedForSession afterward.
       if opts.skipConditionReconcile == true then
         enterOpts.skipConditionReconcile = true
       end

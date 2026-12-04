@@ -16,7 +16,7 @@ const CATALOGS = {
   skyboxKeys: new Set(["AnarchBar"]),
   musicKeys: new Set(["casaLoma"]),
   trackKeys: new Set(["diveBar", "warrens", "computer", "autoShop"]),
-  conditionIds: new Set(["bestialNull", "bumpBloodPotency"]),
+  conditionIds: new Set(["bestialNull"]),
   labelMap: LABEL_MAP,
 };
 
@@ -102,7 +102,7 @@ test("sites: reads the TTS output fragments", () => {
       "soundscape\nmusic": '      backgroundMusic = {playlist = "casaLoma"},',
       "Top Fog": "    topFog = true,",
       "map\nlocation": '    offsetXY = "\u221212.5 40"',
-      "Conditions/Condition": "bumpBloodPotency",
+      "Conditions/Condition": "StatMod:bloodPotency:1",
     }),
     siteRow("Alley", { district: "", "is\nindoors": "    isIndoors = false,", "Weather\nDucking": "    weatherDucking = 1," }),
     { "Data Processing for CSV Export/District": "hub row without a key" },
@@ -120,7 +120,7 @@ test("sites: reads the TTS output fragments", () => {
     weatherDucking: 0.4,
     isTopFogActive: true,
     offsetXY: "-12.5 40",
-    conditions: ["bumpBloodPotency"],
+    conditions: ["StatMod:bloodPotency:1"],
   });
   assert.equal(sites[0].key, "Alley");
   assert.equal(sites[0].districtKey, null);
@@ -173,7 +173,7 @@ test("render: districts first, sites reference Districts.<key>", () => {
       },
     ],
   });
-  assert.match(lua, /local Districts = \{\n {2}Annex = \{\n {4}name = "The Annex",\n {4}conditions = \{ "bestialNull" \},\n {2}\},\n\}/);
+  assert.match(lua, /local Districts = \{\n {2}Annex = \{\n {4}name = "The Annex",\n {4}mechanics = \{ "bestialNull" \},\n {2}\},\n\}/);
   assert.match(lua, /name = "Anarch \\"Dive\\" Bar",\n {4}district = Districts\.Annex,/);
   assert.match(lua, /return LocationsCatalog\n$/);
 });

@@ -12,6 +12,7 @@ local S = require("core.state")
 local C = require("lib.constants")
 local PC = require("lib.personal_conditions")
 local CD = require("lib.condition_defs")
+local MP = require("lib.mechanic_params")
 
 local sceneEpoch = 0
 
@@ -134,10 +135,35 @@ local function triggerFromFields(fields)
   return nil, "Pick how this condition ends."
 end
 
+--- `durationRule` is an ending that still needs the live session. The Storyteller form sends `kind` instead. Either way, apply writes the same removal trigger.
+--- @param fields table
+--- @return string|nil trigger
+--- @return string|nil error
+local function resolveTrigger(fields)
+  if type(fields.durationRule) == "table" then
+    return PC.resolveDurationRule(fields.durationRule, S.getStateVal("sessionNum"))
+  end
+  return triggerFromFields(fields)
+end
+
+--- The sheet card's mechanic id. A card saved before this field was renamed still has `condition`.
+--- @param card table
+--- @return string|nil
+local function cardMechanic(card)
+  if type(card.mechanic) == "string" and card.mechanic ~= "" then
+    return card.mechanic
+  end
+  if type(card.condition) == "string" and card.condition ~= "" then
+    return card.condition
+  end
+  return nil
+end
+
 --- @param card table
 local function releaseMechanic(pid, card)
-  if card.ownsMechanic == true and type(card.condition) == "string" and card.condition ~= "" then
-    require("core.conditions").clear(pid, card.condition, { skipAfterChange = true })
+  local mechanicId = cardMechanic(card)
+  if card.ownsMechanic == true and mechanicId ~= nil then
+    require("core.mechanics").clear(pid, mechanicId, { skipAfterChange = true })
   end
 end
 
@@ -160,6 +186,11 @@ function P.manualOptions()
     if def.canApplyManually == true and type(def.instanceSchema) ~= "table" then
       out[#out + 1] = { id = id, displayName = def.displayName or id }
     end
+  end
+  out[#out + 1] = { id = "NoResonance", displayName = "No Resonance" }
+  local palette = require("lib.mechanic_params").paletteRows()
+  for i = 1, #palette do
+    out[#out + 1] = palette[i]
   end
   table.sort(out, function(a, b)
     if a.displayName ~= b.displayName then
@@ -186,6 +217,7 @@ function P.seatView(pid)
       resonanceType = resonance.resonanceType,
       dyscrasiaTitle = resonance.dyscrasiaTitle or "",
       dyscrasiaDescription = resonance.dyscrasiaDescription or "",
+      suppressed = MP.hasNoResonance(S.getStateVal("playerData", pid, "mechanics")) or nil,
     }
   end
   local cards = {}
@@ -202,7 +234,7 @@ function P.seatView(pid)
         removalTrigger = card.removalTrigger,
         triggerLabel = PC.triggerLabel(card.removalTrigger),
         duration = card.duration or "",
-        condition = card.condition,
+        mechanic = cardMechanic(card),
       }
     end
   end
@@ -278,7 +310,7 @@ function P.setResonance(color, temperament, resonanceType)
   end
   local seq = nextSeq(kept)
   kept[#kept + 1] = {
-    id = "pc-" .. tostring(seq),
+    id = PC.newConditionId(),
     seq = seq,
     appliedOn = PC.clockStamp(S.getStateVal("presentDayClock")),
     displayType = "resonance",
@@ -341,7 +373,14 @@ function P.addCard(color, fields)
   if not PC.isSheetType(displayType) then
     return "Pick a condition type."
   end
-  local trigger, triggerErr = triggerFromFields(fields)
+  if fields.id ~= nil and (type(fields.id) ~= "string" or fields.id == "") then
+    return "The condition id must be a string."
+  end
+  local list = readList(pid)
+  if type(fields.id) == "string" and findCard(list, fields.id) ~= nil then
+    return nil, fields.id
+  end
+  local trigger, triggerErr = resolveTrigger(fields)
   if trigger == nil then
     return triggerErr
   end
@@ -352,26 +391,67 @@ function P.addCard(color, fields)
     end
   end
   local onSheet = fields.displayOnSheet ~= false
-  local list = readList(pid)
   if onSheet and PC.sheetSlotCount(list) >= PC.SHEET_SLOT_COUNT then
       return "The sheet already has eight conditions. Remove one before adding another."
   end
-  local conditionId = fields.condition
+  local mechanicId = fields.mechanic
+  if type(mechanicId) ~= "string" or mechanicId == "" then
+    mechanicId = fields.condition
+  end
   local owns = false
-  if type(conditionId) == "string" and conditionId ~= "" then
-    local def = CD.getDef(conditionId)
-    if def.canApplyManually ~= true or type(def.instanceSchema) == "table" then
-      return "That mechanic cannot be applied from this list."
+  if type(mechanicId) == "string" and mechanicId ~= "" then
+    local parsed = MP.parse(mechanicId)
+    if parsed == nil then
+      if MP.looksParameterized(mechanicId) then
+        return "That mechanic id is not valid."
+      end
+      local def = CD.getDef(mechanicId)
+      if def.canApplyManually ~= true or type(def.instanceSchema) == "table" then
+        return "That mechanic cannot be applied from this list."
+      end
+    elseif parsed.kind == "StatMod" then
+      local problem = MP.statModProblem(S.getStateVal("playerData", pid, "stats"), parsed)
+      if problem ~= nil then
+        return problem
+      end
+    elseif parsed.kind == "WPRerollLink" then
+      local targetId = C.GetPlayerIDOrNil(parsed.pcKey)
+      if targetId == nil or targetId == C.StorytellerID then
+        return "That character is not at the table."
+      end
     end
-    if S.getStateVal("playerData", pid, "conditions", conditionId) == nil then
-      require("core.conditions").setManual(pid, conditionId, true, { skipAfterChange = true })
+    local alreadyOn = S.getStateVal("playerData", pid, "mechanics", mechanicId) ~= nil
+    if fields.ownsMechanic == true then
+      if not alreadyOn then
+        require("core.mechanics").setManual(pid, mechanicId, true, { skipAfterChange = true })
+      end
+      owns = true
+    elseif fields.ownsMechanic ~= false and not alreadyOn then
+      require("core.mechanics").setManual(pid, mechanicId, true, { skipAfterChange = true })
       owns = true
     end
   else
-    conditionId = nil
+    mechanicId = nil
   end
   local seq = nextSeq(list)
-  local id = "pc-" .. tostring(seq)
+  local id = type(fields.id) == "string" and fields.id or PC.newConditionId()
+  local durationRule = nil
+  if type(fields.durationRule) == "table" then
+    local rule = fields.durationRule
+    durationRule = { kind = rule.kind }
+    if rule.offset ~= nil then
+      durationRule.offset = math.floor(tonumber(rule.offset) or 0)
+    end
+    if rule.year ~= nil then
+      durationRule.year = math.floor(tonumber(rule.year) or 0)
+    end
+    if rule.month ~= nil then
+      durationRule.month = math.floor(tonumber(rule.month) or 0)
+    end
+    if rule.day ~= nil then
+      durationRule.day = math.floor(tonumber(rule.day) or 0)
+    end
+  end
   local duration = fields.duration
   if type(duration) ~= "string" then
     duration = PC.durationForTrigger(trigger)
@@ -390,8 +470,9 @@ function P.addCard(color, fields)
     subtitle = text(fields.subtitle, 80),
     description = text(fields.description, 400),
     duration = duration,
-    condition = conditionId,
+    mechanic = mechanicId,
     ownsMechanic = owns,
+    durationRule = durationRule,
   }
   recheckSavedTriggers(list)
   writeList(pid, list)
@@ -496,6 +577,7 @@ function P.editDue(color, id, fields)
   card.hungerLatch = nil
   card.sessionLatch = nil
   card.dateLatch = nil
+  card.durationRule = nil
   recheckSavedTriggers(list)
   writeList(pid, list)
   markSeatsDirty()

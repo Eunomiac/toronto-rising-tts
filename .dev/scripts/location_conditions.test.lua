@@ -421,7 +421,7 @@ local function npcSetup(ids)
   data.playerData.st={color="Black",conditions={noCriticals=true},stats={}}
   data.sessionScene.seatSlots={NPC1={characterKey="Mylene"},NPC2={characterKey="AnotherNpc"}}
   data.sessionScene.siteKey="X"
-  C.Sites.X={conditions=ids or {}}
+  C.Sites.X={mechanics=ids or {}}
   local NC=require("core.npc_conditions")
   local T=require("core.npc_trackers")
   local block={kind="vampire",bloodPotency=2,health=7,willpower=8,humanity=6}
@@ -438,13 +438,13 @@ local function npcActive(ids, rt, key)
   return a
 end
 test("NPCs receive the shared Blood Potency buff without changing stored ratings",function()
-  local NC,T=npcSetup({"bumpBloodPotency"})
+  local NC,T=npcSetup({"StatMod:bloodPotency:1"})
   eq(NC.context("Mylene").bloodPotencyRating(),3)
   eq(T.get("Mylene").conditionStats.bloodPotency,2)
   eq(data.playerData.Brown.stats.bloodPotency,nil)
 end)
 test("NPC Blood Potency affects its derived row",function()
-  local NC=npcSetup({"bumpBloodPotency"})
+  local NC=npcSetup({"StatMod:bloodPotency:1"})
   local ctx=NC.context("Mylene")
   local derived=require("lib.blood_potency_derived").derivedFromStats(ctx.stats,ctx.statChanges)
   local base=require("lib.blood_potency_derived").derivedFromStats(ctx.stats,{})
@@ -452,12 +452,12 @@ test("NPC Blood Potency affects its derived row",function()
   eq(ctx.bloodPotencyRating(),3)
 end)
 test("non-vampire NPCs do not gain a Blood Potency tracker",function()
-  local NC=npcSetup({"bumpBloodPotency"})
+  local NC=npcSetup({"StatMod:bloodPotency:1"})
   NC.syncStats("Mylene",{kind="mortal",health=5,willpower=5})
-  eq(NC.conditionSet("Mylene").bumpBloodPotency,nil)
+  eq(NC.conditionSet("Mylene")["StatMod:bloodPotency:1"],nil)
 end)
 test("NPC location conditions clear on absence, including a retained stage placement",function()
-  local NC=npcSetup({"bumpBloodPotency","noBloodSurge"})
+  local NC=npcSetup({"StatMod:bloodPotency:1","noBloodSurge"})
   eq(NC.resolve("Mylene").rollPolicy.features.noBloodSurge,true)
   data.sessionScene.npcWorld={placements={Mylene={}}}
   data.sessionScene.seatSlots.NPC1.isPresent=false

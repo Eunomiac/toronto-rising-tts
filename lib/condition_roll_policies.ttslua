@@ -6,6 +6,7 @@
 local RollPolicies = {}
 
 local CD = require("lib.condition_defs")
+local MP = require("lib.mechanic_params")
 
 --- Severity order for wpRerollScope (higher wins on merge).
 RollPolicies.WP_REROLL_SCOPE_SEVERITY = {
@@ -31,6 +32,7 @@ function RollPolicies.empty()
     locked = {},
     contributingConditions = {},
     features = {},
+    rollDiceBonus = {},
   }
 end
 
@@ -144,8 +146,26 @@ function RollPolicies.mergeForPlayer(activeConditions, stats)
   end
 
   local sortedIds = CD.sortedActiveIds(activeConditions)
+  for conditionId, on in pairs(activeConditions) do
+    if on ~= nil then
+      local parsed = MP.parse(conditionId)
+      if type(parsed) == "table" and parsed.kind == "RollMod" then
+        local rollType = parsed.rollType
+        acc.rollDiceBonus[rollType] = (acc.rollDiceBonus[rollType] or 0) + parsed.modifier
+        acc.handlers.locationConditions = true
+      elseif type(parsed) == "table" and parsed.kind == "WPRerollLimit" then
+        acc.wpDiceLimit = math.min(acc.wpDiceLimit or math.huge, parsed.limit)
+      elseif type(parsed) == "table" and parsed.kind == "WPRefresh" then
+        if parsed.refresh == "low" then
+          acc.features.wpRefreshLow = true
+        else
+          acc.wpRefreshAmount = math.min(acc.wpRefreshAmount or math.huge, parsed.refresh)
+        end
+      end
+    end
+  end
   for _, conditionId in ipairs(sortedIds) do
-    if activeConditions[conditionId] ~= nil then
+    if activeConditions[conditionId] ~= nil and MP.parse(conditionId) == nil then
       local def = CD.getDef(conditionId)
       if type(def.roll) == "table" and rollSectionApplies(def, stats, activeConditions) then
         local priority = tonumber(def.priority) or 0

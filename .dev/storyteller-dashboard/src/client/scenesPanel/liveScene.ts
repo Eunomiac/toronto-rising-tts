@@ -31,7 +31,8 @@ export const rainKey = (precip: Precip): RainKey =>
   precip === "heavyRain" || precip === "heavySnow" ? "rainHeavy" : precip === "lightRain" || precip === "lightSnow" ? "rainLight" : "none";
 
 /** Scene condition ids (TTS sends an empty list as an object). */
-export const sceneConditions = (scene: SceneSlice): readonly string[] => (Array.isArray(scene.conditions) ? scene.conditions : []);
+export const sceneConditions = (scene: SceneSlice): readonly string[] =>
+  (Array.isArray(scene.mechanics) ? scene.mechanics : Array.isArray(scene.conditions) ? scene.conditions : []);
 
 /** An unlinked scene whose live location no longer matches its library row. */
 export const locationOverridden = (scene: SceneSlice): boolean =>

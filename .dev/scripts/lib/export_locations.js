@@ -1,5 +1,6 @@
 "use strict";
 const { dataOf, bool } = require("./sheet_exports.js");
+const { isListedMechanic } = require("./locations_sheet_csv.js");
 const { resolveLocationTrack } = require("./locations_track_aliases.js");
 const { getSoundscapeLabelMap } = require("./locations_soundscape_map.js");
 
@@ -10,7 +11,7 @@ function locations(snapshot, catalogs) {
   const warnings = [];
   const labelMap = catalogs.labelMap instanceof Map ? catalogs.labelMap : getSoundscapeLabelMap();
   const conditions = (row) => (row.Conditions || "").split(/[|,\s]+/).filter(Boolean).filter(id => {
-    if (catalogs.conditionIds.has(id)) return true;
+    if (isListedMechanic(id, catalogs.conditionIds)) return true;
     warnings.push(`${row.Key}: condition ${id} has no manual runtime implementation; omitted`);
     return false;
   });

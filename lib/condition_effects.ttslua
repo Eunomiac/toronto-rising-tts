@@ -7,6 +7,7 @@ local Effects = {}
 
 local CD = require("lib.condition_defs")
 local C = require("lib.constants")
+local MP = require("lib.mechanic_params")
 
 --- @param overlayBase string e.g. overlay_health_impaired
 --- @param seatColor string e.g. Brown
@@ -79,8 +80,10 @@ function Effects.resolveForPlayer(activeConditions, stats, seatColor)
 
   local resolved = {
     statChanges = {},
+    advantageChanges = {},
     hudElementIds = {},
     lightingModes = {},
+    statDisabled = {},
   }
 
   if type(activeConditions) ~= "table" then
@@ -89,7 +92,7 @@ function Effects.resolveForPlayer(activeConditions, stats, seatColor)
 
   local sortedIds = CD.sortedActiveIds(activeConditions)
   for _, conditionId in ipairs(sortedIds) do
-    if activeConditions[conditionId] ~= nil then
+    if activeConditions[conditionId] ~= nil and MP.parse(conditionId) == nil then
       local def = CD.getDef(conditionId)
       local instance = validatedInstance(activeConditions[conditionId], def)
 
@@ -134,6 +137,37 @@ function Effects.resolveForPlayer(activeConditions, stats, seatColor)
       end
     end
   end
+
+  local tempDots, disabledDots, advantages = MP.collectStatMods(stats, activeConditions)
+  for statKey, delta in pairs(tempDots) do
+    resolved.statChanges[statKey] = (resolved.statChanges[statKey] or 0) + delta
+  end
+  local healthDelta, willpowerDelta = MP.linkedTrackerDeltas(stats, tempDots, disabledDots)
+  if healthDelta ~= 0 then
+    resolved.statChanges.health = (resolved.statChanges.health or 0) + healthDelta
+  end
+  if willpowerDelta ~= 0 then
+    resolved.statChanges.willpower = (resolved.statChanges.willpower or 0) + willpowerDelta
+  end
+  if type(stats) == "table" and stats.isNpc == true and MP.dotKey(stats, "resolve") == nil then
+    for conditionId, on in pairs(activeConditions) do
+      if on ~= nil then
+        local parsed = MP.parse(conditionId)
+        if type(parsed) == "table" and parsed.kind == "StatMod"
+            and parsed.modifier == "half" and parsed.focus == nil
+            and (parsed.trait or ""):lower():gsub("%s+", "") == "resolve" then
+          local before = require("lib.pc_sheet_collect").trackerMaxFromStats(stats, nil, "willpower")
+          local delta = math.floor(before * 3 / 4) - before
+          if delta ~= 0 then
+            resolved.statChanges.willpower = (resolved.statChanges.willpower or 0) + delta
+          end
+          break
+        end
+      end
+    end
+  end
+  resolved.statDisabled = disabledDots
+  resolved.advantageChanges = advantages
 
   return resolved
 end

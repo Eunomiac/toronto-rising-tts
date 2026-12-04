@@ -550,7 +550,7 @@ export const LocationPanel = ({ location, overridden, onChange, onRelease, readO
 };
 
 /**
- * The scene's conditions: those the District and Site carry are fixed; the Storyteller picks the rest in a grid
+ * The scene's mechanics: those the District and Site carry are fixed; the Storyteller picks the rest in a grid
  * opened from the header (Apply sends the whole set, Cancel drops the edit).
  */
 export const ConditionsPanel = ({ location, conditions: ids, onChange }: {
@@ -560,14 +560,14 @@ export const ConditionsPanel = ({ location, conditions: ids, onChange }: {
 }): ReactElement => {
   const { catalogs } = useSceneCatalogs();
   const [draft, setDraft] = useState<readonly string[] | null>(null);
-  const nameOf = (id: string): string => catalogs?.conditions.find((condition) => condition.id === id)?.displayName ?? id;
+  const nameOf = (id: string): string => catalogs?.mechanics.find((mechanic) => mechanic.id === id)?.displayName ?? id;
   const hosted = [
-    ...(catalogs?.districts.find((district) => district.key === location.districtKey)?.conditions ?? []),
-    ...(catalogs?.sites.find((site) => site.key === location.siteKey)?.conditions ?? [])
+    ...(catalogs?.districts.find((district) => district.key === location.districtKey)?.mechanics ?? []),
+    ...(catalogs?.sites.find((site) => site.key === location.siteKey)?.mechanics ?? [])
   ];
   return (
     <div className="lab-conditions">
-      <button type="button" className="lab-conditions-head" title="Pick the scene's conditions" onClick={() => setDraft(ids)}>Conditions</button>
+      <button type="button" className="lab-conditions-head" title="Pick the scene's mechanics" onClick={() => setDraft(ids)}>Mechanics</button>
       {hosted.map((id) => (
         <span key={`hosted:${id}`} className="lab-condition hosted" title="Carried by the District or Site">{nameOf(id)}</span>
       ))}
@@ -575,9 +575,9 @@ export const ConditionsPanel = ({ location, conditions: ids, onChange }: {
       {draft && (
         <Overlay onClose={() => setDraft(null)}>
           <div className="lab-modal lab-conditions-modal">
-            <span className="lab-modal-title">Scene conditions</span>
+            <span className="lab-modal-title">Scene mechanics</span>
             <div className="lab-conditions-grid">
-              {(catalogs?.conditions ?? []).map((condition) => {
+              {(catalogs?.mechanics ?? []).map((condition) => {
                 const fixed = hosted.includes(condition.id);
                 const on = fixed || draft.includes(condition.id);
                 return (

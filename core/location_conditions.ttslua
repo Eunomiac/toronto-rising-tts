@@ -105,8 +105,10 @@ end
 function LC.poolBonus(color, active)
   local f = features(active)
   local bonus = 0
-  if f.launchBonus2 and active.rollType == C.RollType.LAUNCH then bonus = bonus + 2 end
-  if f.remorseBonus2 and active.rollType == C.RollType.REMORSE then bonus = bonus + 2 end
+  local rollBonus = active.rollPolicy and active.rollPolicy.rollDiceBonus
+  if type(rollBonus) == "table" and type(active.rollType) == "string" then
+    bonus = bonus + (tonumber(rollBonus[active.rollType]) or 0)
+  end
   if f.memoriamBonus2 and (S.getStateVal("memoriam", "active") == true
       or S.getStateVal("playSubPhase") == C.PlaySubPhases.MEMORIAM) then
     bonus = bonus + 2

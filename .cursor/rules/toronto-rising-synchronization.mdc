@@ -68,6 +68,14 @@ TTS runs **all mod Lua on the host only**. Apply on **every** new handler, chunk
 
 Full policies P1–P10, authority model, pre-flight checklist, and agent audit: [`.dev/Multiplayer Functionality/Preparing For Multiplayer.md`](../../.dev/Multiplayer%20Functionality/Preparing%20For%20Multiplayer.md). Always-on rule: [`.cursor/rules/toronto-rising-multiplayer-authority.mdc`](../../.cursor/rules/toronto-rising-multiplayer-authority.mdc).
 
+## Mechanics and sheet Conditions
+
+`playerData.personalConditions` is the list of sheet Conditions. `playerData.mechanics` is the on/off map of mechanic ids (`true`, or `{ variant }` for the blindfold). District, site, and `sessionScene.mechanics` lists are mechanic ids hosted on present characters. One roll's force on/off map is `active.rollMechanicOverlay`.
+
+Do not write mechanic ids back under `playerData.conditions`, `sessionScene.conditions`, or `rollConditionOverlay`. A sheet card names its mechanic in `mechanic`. The Complications catalog key `condition` stays the card template.
+
+Mutation goes through `Mechanics` (`core/mechanics.ttslua`): `setManual`, `setEvent`, `clear`, and the reconcile functions. Then call `Sync.player(color)` or `Sync.full()`. Do not hide those world updates inside the state write.
+
 ## Cleanup expectations
 
 - Remove compatibility aliases once call sites are migrated.

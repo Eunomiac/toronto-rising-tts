@@ -120,7 +120,7 @@ describe("new scenes", () => {
     expect(sceneKeyFromTitle("13th Precinct")).toBe("scene13thPrecinct");
   });
 
-  it("copies the template's set-up but starts at present day with no conditions or held weather", () => {
+  it("copies the template's set-up but starts at present day with no scene mechanics or held weather", () => {
     const template = scene("t", {
       placementMode: "scatter",
       sessionScene: { seatSlots: { Red: {} }, skyboxOverride: "Generic", conditions: ["x"], soundscapeNarrative: { rain: "rainHeavy" }, clock: { isPresentDay: false } }
@@ -132,7 +132,7 @@ describe("new scenes", () => {
       districtKey: "D",
       siteKey: "S",
       clock: { isPresentDay: true },
-      conditions: [],
+      mechanics: [],
       chronicleWeatherFollowSchedule: true,
       chronicleWeatherManualHold: false
     });
@@ -144,7 +144,7 @@ describe("applyToDraft", () => {
     let draft = scene("a");
     draft = applyToDraft(draft, { op: "location", districtKey: "D", siteKey: "S" });
     draft = applyToDraft(draft, { op: "skybox", key: "Generic" });
-    draft = applyToDraft(draft, { op: "conditions", ids: ["fog"] });
+    draft = applyToDraft(draft, { op: "mechanics", ids: ["fog"] });
     draft = applyToDraft(draft, { op: "clockTo", datetime: { year: 2026, month: 1, day: 2, hour: 22, minute: 0 } });
     draft = applyToDraft(draft, { op: "weatherOverride", rain: "rainHeavy", wind: 2, thunder: true, cold: true });
     draft = applyToDraft(draft, { op: "table", key: "Scatter" });
@@ -153,7 +153,7 @@ describe("applyToDraft", () => {
       districtKey: "D",
       siteKey: "S",
       skyboxOverride: "Generic",
-      conditions: ["fog"],
+      mechanics: ["fog"],
       clock: { year: 2026, month: 1, day: 2, hour: 22, minute: 0, isPresentDay: false },
       soundscapeNarrative: { rain: "rainHeavy", wind: "windWinterMed", thunderstorm: true },
       chronicleWeatherManualHold: true

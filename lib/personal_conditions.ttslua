@@ -1,6 +1,6 @@
 --[[
   Sheet condition cards (`playerData.personalConditions`). Pure list rules.
-  The mechanic map `playerData.conditions` is a different list.
+  The mechanic map `playerData.mechanics` is a different list.
 
   Agent guidance: .dev/Conditions Display & Management/Conditions Display & Management Overview.md
 ]]
@@ -151,6 +151,24 @@ function PC.resonanceCard(list)
   return nil
 end
 
+--- Sheet paint list. While No Resonance is on, the resonance card stays stored and is left out of the paint.
+--- @param list table|nil
+--- @param suppressResonance boolean|nil
+--- @return table|nil
+function PC.listForSheet(list, suppressResonance)
+  if suppressResonance ~= true or not isList(list) then
+    return list
+  end
+  local out = {}
+  for i = 1, #list do
+    local card = list[i]
+    if type(card) ~= "table" or card.displayType ~= "resonance" then
+      out[#out + 1] = card
+    end
+  end
+  return out
+end
+
 --- Page 2 slots: shown cards that are not the page 1 resonance.
 --- @param list table|nil
 --- @return table
@@ -285,6 +303,85 @@ end
 --- @return string
 function PC.sessionTrigger(sessionNum)
   return "EndOfSession" .. tostring(math.floor(sessionNum))
+end
+
+local TITLE_LIMIT = 80
+local SUBTITLE_LIMIT = 80
+local DESCRIPTION_LIMIT = 400
+
+--- @param value unknown
+--- @param limit number
+--- @return string
+local function clipText(value, limit)
+  if type(value) ~= "string" then
+    return ""
+  end
+  if #value > limit then
+    return string.sub(value, 1, limit)
+  end
+  return value
+end
+
+--- Sheet-Condition id minted when the Condition is defined.
+--- The id does not depend on the target player or on how many Conditions that player already has.
+--- @param rng fun(): number|nil optional source of numbers in [0, 1). Defaults to math.random.
+--- @return string
+function PC.newConditionId(rng)
+  local random = type(rng) == "function" and rng or math.random
+  local bytes = {}
+  for i = 1, 16 do
+    local n = tonumber(random()) or 0
+    if n < 0 then
+      n = 0
+    elseif n >= 1 then
+      n = n % 1
+    end
+    bytes[i] = math.floor(n * 256) % 256
+  end
+  bytes[7] = (bytes[7] % 16) + 64
+  bytes[9] = (bytes[9] % 64) + 128
+  return string.format(
+    "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+    bytes[1], bytes[2], bytes[3], bytes[4],
+    bytes[5], bytes[6], bytes[7], bytes[8],
+    bytes[9], bytes[10], bytes[11], bytes[12],
+    bytes[13], bytes[14], bytes[15], bytes[16]
+  )
+end
+
+--- Turn a duration rule into the removal trigger stored on the sheet.
+--- Call this when the Condition is applied, with the chronicle's current session number.
+--- `EndOfSession` offset is 0, 1, or 2 sessions after that number.
+--- @param rule table|nil `{ kind, offset?, year?, month?, day? }`
+--- @param sessionNum number|nil current chronicle session, used by `EndOfSession`
+--- @return string|nil trigger
+--- @return string|nil error
+function PC.resolveDurationRule(rule, sessionNum)
+  if type(rule) ~= "table" or type(rule.kind) ~= "string" then
+    return nil, "Pick how this condition ends."
+  end
+  local kind = rule.kind
+  if kind == "EndOfScene" or kind == "ChangeOfBlood" or kind == "Manual" then
+    return kind, nil
+  end
+  if kind == "EndOfSession" then
+    local offset = math.floor(tonumber(rule.offset) or 0)
+    if offset < 0 or offset > 2 then
+      return nil, "End of session must be this session or one of the next two."
+    end
+    local session = math.floor(tonumber(sessionNum) or 1) + offset
+    return PC.sessionTrigger(session), nil
+  end
+  if kind == "Clock" then
+    local year = math.floor(tonumber(rule.year) or 0)
+    local month = math.floor(tonumber(rule.month) or 0)
+    local day = math.floor(tonumber(rule.day) or 0)
+    if year < 1 or month < 1 or month > 12 or day < 1 or day > 31 then
+      return nil, "Pick a month, day, and year."
+    end
+    return PC.clockTrigger(year, month, day), nil
+  end
+  return nil, "Pick how this condition ends."
 end
 
 --- True when the clock is at or after dusk on the stored calendar day.
@@ -435,6 +532,7 @@ function PC.skipCard(card)
   if pending == "EndOfSession" or pending == "Clock" then
     card.removalTrigger = "Manual"
     card.duration = ""
+    card.durationRule = nil
   end
 end
 

@@ -2952,8 +2952,8 @@ function DEBUG.setHumanityStains(color, value)
     end
     local n = math.max(0, math.floor(value))
     S.setStateVal(n, "playerData", pid, "stats", "humanity", "stains")
-    local Conditions = require("core.conditions")
-    Conditions.reconcileDerivedForPlayer(pid, { skipPresentation = true })
+    local Mechanics = require("core.mechanics")
+    Mechanics.reconcileDerivedForPlayer(pid, { skipPresentation = true })
     Sync.player(color)
     print(string.format("[setHumanityStains] %s stains=%d", color, n))
 end
@@ -2974,8 +2974,8 @@ function DEBUG.setWillpowerSuperficial(color, value)
     end
     local n = math.max(0, math.floor(value))
     S.setStateVal(n, "playerData", pid, "stats", "willpower", "superficial")
-    local Conditions = require("core.conditions")
-    Conditions.reconcileDerivedForPlayer(pid, { skipPresentation = true })
+    local Mechanics = require("core.mechanics")
+    Mechanics.reconcileDerivedForPlayer(pid, { skipPresentation = true })
     Sync.player(color)
     print(string.format("[setWillpowerSuperficial] %s superficial=%d", color, n))
 end
@@ -3384,10 +3384,10 @@ function DEBUG.rollE2eApplyConditions(color, conditionIds)
         print("[DEBUG.rollE2eApplyConditions] no playerID for " .. color)
         return
     end
-    local Conditions = require("core.conditions")
+    local Mechanics = require("core.mechanics")
     for _, cid in ipairs(conditionIds) do
         if type(cid) == "string" and cid ~= "" then
-            Conditions.setManual(playerID, cid, true)
+            Mechanics.setManual(playerID, cid, true)
             print("[DEBUG.rollE2eApplyConditions] set " .. cid .. " on " .. color)
         end
     end
@@ -3409,10 +3409,10 @@ function DEBUG.rollE2eClearConditions(color, conditionIds)
     if type(ids) ~= "table" then
         ids = { "bestialNull" }
     end
-    local Conditions = require("core.conditions")
+    local Mechanics = require("core.mechanics")
     for _, cid in ipairs(ids) do
         if type(cid) == "string" and cid ~= "" then
-            Conditions.clear(playerID, cid)
+            Mechanics.clear(playerID, cid)
         end
     end
     print("[DEBUG.rollE2eClearConditions] cleared on " .. color)
@@ -6137,14 +6137,14 @@ function DEBUG.dumpConditions(seatColor)
     error("DEBUG.dumpConditions: seatColor required")
   end
   local S = require("core.state")
-  local Conditions = require("core.conditions")
+  local Mechanics = require("core.mechanics")
   local playerID = S.getPlayerID(seatColor)
   if type(playerID) ~= "string" then
     print("[DEBUG.dumpConditions] no playerID for seat " .. seatColor)
     return
   end
-  local conditions = S.getStateVal("playerData", playerID, "conditions") or {}
-  local resolved = Conditions.resolveForPlayer(playerID)
+  local conditions = S.getStateVal("playerData", playerID, "mechanics") or {}
+  local resolved = Mechanics.resolveForPlayer(playerID)
   print("[DEBUG.dumpConditions] seat=" .. seatColor .. " playerID=" .. playerID)
   print("  activeIds: " .. JSON.encode(conditions))
   print("  resolved.statChanges: " .. JSON.encode(resolved.statChanges))
@@ -6183,7 +6183,7 @@ function DEBUG.dumpRollPolicy(seatColor)
     error("DEBUG.dumpRollPolicy: seatColor required")
   end
   local S = require("core.state")
-  local Conditions = require("core.conditions")
+  local Mechanics = require("core.mechanics")
   local playerID = S.getPlayerID(seatColor)
   if type(playerID) ~= "string" then
     print("[DEBUG.dumpRollPolicy] no playerID for seat " .. seatColor)
@@ -6193,14 +6193,14 @@ function DEBUG.dumpRollPolicy(seatColor)
   print("[DEBUG.dumpRollPolicy] seat=" .. seatColor .. " playerID=" .. playerID)
   if type(active) ~= "table" then
     print("  no active roll — resolved policy at initiate would be:")
-    print("  " .. JSON.encode(Conditions.resolveRollPolicy(playerID)))
+    print("  " .. JSON.encode(Mechanics.resolveRollPolicy(playerID)))
     return
   end
   if type(active.rollPolicy) == "table" then
     print("  active.rollPolicy: " .. JSON.encode(active.rollPolicy))
   else
     print("  active.rollPolicy: (missing — re-initiate roll after deploy)")
-    print("  current merge: " .. JSON.encode(Conditions.resolveRollPolicy(playerID)))
+    print("  current merge: " .. JSON.encode(Mechanics.resolveRollPolicy(playerID)))
   end
 end
 

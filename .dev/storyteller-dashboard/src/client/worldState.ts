@@ -38,7 +38,8 @@ export type SceneSlice = {
   readonly memoriamReturnTitle?: string;
   /** The live library row's own location; differs from the live one after an unlinked override. */
   readonly library?: { readonly districtKey?: string; readonly siteKey?: string };
-  /** Scene condition ids; TTS encodes an empty list as `{}`, so read through `sceneConditions`. */
+  /** Scene mechanic ids. TTS encodes an empty list as `{}`, so read through `sceneConditions`. A push from before the rename may still say `conditions`. */
+  readonly mechanics?: readonly string[];
   readonly conditions?: readonly string[];
   /** Storyteller weather held over the schedule until `untilDatetime` (the next dawn). */
   readonly weatherOverride?: {

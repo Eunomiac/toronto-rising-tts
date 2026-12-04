@@ -34,7 +34,7 @@ Nevertheless, for simplicity and clarity, a PC's full stat block will be stored 
 
 ## Source Data for Initial `playerData` Entries
 
-The source data for the initial `playerData` entries is stored in **`lib/json/PCS.json`** (embedded into `lib/pcs_data.ttslua` for TTS; regenerate with `node .dev/scripts/generate_pcs_data_lua.js`, also part of **`npm run build:full`**). A storyteller-facing markdown digest (PCS + `lib/json/PC_Relationships.json`, one section per PC) is generated to **`.dev/PC Data & Tracking/PC Reference.md`** via `node .dev/scripts/export_pc_reference_markdown.js`. When first populating the `playerData` table, derive all values from that file. Only the slices described in **`PCStatsPartA`–`D`** (and the root **`conditions`** object documented below) need to be reflected in runtime `stats` / `playerData`.
+The source data for the initial `playerData` entries is stored in **`lib/json/PCS.json`** (embedded into `lib/pcs_data.ttslua` for TTS; regenerate with `node .dev/scripts/generate_pcs_data_lua.js`, also part of **`npm run build:full`**). A storyteller-facing markdown digest (PCS + `lib/json/PC_Relationships.json`, one section per PC) is generated to **`.dev/PC Data & Tracking/PC Reference.md`** via `node .dev/scripts/export_pc_reference_markdown.js`. When first populating the `playerData` table, derive all values from that file. Only the slices described in **`PCStatsPartA`–`D`** (and the root **`mechanics`** map documented below) need to be reflected in runtime `stats` / `playerData`.
 
 The steam ID numbers (used as keys in the `playerData` table) are stored in the `C.PlayerIDs` table in `lib/constants.ttslua`, along with the player's name and color, as well as the character key (used to look up the character data from **`lib/json/PCS.json`**) and full name.
 
@@ -48,13 +48,13 @@ The steam ID numbers (used as keys in the `playerData` table) are stored in the 
         "hud": PlayerHUDData, // As changing this is beyond the scope of this document, it is not detailed here.
         "playerName": "Thaumaterge",
         "stats": PCStatsPartA & PCStatsPartB & PCStatsPartC & PCStatsPartD,
-        "conditions": {},
+        "mechanics": {},
         "desire": "", // Session Desire string (TOR-97); whitespace-only stored as ""
         "ambition": "" // Ambition string (dashboard PCs tab); whitespace-only stored as ""
     }
 ```
 
-`conditions`, **`desire`**, and **`ambition`** are **siblings** of `stats` on the same `playerData` entry (not nested under `stats`). The Storyteller entry in `playerData` does not use `stats`, `conditions`, `desire`, or `ambition`.
+`mechanics`, **`desire`**, and **`ambition`** are **siblings** of `stats` on the same `playerData` entry (not nested under `stats`). The Storyteller entry in `playerData` does not use `stats`, `mechanics`, `desire`, or `ambition`. Sheet Conditions are a separate list, `personalConditions`.
 
 ### `playerData.desire` (TOR-97)
 
@@ -290,9 +290,9 @@ To be implemented later. For now, lay the groundwork for these data structures b
   }
 ```
 
-## `playerData.conditions`
+## `playerData.mechanics`
 
-Conditions live at **`playerData[playerId].conditions`**, a sibling of **`stats`**. Persisted state stores **only active condition IDs** plus minimal **instance data** — never inline effect payloads.
+The mechanic on/off map lives at **`playerData[playerId].mechanics`**, a sibling of **`stats`**. Sheet Conditions live in `personalConditions`. This map stores **only active mechanic ids** plus minimal **instance data** — never inline effect payloads.
 
 ```typescript
 type ConditionId =
@@ -303,17 +303,17 @@ type ConditionId =
   | "hudFrenzy"
   | "hudBlindfold"
   | "hudTransitionBlindfold"
-  | "bumpBloodPotency"
-  | "majorClaim_WestQueenWest"
-  | "majorClaim_DupontByTheCastle"
-  | "compulsion_Delusion_2"
+  | "StatMod:bloodPotency:1"
+  | "StatMod:politics:2"
+  | "StatMod:etiquette:2"
+  | "StatMod:awareness:-2"
   | "bonusWPReroll" | "noTakeHalf" | "noWPReroll" | "noHungerDice" | "noCriticals"
   | "canRerollHunger" | "bestialNull"
-  | "launchBonus2" | "memoriamBonus2" | "criminalLaunchBonus2"
+  | "RollMod:launch:2" | "memoriamBonus2" | "criminalLaunchBonus2"
   | "messyRouseTallyBonus" | "messyCompulsion" | "fullWPReroll"
   | "surviveFailure" | "doubleBloodSurge" | "noFrenzy" | "noBloodSurge"
   | "upgradeStandardSuccess" | "rerollSuccessfulRouse" | "setHungerWPReroll"
-  | "scaryWPReroll" | "resolveHalved" | "remorseBonus2" | "toxicRouse"
+  | "scaryWPReroll" | "StatMod:resolve:half" | "RollMod:remorse:2" | "toxicRouse"
   | "scaryStain" | "noObvRouseDice" | "bestialReset" | "woundToCompulsion";
 
 /** true when no instance fields; otherwise a small table (e.g. blindfold variant). */
@@ -328,7 +328,7 @@ type PlayerConditions = Partial<Record<ConditionId, PersistedCondition>>;
 
 **Derive orchestration:** [`lib/condition_derive.ttslua`](../../lib/condition_derive.ttslua) — generic only (`suppressedBy` wrapper); no condition-specific rule catalog.
 
-**Orchestration (Global):** [`core/conditions.ttslua`](../../core/conditions.ttslua)
+**Orchestration (Global):** [`core/mechanics.ttslua`](../../core/mechanics.ttslua)
 
 | API | Role |
 | --- | --- |
@@ -361,11 +361,11 @@ type PlayerConditions = Partial<Record<ConditionId, PersistedCondition>>;
 
 **Two phases:**
 
-1. **Derive (mutation)** — recompute which *derived* IDs belong in `playerData.conditions` from current `stats` (+ `suppressedBy` / `deriveSticky`).
-2. **Hosted (mutation)** — add/remove `location` and `scene` ids from district/site rows and `sessionScene.conditions` for PCs **present** in the active scene (`L.isPlayerPresentInActiveSeatLayout`).
+1. **Derive (mutation)** — recompute which *derived* IDs belong in `playerData.mechanics` from current `stats` (+ `suppressedBy` / `deriveSticky`).
+2. **Hosted (mutation)** — add/remove `location` and `scene` ids from district/site rows and `sessionScene.mechanics` for PCs **present** in the active scene (`L.isPlayerPresentInActiveSeatLayout`).
 3. **Apply (presentation)** — `Sync.player(color)` (directly, or via `afterChange`) reconciles seat lights, HUD, overlays, character sheets, Rouse/Oblivion-Rouse bag visibility, the PCs panel row and the dashboard push for that PC. Consumers also **read** resolved effects on demand (`resolveForPlayer`, `resolveRollPolicy`) during sheet collect, lighting reconcile, and rolls.
 
-**Load policy:** Unknown ids or legacy inline payloads (`statChanges`, `hudChanges`, `lightingModeChanges`, …) → **`error(...)`** (no migrator). One-time fix: clear `conditions = {}` or restore a pre-migration save.
+**Load policy:** Unknown ids or legacy inline payloads (`statChanges`, `hudChanges`, `lightingModeChanges`, …) → **`error(...)`** (no migrator). One-time fix: clear `mechanics = {}` or restore a pre-migration save.
 
 **Presentation:** HUD ([`core/hud_overlays.ttslua`](../../core/hud_overlays.ttslua)), lighting ([`core/lighting.ttslua`](../../core/lighting.ttslua)), and sheets read **resolved effects** only — not raw persisted blobs.
 
@@ -422,7 +422,7 @@ Given the following state data:
         "aggravated": 3
       }
     },
-    "conditions": {
+    "mechanics": {
       "illustrativeOnly": {
         "statChanges": {
           "health": -1
@@ -528,14 +528,14 @@ Three conditions depend on the amount of damage a player has suffered to their H
 These conditions are written to persisted state as **IDs only** (effects come from the registry at read time):
 
 ```lua
-conditions = {
+mechanics = {
   torpor = true,
   impairedHealth = true,
   impairedWillpower = true,
 }
 ```
 
-`Conditions.reconcileDerivedForPlayer` runs after damage/heal (state only); the caller's **`Sync.player(color)`** drives HUD, lighting, sheets and the dashboard for that seat.
+`Mechanics.reconcileDerivedForPlayer` runs after damage/heal (state only); the caller's **`Sync.player(color)`** drives HUD, lighting, sheets and the dashboard for that seat.
 
 ### Humanity Controls
 
@@ -550,7 +550,7 @@ conditions = {
 Stains should be applied as described in the section "##### Example: `stats.humanity`", above. When stain collision creates an impaired humanity box, **`impairedHumanity = true`** is set by derived reconcile; it clears automatically when stains no longer impair the track.
 
 ```lua
-conditions = {
+mechanics = {
   impairedHumanity = true,
 }
 ```
@@ -572,4 +572,4 @@ conditions = {
 
 ### Complications conditions
 
-Additional manual `ConditionId` values: `WPRerollLimit2`, `WPRerollLimit1`, `WPRefreshLow`, `WPRefresh1`, `BestialNullBasicSuccess`, `BestialNullCrit`, `NoMessyReroll`, `ExpensiveMessyReroll`, `NoDisciplineBonus`. These use boolean persisted instances and remain until manually cleared. `noBloodSurge` is reused. Roll policy caps apply even when the configured reroll count is unlimited; a mandatory full reroll with a cap requires at most that many eligible dice. Basic Bestial cancellation targets 6–9 (normal before Hunger); critical cancellation targets only normal 10s. Original faces remain unchanged.
+Additional manual mechanic ids: `WPRerollLimit:2`, `WPRerollLimit:1`, `WPRefresh:low`, `WPRefresh:1`, `BestialNullBasicSuccess`, `BestialNullCrit`, `NoMessyReroll`, `ExpensiveMessyReroll`, `NoDisciplineBonus`. These use boolean persisted instances and remain until manually cleared. `noBloodSurge` is reused. Roll policy caps apply even when the configured reroll count is unlimited; a mandatory full reroll with a cap requires at most that many eligible dice. Basic Bestial cancellation targets 6–9 (normal before Hunger); critical cancellation targets only normal 10s. Original faces remain unchanged.

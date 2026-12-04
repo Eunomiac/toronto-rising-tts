@@ -1,6 +1,6 @@
 --[[
-  Static registry of condition definitions (not persisted).
-  Each derived condition owns a `derive(stats, activeConditions, statChanges?)` function.
+  Static registry of mechanics (not persisted).
+  Each derived mechanic owns a `derive(stats, activeConditions, statChanges?)` function.
   Required on every entry: id, type ("roll"|"stat"|"ui"), displayName, canApplyManually (boolean).
   Agent guidance: .dev/PC Data & Tracking/Conditions System Guide.md
 ]]
@@ -9,7 +9,7 @@ local CD = {}
 
 local PSC = require("lib.pc_sheet_collect")
 
---- Keys forbidden in persisted condition values (legacy inline factory payloads).
+--- Keys forbidden in persisted mechanic values (legacy inline factory payloads).
 CD.LEGACY_PERSISTED_KEYS = {
   statChanges = true,
   hudChanges = true,
@@ -20,7 +20,7 @@ CD.LEGACY_PERSISTED_KEYS = {
 
 CD.VALID_TYPES = { roll = true, stat = true, ui = true }
 
---- Structural roll-option key → negating standard roll condition id.
+--- Structural roll-option key → the roll mechanic id that negates it.
 CD.STRUCTURAL_NEGATING = {
   takeHalf = "noTakeHalf",
   wpReroll = "noWPReroll",
@@ -28,7 +28,7 @@ CD.STRUCTURAL_NEGATING = {
   crits = "noCriticals",
 }
 
---- Negating roll condition id → structural rollOptions key.
+--- Negating roll mechanic id → structural rollOptions key.
 CD.STRUCTURAL_NEGATING_REVERSE = {}
 for structuralKey, negatingId in pairs(CD.STRUCTURAL_NEGATING) do
   CD.STRUCTURAL_NEGATING_REVERSE[negatingId] = structuralKey
@@ -58,20 +58,6 @@ function CD.humanityHasImpairedSlot(lineLen, stains)
   end
   local firstStainSlot = 11 - stains
   return firstStainSlot <= lineLen
-end
-
---- True when stats include a Blood Potency rating (vampire with a BP tracker).
---- @param stats table|nil
---- @return boolean
-function CD.statsHasBloodPotencyRating(stats)
-  if type(stats) ~= "table" or type(stats.bloodPotency) ~= "table" then
-    return false
-  end
-  local bp = stats.bloodPotency
-  if bp.base == nil and bp.temp == nil and bp.value == nil then
-    return false
-  end
-  return true
 end
 
 --- @param def table
@@ -111,17 +97,9 @@ CD.Defs = {
     canApplyManually = true,
     priority = 25,
     showInRollOptions = true,
-    requiresCondition = "memoriamBonus2",
+    requiresMechanic = "memoriamBonus2",
     onlyRollType = "launch",
     roll = { features = { criminalLaunchBonus2 = true }, handlers = { "locationConditions" } },
-  },
-  launchBonus2 = {
-    id = "launchBonus2",
-    type = "roll",
-    displayName = "Launch Dice +2",
-    canApplyManually = true,
-    priority = 25,
-    roll = { features = { launchBonus2 = true }, handlers = { "locationConditions" } },
   },
   memoriamBonus2 = {
     id = "memoriamBonus2",
@@ -153,7 +131,7 @@ CD.Defs = {
     displayName = "Reroll All Dice with Willpower",
     canApplyManually = true,
     priority = 25,
-    requiresCondition = "fullWPReroll",
+    requiresMechanic = "fullWPReroll",
     roll = { wpCanRerollHunger = true, wpRerollScope = "all_mandatory", features = { fullWPReroll = true }, handlers = { "locationConditions", "mandatoryFullWpReroll" } },
   },
   surviveFailure = {
@@ -219,34 +197,6 @@ CD.Defs = {
     canApplyManually = true,
     priority = 25,
     roll = { features = { scaryWPReroll = true }, handlers = { "locationConditions" } },
-  },
-  resolveHalved = {
-    id = "resolveHalved",
-    type = "stat",
-    displayName = "Resolve Halved",
-    canApplyManually = true,
-    priority = 60,
-    -- Halve the attribute before pool penalties; tracker capacity must not oscillate with impairment.
-    statChangesFromStats = function(stats, _changes)
-      -- NPCs approximate Resolve as half of Willpower for tracker capacity.
-      -- Their Resolve pools use the feature below and an identified attribute contribution.
-      if stats.isNpc == true then
-        local before = PSC.trackerMaxFromStats(stats, nil, "willpower")
-        return { willpower = math.floor(before * 3 / 4) - before }
-      end
-      local before = PSC.dotRatingFromStats(stats, nil, "resolve")
-      local delta = math.floor(before / 2) - before
-      return { resolve = delta, willpower = delta }
-    end,
-    roll = { features = { resolveHalved = true }, handlers = { "locationConditions" } },
-  },
-  remorseBonus2 = {
-    id = "remorseBonus2",
-    type = "roll",
-    displayName = "Remorse Dice +2",
-    canApplyManually = true,
-    priority = 25,
-    roll = { features = { remorseBonus2 = true }, handlers = { "locationConditions" } },
   },
   toxicRouse = {
     id = "toxicRouse",
@@ -432,41 +382,6 @@ CD.Defs = {
     statChanges = {},
     hud = { blindfoldVariant = true },
   },
-  bumpBloodPotency = {
-    id = "bumpBloodPotency",
-    type = "stat",
-    displayName = "Blood Potency +1",
-    canApplyManually = true,
-    priority = 10,
-    derive = function(stats, _activeConditions)
-      return CD.statsHasBloodPotencyRating(stats)
-    end,
-    statChanges = { bloodPotency = 1 },
-  },
-  majorClaim_WestQueenWest = {
-    id = "majorClaim_WestQueenWest",
-    type = "stat",
-    displayName = "Major Claim: West Queen West",
-    canApplyManually = true,
-    priority = 10,
-    statChanges = { politics = 2 },
-  },
-  majorClaim_DupontByTheCastle = {
-    id = "majorClaim_DupontByTheCastle",
-    type = "stat",
-    displayName = "Major Claim: Dupont by the Castle",
-    canApplyManually = true,
-    priority = 10,
-    statChanges = { etiquette = 2 },
-  },
-  compulsion_Delusion_2 = {
-    id = "compulsion_Delusion_2",
-    type = "stat",
-    displayName = "Oracular Static",
-    canApplyManually = true,
-    priority = 10,
-    statChanges = { awareness = -2 },
-  },
   bonusWPReroll = {
     id = "bonusWPReroll",
     type = "roll",
@@ -520,22 +435,6 @@ CD.Defs = {
     priority = 25,
     statChanges = {},
     roll = { wpCanRerollHunger = true },
-  },
-  WPRerollLimit2 = {
-    id = "WPRerollLimit2", type = "roll", displayName = "Willpower Reroll Limit: 2",
-    canApplyManually = true, priority = 30, roll = {wpDiceLimit=2},
-  },
-  WPRerollLimit1 = {
-    id = "WPRerollLimit1", type = "roll", displayName = "Willpower Reroll Limit: 1",
-    canApplyManually = true, priority = 30, roll = {wpDiceLimit=1},
-  },
-  WPRefreshLow = {
-    id = "WPRefreshLow", type = "roll", displayName = "Willpower Refresh: Lower Attribute",
-    canApplyManually = true, priority = 30, roll = {features={wpRefreshLow=true}},
-  },
-  WPRefresh1 = {
-    id = "WPRefresh1", type = "roll", displayName = "Willpower Refresh: 1",
-    canApplyManually = true, priority = 30, roll = {features={wpRefreshOne=true}},
   },
   BestialNullBasicSuccess = {
     id = "BestialNullBasicSuccess", type = "roll", displayName = "Bestial Dice Cancel Basic Successes",
@@ -641,7 +540,7 @@ end
 
 --- Roll condition ids for the ST Roll Options modal.
 --- @return string[]
-function CD.listRollConditionIds()
+function CD.listRollMechanicIds()
   local ids = {}
   for id, def in pairs(CD.Defs) do
     if CD.isPerRollOptsCondition(def) then

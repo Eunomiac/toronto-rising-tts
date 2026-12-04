@@ -1,0 +1,603 @@
+--[[
+  Mechanic ids that carry their parameters in the id itself.
+  They are not rows in lib/condition_defs.ttslua. A character turns one on by
+  storing `true` at that id in playerData.mechanics.
+
+  StatMod:<trait>:<modifier>
+  StatMod:<trait>:<trait focus>:<modifier>
+    modifier is a whole number, "half", or "zero"
+  RollMod:<rollType>:<modifier>
+  WPRerollLimit:<limit>
+  WPRefresh:<refresh>   refresh is "low" or a whole number
+  WPRerollLink:<pc_key>
+  NoResonance
+]]
+
+local MP = {}
+
+local ADVANTAGE_LISTS = { "backgrounds", "merits", "flaws" }
+
+--- @param text string|nil
+--- @return string
+local function trim(text)
+  if type(text) ~= "string" then
+    return ""
+  end
+  return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+--- @param text string|nil
+--- @return string
+local function norm(text)
+  return trim(text):lower()
+end
+
+--- Dot-key comparison ignores spaces and case (`Blood Potency` and `bloodPotency`).
+--- @param text string|nil
+--- @return string
+local function normKey(text)
+  return (norm(text):gsub("%s+", ""))
+end
+
+--- @param modifier number|string
+--- @return string
+local function formatModifier(modifier)
+  if modifier == "half" or modifier == "zero" then
+    return modifier
+  end
+  local n = tonumber(modifier) or 0
+  if n > 0 then
+    return "+" .. tostring(n)
+  end
+  return tostring(n)
+end
+
+--- @param text string
+--- @return string|nil "half"|"zero"
+local function parseWordModifier(text)
+  local word = trim(text):lower()
+  if word == "half" or word == "zero" then
+    return word
+  end
+  return nil
+end
+
+--- `2` and `+2` are a bonus. `-2` is a penalty. `0` changes nothing.
+--- @param text string
+--- @return number|nil
+local function parseModifier(text)
+  if text == "0" then
+    return 0
+  end
+  local sign, digits = text:match("^([%+%-]?)(%d+)$")
+  if digits == nil or digits == "" then
+    return nil
+  end
+  local n = tonumber(digits)
+  if n == nil or n == 0 then
+    return nil
+  end
+  if sign == "-" then
+    return -n
+  end
+  return n
+end
+
+--- @param rest string
+--- @return table|nil
+local function parseStatMod(rest)
+  local parts = {}
+  local startAt = 1
+  while startAt <= #rest do
+    local colon = rest:find(":", startAt, true)
+    local piece
+    if colon == nil then
+      piece = rest:sub(startAt)
+      startAt = #rest + 1
+    else
+      piece = rest:sub(startAt, colon - 1)
+      startAt = colon + 1
+    end
+    if piece == "" then
+      return nil
+    end
+    parts[#parts + 1] = piece
+  end
+  local trait, focus, modifierText
+  if #parts == 2 then
+    trait = trim(parts[1])
+    modifierText = parts[2]
+  elseif #parts == 3 then
+    trait = trim(parts[1])
+    focus = trim(parts[2])
+    modifierText = parts[3]
+  else
+    return nil
+  end
+  if trait == "" or (focus ~= nil and focus == "") then
+    return nil
+  end
+  local modifier = parseModifier(modifierText) or parseWordModifier(modifierText)
+  if modifier == nil then
+    return nil
+  end
+  return {
+    kind = "StatMod",
+    trait = trait,
+    focus = focus,
+    modifier = modifier,
+  }
+end
+
+--- @param rest string
+--- @return table|nil
+local function parseRollMod(rest)
+  local rollType, modifierText = rest:match("^([^:]+):([^:]+)$")
+  if rollType == nil then
+    return nil
+  end
+  rollType = trim(rollType):lower()
+  local modifier = parseModifier(modifierText)
+  if rollType == "" or modifier == nil then
+    return nil
+  end
+  return { kind = "RollMod", rollType = rollType, modifier = modifier }
+end
+
+--- @param rest string
+--- @return table|nil
+local function parseWpRerollLimit(rest)
+  if rest:match("^%d+$") == nil then
+    return nil
+  end
+  return { kind = "WPRerollLimit", limit = tonumber(rest) }
+end
+
+--- @param rest string
+--- @return table|nil
+local function parseWpRefresh(rest)
+  if trim(rest):lower() == "low" then
+    return { kind = "WPRefresh", refresh = "low" }
+  end
+  if rest:match("^%d+$") == nil then
+    return nil
+  end
+  return { kind = "WPRefresh", refresh = tonumber(rest) }
+end
+
+--- @param id string
+--- @return table|nil
+function MP.parse(id)
+  if id == "NoResonance" then
+    return { kind = "NoResonance" }
+  end
+  if type(id) ~= "string" then
+    return nil
+  end
+  local statRest = id:match("^StatMod:(.+)$")
+  if statRest ~= nil then
+    return parseStatMod(statRest)
+  end
+  local rollRest = id:match("^RollMod:(.+)$")
+  if rollRest ~= nil then
+    return parseRollMod(rollRest)
+  end
+  local limitRest = id:match("^WPRerollLimit:(.+)$")
+  if limitRest ~= nil then
+    return parseWpRerollLimit(limitRest)
+  end
+  local refreshRest = id:match("^WPRefresh:(.+)$")
+  if refreshRest ~= nil then
+    return parseWpRefresh(refreshRest)
+  end
+  local pcKey = id:match("^WPRerollLink:(.+)$")
+  if pcKey ~= nil and trim(pcKey) ~= "" and pcKey:find(":", 1, true) == nil then
+    return { kind = "WPRerollLink", pcKey = trim(pcKey) }
+  end
+  return nil
+end
+
+--- @param id string
+--- @return boolean
+function MP.looksParameterized(id)
+  return type(id) == "string" and (
+    id == "NoResonance"
+    or id:sub(1, 8) == "StatMod:"
+    or id:sub(1, 8) == "RollMod:"
+    or id:sub(1, 14) == "WPRerollLimit:"
+    or id:sub(1, 10) == "WPRefresh:"
+    or id:sub(1, 13) == "WPRerollLink:"
+  )
+end
+
+--- @param parsed table
+--- @return string
+function MP.label(parsed)
+  if parsed.kind == "NoResonance" then
+    return "No Resonance"
+  end
+  if parsed.kind == "WPRerollLink" then
+    return "Willpower reroll also damages " .. tostring(parsed.pcKey)
+  end
+  if parsed.kind == "RollMod" then
+    return parsed.rollType .. " " .. formatModifier(parsed.modifier)
+  end
+  if parsed.kind == "WPRerollLimit" then
+    return "Willpower reroll limit " .. tostring(parsed.limit)
+  end
+  if parsed.kind == "WPRefresh" then
+    if parsed.refresh == "low" then
+      return "Willpower refresh: lower attribute"
+    end
+    return "Willpower refresh: " .. tostring(parsed.refresh)
+  end
+  local amount = parsed.modifier == "half" and "halved"
+    or parsed.modifier == "zero" and "zeroed"
+    or formatModifier(parsed.modifier)
+  if type(parsed.focus) == "string" and parsed.focus ~= "" then
+    return parsed.trait .. " (" .. parsed.focus .. ") " .. amount
+  end
+  return parsed.trait .. " " .. amount
+end
+
+--- @param mechanics table|nil
+--- @return boolean
+function MP.hasNoResonance(mechanics)
+  return type(mechanics) == "table" and mechanics.NoResonance ~= nil
+end
+
+--- A hosted Blood Potency bonus waits until the character has a Blood Potency rating.
+--- Other hosted StatMods apply immediately.
+--- @param stats table|nil
+--- @param parsed table|nil
+--- @return boolean
+function MP.hostedApplies(stats, parsed)
+  if type(parsed) ~= "table" or parsed.kind ~= "StatMod" then
+    return true
+  end
+  if parsed.focus ~= nil or normKey(parsed.trait) ~= "bloodpotency" then
+    return true
+  end
+  if type(stats) ~= "table" or type(stats.bloodPotency) ~= "table" then
+    return false
+  end
+  local bp = stats.bloodPotency
+  return bp.base ~= nil or bp.temp ~= nil or bp.value ~= nil
+end
+
+--- @param stats table|nil
+--- @param trait string
+--- @return string|nil canonical dot key
+function MP.dotKey(stats, trait)
+  if type(stats) ~= "table" then
+    return nil
+  end
+  local want = normKey(trait)
+  if want == "" then
+    return nil
+  end
+  if want == "bloodpotency" and type(stats.bloodPotency) == "table" then
+    return "bloodPotency"
+  end
+  local groups = { stats.attributes, stats.skills, stats.disciplines }
+  for i = 1, #groups do
+    local group = groups[i]
+    if type(group) == "table" then
+      for key, _ in pairs(group) do
+        if type(key) == "string" and normKey(key) == want then
+          return key
+        end
+      end
+    end
+  end
+  return nil
+end
+
+--- @param stats table|nil
+--- @param trait string
+--- @return table[] matching advantage entries
+local function matchingAdvantages(stats, trait)
+  local found = {}
+  if type(stats) ~= "table" then
+    return found
+  end
+  local want = norm(trait)
+  for i = 1, #ADVANTAGE_LISTS do
+    local list = stats[ADVANTAGE_LISTS[i]]
+    if type(list) == "table" then
+      for n = 1, #list do
+        local entry = list[n]
+        if type(entry) == "table" and norm(entry.name) == want and entry.blank ~= true then
+          found[#found + 1] = entry
+        end
+      end
+    end
+  end
+  return found
+end
+
+--- Why this StatMod cannot be applied to these stats, or nil when it can.
+--- A missing trait is allowed: the modifier waits until that trait is on the character.
+--- @param stats table|nil
+--- @param parsed table
+--- @return string|nil
+function MP.statModProblem(stats, parsed)
+  if type(parsed) ~= "table" or parsed.kind ~= "StatMod" then
+    return nil
+  end
+  if type(parsed.focus) == "string" and parsed.focus ~= "" then
+    return nil
+  end
+  if MP.dotKey(stats, parsed.trait) ~= nil then
+    return nil
+  end
+  if #matchingAdvantages(stats, parsed.trait) > 1 then
+    local amount = formatModifier(parsed.modifier)
+    return parsed.trait
+      .. " is on this character more than once. Use a focus, such as StatMod:"
+      .. parsed.trait
+      .. ":Camarilla:"
+      .. amount
+      .. "."
+  end
+  return nil
+end
+
+--- Base and stored temporary dots for one trait, or nil when the character does not have it.
+--- @param stats table|nil
+--- @param key string
+--- @return number|nil base
+--- @return number|nil temp
+local function storedBaseAndTemp(stats, key)
+  if type(stats) ~= "table" or type(key) ~= "string" then
+    return nil, nil
+  end
+  local row = nil
+  if key == "bloodPotency" then
+    row = stats.bloodPotency
+  elseif type(stats.attributes) == "table" then
+    row = stats.attributes[key]
+  end
+  if type(row) ~= "table" and type(stats.skills) == "table" then
+    row = stats.skills[key]
+  end
+  if type(row) ~= "table" and type(stats.disciplines) == "table" then
+    row = stats.disciplines[key]
+  end
+  if type(row) ~= "table" then
+    return nil, nil
+  end
+  return tonumber(row.base) or 0, tonumber(row.temp) or 0
+end
+
+--- The trait's current rating, counting stored temp dots and StatMod temps already collected.
+--- Disabled dots already collected do not count.
+--- @param stats table|nil
+--- @param key string
+--- @param tempDots table|nil
+--- @param disabledDots table|nil
+--- @return number
+function MP.traitValue(stats, key, tempDots, disabledDots)
+  local base, storedTemp = storedBaseAndTemp(stats, key)
+  if base == nil then
+    return 0
+  end
+  local extra = 0
+  local off = 0
+  if type(tempDots) == "table" then
+    extra = tonumber(tempDots[key]) or 0
+  end
+  if type(disabledDots) == "table" then
+    off = tonumber(disabledDots[key]) or 0
+  end
+  return math.max(0, base + storedTemp + extra - off)
+end
+
+--- How many dots "half" or "zero" disables. A number returns nil.
+--- @param modifier number|string
+--- @param value number
+--- @return number|nil
+local function wordDisabledCount(modifier, value)
+  local rating = math.max(0, math.floor(tonumber(value) or 0))
+  if modifier == "half" then
+    return math.ceil(rating / 2)
+  end
+  if modifier == "zero" then
+    return rating
+  end
+  return nil
+end
+
+--- A positive modifier is temporary dots. A negative one disables that many dots.
+--- @param modifier number|nil
+--- @return number tempCount
+--- @return number disabledCount
+function MP.tempAndDisabled(modifier)
+  local n = tonumber(modifier) or 0
+  if n > 0 then
+    return n, 0
+  end
+  if n < 0 then
+    return 0, -n
+  end
+  return 0, 0
+end
+
+--- @param tempDots table
+--- @param disabledDots table
+--- @param key string
+--- @param modifier number
+local function addDotModifier(tempDots, disabledDots, key, modifier)
+  local tempCount, disabledCount = MP.tempAndDisabled(modifier)
+  if tempCount ~= 0 then
+    tempDots[key] = (tempDots[key] or 0) + tempCount
+  end
+  if disabledCount ~= 0 then
+    disabledDots[key] = (disabledDots[key] or 0) + disabledCount
+  end
+end
+
+--- Split active StatMod ids into temp dots, disabled dots, and advantage deltas.
+--- A trait with no focus uses the attribute, skill, or discipline of that name.
+--- When that trait is an advantage taken more than once, the id must include the focus.
+--- Positive modifiers stay in `tempDots`. Negative modifiers become a `disabledDots` count.
+--- @param stats table|nil
+--- @param mechanics table|nil
+--- @return table tempDots
+--- @return table disabledDots
+--- @return table[] advantages `{ trait, focus, modifier }` trait and focus are lower-case
+function MP.collectStatMods(stats, mechanics)
+  local tempDots = {}
+  local disabledDots = {}
+  local advantages = {}
+  if type(mechanics) ~= "table" then
+    return tempDots, disabledDots, advantages
+  end
+  local numeric = {}
+  local words = {}
+  for id, value in pairs(mechanics) do
+    if value ~= nil then
+      local parsed = MP.parse(id)
+      if type(parsed) == "table" and parsed.kind == "StatMod" then
+        if wordDisabledCount(parsed.modifier, 0) ~= nil then
+          words[#words + 1] = parsed
+        else
+          numeric[#numeric + 1] = parsed
+        end
+      end
+    end
+  end
+  local function apply(parsed)
+    local focus = parsed.focus
+    if type(focus) ~= "string" or focus == "" then
+      local problem = MP.statModProblem(stats, parsed)
+      if problem ~= nil then
+        error(problem)
+      end
+      local dot = MP.dotKey(stats, parsed.trait)
+      if dot ~= nil then
+        local wordCount = wordDisabledCount(parsed.modifier, MP.traitValue(stats, dot, tempDots, disabledDots))
+        if wordCount ~= nil then
+          if wordCount > 0 then
+            disabledDots[dot] = (disabledDots[dot] or 0) + wordCount
+          end
+        else
+          addDotModifier(tempDots, disabledDots, dot, parsed.modifier)
+        end
+      else
+        local matches = matchingAdvantages(stats, parsed.trait)
+        if #matches == 1 then
+          advantages[#advantages + 1] = {
+            trait = norm(parsed.trait),
+            focus = norm(matches[1].focus),
+            modifier = parsed.modifier,
+          }
+        end
+      end
+    else
+      advantages[#advantages + 1] = {
+        trait = norm(parsed.trait),
+        focus = norm(focus),
+        modifier = parsed.modifier,
+      }
+    end
+  end
+  for i = 1, #numeric do
+    apply(numeric[i])
+  end
+  for i = 1, #words do
+    apply(words[i])
+  end
+  return tempDots, disabledDots, advantages
+end
+
+--- @param advantages table[] rows from collectStatMods
+--- @param name string|nil
+--- @param focus string|nil
+--- @return number
+function MP.advantageDelta(advantages, name, focus)
+  local total = 0
+  local wantName = norm(name)
+  local wantFocus = norm(focus)
+  for i = 1, #advantages do
+    local row = advantages[i]
+    if row.trait == wantName and row.focus == wantFocus and type(row.modifier) == "number" then
+      total = total + row.modifier
+    end
+  end
+  return total
+end
+
+--- Positive StatMods add temporary dots. Negative StatMods disable that many dots.
+--- "half" disables half the advantage's current dots, rounded up. "zero" disables all of them.
+--- Two modifiers on the same advantage stay separate, so +2 and -1 do not collapse into +1.
+--- @param advantages table[]
+--- @param name string|nil
+--- @param focus string|nil
+--- @param base number|nil advantage dots before this StatMod
+--- @param storedTemp number|nil
+--- @return number tempCount
+--- @return number disabledCount
+function MP.advantageTempAndDisabled(advantages, name, focus, base, storedTemp)
+  local tempCount = 0
+  local disabledCount = 0
+  local words = {}
+  local wantName = norm(name)
+  local wantFocus = norm(focus)
+  for i = 1, #advantages do
+    local row = advantages[i]
+    if row.trait == wantName and row.focus == wantFocus then
+      local wordCount = wordDisabledCount(row.modifier, 0)
+      if wordCount ~= nil then
+        words[#words + 1] = row.modifier
+      else
+        local temp, disabled = MP.tempAndDisabled(row.modifier)
+        tempCount = tempCount + temp
+        disabledCount = disabledCount + disabled
+      end
+    end
+  end
+  local value = math.max(0, (tonumber(base) or 0) + (tonumber(storedTemp) or 0) + tempCount - disabledCount)
+  for i = 1, #words do
+    local count = wordDisabledCount(words[i], value) or 0
+    disabledCount = disabledCount + count
+    value = math.max(0, value - count)
+  end
+  return tempCount, disabledCount
+end
+
+--- How much Health or Willpower should move because a StatMod changed Stamina, Resolve, or Composure.
+--- The tracker moves by the same amount the trait's rating moved.
+--- @param stats table|nil
+--- @param tempDots table
+--- @param disabledDots table
+--- @return number healthDelta
+--- @return number willpowerDelta
+function MP.linkedTrackerDeltas(stats, tempDots, disabledDots)
+  local function change(key)
+    local base, storedTemp = storedBaseAndTemp(stats, key)
+    if base == nil then
+      return 0
+    end
+    local before = base + storedTemp
+    local after = MP.traitValue(stats, key, tempDots, disabledDots)
+    return after - before
+  end
+  return change("stamina"), change("resolve") + change("composure")
+end
+
+--- Rows that used to be their own registry mechanics. The manual lists still offer these exact ids.
+--- @return table[]
+function MP.paletteRows()
+  return {
+    { id = "StatMod:resolve:half", displayName = "Resolve halved" },
+    { id = "RollMod:launch:2", displayName = "Launch Dice +2" },
+    { id = "RollMod:remorse:2", displayName = "Remorse Dice +2" },
+    { id = "WPRerollLimit:2", displayName = "Willpower Reroll Limit: 2" },
+    { id = "WPRerollLimit:1", displayName = "Willpower Reroll Limit: 1" },
+    { id = "WPRefresh:low", displayName = "Willpower Refresh: Lower Attribute" },
+    { id = "WPRefresh:1", displayName = "Willpower Refresh: 1" },
+  }
+end
+
+return MP

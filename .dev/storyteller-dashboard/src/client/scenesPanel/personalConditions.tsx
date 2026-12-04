@@ -209,6 +209,7 @@ export const ConditionPanel = ({ seat, sessionNum, manualConditions, pane, apply
   const [textColor, setTextColor] = useState<(typeof TEXT_COLORS)[number]["id"]>("white");
   const [onSheet, setOnSheet] = useState(true);
   const [condition, setCondition] = useState("");
+  const [customMechanic, setCustomMechanic] = useState("");
   const trigger = useTrigger(sessionNum);
   const resonance = seat.personalResonance;
   const cards = Array.isArray(seat.personalCards) ? seat.personalCards : [];
@@ -227,6 +228,7 @@ export const ConditionPanel = ({ seat, sessionNum, manualConditions, pane, apply
     setTextColor(promptDraft.textColor);
     setOnSheet(promptDraft.displayOnSheet !== false);
     setCondition("");
+    setCustomMechanic("");
     trigger.setKind(promptDraft.kind);
     if (promptDraft.kind === "EndOfSession" && typeof promptDraft.session === "number") {
       trigger.setSession(promptDraft.session);
@@ -249,10 +251,12 @@ export const ConditionPanel = ({ seat, sessionNum, manualConditions, pane, apply
   };
 
   const addCard = (): void => {
+    const typed = customMechanic.trim();
+    const mechanicId = typed !== "" ? typed : condition;
     apply({
       op: "personalCardAdd",
       color: seat.color,
-      condition: condition === "" ? undefined : condition,
+      mechanic: mechanicId === "" ? undefined : mechanicId,
       displayOnSheet: onSheet,
       displayType,
       textColor,
@@ -280,6 +284,9 @@ export const ConditionPanel = ({ seat, sessionNum, manualConditions, pane, apply
         <div ref={panelRef} className="pc-cond-panel" role="dialog" aria-label={pane === "resonance" ? "Resonance" : "Condition"}>
           {pane === "resonance" ? (
             <>
+              {resonance?.suppressed && (
+                <p className="pc-cond-note">No Resonance is on, so this resonance stays stored and does not show on the sheet.</p>
+              )}
               <div className="pc-cond-grid">
                 {TEMPERAMENTS.map((temperament) => (
                   <div key={temperament} className="pc-cond-grid-row">
@@ -338,6 +345,14 @@ export const ConditionPanel = ({ seat, sessionNum, manualConditions, pane, apply
                   <option value="">None</option>
                   {manualConditions.map((row) => <option key={row.id} value={row.id}>{row.displayName}</option>)}
                 </select>
+              </label>
+              <label className="pc-cond-field">
+                Custom mechanic
+                <input
+                  value={customMechanic}
+                  placeholder="StatMod:Status:Camarilla:+1"
+                  onChange={(event) => setCustomMechanic(event.target.value)}
+                />
               </label>
               <label className="pc-cond-field">Title<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
               <label className="pc-cond-field">Subtitle<input value={subtitle} onChange={(event) => setSubtitle(event.target.value)} /></label>

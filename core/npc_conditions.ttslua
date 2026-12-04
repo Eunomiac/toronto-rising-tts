@@ -4,6 +4,7 @@ local S = require("core.state")
 local C = require("lib.constants")
 local CD = require("lib.condition_defs")
 local Effects = require("lib.condition_effects")
+local MP = require("lib.mechanic_params")
 local Derive = require("lib.condition_derive")
 local PSC = require("lib.pc_sheet_collect")
 
@@ -50,6 +51,10 @@ local function manualPaletteTemplate()
       manual[#manual + 1] = { id = id, label = def.displayName }
     end
   end
+  local palette = MP.paletteRows()
+  for i = 1, #palette do
+    manual[#manual + 1] = { id = palette[i].id, label = palette[i].displayName }
+  end
   table.sort(manual, function(a, b) return a.label < b.label end)
   return manual
 end
@@ -78,17 +83,24 @@ local function conditionSetWithOpts(key, opts)
   local rec = type(opts.record) == "table" and opts.record or record(key)
   local stats = statsFromRecord(key, rec)
   local active = {}
-  for id, value in pairs(rec.conditions or {}) do active[id] = value end
+  for id, value in pairs(rec.mechanics or {}) do active[id] = value end
   local present = opts.present
   if present == nil then
     present = NC.isPresent(key)
   end
   if present then
     local hosted = type(opts.hostedIds) == "table" and opts.hostedIds
-      or require("core.conditions").collectHostedIdsForSession()
+      or require("core.mechanics").collectHostedIdsForSession()
     for id in pairs(hosted) do
-      local def = CD.getDef(id)
-      if type(def.derive) ~= "function" or def.derive(stats, active) then active[id] = true end
+      local parsed = MP.parse(id)
+      if parsed ~= nil then
+        if parsed.kind ~= "WPRerollLink" and MP.hostedApplies(stats, parsed) then
+          active[id] = true
+        end
+      else
+        local def = CD.getDef(id)
+        if type(def.derive) ~= "function" or def.derive(stats, active) then active[id] = true end
+      end
     end
   end
   for _ = 1, 2 do
@@ -138,6 +150,7 @@ function NC.resolve(key)
   local resolved = Effects.resolveForPlayer(active, stats, "Black")
   return {
     stats = stats, conditions = active, statChanges = resolved.statChanges,
+    statDisabled = resolved.statDisabled,
     rollPolicy = require("lib.condition_roll_policies").mergeForPlayer(active, stats),
   }
 end
@@ -145,9 +158,13 @@ end
 function NC.context(key)
   local ctx = NC.resolve(key)
   ctx.trackerMax = function(which) return PSC.trackerMaxFromStats(ctx.stats, ctx.statChanges, which) end
-  ctx.dotRating = function(which) return PSC.dotRatingFromStats(ctx.stats, ctx.statChanges, which) end
+  ctx.dotRating = function(which)
+    return PSC.dotRatingFromStats(ctx.stats, ctx.statChanges, which, nil, ctx.statDisabled)
+  end
   ctx.bloodPotencyRating = function()
-    return require("lib.blood_potency_derived").ratingFromStats(ctx.stats, ctx.statChanges)
+    local rating = require("lib.blood_potency_derived").ratingFromStats(ctx.stats, ctx.statChanges)
+    local off = tonumber((ctx.statDisabled or {}).bloodPotency) or 0
+    return math.max(0, math.min(10, rating - off))
   end
   return ctx
 end
@@ -161,11 +178,17 @@ local function snapshotFromResolved(active, stats, rec, manualTemplate)
   local resolved = Effects.resolveForPlayer(active, stats, "Black")
   local rollPolicy = require("lib.condition_roll_policies").mergeForPlayer(active, stats)
   local labels = {}
+  local MP = require("lib.mechanic_params")
   for _, id in ipairs(CD.sortedActiveIds(active)) do
-    local def = CD.getDef(id)
-    labels[#labels + 1] = { id = id, label = def.displayName, type = def.type }
+    local parsed = MP.parse(id)
+    if parsed ~= nil then
+      labels[#labels + 1] = { id = id, label = MP.label(parsed), type = "stat" }
+    elseif CD.isKnownId(id) then
+      local def = CD.getDef(id)
+      labels[#labels + 1] = { id = id, label = def.displayName, type = def.type }
+    end
   end
-  local stored = type(rec.conditions) == "table" and rec.conditions or {}
+  local stored = type(rec.mechanics) == "table" and rec.mechanics or {}
   local template = type(manualTemplate) == "table" and manualTemplate or manualPaletteTemplate()
   local manual = {}
   for i = 1, #template do
@@ -221,9 +244,9 @@ function NC.setManual(key, id, on)
     return "That NPC condition cannot be toggled."
   end
   local manual = {}
-  for condition, value in pairs(record(key).conditions or {}) do manual[condition] = value end
+  for condition, value in pairs(record(key).mechanics or {}) do manual[condition] = value end
   manual[id] = on == true and (def.instanceSchema and { variant = 1 } or true) or nil
-  require("core.npc_trackers").setConditionState(key, "conditions", manual)
+  require("core.npc_trackers").setConditionState(key, "mechanics", manual)
   require("dashboard.push").markWorldDirty({ seats = true, rolls = true })
   return nil
 end
@@ -291,7 +314,7 @@ end
 --- @param manualTemplate table[]
 --- @return table
 local function pushSnapshotForKey(key, rec, present, hostedIds, manualTemplate)
-  local stored = type(rec.conditions) == "table" and rec.conditions or {}
+  local stored = type(rec.mechanics) == "table" and rec.mechanics or {}
   local b = type(rec.conditionStats) == "table" and rec.conditionStats or {}
   local active = {}
   for id, value in pairs(stored) do
@@ -347,7 +370,7 @@ function NC.snapshotsForKeys(keys, opts)
     end
   end
   local list = type(keys) == "table" and keys or {}
-  local hostedIds = require("core.conditions").collectHostedIdsForSession()
+  local hostedIds = require("core.mechanics").collectHostedIdsForSession()
   local manualTemplate = manualPaletteTemplate()
   local night = require("core.npc_trackers").nightKey()
   local presentCache = {}

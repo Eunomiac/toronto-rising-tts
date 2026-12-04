@@ -313,6 +313,35 @@ export const setAdvantageSlots = (dots: number, slots: number): { base: number; 
   return { base: clampDot(Math.min(dots, max), 0, max), max };
 };
 
+/** A StatMod bonus adds temporary dots. A StatMod penalty disables that many dots. */
+export const advantageStatMod = (
+  changes: readonly { readonly trait: string; readonly focus: string; readonly modifier: number | string }[] | undefined,
+  name: string,
+  focus: string,
+  base = 0,
+  storedTemp = 0
+): { readonly temp: number; readonly disabled: number } => {
+  let temp = 0;
+  let disabled = 0;
+  const words: string[] = [];
+  const wantName = name.trim().toLowerCase();
+  const wantFocus = focus.trim().toLowerCase();
+  for (const row of changes ?? []) {
+    if (row.trait === wantName && row.focus === wantFocus) {
+      if (row.modifier === "half" || row.modifier === "zero") words.push(row.modifier);
+      else if (typeof row.modifier === "number" && row.modifier > 0) temp += row.modifier;
+      else if (typeof row.modifier === "number" && row.modifier < 0) disabled += -row.modifier;
+    }
+  }
+  let value = Math.max(0, base + storedTemp + temp - disabled);
+  for (const word of words) {
+    const count = word === "half" ? Math.ceil(value / 2) : value;
+    disabled += count;
+    value = Math.max(0, value - count);
+  }
+  return { temp, disabled };
+};
+
 /** Status entries hidden from the sheet render as the Camarilla / Clan dot strip. */
 export const isStatusEntry = (entry: AdvantageEntry): boolean => entry.name === "Status" && !entry.sheetDisplay;
 

@@ -40,7 +40,7 @@
     topFog            on                  top fog on / off
     lighting          presetKey           `AdminDark` / `AdminStandard` / `AdminBright`
     table             key                 table layout (`Table A`, `Table B`, `Scatter`, …)
-    conditions        ids                 scene conditions (`sessionScene.conditions`), hosted on present PCs
+    mechanics         ids                 scene mechanics (`sessionScene.mechanics`), hosted on present PCs
     weatherOverride   rain, wind, thunder hold weather until the next dawn (wind 0–3)
                       release             back to the schedule (or the scene's authored weather)
     stage             changes?, clear?, reset?
@@ -488,7 +488,7 @@ local function applyCommand(cmd)
   if op == "table" then
     return Panel.setLiveTable(cmd.key)
   end
-  if op == "conditions" then
+  if op == "mechanics" then
     return Panel.setLiveSceneConditions(cmd.ids)
   end
   if op == "weatherOverride" then

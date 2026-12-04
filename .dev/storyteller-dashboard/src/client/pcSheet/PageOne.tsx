@@ -99,7 +99,12 @@ export const PageOne = ({ seat, side, onRing, onHunger, onXp, onDesire }: Props)
   const healthBoxes = paintDamageTrack(seat.health, seat.healthMax);
   const willBoxes = paintDamageTrack(seat.willpower, seat.willpowerMax);
   const humanityBoxes = paintHumanityTrack(seat.humanity, seat.humanityMax);
-  const bpDots = paintDotLine("bloodPotency", seat.bloodPotency);
+  const withMods = (key: string, rating: SeatSnapshot["bloodPotency"]) => ({
+    ...rating,
+    temp: rating.temp + (seat.resolvedStatChanges[key] ?? 0),
+    disabled: rating.disabled + (seat.statDisabled?.[key] ?? 0)
+  });
+  const bpDots = paintDotLine("bloodPotency", withMods("bloodPotency", seat.bloodPotency));
   const hungerDots = Array.from({ length: seat.hungerMax }, (_, index) => ({
     active: index < seat.hunger,
     image: "dot_red" as const
@@ -136,7 +141,7 @@ export const PageOne = ({ seat, side, onRing, onHunger, onXp, onDesire }: Props)
           <div key={columnIndex} className="pc-col">
             <h2 className="pc-col-title">{COLUMN_TITLES[columnIndex]}</h2>
             {column.map((key) => {
-              const rating = ratingOrZero(seat.attributes, key);
+              const rating = withMods(key, ratingOrZero(seat.attributes, key));
               const badge = seat.badges[key] ?? 0;
               return (
                 <button
@@ -162,7 +167,7 @@ export const PageOne = ({ seat, side, onRing, onHunger, onXp, onDesire }: Props)
           <div key={columnIndex} className="pc-col">
             <h2 className="pc-col-title">{COLUMN_TITLES[columnIndex]}</h2>
             {column.map((key) => {
-              const rating = ratingOrZero(seat.skills, key);
+              const rating = withMods(key, ratingOrZero(seat.skills, key));
               const badge = seat.badges[key] ?? 0;
               const specs = specialtiesFor(seat, key);
               return (

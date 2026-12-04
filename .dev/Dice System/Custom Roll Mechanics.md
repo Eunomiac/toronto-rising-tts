@@ -82,7 +82,7 @@ Use this bucket for **what happens on the table** between phases, independent of
 | `applyWpRerollWaveStart` | `wpRerollScope` |
 | `RC.spendWillpower` / `onWpRerollDieRandomized` / `confirmRoll` | Tier 3 handlers |
 
-Roll FSM must **not** scan `playerData.conditions` — only `active.rollPolicy`.
+Roll FSM must **not** scan `playerData.mechanics` — only `active.rollPolicy`.
 
 ---
 

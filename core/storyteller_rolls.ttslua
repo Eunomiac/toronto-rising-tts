@@ -90,7 +90,7 @@ function STR.savePcDashSnapshot(color, active)
         phase = C.RollPhase.RESOLVED,
         pool = U.clone(active.pool),
         rollOptions = U.clone(active.rollOptions),
-        rollConditionOverlay = U.clone(active.rollConditionOverlay),
+        rollMechanicOverlay = U.clone(active.rollMechanicOverlay),
         effectiveRollConditions = U.clone(active.effectiveRollConditions),
     }
     saveRoot(root)

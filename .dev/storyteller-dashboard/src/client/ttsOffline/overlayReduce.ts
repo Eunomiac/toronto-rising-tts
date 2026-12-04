@@ -64,11 +64,11 @@ export const pcCommandOverlay = (command: ApplyCommand, seat: SeatSnapshot | und
     case "badgeDelta":
       return playerPatch(pid, { stats: { badges: { ...seat.badges } } });
     case "torporClear":
-      return playerPatch(pid, { conditions: { torpor: null } });
+      return playerPatch(pid, { mechanics: { torpor: null } });
     case "toggleFrenzy":
-      return playerPatch(pid, { conditions: { hudFrenzy: seat.hudFrenzy ? true : null } });
+      return playerPatch(pid, { mechanics: { hudFrenzy: seat.hudFrenzy ? true : null } });
     case "toggleBlindfold":
-      return playerPatch(pid, { conditions: { hudBlindfold: seat.hudBlindfold ? true : null } });
+      return playerPatch(pid, { mechanics: { hudBlindfold: seat.hudBlindfold ? true : null } });
     case "deferAutoSeat":
       return { connectionControls: { [pid]: { deferAutoSeat: command.value } } };
     case "deferConnect":
@@ -130,8 +130,8 @@ export const scenesCommandOverlay = (command: ScenesCommand): GameStateOverlay =
       return { sessionScene: { lightingPresetKey: command.presetKey } };
     case "table":
       return { sessionScene: { tableKey: command.key } };
-    case "conditions":
-      return { sessionScene: { conditions: [...command.ids] } };
+    case "mechanics":
+      return { sessionScene: { mechanics: [...command.ids] } };
     case "weatherOverride":
       if ("release" in command && command.release) {
         return { weatherOverride: null };

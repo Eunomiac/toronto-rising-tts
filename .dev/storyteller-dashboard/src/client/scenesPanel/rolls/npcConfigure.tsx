@@ -1,6 +1,6 @@
 import { rollTraits } from "../../../shared/npcCustomRolls";
 import { useContext, useState, type MouseEvent, type ReactElement } from "react";
-import { applyNpcConditions, npcResolveRating, npcTraitChoices, withNpcTraitChoices } from "../../../shared/npcConditions";
+import { applyNpcConditions, npcResolveHalved, npcResolveRating, npcTraitChoices, withNpcTraitChoices } from "../../../shared/npcConditions";
 import { NpcLiveContext } from "../npcTrackers";
 import { bloodPotencyRow, ROLL_TYPE_RULES } from "../../catalogVocab";
 import {
@@ -139,7 +139,7 @@ export const NpcConfigure = ({ at, live, block: baseBlock, levels, send, onPool,
         : entry.kind === "attack" ? block.attacks.find((attack) => attack.id === entry.id)?.pool
         : block.powers[entry.category]?.powers[entry.power]?.pool;
       const label = poolOptions(block, false).find((option) => option.ref === ref)?.label;
-      if (effects?.rollFeatures.resolveHalved && resolveRating === undefined
+      if (npcResolveHalved(effects) && resolveRating === undefined
           && rollTraits(npcRollMetadata(sourceBlock ?? block, entry)).length === 0 && /\bresolve\b/i.test(label ?? "")) {
         throw new Error("Set Resolve before halving to adjust this pool's attribute contribution.");
       }
@@ -176,7 +176,7 @@ export const NpcConfigure = ({ at, live, block: baseBlock, levels, send, onPool,
     <Overlay onClose={onClose}>
       <div className="lab-modal roll-options npc-config" style={{ left: at.x, top: at.y }}>
         <span className="lab-modal-title">{name}: roll from stats</span>
-        {effects?.rollFeatures.resolveHalved && (
+        {npcResolveHalved(effects) && (
           <div className="npc-resolve-condition">
             <label>
               Resolve before halving

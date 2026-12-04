@@ -97,8 +97,11 @@ function M.slotBaseTempDisabledProject(entry, projectCount)
     tempCount = math.floor(tonumber(entry.temp) or 0)
     disabledCount = math.floor(tonumber(entry.disabled) or 0)
   end
-  tempCount = math.max(0, tempCount)
-  tempCount = math.min(tempCount, math.max(0, slotCount - baseCount))
+  if tempCount < 0 then
+    tempCount = math.max(tempCount, -baseCount)
+  else
+    tempCount = math.min(tempCount, math.max(0, slotCount - baseCount))
+  end
   local filled = baseCount + tempCount
   disabledCount = math.max(0, disabledCount)
   disabledCount = math.min(disabledCount, filled)
@@ -147,12 +150,21 @@ function M.dotImageForTraitSlot(i, slotCount, baseCount, tempCount, disabledCoun
     temp = math.max(0, slotCount - baseCount)
     totalFilled = baseCount + temp
   end
-  disabledCount = math.min(disabledCount, totalFilled)
-  projectCount = math.min(projectCount, math.max(0, totalFilled - disabledCount))
-  if totalFilled <= 0 or i < (slotCount - totalFilled + 1) then
-    return "dot_blank"
+  if totalFilled < 0 then
+    totalFilled = 0
   end
   local firstFilled = slotCount - totalFilled + 1
+  if totalFilled < baseCount then
+    local baseStart = slotCount - baseCount + 1
+    if i >= baseStart and i < firstFilled then
+      return "dot_grey"
+    end
+  end
+  disabledCount = math.min(disabledCount, totalFilled)
+  projectCount = math.min(projectCount, math.max(0, totalFilled - disabledCount))
+  if totalFilled <= 0 or i < firstFilled then
+    return "dot_blank"
+  end
   if disabledCount > 0 and i >= firstFilled and i < firstFilled + disabledCount then
     return "dot_grey_red_x"
   end
@@ -176,6 +188,9 @@ end
 --- @return string|nil image id when filled; nil when slot should be hidden
 function M.dotImageForDomainSlot(slot, baseCount, tempCount, disabledCount, filledImg, projectCount)
   local totalFilled = baseCount + tempCount
+  if totalFilled < baseCount and slot >= 1 and slot <= baseCount and slot > totalFilled then
+    return "dot_grey"
+  end
   if slot < 1 or slot > totalFilled then
     return nil
   end

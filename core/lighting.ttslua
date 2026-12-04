@@ -1885,8 +1885,8 @@ local function getConditionLightOverrideMode(lightRef, playerColor)
     if U.Type(playerID) ~= "string" then
         return nil
     end
-    local Conditions = require("core.conditions")
-    local resolved = Conditions.resolveForPlayer(playerID)
+    local Mechanics = require("core.mechanics")
+    local resolved = Mechanics.resolveForPlayer(playerID)
     if U.Type(resolved.lightingModes) ~= "table" then
         return nil
     end
@@ -2732,8 +2732,8 @@ function L.computePcSeatPresentationInputFingerprint()
         lines[#lines + 1] = "hunger:" .. tostring(S.getPlayerVal(seatKey, "hunger"))
         local playerID = S.getPlayerID(seatKey)
         if U.Type(playerID) == "string" then
-            local Conditions = require("core.conditions")
-            local resolved = Conditions.resolveForPlayer(playerID)
+            local Mechanics = require("core.mechanics")
+            local resolved = Mechanics.resolveForPlayer(playerID)
             if U.Type(resolved.lightingModes) == "table" then
                 local condKeys = {}
                 for lightRef, mode in pairs(resolved.lightingModes) do

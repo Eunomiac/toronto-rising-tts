@@ -62,7 +62,7 @@ export type ScenesCommand =
   | { readonly op: "topFog"; readonly on: boolean }
   | { readonly op: "lighting"; readonly presetKey: LightingPreset }
   | { readonly op: "table"; readonly key: string }
-  | { readonly op: "conditions"; readonly ids: readonly string[] }
+  | { readonly op: "mechanics"; readonly ids: readonly string[] }
   /**
    * `cold`: the scene's scheduled temperature is at or below `C.WEATHER.WARM_TEMPERATURE_THRESHOLD`, so wind takes
    * the winter layer. TTS works that out from its own clock; a scene draft stores the layer this picks.

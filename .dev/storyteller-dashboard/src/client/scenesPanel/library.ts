@@ -151,10 +151,10 @@ export const newSceneKey = (title: string, keys: readonly string[]): string => {
 
 /**
  * A new scene copies a starting row (the table's scene, or the first library row) so it has a full seat and stage
- * set-up, then takes the new location and starts clean: present day, no conditions, scheduled weather, site sky.
+ * set-up, then takes the new location and starts clean: present day, no scene mechanics, scheduled weather, site sky.
  */
 export const newLibraryScene = (start: LibraryScene | undefined, key: string, title: string, location: { districtKey: string; siteKey: string }): LibraryScene => {
-  const { skyboxOverride: _sky, soundscapeNarrative: _sound, ...rest } = start?.sessionScene ?? {};
+  const { skyboxOverride: _sky, soundscapeNarrative: _sound, conditions: _oldList, mechanics: _oldMechanics, ...rest } = start?.sessionScene ?? {};
   return {
     key,
     title,
@@ -166,7 +166,7 @@ export const newLibraryScene = (start: LibraryScene | undefined, key: string, ti
       districtKey: location.districtKey,
       siteKey: location.siteKey,
       clock: { isPresentDay: true },
-      conditions: [],
+      mechanics: [],
       chronicleWeatherFollowSchedule: true,
       chronicleWeatherManualHold: false
     }
@@ -250,8 +250,10 @@ export const applyToDraft = (scene: LibraryScene, command: ScenesCommand): Libra
         }),
         placementMode: "standard"
       };
-    case "conditions":
-      return withSession(scene, { conditions: [...command.ids] });
+    case "mechanics": {
+      const { conditions: _oldList, ...session } = scene.sessionScene;
+      return { ...scene, sessionScene: { ...session, mechanics: [...command.ids] } };
+    }
     case "weatherOverride": {
       if ("release" in command) {
         return withSession(withNarrative(scene, {}, ["rain", "wind", "thunderstorm"]), { chronicleWeatherFollowSchedule: true, chronicleWeatherManualHold: false });
@@ -711,7 +713,7 @@ export const draftSceneSlice = (scene: LibraryScene, indoors: boolean): SceneSli
     ...(lightingPresetKey ? { lightingPresetKey } : {}),
     ...(skyboxOverride ? { skyboxOverride } : {}),
     topFog: ss.isTopFogActive === true,
-    conditions: Array.isArray(ss.conditions) ? ss.conditions.filter((id): id is string => typeof id === "string") : [],
+    mechanics: (Array.isArray(ss.mechanics) ? ss.mechanics : Array.isArray(ss.conditions) ? ss.conditions : []).filter((id): id is string => typeof id === "string"),
     ...(held && rain && wind ? { weatherOverride: { rain, wind, thunder: narrative.thunderstorm === true } } : {}),
     weather: { ...(held && rain ? { rain } : {}), ...(held && wind ? { wind } : {}), thunder: held && narrative.thunderstorm === true, indoors }
   };

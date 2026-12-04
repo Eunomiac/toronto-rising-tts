@@ -97,7 +97,7 @@ const optionsReply = JSON.stringify({
   permanent: { autoWp: true },
   structural: { takeHalf: true, wpReroll: false },
   locked: { takeHalf: false },
-  conditions: [{ id: "noTakeHalf", label: "No Take Half", on: false }, { id: "noWPReroll", label: "No WP Reroll", on: true }],
+  mechanics: [{ id: "noTakeHalf", label: "No Take Half", on: false }, { id: "noWPReroll", label: "No WP Reroll", on: true }],
   negating: NEGATING,
   rerolls: 1,
   diceRerolled: 3
@@ -170,32 +170,32 @@ describe("roll options draft", () => {
 
   it("parses the options reply", () => {
     expect(view.locked).toEqual({ takeHalf: false, hungerDice: false });
-    expect(view.conditions).toHaveLength(2);
+    expect(view.mechanics).toHaveLength(2);
     expect(() => parseRollOptions(JSON.stringify({ ok: false, error: "Red has no roll in progress." }))).toThrow(/no roll/);
   });
 
-  it("preserves location checkboxes and active stat conditions from TTS", () => {
+  it("preserves location mechanics and active stat mechanics from TTS", () => {
     const reply = JSON.parse(optionsReply);
-    reply.conditions = [{ id: "criminalLaunchBonus2", label: "Criminal Background Launch (+2)", on: false }];
-    reply.activeConditions = [{ id: "resolveHalved", label: "Resolve Halved", type: "stat" }];
+    reply.mechanics = [{ id: "criminalLaunchBonus2", label: "Criminal Background Launch (+2)", on: false }];
+    reply.activeMechanics = [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }];
     const loaded = parseRollOptions(JSON.stringify(reply));
-    expect(loaded.activeConditions).toEqual(reply.activeConditions);
+    expect(loaded.activeMechanics).toEqual(reply.activeMechanics);
     const draft = toggleCondition(draftFromView(loaded), "criminalLaunchBonus2", loaded.negating);
-    expect(draft.conditions.criminalLaunchBonus2).toBe(true);
-    expect(draft.conditions.resolveHalved).toBeUndefined();
+    expect(draft.mechanics.criminalLaunchBonus2).toBe(true);
+    expect(draft.mechanics["StatMod:resolve:half"]).toBeUndefined();
   });
 
   it("accepts an older TTS reply without active condition metadata", () => {
-    expect(parseRollOptions(optionsReply).activeConditions).toEqual([]);
+    expect(parseRollOptions(optionsReply).activeMechanics).toEqual([]);
   });
 
   it("keeps a structural rule and its negating condition opposite", () => {
     const draft = draftFromView(view);
     const offHalf = toggleStructural(draft, "takeHalf", view.negating);
     expect(offHalf.structural.takeHalf).toBe(false);
-    expect(offHalf.conditions.noTakeHalf).toBe(true);
+    expect(offHalf.mechanics.noTakeHalf).toBe(true);
     const onReroll = toggleCondition(draft, "noWPReroll", view.negating);
-    expect(onReroll.conditions.noWPReroll).toBe(false);
+    expect(onReroll.mechanics.noWPReroll).toBe(false);
     expect(onReroll.structural.wpReroll).toBe(true);
   });
 });

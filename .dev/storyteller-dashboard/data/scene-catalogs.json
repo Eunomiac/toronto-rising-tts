@@ -1291,37 +1291,37 @@
     {
       "key": "Bennington",
       "name": "Bennington Heights",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15819036476086080994/CB1B32E23BD43098254B7543B59FF5AE74D85F68/"
     },
     {
       "key": "Cabbagetown",
       "name": "Cabbagetown",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14599298465421057089/34DA594B386601160357C6B58F1B7D81C1A81001/"
     },
     {
       "key": "CentreIsland",
       "name": "Centre Island",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17889007121969795304/801266E2008EED1D1B42CBD8EBDAE78CEF08AC23/"
     },
     {
       "key": "Chinatown",
       "name": "Chinatown",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13015053628963752394/8AEF76F5614A063F08C4D5AC3466F3D21C779176/"
     },
     {
       "key": "Corktown",
       "name": "Corktown",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10814408737134328050/C590A579D5496367D154A94687DE80D0FA7DD244/"
     },
     {
       "key": "DeerPark",
       "name": "Deer Park",
-      "conditions": [
+      "mechanics": [
         "bestialNull"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9858836421800571676/0A3C7BCAC5E57554948DC698E41161DB3B29CCC7/"
@@ -1329,27 +1329,27 @@
     {
       "key": "DupontByTheCastle",
       "name": "Dupont by the Castle",
-      "conditions": [
-        "bumpBloodPotency"
+      "mechanics": [
+        "StatMod:bloodPotency:1"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18201126675463741822/2D53117DF65A4BB7D9B3542A7682B08C5D16036B/"
     },
     {
       "key": "HarbordVillage",
       "name": "Harbord Village",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14197642393287433736/59E0FE9BCCA95387C33C1BC4D1A7494852725E88/"
     },
     {
       "key": "Humewood",
       "name": "Humewood",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15444614701592061331/78BF9F4E0C59CD8CBDF8C644D8DB4EDAEBF1074C/"
     },
     {
       "key": "LakeOntario",
       "name": "Lake Ontario",
-      "conditions": [
+      "mechanics": [
         "surviveFailure"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15628821076799797475/9A83A5E0B0028E77709C2ED4A9EEE464F1FBD32B/"
@@ -1357,13 +1357,13 @@
     {
       "key": "LibertyVillage",
       "name": "Liberty Village",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15262445608801709249/F036055B293131A1EB1D28E35790CFBB314C52D9/"
     },
     {
       "key": "LittleItaly",
       "name": "Little Italy",
-      "conditions": [
+      "mechanics": [
         "doubleBloodSurge",
         "noFrenzy"
       ],
@@ -1372,25 +1372,25 @@
     {
       "key": "LittlePortugal",
       "name": "Little Portugal",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11591034034208291641/AA35607C464C3E4103D04FC6F259338F9390988B/"
     },
     {
       "key": "PATH",
       "name": "P.A.T.H.",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13169766720159328068/FE0B8799A08BC7FDE4B10029AD7209D73787294F/"
     },
     {
       "key": "RegentPark",
       "name": "Regent Park",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16550499143496994947/65E9417D1AF54BBA195D057678EB49DF73F52B83/"
     },
     {
       "key": "Riverdale",
       "name": "Riverdale",
-      "conditions": [
+      "mechanics": [
         "noHungerDice"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11176520443841884291/562DBDF85A251942753574ACC9F9FE9D131E1463/"
@@ -1398,7 +1398,7 @@
     {
       "key": "Rosedale",
       "name": "Rosedale",
-      "conditions": [
+      "mechanics": [
         "noBloodSurge"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10559922493536704021/AE9DA871A6FCFA50456DE3965590A50A36B21CE7/"
@@ -1406,31 +1406,31 @@
     {
       "key": "StJamesTown",
       "name": "St. James Town",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10453574464383803003/238C1B5AB556AB58B92E50119809710665E8064E/"
     },
     {
       "key": "Summerhill",
       "name": "Summerhill",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16580989249249332134/D60B281026028105D88911A249CFCD33EA6C6046/"
     },
     {
       "key": "Annex",
       "name": "The Annex",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17019747795975254721/26358D1E6FB7FF337B1C4D3D24ABB3F84A09F3BB/"
     },
     {
       "key": "BayStFinancial",
       "name": "The Bay St. Financial District",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15839068336153808260/6EE8665735F38B47E3B25CD0F773A7E103ACAE1F/"
     },
     {
       "key": "Danforth",
       "name": "The Danforth",
-      "conditions": [
+      "mechanics": [
         "messyCompulsion"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15315521084148312739/183A239C3D3778F5E3A9F57FA69E1ACB87E921D3/"
@@ -1438,15 +1438,15 @@
     {
       "key": "Discovery",
       "name": "The Discovery District",
-      "conditions": [
-        "launchBonus2"
+      "mechanics": [
+        "RollMod:launch:2"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12575940104441280646/EC2A122A2936A7F0259725BC1F5C0C5ED1DD4FD5/"
     },
     {
       "key": "DistilleryDist",
       "name": "The Distillery District",
-      "conditions": [
+      "mechanics": [
         "memoriamBonus2"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12341220515379991524/8C7F9C2C4E1D993DAE5ACC7C140446B314897CB5/"
@@ -1454,7 +1454,7 @@
     {
       "key": "DonRavine",
       "name": "The Don River Ravine",
-      "conditions": [
+      "mechanics": [
         "messyRouseTallyBonus"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15576936769137607754/345A6AE4B8F4DD61792D17B8E995E6ABF0A97F04/"
@@ -1462,19 +1462,19 @@
     {
       "key": "GayVillage",
       "name": "The Gay Village",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17769561107813258701/67C2D1AE2C22B653C8BA060E47721E53ADC55A75/"
     },
     {
       "key": "Sewers",
       "name": "The Sewers",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10015637455150908803/A2E8381238C2426E5833285C913D8CD713DD813D/"
     },
     {
       "key": "Streets",
       "name": "The Streets",
-      "conditions": [
+      "mechanics": [
         "upgradeStandardSuccess"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13128450211632907628/09BACF401164C2BDF73B65CE0E7E7BADB77F083C/"
@@ -1482,7 +1482,7 @@
     {
       "key": "Subway",
       "name": "The Subway",
-      "conditions": [
+      "mechanics": [
         "fullWPReroll"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15976314279505817383/6FECDFE1275B50B53B2613CF4377DB57CF691987/"
@@ -1490,25 +1490,25 @@
     {
       "key": "Waterfront",
       "name": "The Waterfront",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10760457227159094552/0002856A893CFF4079E976E2494DFF738B481D94/"
     },
     {
       "key": "YongeBloorMuseum",
       "name": "The Yonge & Bloor Museum District",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9374219498990671970/2230E3E78D39B89D89CB8C37A619690B1DC91E91/"
     },
     {
       "key": "YongeDundasHospital",
       "name": "The Yonge & Dundas Hospital District",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16469875627557584449/B579DCA1BD9BBA4F446B562C2516745F23E200B6/"
     },
     {
       "key": "WestQueenWest",
       "name": "West Queen West",
-      "conditions": [
+      "mechanics": [
         "rerollSuccessfulRouse"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12550746492905201466/74F089A4497882A354045351D3E100A54FD5DA09/"
@@ -1516,19 +1516,19 @@
     {
       "key": "Wychwood",
       "name": "Wychwood",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17603270955010774663/39E1D9CCB139028EB63FE0BA91E0449E610C2B23/"
     },
     {
       "key": "YongeStreet",
       "name": "Yonge Street",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12851845860706735068/0D281D78F0D942DE4FB95DE0670B43B07352360A/"
     },
     {
       "key": "Yorkville",
       "name": "Yorkville",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12269912579654128473/F5E52737A0EACBE8EB264B3CC92AB655ACE41DA0/"
     }
   ],
@@ -1542,7 +1542,7 @@
       "skybox": "AnarchBar",
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13081696467584931546/5AA2CD1A3A29817F6271B60F61C987A903402C00/"
     },
     {
@@ -1554,7 +1554,7 @@
       "skybox": null,
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10291167107956008636/455C0DAD16C1260EA6EE48565C90E2BC66629B84/"
     },
     {
@@ -1566,7 +1566,7 @@
       "skybox": null,
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17682768755663964318/14FA9E461FF83EBF19D68153D5A33F6B00270415/"
     },
     {
@@ -1578,7 +1578,7 @@
       "skybox": "AptStreetside",
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "scaryStain"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16094392302483618162/168E9E3D674F432BC8E3ECD56F5B5BD41ADD4958/"
@@ -1592,7 +1592,7 @@
       "skybox": null,
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15758131692833245630/C716753FF053EA20E299E7B7C28C6B2EBB444D9C/"
     },
     {
@@ -1604,7 +1604,7 @@
       "skybox": null,
       "locationTrack": "autoShop",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15439823998153879241/FDE30BB3C8B7EDDF427821FF6DCCA94E3507EB5D/"
     },
     {
@@ -1616,7 +1616,7 @@
       "skybox": "BackAlley1",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14721907599095066798/822B9FE1022B64292CF7AF8686A2E51134864E7C/"
     },
     {
@@ -1628,7 +1628,7 @@
       "skybox": "BackAlley2",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12814252601652651628/F4C622F54F5153031A3DBBB1D9BA0ED163CA0F02/"
     },
     {
@@ -1640,7 +1640,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15912271154581652433/AE054FD2B1F0E870199B3EF676ECFFD678A45429/"
     },
     {
@@ -1652,7 +1652,7 @@
       "skybox": "BayTower",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15903092992804222997/AA2095D570B35E68D2937B38F0DDAB0EB5303C91/"
     },
     {
@@ -1664,7 +1664,7 @@
       "skybox": null,
       "locationTrack": "bar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17552416536251421052/D576A45069B0C441D4E5D8A97BF1598C17B4E438/"
     },
     {
@@ -1676,7 +1676,7 @@
       "skybox": "BillyBishopAirport",
       "locationTrack": "airport",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17714610563887162641/44AB23BEA8BE71B2371230E549F0B3706F4EBB7D/"
     },
     {
@@ -1688,7 +1688,7 @@
       "skybox": "BillyBishopFerry",
       "locationTrack": "waterside",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10631006524551778096/CAD469034FC0055723AF044FB130B834E03F3AC0/"
     },
     {
@@ -1700,7 +1700,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14974861730899041648/61A9131E300D1CDA9EC1FA9FE50E3BDE05A1813C/"
     },
     {
@@ -1712,7 +1712,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14257532969452795841/C2BF1AE37E8241988F91D092F7F553F36F117736/"
     },
     {
@@ -1724,7 +1724,7 @@
       "skybox": null,
       "locationTrack": "citySuburb",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18340338702350862923/F67ED22921818B916A8EF380E82A9A64B6AC879C/"
     },
     {
@@ -1736,7 +1736,7 @@
       "skybox": "CLControlRoom",
       "locationTrack": "computer",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17262992322450819031/784BB81BC4880EA6D1BA0A717519C5B92D492BE9/"
     },
     {
@@ -1748,7 +1748,7 @@
       "skybox": "CLGrounds",
       "locationTrack": "citySuburb",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17622759322743933219/FF00BD11A8B04E20A52B9774084257E6BB2D404F/"
     },
     {
@@ -1760,7 +1760,7 @@
       "skybox": "CLGallery",
       "locationTrack": "softIndoor",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10060939573858257664/FE32C266F3674E33DFEE7C44791A09A2D06DE326/"
     },
     {
@@ -1772,7 +1772,7 @@
       "skybox": "CLGreatHall",
       "locationTrack": "softIndoor",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11902171055596266811/41E7FAA1D30FFF7E6B15B46A3AAC80CB404F744D/"
     },
     {
@@ -1784,7 +1784,7 @@
       "skybox": "CLDrawingRoom",
       "locationTrack": "library",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11047302558706566423/949252F3289FB1F9DEFB1AC0CFD008D1DE2FF100/"
     },
     {
@@ -1796,7 +1796,7 @@
       "skybox": "CLTerrace",
       "locationTrack": "cityPark",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17094093481581629038/2763029D95FCE4C71E52D17B8688B8EF5BC6F5D2/"
     },
     {
@@ -1808,7 +1808,7 @@
       "skybox": "CLOverlook",
       "locationTrack": "softIndoor",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9507198820346289623/B041614ABF15AA9FB6696D27D6720E4F58E81117/"
     },
     {
@@ -1820,7 +1820,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15559664039125272677/D34BF8483003E6CDDEADA0DEDA537A7E72C41EBC/"
     },
     {
@@ -1832,7 +1832,7 @@
       "skybox": "CLLibrary",
       "locationTrack": "library",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13035904169711960635/CDD68B51492933F0B495A2137D3A897568B21119/"
     },
     {
@@ -1844,7 +1844,7 @@
       "skybox": "CLVestibule",
       "locationTrack": "softIndoor",
       "backgroundMusic": "casaLoma",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13214851184675212664/9759564F3157A9EF0CD677ED1E0B7AAE7DCF356D/"
     },
     {
@@ -1856,7 +1856,7 @@
       "skybox": "Cemetery",
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "noObvRouseDice"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15469665833260417423/5F701EDEEF49CD10534A0E8CCB7529E2D3318A09/"
@@ -1870,7 +1870,7 @@
       "skybox": null,
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15428955390576722244/5E9D690598F2F0CF85013BA86B5C758949C97DD9/"
     },
     {
@@ -1882,7 +1882,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10214192414670784643/0B1DC20C7187C4DEF4981BC519C24F379515B832/"
     },
     {
@@ -1894,7 +1894,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12034567949922502456/D0DCB5CB76651ABBC66B445393B2805C95D6F4BE/"
     },
     {
@@ -1906,7 +1906,7 @@
       "skybox": "CityApt1",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13872048446047443754/873D649D0CB6DFF19839D86663E62A1D42DD5CBA/"
     },
     {
@@ -1918,7 +1918,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15079633641302175591/4B8C174B4751292993778B101AC420DF9FEB72D8/"
     },
     {
@@ -1930,7 +1930,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10644918728032945202/390412EF21AA89ED2645A11CC4D0E73B2881FCB9/"
     },
     {
@@ -1942,7 +1942,7 @@
       "skybox": "CityHall",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18322467490224965687/459D2B225737FF998066F0E10E39CD35A915A632/"
     },
     {
@@ -1954,7 +1954,7 @@
       "skybox": "CityPark",
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15200787871174947948/9568C36F7854D3AB55E82A19F8E452EA7F3FD106/"
     },
     {
@@ -1966,7 +1966,7 @@
       "skybox": null,
       "locationTrack": "rooftop",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13424884619976961956/BCA50B4CDA1873341CC41117E81E9A31369970A3/"
     },
     {
@@ -1978,7 +1978,7 @@
       "skybox": "CoachHouseEmbassy",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13573616444816609343/C60B2A95C61E4CDA7803050393B5498E2FF138CC/"
     },
     {
@@ -1990,7 +1990,7 @@
       "skybox": null,
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11013532223775851652/0FC0107353B5955135A062374035212A49204527/"
     },
     {
@@ -2002,7 +2002,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10308036553459907138/756E70BD5C2AFD5E04393ACE6ADEEF402A1D9ACA/"
     },
     {
@@ -2014,7 +2014,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11266064858953840316/9CE77A1343E916604D6CDD7D8BD6AE8374608AE0/"
     },
     {
@@ -2026,7 +2026,7 @@
       "skybox": null,
       "locationTrack": "urbanDark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10529055296116284202/D06C9907D91615C4084C10551114E60387881A70/"
     },
     {
@@ -2038,7 +2038,7 @@
       "skybox": "Docks",
       "locationTrack": "waterside",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "setHungerWPReroll"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11078765557285364439/25D145E322530A8702BCBB8EBE58207B4A25CF93/"
@@ -2052,7 +2052,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12633699774824014224/7CA6ECC96549B935498C5487648A3BCE1DD2433D/"
     },
     {
@@ -2064,7 +2064,7 @@
       "skybox": "HemovoreResearch",
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13953990785447019703/67D92116F8C7C0949642778BCCB04D688E38833A/"
     },
     {
@@ -2076,7 +2076,7 @@
       "skybox": null,
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14584657121699863625/F2B959B2E51BAE411EBC23CBBB95210EA121645E/"
     },
     {
@@ -2088,7 +2088,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16484445503812206197/C58E032230DFC21DE3013FACA6C51AA7FCF04006/"
     },
     {
@@ -2100,7 +2100,7 @@
       "skybox": "EatonCentre",
       "locationTrack": "indoorMarket",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14431857042701921651/82858662C9C61FCD858487AAC69B9B2A652651FB/"
     },
     {
@@ -2112,7 +2112,7 @@
       "skybox": null,
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10745602867892649300/454A0A3AFE5CA8B91601D7994BBCD96FC92B7A15/"
     },
     {
@@ -2124,7 +2124,7 @@
       "skybox": "BrickWorks",
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11173070644198467561/8CB791F57B8E48D16B6B530AD8E23E9B65A9128A/"
     },
     {
@@ -2136,7 +2136,7 @@
       "skybox": "EvergreenPalisades",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "scaryWPReroll"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14179391363864038765/CF98D2A728A99EA14C202AD477120D6E5C337871/"
@@ -2150,7 +2150,7 @@
       "skybox": null,
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11330502158616557944/3685ED987CEC803F7D12DFEA50A2D3CEAD8894E4/"
     },
     {
@@ -2162,7 +2162,7 @@
       "skybox": null,
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12751314100660905250/B1559CCCD3F70CD9FFF424768A928F8A2479FCC3/"
     },
     {
@@ -2174,7 +2174,7 @@
       "skybox": "FireSaleChantry",
       "locationTrack": "ritualRoom",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9662294867247937544/E07761E670C2E995B2D75F0AD1E289098903B890/"
     },
     {
@@ -2186,7 +2186,7 @@
       "skybox": null,
       "locationTrack": "cityWalking",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13827528470243339465/53E4779618AB354EF013BEE1D564C86E97C0B009/"
     },
     {
@@ -2198,7 +2198,7 @@
       "skybox": null,
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11362489701438313434/8F477E1519A48D1B4EDF2FCB624FA6A865A78A5B/"
     },
     {
@@ -2210,7 +2210,7 @@
       "skybox": null,
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12516322865799617588/831D93CA748F6D47E8DDCD7EC9FAE95B7025E227/"
     },
     {
@@ -2222,7 +2222,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17001851453397901954/88F13DCF573DD85B160593B273BBD3A0C1126235/"
     },
     {
@@ -2234,7 +2234,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17926651470097265727/D3B83B15C7441F320AE014D878BA3F94CF39BAC9/"
     },
     {
@@ -2246,7 +2246,7 @@
       "skybox": "GraffitiAlley",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9715206949432367306/E42B20AB53E3CB061AAC1773986E024A856E9896/"
     },
     {
@@ -2258,7 +2258,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10762535650833096346/891BF61661B8E35F8C05D89D5D7DCEAFE058AAFB/"
     },
     {
@@ -2270,7 +2270,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10808917457683170047/AAB41C8D5489AB78B5352FBEBEDF3BFDBD0CA9A6/"
     },
     {
@@ -2282,7 +2282,7 @@
       "skybox": "Distillery",
       "locationTrack": "industry",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15497399868053924113/A0562F8AD70D253EE32D0EB21C404F50A1EC722E/"
     },
     {
@@ -2294,7 +2294,7 @@
       "skybox": null,
       "locationTrack": "indoorMarket",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9618229570984403358/6CE478F35E8A7969504915A4CE2A2D69CA9B888D/"
     },
     {
@@ -2306,7 +2306,7 @@
       "skybox": "SickKids",
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13199083363227583664/FEADFEC7FE96C94AE339F73E135F32A9C227BA92/"
     },
     {
@@ -2318,7 +2318,7 @@
       "skybox": null,
       "locationTrack": "library",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11155454279642206007/3A1FC2F33BDE641D5EAFEC89BA2E2C05F1A8F364/"
     },
     {
@@ -2330,7 +2330,7 @@
       "skybox": null,
       "locationTrack": "autoShop",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9940357210762835952/FE4256E40F9899F21FBACA7F0D464670AD712E67/"
     },
     {
@@ -2342,7 +2342,7 @@
       "skybox": "Kensington",
       "locationTrack": "cityWalking",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14163807288996482586/B8D1BDE596E7DE44FE1B6D543ECD385B9D0265BD/"
     },
     {
@@ -2354,7 +2354,7 @@
       "skybox": "Keyhouse",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12203224968943375033/30CEFD5CBEFF6589227A5C416D5ECE1281F18DF0/"
     },
     {
@@ -2366,7 +2366,7 @@
       "skybox": "Laboratory",
       "locationTrack": "laboratory",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14828668264881823682/739CA3A3F3D2110AA1F0FFECECCD240F02E8A6C2/"
     },
     {
@@ -2378,7 +2378,7 @@
       "skybox": null,
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10259822547951959097/DE0A4C38C0EDB78643C0F2821CB8AB9B6FFB6F5C/"
     },
     {
@@ -2390,7 +2390,7 @@
       "skybox": "Library",
       "locationTrack": "library",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9919628854715487720/3F8752A02E6EB605F40B2B5FE40CC7AB9AB7800A/"
     },
     {
@@ -2402,7 +2402,7 @@
       "skybox": "Limousine",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12796762680722212106/3354D8F2D2779DFDF41B87C0964A2C7F8D6A4352/"
     },
     {
@@ -2414,7 +2414,7 @@
       "skybox": null,
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13865988752421743698/F335D93C3CEDB061B6033EA3E604986AD905F124/"
     },
     {
@@ -2426,7 +2426,7 @@
       "skybox": "Yacht",
       "locationTrack": "waterside",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16469173151769835297/C23856B721BA6E390D35B6AD9D929EB57B064ABC/"
     },
     {
@@ -2438,7 +2438,7 @@
       "skybox": "MadinaMasjid",
       "locationTrack": "church",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11045701514790809782/6E76A1A576CE8B23DE8BC32EADF5145095CBA041/"
     },
     {
@@ -2450,7 +2450,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10713088581347882122/06A8791556280B87E08279C541EDB31E539C73D3/"
     },
     {
@@ -2462,7 +2462,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14340619370896757015/C81CBDE5720816FA981BCF33A1B1EE8549B5D7D9/"
     },
     {
@@ -2474,7 +2474,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15836839514748912117/DABEEC4112BBEB34C5B10BBB35C0E6F9CA8DF72A/"
     },
     {
@@ -2486,7 +2486,7 @@
       "skybox": null,
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9799708224272577142/4EA9C80409732890F93AF5B7C820434147590A98/"
     },
     {
@@ -2498,7 +2498,7 @@
       "skybox": "Nightclub1",
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13167237874192621950/CD9AE2E4A9055F69FC9BB1537CD1CEC7C8E6F422/"
     },
     {
@@ -2510,7 +2510,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13359854321537312175/2DBEFF1412C4DE744FDF8D277E2840C7886BE39A/"
     },
     {
@@ -2522,7 +2522,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14233774809238332441/A9A3CE23E8A0EAB6F4C0E9260F410571EDA51CB3/"
     },
     {
@@ -2534,7 +2534,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17018915804215439737/AEA331E85D89345DEF34063E46C2ADC1890E3136/"
     },
     {
@@ -2546,7 +2546,7 @@
       "skybox": "Office",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17480618942823405111/34C41B07B7A2A322631B7E74298377935450A296/"
     },
     {
@@ -2558,7 +2558,7 @@
       "skybox": "OldOsgoodeHall",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14138946283187119705/F836C4BCFC5E525A2A8B7C73BEE76D522F1B49A7/"
     },
     {
@@ -2570,7 +2570,7 @@
       "skybox": null,
       "locationTrack": "waterside",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14239394564661534859/10BAA52EA9624F755F96DFD1C9BF4F4D2255F48D/"
     },
     {
@@ -2582,7 +2582,7 @@
       "skybox": null,
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14197799667113847009/48B1E0E930C4C0D92A1F1227BCE3FFCCE583F6A8/"
     },
     {
@@ -2594,7 +2594,7 @@
       "skybox": null,
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14715477245156923860/39523E1362ABCAF252E575BBBB5C5A962B2F3604/"
     },
     {
@@ -2606,7 +2606,7 @@
       "skybox": "PenthouseApt1",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14843260655662497240/044DFF2A5EE16A207E4CC258FCA1812683BFEE1C/"
     },
     {
@@ -2618,7 +2618,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9409363627576037062/9AE1AB1F4894E1652F0E61D97985CBE2A30D38B6/"
     },
     {
@@ -2630,7 +2630,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13110730960091559829/24F27581251D9F9AA94153DB8668A6A2430E6363/"
     },
     {
@@ -2642,7 +2642,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12662717804609145982/A55E6FFDF3838F6CACD322AFCF03A9E246712A7D/"
     },
     {
@@ -2654,7 +2654,7 @@
       "skybox": null,
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18232732129225064571/CCE9264CA6246526C16EF8225BFB214862E69C4B/"
     },
     {
@@ -2666,7 +2666,7 @@
       "skybox": null,
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18097814540965611541/703EBA9E8A0F69F6F7DD973030FA06623FF9ABA5/"
     },
     {
@@ -2678,7 +2678,7 @@
       "skybox": "Ravenwing",
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18275136209744376380/00B6D0F95854AC6BBCE9E2FFF9C2DF1339F59D09/"
     },
     {
@@ -2690,7 +2690,7 @@
       "skybox": "ReconciliationHouse",
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12832178425244147377/4A4844C49300DB74BBFDC773F9E513FB5B3E5819/"
     },
     {
@@ -2702,8 +2702,8 @@
       "skybox": "RedemptionHouse",
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [
-        "resolveHalved"
+      "mechanics": [
+        "StatMod:resolve:half"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17447317883299501638/E8F6157EF9B01074752FD45C28F2F8092B926DB2/"
     },
@@ -2716,7 +2716,7 @@
       "skybox": "REMState",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16698271315571170778/CE251016A35E749CAE50193C350FD26EFF3BFE5F/"
     },
     {
@@ -2728,7 +2728,7 @@
       "skybox": "RemembranceHouse",
       "locationTrack": "church",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16109452523892629814/42F9D0258A6D2E74CF4CA1ACA30653A615DE323A/"
     },
     {
@@ -2740,7 +2740,7 @@
       "skybox": "RevelationHouse",
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12706450287707511330/CC8AECFB33284FBDC648AC6FE0270ABB99E90A49/"
     },
     {
@@ -2752,7 +2752,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13403874656998178159/F6710ADCCC95C9DBADAF4682481B1968BD675024/"
     },
     {
@@ -2764,7 +2764,7 @@
       "skybox": "Rooftop",
       "locationTrack": "rooftop",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17345703830283559310/02E01244F31C984CB0A1545A9C347BDC5A434025/"
     },
     {
@@ -2776,7 +2776,7 @@
       "skybox": "ROMLoadingZone",
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11250486707039532861/916FE86BD02E56BC1EE7D9AE352941856406C742/"
     },
     {
@@ -2788,7 +2788,7 @@
       "skybox": "ROMC5Lounge",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15766954550757761764/DA2A484C5EAC612DFC31846C3271731A2F8930FC/"
     },
     {
@@ -2800,7 +2800,7 @@
       "skybox": "ROMRotunda",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13888176639841851301/B15814CBE21895EF276632D1C585987AA1E50C1E/"
     },
     {
@@ -2812,7 +2812,7 @@
       "skybox": "ROMSpiritHouse",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16565149852709122525/32A76D6E41884FD424DD6CF7F18750E7CA4E394B/"
     },
     {
@@ -2824,7 +2824,7 @@
       "skybox": "ROMHallOfExtinction",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10931043906673149137/5D00DBE1B92B93923B80FD84E660FCAC9D23061D/"
     },
     {
@@ -2836,7 +2836,7 @@
       "skybox": "RunDownApt1",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9936921732377850287/4C08F5026D9AD291213B529A8CBAE4FD1A8060C1/"
     },
     {
@@ -2848,7 +2848,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17708216006813875683/8EF6F662B4D0E9BDFD6F2A2F0814FA5462DB528D/"
     },
     {
@@ -2860,7 +2860,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "bestialReset"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16803352272910679037/8C2BAE2CBF0699594316D14A5E5591EC43A8EDC8/"
@@ -2874,7 +2874,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16496542707778225685/A59DE632E83583439EAE572446175A1E4F196BDD/"
     },
     {
@@ -2886,7 +2886,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13889802651067721581/672BA8A7F16C093F0CD4C9CC7EA4AC2F7FFB39A2/"
     },
     {
@@ -2898,7 +2898,7 @@
       "skybox": "SecludedDeadEnd",
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10548799602903946581/29AC1BDD8145EF79190A7E491F9A649367964142/"
     },
     {
@@ -2910,7 +2910,7 @@
       "skybox": "SewerTunnel1",
       "locationTrack": "sewers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17978884772715855729/4130CAC06B860BC477BAE28DC59DFB0609B3EC47/"
     },
     {
@@ -2922,7 +2922,7 @@
       "skybox": "SewerTunnel2",
       "locationTrack": "sewers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10227705670694734946/E8C6FEC331A6BB3EBA565F1F53F2EDE9767AB72F/"
     },
     {
@@ -2934,7 +2934,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11270053042198815206/960A7E958B5EAA676D8F70A4F59AA63D39F65AA2/"
     },
     {
@@ -2946,7 +2946,7 @@
       "skybox": "Sidewalk1",
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17534193553085607616/88EE58567785F7A377F63FC45C2155F8AB778500/"
     },
     {
@@ -2958,7 +2958,7 @@
       "skybox": null,
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11388414709724894498/91C2D9070ACC0C321193CD56EA396A469B8085E9/"
     },
     {
@@ -2970,7 +2970,7 @@
       "skybox": null,
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16195581960230226810/70AFB446E31B689D44D9655468431427D28CE3DF/"
     },
     {
@@ -2982,7 +2982,7 @@
       "skybox": null,
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13503527578801187842/9254A510AE11555EC45AAB1E37070460CCDD5EB2/"
     },
     {
@@ -2994,7 +2994,7 @@
       "skybox": null,
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12921586500759033534/D00D2101449707241357D38BFD35DC730C1859F6/"
     },
     {
@@ -3006,7 +3006,7 @@
       "skybox": "StLawrenceMarket",
       "locationTrack": "indoorMarket",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14819037183411649055/49C18C8B6D222242FF7A2510CB4D0625711C0162/"
     },
     {
@@ -3018,8 +3018,8 @@
       "skybox": "StMichaelsCathedral",
       "locationTrack": "church",
       "backgroundMusic": null,
-      "conditions": [
-        "remorseBonus2"
+      "mechanics": [
+        "RollMod:remorse:2"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14941229325597862031/21546F5FF020920A76C9D93079ED5279B74A9C74/"
     },
@@ -3032,7 +3032,7 @@
       "skybox": null,
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9701826289074331904/F4DD28382BFC3FAB55560BD4A12A8BD74B7F8931/"
     },
     {
@@ -3044,7 +3044,7 @@
       "skybox": null,
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17776866791067871221/329D372E1D8C0D1AFA5E520DB2DE1F29A23593C8/"
     },
     {
@@ -3056,7 +3056,7 @@
       "skybox": "StreetCorner1",
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "woundToCompulsion"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16165326797262188073/DB1D23A3AF0A7A63D62D76F4B841A769ABF012B9/"
@@ -3070,7 +3070,7 @@
       "skybox": null,
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12865206238490519691/3F3F2DA83D4B71EF703F538F92DC68FE386DF7A3/"
     },
     {
@@ -3082,7 +3082,7 @@
       "skybox": null,
       "locationTrack": "quietCity",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10441712193268257124/2A6C93857740D28083C6CD043AE548034D56F5DB/"
     },
     {
@@ -3094,7 +3094,7 @@
       "skybox": null,
       "locationTrack": "nightclub",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15519686994275211600/0ED4B5BE158D5035757149D0CC5BDF8073939BAD/"
     },
     {
@@ -3106,7 +3106,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10634169636077174118/7736C9C52C69455D60BED7E26BE8A81A7A7361E8/"
     },
     {
@@ -3118,7 +3118,7 @@
       "skybox": "SuburbanHouse1",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14975354810076094319/CFC82794EFECB5E186305E2BEB01442AFD5DD9F2/"
     },
     {
@@ -3130,7 +3130,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17221200900684382159/E2BD13A4E40CBC32ACB5F5460ED28F16B5B0A109/"
     },
     {
@@ -3142,7 +3142,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10121924531664224321/7BCB5E33195A22CA56E482DBE9E07F2526885ED8/"
     },
     {
@@ -3154,7 +3154,7 @@
       "skybox": "SubwayStation",
       "locationTrack": "subway",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18202971718655384131/104A6EF312EEEC2EBE1E81AF74F88E3AD8A2CCAD/"
     },
     {
@@ -3166,7 +3166,7 @@
       "skybox": "SubwayTunnels",
       "locationTrack": "sewers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13989728674474107289/0E499323BD7C64F43B89E249C595C4768730751B/"
     },
     {
@@ -3178,7 +3178,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16214941412169219860/376AD1A0DA4EF78BF915D0EE5DB8D1C68F066B8F/"
     },
     {
@@ -3190,7 +3190,7 @@
       "skybox": "Taxi",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11440761481351318111/9FAB122FB4187F9E0E7BEA171054FE48C5425BA3/"
     },
     {
@@ -3202,7 +3202,7 @@
       "skybox": "TeteATete",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12643777245687196661/87F8A1B68EE03561ACE1EB1AFBA501CA6C5842A6/"
     },
     {
@@ -3214,7 +3214,7 @@
       "skybox": null,
       "locationTrack": "whisperGhosts",
       "backgroundMusic": "gioCatacombs",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10539533174116712429/46648D57427086507E187324012FE56E2D7F0973/"
     },
     {
@@ -3226,7 +3226,7 @@
       "skybox": "GEDiningHall",
       "locationTrack": "silent",
       "backgroundMusic": "gioEstate",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16529769231355195163/5880A96E818D2F202049D81D0DADF3C0597AE4C3/"
     },
     {
@@ -3238,7 +3238,7 @@
       "skybox": "GEEstateGrounds",
       "locationTrack": "eerieForest",
       "backgroundMusic": "gioEstate",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12868022092210173463/CB4DDEE4AC2AD5E553CD7ECCC6447D5A2B38BC4D/"
     },
     {
@@ -3250,7 +3250,7 @@
       "skybox": null,
       "locationTrack": "laboratory",
       "backgroundMusic": "gioEstate",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9899053763653517375/6F0B48A0C37E26FB9536B6399E9E4C842FFD4960/"
     },
     {
@@ -3262,7 +3262,7 @@
       "skybox": "GETowerRoom",
       "locationTrack": "softHum",
       "backgroundMusic": "gioEstate",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/9679389391421034268/29ABAA808CF258CC42FBC7C54461F61B9BDB8760/"
     },
     {
@@ -3274,7 +3274,7 @@
       "skybox": "WarrensAntechamber",
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10807363831907481585/90358292D4CADE278826357BED799DAE5A2DD560/"
     },
     {
@@ -3286,7 +3286,7 @@
       "skybox": "WarrensDrakes",
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12739801901664211772/00EEB941C82E4E6771F82F9145127D7D35CB44B9/"
     },
     {
@@ -3298,7 +3298,7 @@
       "skybox": null,
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3310,7 +3310,7 @@
       "skybox": null,
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3322,7 +3322,7 @@
       "skybox": "WarrensLabyrinth",
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/11482232539272138515/2033D058570AB2BB6E28B5E8B42C6B8220608B12/"
     },
     {
@@ -3334,7 +3334,7 @@
       "skybox": null,
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3346,7 +3346,7 @@
       "skybox": "WarrensSpawningPool",
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17530923744056062422/60876AF78CF20D3C9DE6434FDE379834534E8301/"
     },
     {
@@ -3358,7 +3358,7 @@
       "skybox": "WarrensTunnelJunction",
       "locationTrack": "warrens",
       "backgroundMusic": "none",
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17763903214668762803/A595B1B8CDF254097C559DA424B19770E8A44D16/"
     },
     {
@@ -3370,7 +3370,7 @@
       "skybox": null,
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3382,7 +3382,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3394,7 +3394,7 @@
       "skybox": "StRegisCouncilChamber",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12582647453183868255/03D2A05E0F9E2556658E8CE2D8661DEAAA19B29B/"
     },
     {
@@ -3406,7 +3406,7 @@
       "skybox": null,
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3418,7 +3418,7 @@
       "skybox": "StRegisFoyer",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12090777071102935007/8406F52CE7695D31BC5A9D23258147142927D748/"
     },
     {
@@ -3430,7 +3430,7 @@
       "skybox": "StRegisGrandSalon",
       "locationTrack": "quietIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14365249536380525908/9735A2C5D303A08AE205A3923B37BD3C47CAFFDA/"
     },
     {
@@ -3442,7 +3442,7 @@
       "skybox": null,
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3454,7 +3454,7 @@
       "skybox": null,
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": null
     },
     {
@@ -3466,7 +3466,7 @@
       "skybox": "StRegisRoom101",
       "locationTrack": "computer",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16026359586760847557/37256390B1734663DF2FB4F44BA5993A605E05AD/"
     },
     {
@@ -3478,7 +3478,7 @@
       "skybox": "ChantryLibrary",
       "locationTrack": "library",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15380642670040254460/97D9537F32662E0FF1617EBC893EB914A4E131A8/"
     },
     {
@@ -3490,7 +3490,7 @@
       "skybox": "ChantryGrounds",
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13141404094239339603/B5E16FDFCA9B73AAAF74215BDCC558ADEEEB28DE/"
     },
     {
@@ -3502,7 +3502,7 @@
       "skybox": null,
       "locationTrack": "church",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17610607805500678864/4A08D620682313C9056EB3A9684DF68E478D39F3/"
     },
     {
@@ -3514,7 +3514,7 @@
       "skybox": "ChantryThaumatorium",
       "locationTrack": "ritualRoom",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13982886360406328419/6F75D3670E81D78E992CFACE4584F51319A55553/"
     },
     {
@@ -3526,7 +3526,7 @@
       "skybox": "ThreefoldExchange",
       "locationTrack": "apothecary",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12520632566405004176/157A1187DA38DA03E066D9B9320B966C565A01A0/"
     },
     {
@@ -3538,7 +3538,7 @@
       "skybox": null,
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12262225874201570023/8386034232BEA20F18AEF9D1BE14F43009DFABA5/"
     },
     {
@@ -3550,7 +3550,7 @@
       "skybox": null,
       "locationTrack": "hospital",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15534607772265845603/8A9D32F13C88FBF2E91875EF4A376666E8AE3985/"
     },
     {
@@ -3562,7 +3562,7 @@
       "skybox": "TPSHQ",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12527173994569843894/A0E79114D0440DF5BB515A0ECEE857829A1041EA/"
     },
     {
@@ -3574,7 +3574,7 @@
       "skybox": null,
       "locationTrack": "medicalClinic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15577993445257896898/9BA0C76FC25104079E6709B0BB2270159323948A/"
     },
     {
@@ -3586,7 +3586,7 @@
       "skybox": null,
       "locationTrack": "urbanDark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10859847509738438742/EFF81E893871B762C7F72B3C9EAE5016DF427587/"
     },
     {
@@ -3598,7 +3598,7 @@
       "skybox": "UnionConcourse",
       "locationTrack": "cityWalking",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17993992845711218385/A162F98DB0A99286C2C0E53E52589F3F4512BCEC/"
     },
     {
@@ -3610,7 +3610,7 @@
       "skybox": "UnionGrandClock",
       "locationTrack": "cityWalking",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/15351740338898896524/7A13C26F89E75FDD403BCC2290013BEB8952183C/"
     },
     {
@@ -3622,7 +3622,7 @@
       "skybox": "UnionLine1",
       "locationTrack": "subway",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17118869771103868344/23DB68E5580661ED08C1858626F900F67B3D5F77/"
     },
     {
@@ -3634,7 +3634,7 @@
       "skybox": "UnionSecOffice",
       "locationTrack": "computer",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/18053025793625153559/B96BC57E6F91AB97AEFFDC4ADCB2CD5B76EECA1F/"
     },
     {
@@ -3646,7 +3646,7 @@
       "skybox": "UnionServiceCorridor",
       "locationTrack": "softHum",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16840803268670761256/B0D6F19E93EA6A0506774F6B81D3B8A2557A3B45/"
     },
     {
@@ -3658,7 +3658,7 @@
       "skybox": "UnionUPExpress",
       "locationTrack": "softIndoor",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17275377036629062526/429E0BF12D27DE4265FF86795B9604203BCBC039/"
     },
     {
@@ -3670,7 +3670,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/14361650477995366324/B299F781959E008B31A231EEF900C19F0D910752/"
     },
     {
@@ -3682,7 +3682,7 @@
       "skybox": null,
       "locationTrack": "urbanDark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13170530971367491658/D3AB233F30C5D72C6B642F0AC3601F0447177D51/"
     },
     {
@@ -3694,7 +3694,7 @@
       "skybox": null,
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16801171302995016126/D1CAFB5C8762977A4C231530BBC8069D4E267F65/"
     },
     {
@@ -3706,7 +3706,7 @@
       "skybox": null,
       "locationTrack": "cityPark",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17757656672523334813/FAA2054D046D432A8114D23879D3A053000DF5E2/"
     },
     {
@@ -3718,7 +3718,7 @@
       "skybox": "WealthyEstate1",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16660703996630497350/FE3EFB51E6A5E804918931BA910E2BFD8A6D5595/"
     },
     {
@@ -3730,7 +3730,7 @@
       "skybox": "WealthyEstate2",
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12852466340946631039/7AB3E003B902E2F95465446024C7C3C3CCDCC00E/"
     },
     {
@@ -3742,7 +3742,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/17318987291489861364/00B7B598D8442D1C0CFAA3ED684F74B046C337E3/"
     },
     {
@@ -3754,7 +3754,7 @@
       "skybox": null,
       "locationTrack": "eerieForest",
       "backgroundMusic": null,
-      "conditions": [
+      "mechanics": [
         "toxicRouse"
       ],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10032565487710785174/685D0EC21B866177AAAC03113C20C7059219D5E7/"
@@ -3768,7 +3768,7 @@
       "skybox": null,
       "locationTrack": "diveBar",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/13143910740233771748/2D6123701C6219D76A86609EB9FFD5ED52067C54/"
     },
     {
@@ -3780,7 +3780,7 @@
       "skybox": "YongeDundasSquare",
       "locationTrack": "cityTraffic",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/12690986487837554324/18BF0E24C3860537F31A9935B8DA14B9894487FE/"
     },
     {
@@ -3792,7 +3792,7 @@
       "skybox": null,
       "locationTrack": "silent",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/16938263620728880033/47B044E952FD9C86B16363C80395314B6502460B/"
     },
     {
@@ -3804,7 +3804,7 @@
       "skybox": null,
       "locationTrack": "cityRevelers",
       "backgroundMusic": null,
-      "conditions": [],
+      "mechanics": [],
       "cardUrl": "https://steamusercontent-a.akamaihd.net/ugc/10509621195489727836/4A381BD2DBA0C6B4C22820DCBBDCA7592F308350/"
     }
   ],
@@ -5839,14 +5839,10 @@
       }
     }
   },
-  "conditions": [
+  "mechanics": [
     {
       "id": "criminalLaunchBonus2",
       "displayName": "Launch increases a criminal Background (+2)"
-    },
-    {
-      "id": "launchBonus2",
-      "displayName": "Launch Dice +2"
     },
     {
       "id": "memoriamBonus2",
@@ -5897,14 +5893,6 @@
       "displayName": "Willpower Reroll Provokes Fear"
     },
     {
-      "id": "resolveHalved",
-      "displayName": "Resolve Halved"
-    },
-    {
-      "id": "remorseBonus2",
-      "displayName": "Remorse Dice +2"
-    },
-    {
       "id": "toxicRouse",
       "displayName": "Toxic Rouse"
     },
@@ -5937,22 +5925,6 @@
       "displayName": "Blindfold"
     },
     {
-      "id": "bumpBloodPotency",
-      "displayName": "Blood Potency +1"
-    },
-    {
-      "id": "majorClaim_WestQueenWest",
-      "displayName": "Major Claim: West Queen West"
-    },
-    {
-      "id": "majorClaim_DupontByTheCastle",
-      "displayName": "Major Claim: Dupont by the Castle"
-    },
-    {
-      "id": "compulsion_Delusion_2",
-      "displayName": "Oracular Static"
-    },
-    {
       "id": "bonusWPReroll",
       "displayName": "Bonus WP Reroll"
     },
@@ -5977,22 +5949,6 @@
       "displayName": "Can Reroll Hunger"
     },
     {
-      "id": "WPRerollLimit2",
-      "displayName": "Willpower Reroll Limit: 2"
-    },
-    {
-      "id": "WPRerollLimit1",
-      "displayName": "Willpower Reroll Limit: 1"
-    },
-    {
-      "id": "WPRefreshLow",
-      "displayName": "Willpower Refresh: Lower Attribute"
-    },
-    {
-      "id": "WPRefresh1",
-      "displayName": "Willpower Refresh: 1"
-    },
-    {
       "id": "BestialNullBasicSuccess",
       "displayName": "Bestial Dice Cancel Basic Successes"
     },
@@ -6015,6 +5971,50 @@
     {
       "id": "bestialNull",
       "displayName": "Bestial Null"
+    },
+    {
+      "id": "StatMod:politics:2",
+      "displayName": "Politics +2"
+    },
+    {
+      "id": "StatMod:etiquette:2",
+      "displayName": "Etiquette +2"
+    },
+    {
+      "id": "StatMod:awareness:-2",
+      "displayName": "Awareness -2"
+    },
+    {
+      "id": "StatMod:bloodPotency:1",
+      "displayName": "Blood Potency +1"
+    },
+    {
+      "id": "StatMod:resolve:half",
+      "displayName": "Resolve halved"
+    },
+    {
+      "id": "RollMod:launch:2",
+      "displayName": "Launch Dice +2"
+    },
+    {
+      "id": "RollMod:remorse:2",
+      "displayName": "Remorse Dice +2"
+    },
+    {
+      "id": "WPRerollLimit:2",
+      "displayName": "Willpower Reroll Limit: 2"
+    },
+    {
+      "id": "WPRerollLimit:1",
+      "displayName": "Willpower Reroll Limit: 1"
+    },
+    {
+      "id": "WPRefresh:low",
+      "displayName": "Willpower Refresh: Lower Attribute"
+    },
+    {
+      "id": "WPRefresh:1",
+      "displayName": "Willpower Refresh: 1"
     }
   ],
   "structuralRollOptions": [

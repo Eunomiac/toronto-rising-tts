@@ -97,13 +97,25 @@ describe("seat condition controls", () => {
 
     await user.click(screen.getByRole("button", { name: "Condition" }));
     expect(screen.getByRole("option", { name: "Stronger" })).toBeTruthy();
+    await user.type(screen.getByRole("textbox", { name: "Custom mechanic" }), "StatMod:Awareness:-2");
     await user.click(screen.getByRole("button", { name: "Add condition" }));
     expect(access.apply).toHaveBeenCalledWith(expect.objectContaining({
       op: "personalCardAdd",
       color: "Pink",
+      mechanic: "StatMod:Awareness:-2",
       displayOnSheet: true,
       kind: "EndOfScene"
     }));
+  });
+
+  it("says when No Resonance is hiding the resonance", async () => {
+    const user = userEvent.setup();
+    const seat = pink();
+    seat.personalResonance = { temperament: "acutely", resonanceType: "Sanguine", suppressed: true };
+    renderSeat(sheetFor(seat));
+    await user.click(screen.getByText("Aishe"));
+    await user.click(screen.getByRole("button", { name: "Resonance" }));
+    expect(screen.getByText(/does not show on the sheet/)).toBeTruthy();
   });
 
   it("will not add a ninth condition onto the sheet", async () => {

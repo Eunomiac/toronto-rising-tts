@@ -1147,6 +1147,151 @@ function S.validateState()
         gameState.npcTrackers.byKey = {}
     end
 
+    --- Copy a saved mechanic map or list off the old `conditions` key, once.
+    --- A string-keyed table is the on/off map. A list of strings is a location or scene list.
+    --- @param node table
+    local function adoptSavedMechanics(node)
+        if type(node) ~= "table" or node.mechanics ~= nil or type(node.conditions) ~= "table" then
+            return
+        end
+        local list = true
+        for key, value in pairs(node.conditions) do
+            if type(key) ~= "number" or type(value) ~= "string" then
+                list = false
+                break
+            end
+        end
+        if list then
+            node.mechanics = node.conditions
+            node.conditions = nil
+            return
+        end
+        for key, _ in pairs(node.conditions) do
+            if type(key) ~= "string" then
+                return
+            end
+        end
+        node.mechanics = node.conditions
+        node.conditions = nil
+    end
+
+    local retiredMechanics = {
+        resolveHalved = "StatMod:resolve:half",
+        launchBonus2 = "RollMod:launch:2",
+        remorseBonus2 = "RollMod:remorse:2",
+        WPRerollLimit2 = "WPRerollLimit:2",
+        WPRerollLimit1 = "WPRerollLimit:1",
+        WPRefreshLow = "WPRefresh:low",
+        WPRefresh1 = "WPRefresh:1",
+    }
+
+    --- Rewrite retired mechanic ids in a map or a list of ids.
+    --- @param mechanics table|nil
+    local function renameMechanicIds(mechanics)
+        if type(mechanics) ~= "table" then
+            return
+        end
+        local list = true
+        for key, value in pairs(mechanics) do
+            if type(key) ~= "number" or type(value) ~= "string" then
+                list = false
+                break
+            end
+        end
+        if list then
+            for index, id in ipairs(mechanics) do
+                if retiredMechanics[id] ~= nil then
+                    mechanics[index] = retiredMechanics[id]
+                end
+            end
+            return
+        end
+        for oldId, newId in pairs(retiredMechanics) do
+            if mechanics[oldId] ~= nil and mechanics[newId] == nil then
+                mechanics[newId] = mechanics[oldId]
+            end
+            mechanics[oldId] = nil
+        end
+    end
+
+    --- @param node table|nil
+    local function renameNodeMechanics(node)
+        if type(node) == "table" then
+            renameMechanicIds(node.mechanics)
+        end
+    end
+
+    --- @param node table
+    local function adoptRollMechanicOverlay(node)
+        if type(node) ~= "table" or node.rollMechanicOverlay ~= nil then
+            return
+        end
+        local previous = node.rollConditionOverlay
+        if type(previous) ~= "table" then
+            return
+        end
+        node.rollMechanicOverlay = previous
+        node.rollConditionOverlay = nil
+        if type(node.rollMechanicOverlay) == "table" then
+            renameMechanicIds(node.rollMechanicOverlay.forceOn)
+            renameMechanicIds(node.rollMechanicOverlay.forceOff)
+        end
+    end
+
+    --- @param node table
+    --- @param depth number
+    local function walkRollMechanicOverlays(node, depth)
+        if type(node) ~= "table" or depth > 8 then
+            return
+        end
+        adoptRollMechanicOverlay(node)
+        for _, child in pairs(node) do
+            if type(child) == "table" then
+                walkRollMechanicOverlays(child, depth + 1)
+            end
+        end
+    end
+
+    --- @param list table|nil
+    local function adoptSheetCardMechanics(list)
+        if type(list) ~= "table" then
+            return
+        end
+        for _, card in pairs(list) do
+            if type(card) == "table" and card.mechanic == nil and type(card.condition) == "string" then
+                card.mechanic = card.condition
+                card.condition = nil
+            end
+            if type(card) == "table" and type(card.mechanic) == "string" and retiredMechanics[card.mechanic] ~= nil then
+                card.mechanic = retiredMechanics[card.mechanic]
+            elseif type(card) == "table" and type(card.mechanic) == "table" then
+                for index, id in ipairs(card.mechanic) do
+                    if type(id) == "string" and retiredMechanics[id] ~= nil then
+                        card.mechanic[index] = retiredMechanics[id]
+                    end
+                end
+            end
+        end
+    end
+
+    adoptSavedMechanics(gameState.sessionScene)
+    renameNodeMechanics(gameState.sessionScene)
+    walkRollMechanicOverlays(gameState.storytellerRolls, 0)
+    for _, record in pairs(gameState.npcTrackers.byKey) do
+        adoptSavedMechanics(record)
+        renameNodeMechanics(record)
+    end
+    local npcWorld = type(gameState.sessionScene) == "table" and gameState.sessionScene.npcWorld or nil
+    local membership = type(npcWorld) == "table" and npcWorld.genericMembership or nil
+    if type(membership) == "table" then
+        for _, row in pairs(membership) do
+            if type(row) == "table" then
+                adoptSavedMechanics(row.trackers)
+                renameNodeMechanics(row.trackers)
+            end
+        end
+    end
+
     --- Normalize player dynamic shape: hunger under stats, stats/conditions from PCS when needed, strip ST-only fields.
     --- @param playerID string
     --- @param playerData table
@@ -1154,8 +1299,10 @@ function S.validateState()
         if type(playerID) ~= "string" or type(playerData) ~= "table" then
             return
         end
+        walkRollMechanicOverlays(playerData, 0)
         if playerID == C.StorytellerID then
             playerData.stats = nil
+            playerData.mechanics = nil
             playerData.conditions = nil
             playerData.personalConditions = nil
             playerData.hunger = nil
@@ -1196,12 +1343,16 @@ function S.validateState()
                 local XpLog = require("core.xp_log")
                 XpLog.scrubLogTable(playerData.xp)
             end
-            if type(playerData.conditions) ~= "table" then
-                playerData.conditions = {}
+            adoptSavedMechanics(playerData)
+            renameNodeMechanics(playerData)
+            playerData.conditions = nil
+            if type(playerData.mechanics) ~= "table" then
+                playerData.mechanics = {}
             end
             if type(playerData.personalConditions) ~= "table" then
                 playerData.personalConditions = {}
             end
+            adoptSheetCardMechanics(playerData.personalConditions)
             -- Personal domain-control claims (Prompt Lists Response / U7a). Seed Fomórach once.
             if type(playerData.domainControl) ~= "table" then
                 if staticRow.charKey == "fomorach" then
@@ -1224,6 +1375,7 @@ function S.validateState()
             end
         else
             if type(playerData.stats) ~= "table" then
+                playerData.mechanics = nil
                 playerData.conditions = nil
                 playerData.personalConditions = nil
             end

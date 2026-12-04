@@ -9,7 +9,7 @@
 local P = {}
 local S = require("core.state")
 local C = require("lib.constants")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local Derive = require("lib.condition_derive")
 local PSC = require("lib.pc_sheet_collect")
 
@@ -145,7 +145,7 @@ function P.applyDamageOrHeal(playerRef, which, superficialDelta, aggravatedDelta
   local ns, na = applyTrackDeltasV5(tr, maxBoxes, superficialDelta, aggravatedDelta)
   S.setStateVal(ns, "playerData", playerID, "stats", which, "superficial")
   S.setStateVal(na, "playerData", playerID, "stats", which, "aggravated")
-  Conditions.reconcileDerivedForPlayer(playerID, STATE_ONLY)
+  Mechanics.reconcileDerivedForPlayer(playerID, STATE_ONLY)
 end
 
 --- @param playerRef any
@@ -163,9 +163,9 @@ function P.applyHumanityStainDelta(playerRef, stainDelta)
   local before = tonumber(hu.stains) or 0
   local stains = math.max(0, before + (tonumber(stainDelta) or 0))
   S.setStateVal(stains, "playerData", playerID, "stats", "humanity", "stains")
-  Conditions.reconcileDerivedForPlayer(playerID, STATE_ONLY)
+  Mechanics.reconcileDerivedForPlayer(playerID, STATE_ONLY)
   if stains > before then
-    Conditions.dispatchEvent(playerID, "onStainsGained")
+    Mechanics.dispatchEvent(playerID, "onStainsGained")
   end
 end
 
@@ -185,7 +185,7 @@ function P.clearHumanityStains(playerRef)
     return
   end
   S.setStateVal(0, "playerData", playerID, "stats", "humanity", "stains")
-  Conditions.reconcileDerivedForPlayer(playerID, STATE_ONLY)
+  Mechanics.reconcileDerivedForPlayer(playerID, STATE_ONLY)
 end
 
 --- @param playerRef any
@@ -201,7 +201,7 @@ function P.applyHumanityBaseDelta(playerRef, delta)
   end
   local b = math.max(0, math.min(10, (tonumber(hu.base) or 0) + (tonumber(delta) or 0)))
   S.setStateVal(b, "playerData", playerID, "stats", "humanity", "base")
-  Conditions.reconcileDerivedForPlayer(playerID, STATE_ONLY)
+  Mechanics.reconcileDerivedForPlayer(playerID, STATE_ONLY)
 end
 
 --- Undamaged boxes on a health or willpower damage track (max − superficial − aggravated).
@@ -339,8 +339,8 @@ function P.storytellerClearTorpor(playerRef)
   if not playerID then
     return
   end
-  Conditions.clear(playerID, "torpor", { skipAfterChange = true })
-  Conditions.reconcileDerivedForPlayer(playerID, STATE_ONLY)
+  Mechanics.clear(playerID, "torpor", { skipAfterChange = true })
+  Mechanics.reconcileDerivedForPlayer(playerID, STATE_ONLY)
 end
 
 return P

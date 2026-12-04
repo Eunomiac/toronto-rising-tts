@@ -21,8 +21,9 @@ const source: NpcStatBlock = {
   attacks: [], powers: []
 };
 const effects: NpcConditionView = {
-  conditions: [], manual: [], statChanges: { willpower: -2 }, wpMax: 6,
-  rollFeatures: { resolveHalved: true }
+  conditions: [{ id: "StatMod:resolve:half", label: "Resolve halved", type: "stat" }],
+  manual: [], statChanges: { willpower: -2 }, wpMax: 6,
+  rollFeatures: {}
 };
 const live: StLiveRoll = {
   rollId: "one", npcCharacterKey: "npc", rollType: "standard", hint: "", wpReroll: false,

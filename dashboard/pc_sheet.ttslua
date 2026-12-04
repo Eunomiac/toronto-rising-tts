@@ -14,7 +14,7 @@ local P = require("lib.pc_stats")
 local PCS = require("lib.pcs_data")
 local CharacterSheets = require("core.character_sheets")
 local PSC = require("lib.pc_sheet_collect")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local Sync = require("core.sync")
 local ES = require("lib.effective_stats")
 local U = require("lib.util")
@@ -108,6 +108,24 @@ local function copySpecialties(list)
         type = tostring(row.type or "standard"),
         name = tostring(row.name or ""),
         decade = tonumber(row.decade),
+      }
+    end
+  end
+  return out
+end
+
+local function copyAdvantageChanges(rows)
+  local out = {}
+  if type(rows) ~= "table" then
+    return out
+  end
+  for i = 1, #rows do
+    local row = rows[i]
+    if type(row) == "table" then
+      out[#out + 1] = {
+        trait = tostring(row.trait or ""),
+        focus = tostring(row.focus or ""),
+        modifier = tonumber(row.modifier) or 0,
       }
     end
   end
@@ -412,7 +430,7 @@ local function applyDamageMode(color, which, mode)
   if type(stats) ~= "table" then
     return "Missing stats"
   end
-  local resolved = ES.forPlayer(pid).statChanges or {}
+  local sheet = ES.forPlayer(pid)
   local ds = 0
   local da = 0
   if mode == "addSuper" then
@@ -431,7 +449,7 @@ local function applyDamageMode(color, which, mode)
     if which ~= "health" then
       return "Mend is health only"
     end
-    local bpDerived = ES.bloodPotencyDerivedFromStats(stats, resolved)
+    local bpDerived = sheet.bloodPotencyDerived()
     ds = -num(bpDerived and bpDerived.mending)
   elseif mode == "refresh" then
     if which ~= "willpower" then
@@ -494,8 +512,15 @@ local function snapshotSeat(color, includePlayerData)
     stats = {}
   end
   local resolved = {}
+  local statDisabled = {}
+  local advantageChanges = {}
+  local bpDerived = ES.bloodPotencyDerivedFromStats(stats, {})
   if type(pid) == "string" and pid ~= C.StorytellerID then
-    resolved = ES.forPlayer(pid).statChanges or {}
+    local ctx = ES.forPlayer(pid)
+    resolved = ctx.statChanges or {}
+    statDisabled = ctx.statDisabled or {}
+    advantageChanges = ctx.advantageChanges or {}
+    bpDerived = ctx.bloodPotencyDerived()
   end
   local attributes = {}
   for i = 1, #ATTRIBUTE_KEYS do
@@ -511,7 +536,6 @@ local function snapshotSeat(color, includePlayerData)
   end
   local ss = S.getStateVal("sessionScene", "seatSlots")
   local seatRow = U.Type(ss) == "table" and ss[color] or nil
-  local bpDerived = ES.bloodPotencyDerivedFromStats(stats, resolved)
   local hungerMax = tonumber(C.MAX_HUNGER) or 5
   local charKey = catalog and catalog.charKey or ""
   local identity = identityFromPcs(charKey, catalog)
@@ -549,6 +573,8 @@ local function snapshotSeat(color, includePlayerData)
     hunger = num(type(pid) == "string" and S.getPlayerVal(color, "hunger") or 0),
     hungerMax = hungerMax,
     resolvedStatChanges = copyStatChanges(resolved),
+    statDisabled = copyStatChanges(statDisabled),
+    advantageChanges = copyAdvantageChanges(advantageChanges),
     badges = copyBadges(stats.badges),
     bloodSurge = num(bpDerived and bpDerived.bloodSurge),
     mending = num(bpDerived and bpDerived.mending),
@@ -558,9 +584,9 @@ local function snapshotSeat(color, includePlayerData)
     healthMax = PSC.trackerMaxFromStats(stats, resolved, "health"),
     willpowerMax = PSC.trackerMaxFromStats(stats, resolved, "willpower"),
     humanityMax = PSC.trackerMaxFromStats(stats, resolved, "humanity"),
-    torpor = type(pid) == "string" and S.getStateVal("playerData", pid, "conditions", "torpor") ~= nil,
-    hudFrenzy = type(pid) == "string" and S.getStateVal("playerData", pid, "conditions", "hudFrenzy") ~= nil,
-    hudBlindfold = type(pid) == "string" and S.getStateVal("playerData", pid, "conditions", "hudBlindfold") ~= nil,
+    torpor = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "torpor") ~= nil,
+    hudFrenzy = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "hudFrenzy") ~= nil,
+    hudBlindfold = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "hudBlindfold") ~= nil,
     huntResonance = type(pid) == "string" and S.getStateVal("playerData", pid, "huntResonance") or nil,
     compulsion = require("core.compulsions").activeForColor(color),
     domainControl = type(pid) == "string" and S.getStateVal("playerData", pid, "domainControl") or {},
@@ -760,10 +786,10 @@ local function applyCommand(cmd)
     if type(pid) ~= "string" then
       return "No player for Frenzy"
     end
-    if S.getStateVal("playerData", pid, "conditions", "hudFrenzy") ~= nil then
-      Conditions.clear(pid, "hudFrenzy")
+    if S.getStateVal("playerData", pid, "mechanics", "hudFrenzy") ~= nil then
+      Mechanics.clear(pid, "hudFrenzy")
     else
-      Conditions.setManual(pid, "hudFrenzy", true)
+      Mechanics.setManual(pid, "hudFrenzy", true)
     end
     return nil
   end
@@ -772,10 +798,10 @@ local function applyCommand(cmd)
     if type(pid) ~= "string" then
       return "No player for Blindfold"
     end
-    if S.getStateVal("playerData", pid, "conditions", "hudBlindfold") ~= nil then
-      Conditions.clear(pid, "hudBlindfold")
+    if S.getStateVal("playerData", pid, "mechanics", "hudBlindfold") ~= nil then
+      Mechanics.clear(pid, "hudBlindfold")
     else
-      Conditions.setManual(pid, "hudBlindfold", { variant = math.random(1, 6) })
+      Mechanics.setManual(pid, "hudBlindfold", { variant = math.random(1, 6) })
       local Main = require("core.main")
       if type(Main.snapDefaultCamerasAfterLayout) == "function" then
         U.await(function()

@@ -39,7 +39,8 @@ const DisciplineCell = ({
   readonly onPopup: (popup: Popup) => void;
 }): ReactElement => {
   const condition = ctx.seat.resolvedStatChanges[row.key] ?? 0;
-  const dots = paintDotLine(row.key, { base: row.base, temp: row.temp + condition, disabled: 0 });
+  const disabled = ctx.seat.statDisabled?.[row.key] ?? 0;
+  const dots = paintDotLine(row.key, { base: row.base, temp: row.temp + condition, disabled });
   return (
     <div className="pc-disc-cell">
       <header className="pc-disc-header">

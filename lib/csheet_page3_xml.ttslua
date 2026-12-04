@@ -14,6 +14,7 @@ local CSHEET_DEFAULTS = require("lib.csheet_defaults_xml")
 local TPL = require("lib.ui_xml_template")
 TPL.registerPack(require("lib.ui_xml_templates_csheet_page3"))
 local TRAIT = require("lib.trait_sheet_xml")
+local MP = require("lib.mechanic_params")
 
 local PAGE_NUM = 3
 local TEMPLATE_PAGE = "csheet/page3"
@@ -212,14 +213,54 @@ function M.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw)
   return TRAIT.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw, CSHEET_TRAIT_OPTS)
 end
 
+--- Copy advantage rows and paint StatMod: a bonus adds temporary dots, a penalty disables that many.
+--- @param entries table
+--- @param advantages table[]
+--- @return table
+local function entriesWithStatMods(entries, advantages)
+  if type(advantages) ~= "table" or #advantages == 0 then
+    return entries
+  end
+  local out = {}
+  for i = 1, #entries do
+    local entry = entries[i]
+    local tempCount = 0
+    local disabledCount = 0
+    if type(entry) == "table" then
+      tempCount, disabledCount = MP.advantageTempAndDisabled(
+        advantages, entry.name, entry.focus, entry.base, entry.temp
+      )
+    end
+    if (tempCount ~= 0 or disabledCount ~= 0) and type(entry) == "table" then
+      local copy = {}
+      for key, value in pairs(entry) do
+        copy[key] = value
+      end
+      if tempCount ~= 0 then
+        copy.temp = math.floor(tonumber(entry.temp) or 0) + tempCount
+      end
+      if disabledCount ~= 0 then
+        copy.disabled = math.floor(tonumber(entry.disabled) or 0) + disabledCount
+      end
+      out[i] = copy
+    else
+      out[i] = entry
+    end
+  end
+  return out
+end
+
 --- @param stats table|nil
 --- @param seatColorRaw string|nil
+--- @param pd table|nil merged player row; `mechanics` supplies StatMod
 --- @return string full UI XML document
-function M.buildPage3DocumentXml(stats, seatColorRaw)
+function M.buildPage3DocumentXml(stats, seatColorRaw, pd)
   stats = type(stats) == "table" and stats or {}
-  local bg = type(stats.backgrounds) == "table" and stats.backgrounds or {}
-  local merits = type(stats.merits) == "table" and stats.merits or {}
-  local flaws = type(stats.flaws) == "table" and stats.flaws or {}
+  local mechanics = type(pd) == "table" and pd.mechanics or nil
+  local _, _, advantages = MP.collectStatMods(stats, mechanics)
+  local bg = entriesWithStatMods(type(stats.backgrounds) == "table" and stats.backgrounds or {}, advantages)
+  local merits = entriesWithStatMods(type(stats.merits) == "table" and stats.merits or {}, advantages)
+  local flaws = entriesWithStatMods(type(stats.flaws) == "table" and stats.flaws or {}, advantages)
 
   local opts = {}
   for k, v in pairs(CSHEET_TRAIT_OPTS) do
@@ -262,17 +303,34 @@ function M.buildPage3DocumentXml(stats, seatColorRaw)
 end
 
 --- @param stats table|nil
+--- @param _seatColor string|nil
+--- @param pd table|nil merged player row; StatMod ids are part of the page
 --- @return string fingerprint (empty if no stats)
-function M.fingerprintPage3Stats(stats)
+function M.fingerprintPage3Stats(stats, _seatColor, pd)
   if type(stats) ~= "table" then
     return ""
   end
+  local mods = {}
+  local mechanics = type(pd) == "table" and pd.mechanics or nil
+  if type(mechanics) == "table" then
+    for id, value in pairs(mechanics) do
+      if value ~= nil then
+        local parsed = MP.parse(id)
+        if type(parsed) == "table" and parsed.kind == "StatMod" then
+          mods[#mods + 1] = id
+        end
+      end
+    end
+  end
+  table.sort(mods)
   return table.concat({
     TRAIT.fingerprintTraitArray(stats.backgrounds),
     "\3",
     TRAIT.fingerprintTraitArray(stats.merits),
     "\3",
     TRAIT.fingerprintTraitArray(stats.flaws),
+    "\3",
+    table.concat(mods, "\2"),
   })
 end
 

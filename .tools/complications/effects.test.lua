@@ -9,22 +9,22 @@ package.loaded['core.state']=S;package.loaded['lib.constants']=C
 package.loaded['lib.util']={clone=clone,Type=type,Val=function(_,_,valid,msg) assert(valid,msg) end,AlertGM=function() end}
 package.loaded['lib.pc_sheet_collect']={}
 package.loaded['core.projects']={PHASE={IN_PROGRESS='inProgress'},getProject=function(id) return state.projects[id] end,deriveDieAndEnd=function(p) return math.max(0,5+p.projectDieMod) end,saveProject=function(p) state.projects[p.id]=clone(p) end,refreshAfterMutation=function() end}
-package.loaded['core.conditions']={setManual=function(pid,id,v) state.playerData[pid].conditions[id]=v end,clear=function(pid,id) state.playerData[pid].conditions[id]=nil end,afterChange=function() end}
+package.loaded['core.mechanics']={setManual=function(pid,id,v) state.playerData[pid].conditions[id]=v end,clear=function(pid,id) state.playerData[pid].conditions[id]=nil end,afterChange=function() end}
 local Model=require('lib.complications_model');local A=require('lib.complications_automations');local E=require('core.complications_effects');E.register()
 local function drain(g) for _,op in ipairs(g.operations) do E.execute(op) end;g.operations={} end
 local g=Model.new({color='Red',result={margin=-2}},{a={index=11,zone='slot',up=true}})
-assert(A.run(g,'a'));drain(g);assert(state.playerData.pc.conditions.WPRerollLimit2)
+assert(A.run(g,'a'));drain(g);assert(state.playerData.pc.conditions["WPRerollLimit:2"])
 g.cards.a.enhanced=true
-assert(A.run(g,'a'));drain(g);assert(not state.playerData.pc.conditions.WPRerollLimit2 and not state.playerData.pc.conditions.WPRerollLimit1)
-assert(A.run(g,'a'));drain(g);assert(state.playerData.pc.conditions.WPRerollLimit1)
-assert(A.run(g,'a'));drain(g);assert(not state.playerData.pc.conditions.WPRerollLimit1)
+assert(A.run(g,'a'));drain(g);assert(not state.playerData.pc.conditions["WPRerollLimit:2"] and not state.playerData.pc.conditions["WPRerollLimit:1"])
+assert(A.run(g,'a'));drain(g);assert(state.playerData.pc.conditions["WPRerollLimit:1"])
+assert(A.run(g,'a'));drain(g);assert(not state.playerData.pc.conditions["WPRerollLimit:1"])
 g.cards.a.index=52;assert(A.run(g,'a'));drain(g);assert(state.playerData.pc.conditions.BestialNullBasicSuccess and state.playerData.pc.conditions.BestialNullCrit);assert(A.run(g,'a'));drain(g)
 g.cards.a.index=6;assert(A.run(g,'a'));drain(g);assert(state.projects.other.projectDieMod==-4 and state.projects.own.projectDieMod==0)
 state.projects.other.projectDieMod=-5 -- unrelated later change is retained by reversal
 assert(A.run(g,'a'));drain(g);assert(state.projects.other.projectDieMod==-1)
 state.projects.other.phase='complete';assert(not A.run(g,'a'))
 local Policies=require('lib.condition_roll_policies')
-local policy=Policies.mergeForPlayer({WPRerollLimit2=true,WPRerollLimit1=true,NoMessyReroll=true,BestialNullCrit=true})
+local policy=Policies.mergeForPlayer({["WPRerollLimit:2"]=true,["WPRerollLimit:1"]=true,NoMessyReroll=true,BestialNullCrit=true})
 assert(policy.wpDiceLimit==1 and policy.features.noMessyReroll and policy.features.bestialNullCrit)
 local RO=require('lib.roll_options')
 local active={rollType='standard',rollOptions={wpReroll=true,numberOfRerolls=1,numberOfDiceRerolled=0},rollPolicy=policy,result={resultClass='messy'}}

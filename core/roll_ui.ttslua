@@ -26,7 +26,7 @@ local C = require("lib.constants")
 local U = require("lib.util")
 local RO = require("lib.roll_options")
 local CD = require("lib.condition_defs")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local DK = require("lib.dice_kinds")
 local PRTL = require("lib.pc_roll_tray_lower")
 local NPC_DATA = require("lib.npcs_data")
@@ -196,7 +196,7 @@ local rollOptsTargetColor = nil
 local rollOptsDraft = {
     permanent = {},
     structural = {},
-    conditions = {},
+    mechanics = {},
     numberOfRerolls = "1",
     numberOfDiceRerolled = "3",
 }
@@ -262,7 +262,7 @@ local function rollOptsSyncNegatingFromStructural(structuralKey, structuralOn)
         return
     end
     local conditionOn = not structuralOn
-    rollOptsDraft.conditions[negatingId] = conditionOn
+    rollOptsDraft.mechanics[negatingId] = conditionOn
     rollOptsSetToggleClass("rollCondition_" .. negatingId, conditionOn)
 end
 
@@ -279,20 +279,20 @@ local function rollOptsRefreshStructuralDraftFromActive(active, color)
     }
 
     local pid = S.getPlayerID(color)
-    rollOptsDraft.conditions = {}
+    rollOptsDraft.mechanics = {}
     if pid ~= nil then
-        for _, conditionId in ipairs(CD.listRollConditionIds()) do
+        for _, conditionId in ipairs(CD.listRollMechanicIds()) do
             local uiId = "rollCondition_" .. conditionId
-            uiSetActive(uiId, Conditions.canUseRollCondition(pid, active, conditionId))
-            local on = Conditions.isRollConditionEffective(pid, active, conditionId)
-            rollOptsDraft.conditions[conditionId] = on
+            uiSetActive(uiId, Mechanics.canUseRollMechanic(pid, active, conditionId))
+            local on = Mechanics.isRollMechanicEffective(pid, active, conditionId)
+            rollOptsDraft.mechanics[conditionId] = on
             rollOptsSetToggleClass(uiId, on)
         end
     end
 
     for structuralKey, negatingId in pairs(CD.STRUCTURAL_NEGATING) do
-        if type(negatingId) == "string" and rollOptsDraft.conditions[negatingId] ~= nil then
-            rollOptsDraft.structural[structuralKey] = not rollOptsDraft.conditions[negatingId]
+        if type(negatingId) == "string" and rollOptsDraft.mechanics[negatingId] ~= nil then
+            rollOptsDraft.structural[structuralKey] = not rollOptsDraft.mechanics[negatingId]
         end
     end
     -- Interactable before setClass: TTS can reset button class/color when interactable changes.
@@ -1771,7 +1771,7 @@ function RUI.refreshSTDashboard()
             uiSetValue(string.format("rollDash_pool_%s",  color), formatPoolCompact(display.pool))
 
             uiSetValue(string.format("rollDash_conds_%s", color),
-                RUI.formatEffectiveRollConditionLabels(pid, display))
+                RUI.formatEffectiveRollMechanicLabels(pid, display))
 
             local showPcBroadcast = isSnapshot
                 and type(display.rollId) == "string"
@@ -2171,8 +2171,8 @@ function RUI.toggleRollOptsButton(id)
         if not CD.isKnownId(conditionId) then
             return
         end
-        local nextOn = rollOptsDraft.conditions[conditionId] ~= true
-        rollOptsDraft.conditions[conditionId] = nextOn
+        local nextOn = rollOptsDraft.mechanics[conditionId] ~= true
+        rollOptsDraft.mechanics[conditionId] = nextOn
         rollOptsSetToggleClass(id, nextOn)
         rollOptsSyncStructuralFromNegating(conditionId, nextOn)
     end
@@ -2182,11 +2182,11 @@ end
 -- @param pid string|nil
 -- @param active table|nil
 -- @return string
-function RUI.formatEffectiveRollConditionLabels(pid, active)
+function RUI.formatEffectiveRollMechanicLabels(pid, active)
     if pid == nil or type(active) ~= "table" then
         return ""
     end
-    local effective = Conditions.buildEffectiveConditionsForRoll(pid, active)
+    local effective = Mechanics.buildEffectiveMechanicsForRoll(pid, active)
     local labels = {}
     for conditionId, _ in pairs(effective) do
         local def = CD.Defs[conditionId]
@@ -2239,8 +2239,8 @@ function RUI.applyRollOptionsModal(rcModule)
         [RO.ROLL_WP_REROLL]   = rollOptsDraft.structural[RO.ROLL_WP_REROLL] == true,
         [RO.ROLL_HUNGER_DICE] = rollOptsDraft.structural[RO.ROLL_HUNGER_DICE] == true,
         [RO.ROLL_CRITS]       = rollOptsDraft.structural[RO.ROLL_CRITS] == true,
-        canRerollHunger       = rollOptsDraft.conditions.canRerollHunger == true,
-        bestialNull           = rollOptsDraft.conditions.bestialNull == true,
+        canRerollHunger       = rollOptsDraft.mechanics.canRerollHunger == true,
+        bestialNull           = rollOptsDraft.mechanics.bestialNull == true,
     }
 
     local rerollsNum = tonumber(rollOptsDraft.numberOfRerolls)

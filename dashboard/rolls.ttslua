@@ -182,7 +182,7 @@ function Rolls.options(color)
   local RC = require("core.roll_controller")
   local RO = require("lib.roll_options")
   local CD = require("lib.condition_defs")
-  local Conditions = require("core.conditions")
+  local Mechanics = require("core.mechanics")
   local pid = S.getPlayerID(color)
   local active = activeRoll(color)
   if pid == nil or active == nil then
@@ -200,9 +200,9 @@ function Rolls.options(color)
     structural[key] = RO.getForActive(active, key) == true
   end
   local conditions = {}
-  for _, id in ipairs(CD.listRollConditionIds()) do
-    if Conditions.canUseRollCondition(pid, active, id) then
-      local on = Conditions.isRollConditionEffective(pid, active, id) == true
+  for _, id in ipairs(CD.listRollMechanicIds()) do
+    if Mechanics.canUseRollMechanic(pid, active, id) then
+      local on = Mechanics.isRollMechanicEffective(pid, active, id) == true
       conditions[#conditions + 1] = { id = id, label = CD.Defs[id].displayName or id, on = on }
       local structuralKey = CD.STRUCTURAL_NEGATING_REVERSE[id]
       if type(structuralKey) == "string" then
@@ -210,7 +210,7 @@ function Rolls.options(color)
       end
     end
   end
-  local effective = Conditions.buildEffectiveConditionsForRoll(pid, active)
+  local effective = Mechanics.buildEffectiveMechanicsForRoll(pid, active)
   local activeConditions = {}
   for _, id in ipairs(CD.sortedActiveIds(effective)) do
     local def = CD.getDef(id)
@@ -234,8 +234,8 @@ function Rolls.options(color)
     permanent = permanent,
     structural = structural,
     locked = { takeHalf = RO.isTakeHalfLocked(active.rollType) == true, hungerDice = RO.isHungerDiceLocked(active.rollType) == true },
-    conditions = conditions,
-    activeConditions = activeConditions,
+    mechanics = conditions,
+    activeMechanics = activeConditions,
     negating = CD.STRUCTURAL_NEGATING,
     rerolls = RO.getNumberForActive(active, RO.ROLL_NUMBER_OF_REROLLS),
     diceRerolled = RO.getNumberForActive(active, RO.ROLL_NUMBER_OF_DICE_REROLLED),
@@ -248,10 +248,10 @@ local function applyOptions(cmd)
   local RC = require("core.roll_controller")
   local RO = require("lib.roll_options")
   local CD = require("lib.condition_defs")
-  local Conditions = require("core.conditions")
+  local Mechanics = require("core.mechanics")
   local permanent = type(cmd.permanent) == "table" and cmd.permanent or {}
   local structural = type(cmd.structural) == "table" and cmd.structural or {}
-  local conditions = type(cmd.conditions) == "table" and cmd.conditions or {}
+  local mechanics = type(cmd.mechanics) == "table" and cmd.mechanics or {}
   local rerolls = tonumber(cmd.rerolls)
   local diceRerolled = tonumber(cmd.diceRerolled)
   if rerolls == nil or diceRerolled == nil then
@@ -262,12 +262,12 @@ local function applyOptions(cmd)
     return cmd.color .. " has no roll in progress."
   end
   local patch = { forceOn = {}, forceOff = {} }
-  for id, enabled in pairs(conditions) do
+  for id, enabled in pairs(mechanics) do
     if type(enabled) ~= "boolean" or not CD.isKnownId(id)
         or not CD.isPerRollOptsCondition(CD.getDef(id)) then
-      return "Unknown roll condition: " .. tostring(id)
+      return "Unknown roll mechanic: " .. tostring(id)
     end
-    if not Conditions.canUseRollCondition(S.getPlayerID(cmd.color), active, id) then
+    if not Mechanics.canUseRollMechanic(S.getPlayerID(cmd.color), active, id) then
       return "That condition no longer applies. Reopen Roll Options."
     end
     local target = enabled and patch.forceOn or patch.forceOff
@@ -286,7 +286,7 @@ local function applyOptions(cmd)
     opts[key] = structural[key] == true
   end
   RC.setRollOptions(cmd.color, opts)
-  RC.setRollConditionOverlay(cmd.color, patch)
+  RC.setRollMechanicOverlay(cmd.color, patch)
   require("core.roll_ui").refreshAll()
   return nil
 end

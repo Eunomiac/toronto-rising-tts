@@ -364,7 +364,7 @@ A standard row sent from the dashboard, then played at its own time:
       "districtKey": "BayStFinancial",
       "siteKey": "StRegisCouncilChamber",
       "clock": { "isPresentDay": false, "year": 2026, "month": 9, "day": 14, "hour": 22, "minute": 15, "useRealTime": true, "realTimeSpeed": 1 },
-      "conditions": ["bonusWPReroll"],
+      "mechanics": ["bonusWPReroll"],
       "soundscapeNarrative": { "backgroundMusic": "casaLoma", "location": "library", "wind": "windMed", "rain": "rainLight", "thunderstorm": false },
       "chronicleWeatherFollowSchedule": false,
       "chronicleWeatherManualHold": true,

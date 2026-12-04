@@ -179,7 +179,7 @@ export const DraftPanels = ({ draft, saved, present, catalogs, w, h, onChange, o
         {location && <AspectRow location={location} />}
       </Box>
       <Box {...box.conditions} className="lab-aspects-box lab-borderless">
-        {location && <ConditionsPanel location={location} conditions={sceneConditions(slice)} onChange={(ids) => send({ op: "conditions", ids })} />}
+        {location && <ConditionsPanel location={location} conditions={sceneConditions(slice)} onChange={(ids) => send({ op: "mechanics", ids })} />}
       </Box>
       <Box {...box.board} className="lab-borderless">
         <WideBoard w={box.board.w - 12} h={box.board.h - 10} live={board} />

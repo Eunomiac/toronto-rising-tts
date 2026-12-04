@@ -181,7 +181,7 @@
       ],
       "runtimeConsumers": [
         "lib/constants.ttslua",
-        "core/conditions.ttslua",
+        "core/mechanics.ttslua",
         "core/scenes.ttslua"
       ]
     },

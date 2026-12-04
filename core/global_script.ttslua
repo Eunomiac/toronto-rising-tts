@@ -478,7 +478,7 @@ function GlobalFingerprintPage5(params)
     return Projects.fingerprintPage5(seat)
 end
 
---- Resolved condition statChanges for one PC (sheet dots, BP decals). Object scripts have no `core.conditions`.
+--- Resolved mechanic stat changes for one PC (sheet dots, BP decals). Object scripts have no `core.mechanics`.
 --- @param playerID string
 --- @return table statChanges map (may be empty)
 function GlobalGetResolvedStatChangesForPlayer(playerID)
@@ -3446,7 +3446,7 @@ function GlobalCollectSheetImageUpdates(params)
     local ES = require("lib.effective_stats")
     local ctx = ES.forPlayer(params.playerID)
     local PSC = require("lib.pc_sheet_collect")
-    return PSC.collectSheetImageUpdates(ctx.stats, ctx.statChanges, params.pageNum)
+    return PSC.collectSheetImageUpdates(ctx.stats, ctx.statChanges, params.pageNum, ctx.statDisabled)
 end
 
 --- Page 1 resonance / dyscrasia and page 2 condition cards. Object scripts only apply the list.
@@ -3463,8 +3463,13 @@ function GlobalCollectPersonalConditionSheetUpdates(params)
     if pageNum ~= 1 and pageNum ~= 2 then
         return {}
     end
+    local PC = require("lib.personal_conditions")
     local list = S.getStateVal("playerData", params.playerID, "personalConditions")
-    return require("lib.personal_conditions").sheetUpdates(pageNum, list)
+    local mechanics = S.getStateVal("playerData", params.playerID, "mechanics")
+    if require("lib.mechanic_params").hasNoResonance(mechanics) then
+        list = PC.listForSheet(list, true)
+    end
+    return PC.sheetUpdates(pageNum, list)
 end
 
 --- Closer sheet view. Same sheet camera, with the look-at height lowered. Distance stays 14.
@@ -3674,11 +3679,11 @@ function onLoad(saved_data)
     end
 
     setStartupAction("conditions-validate-and-reconcile")
-    local Conditions = require("core.conditions")
-    Conditions.validateAllPersisted()
+    local Mechanics = require("core.mechanics")
+    Mechanics.validateAllPersisted()
     require("core.personal_conditions").onLoad()
-    Conditions.reconcileDerivedAllPlayers()
-    Conditions.reconcileHostedForSession({ skipPresentation = true })
+    Mechanics.reconcileDerivedAllPlayers()
+    Mechanics.reconcileHostedForSession({ skipPresentation = true })
 
     -- AssetBundles often resume Unity looping AudioSources from the save before reconcile runs; mute stray loops immediately.
     setStartupAction("soundscape-bootstrap-silence")

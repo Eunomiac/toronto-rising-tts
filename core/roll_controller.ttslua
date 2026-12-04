@@ -50,9 +50,10 @@ local RouseOutcomes = require("lib.rouse_outcomes")
 local G    = require("lib.guids")
 local P    = require("lib.pc_stats")
 local ES   = require("lib.effective_stats")
-local Conditions = require("core.conditions")
+local Mechanics = require("core.mechanics")
 local RollConditionHandlers = require("core.roll_condition_handlers")
 local CD = require("lib.condition_defs")
+local MP = require("lib.mechanic_params")
 local PRTL = require("lib.pc_roll_tray_lower")
 local Sync = require("core.sync")
 local WPG = require("core.wp_reroll_glow")
@@ -226,18 +227,18 @@ function RC.computeEffectiveRollState(color, active)
         return
     end
 
-    if type(active.rollConditionOverlay) ~= "table" then
-        active.rollConditionOverlay = { forceOn = {}, forceOff = {} }
+    if type(active.rollMechanicOverlay) ~= "table" then
+        active.rollMechanicOverlay = { forceOn = {}, forceOff = {} }
     end
-    if type(active.rollConditionOverlay.forceOn) ~= "table" then
-        active.rollConditionOverlay.forceOn = {}
+    if type(active.rollMechanicOverlay.forceOn) ~= "table" then
+        active.rollMechanicOverlay.forceOn = {}
     end
-    if type(active.rollConditionOverlay.forceOff) ~= "table" then
-        active.rollConditionOverlay.forceOff = {}
+    if type(active.rollMechanicOverlay.forceOff) ~= "table" then
+        active.rollMechanicOverlay.forceOff = {}
     end
 
     active.rollOptions = active.rollOptions or RO.defaultsForRollType(active.rollType or "")
-    active.rollPolicy = Conditions.resolveRollPolicyForActive(pid, active)
+    active.rollPolicy = Mechanics.resolveRollPolicyForActive(pid, active)
 
     local policy = active.rollPolicy
     local locked = type(policy.locked) == "table" and policy.locked or {}
@@ -1405,7 +1406,7 @@ function RC.initiateRoll(color, config)
     active.meta.conditionFollowup = config.conditionFollowup
 
     RO.seedActiveRoll(active)
-    active.rollConditionOverlay = { forceOn = {}, forceOff = {} }
+    active.rollMechanicOverlay = { forceOn = {}, forceOff = {} }
     local policyPlayerID = S.getPlayerID(color)
     if policyPlayerID ~= nil then
         RC.computeEffectiveRollState(color, active)
@@ -1520,7 +1521,7 @@ function RC.changeRollType(color, rollType)
     active.meta = DK.defaultMeta()
 
     RO.seedActiveRoll(active)
-    active.rollConditionOverlay = { forceOn = {}, forceOff = {} }
+    active.rollMechanicOverlay = { forceOn = {}, forceOff = {} }
     local policyPlayerID = S.getPlayerID(color)
     if policyPlayerID ~= nil then
         RC.computeEffectiveRollState(color, active)
@@ -2909,6 +2910,39 @@ function RC.beginStSelectiveRerollWave(color)
     return guids, rollId
 end
 
+--- Each WPRerollLink on this player deals one superficial Willpower to the named character.
+--- @param color string
+local function applyWpRerollLinks(color)
+    if color == "Black" then
+        return
+    end
+    local pid = S.getPlayerID(color)
+    if type(pid) ~= "string" or pid == "" or pid == C.StorytellerID then
+        return
+    end
+    local mechanics = S.getStateVal("playerData", pid, "mechanics")
+    if type(mechanics) ~= "table" then
+        return
+    end
+    for id, value in pairs(mechanics) do
+        if value ~= nil then
+            local parsed = MP.parse(id)
+            if type(parsed) == "table" and parsed.kind == "WPRerollLink" then
+                local targetId = C.GetPlayerIDOrNil(parsed.pcKey)
+                if targetId == nil or targetId == C.StorytellerID then
+                    error("WPRerollLink names an unknown character \"" .. tostring(parsed.pcKey) .. "\"")
+                end
+                P.applyDamageOrHeal(targetId, "willpower", 1, 0)
+                local row = S.getPlayerData(targetId)
+                local seat = type(row) == "table" and row.color or nil
+                if type(seat) == "string" and seat ~= "" then
+                    Sync.player(seat)
+                end
+            end
+        end
+    end
+end
+
 --- Player spends 1 Superficial Willpower damage to reroll dice.
 -- Decrements rerollsRemaining, bumps WP wave id, transitions to ROLLING, and applies
 -- tray locks (hunger locked unless Can Reroll Hunger). Per-die locks follow randomize events.
@@ -2952,6 +2986,9 @@ function RC.spendWillpower(color)
         local cost=features.expensiveMessyReroll and active.result
             and active.result.resultClass==C.ResultClass.MESSY_CRITICAL and 2 or 1
         P.applyDamageOrHeal(color, "willpower", cost, 0)
+    end
+    applyWpRerollLinks(color)
+    if color ~= "Black" and RO.getPermanent(RO.PERM_AUTO_WP) then
         Sync.player(color)
     end
 
@@ -3301,9 +3338,9 @@ function RC._applyRollConsequences(color, active)
         local pid = S.getPlayerID(color)
         if pid == nil then return end
         if rc == C.ResultClass.FAILURE or rc == C.ResultClass.TOTAL_FAILURE then
-            -- Conditions.setManual announces the seat (Sync.player).
+            -- Mechanics.setManual announces the seat (Sync.player).
             if RollConditionHandlers.run("onFrenzyFailed", color, active) ~= false then
-                Conditions.setManual(pid, "hudFrenzy", true)
+                Mechanics.setManual(pid, "hudFrenzy", true)
             end
         end
     end
@@ -3877,15 +3914,15 @@ end
 
 --- Ensures per-roll condition overlay table exists on active roll.
 -- @param active table
-local function ensureRollConditionOverlay(active)
-    if type(active.rollConditionOverlay) ~= "table" then
-        active.rollConditionOverlay = { forceOn = {}, forceOff = {} }
+local function ensureRollMechanicOverlay(active)
+    if type(active.rollMechanicOverlay) ~= "table" then
+        active.rollMechanicOverlay = { forceOn = {}, forceOff = {} }
     end
-    if type(active.rollConditionOverlay.forceOn) ~= "table" then
-        active.rollConditionOverlay.forceOn = {}
+    if type(active.rollMechanicOverlay.forceOn) ~= "table" then
+        active.rollMechanicOverlay.forceOn = {}
     end
-    if type(active.rollConditionOverlay.forceOff) ~= "table" then
-        active.rollConditionOverlay.forceOff = {}
+    if type(active.rollMechanicOverlay.forceOff) ~= "table" then
+        active.rollMechanicOverlay.forceOff = {}
     end
 end
 
@@ -3894,13 +3931,13 @@ end
 -- @param conditionId string
 -- @param wantActive boolean
 local function setOverlayConditionWant(active, conditionId, wantActive)
-    ensureRollConditionOverlay(active)
+    ensureRollMechanicOverlay(active)
     if wantActive then
-        active.rollConditionOverlay.forceOn[conditionId] = true
-        active.rollConditionOverlay.forceOff[conditionId] = nil
+        active.rollMechanicOverlay.forceOn[conditionId] = true
+        active.rollMechanicOverlay.forceOff[conditionId] = nil
     else
-        active.rollConditionOverlay.forceOff[conditionId] = true
-        active.rollConditionOverlay.forceOn[conditionId] = nil
+        active.rollMechanicOverlay.forceOff[conditionId] = true
+        active.rollMechanicOverlay.forceOn[conditionId] = nil
     end
 end
 
@@ -3926,15 +3963,15 @@ end
 -- @param color string
 -- @param patch table|nil `{ forceOn = { id = true }, forceOff = { id = true } }`
 -- @return boolean
-function RC.setRollConditionOverlay(color, patch)
-    U.Val("RC.setRollConditionOverlay()", { color = color, patch = patch },
+function RC.setRollMechanicOverlay(color, patch)
+    U.Val("RC.setRollMechanicOverlay()", { color = color, patch = patch },
         U.Type(color) == "string", "color must be a string")
 
     local active = getActive(color)
     if active == nil then
         return false
     end
-    ensureRollConditionOverlay(active)
+    ensureRollMechanicOverlay(active)
     if type(patch) == "table" then
         if type(patch.forceOn) == "table" then
             for id, on in pairs(patch.forceOn) do

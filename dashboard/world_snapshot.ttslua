@@ -7,7 +7,7 @@
 
     phase       phase, Play subphase, session number/name, Memoriam active
     scene       live library scene (and its own location), location, table, lighting, skybox override,
-                top fog, scene conditions, weather, Storyteller weather override, public mapPins
+                top fog, scene mechanics, weather, Storyteller weather override, public mapPins
                 (last-active PC site stamps for the Player Map)
     clock       clock anchor: scene / present-day / Downtime clocks, which one runs, speed
     soundscape  music, location, featured, intro, weather layers, lane volumes
@@ -151,7 +151,7 @@ local function buildScene()
   local snd = S.getStateVal("soundscape") or {}
   local override = require("lib.chronicle_weather").activeOverride()
   local conditions = {}
-  for i, id in ipairs(type(ss.conditions) == "table" and ss.conditions or {}) do
+  for i, id in ipairs(type(ss.mechanics) == "table" and ss.mechanics or {}) do
     conditions[i] = id
   end
   -- Leaving a Memoriam returns to this scene when the interrupted bundle was kept.
@@ -173,7 +173,7 @@ local function buildScene()
       districtKey = authoredDistrict,
       siteKey = authoredSite,
     } or nil,
-    conditions = conditions,
+    mechanics = conditions,
     weatherOverride = override and {
       rain = override.rain,
       wind = override.wind,
@@ -617,7 +617,7 @@ local function pcRollRow(color, pid, roll, done)
     advice = advice,
     pool = poolCounts(roll.pool),
     difficulty = tonumber(roll.difficulty),
-    conditions = pid ~= nil and RUI.formatEffectiveRollConditionLabels(pid, roll) or "",
+    conditions = pid ~= nil and RUI.formatEffectiveRollMechanicLabels(pid, roll) or "",
     result = resultRow(roll),
     pending = roll.pendingResolution,
     wpReroll = type(roll.willpower) == "table" and roll.willpower.wpRerollWave == true or nil,
@@ -680,7 +680,7 @@ local function buildRolls()
       rollType = active.rollType,
       label = active.label,
       npcCharacterKey = active.npcCharacterKey,
-      conditions = RUI.formatEffectiveRollConditionLabels(blackPid, active),
+      conditions = RUI.formatEffectiveRollMechanicLabels(blackPid, active),
       slot = tonumber(active.stDrawerSlot),
       phase = active.phase,
       hint = RUI.phaseHint(active, "Black"),

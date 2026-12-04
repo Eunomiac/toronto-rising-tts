@@ -15,7 +15,7 @@ export type RollChoice = "hunger" | "stain" | "fail" | "violence";
 export type RollOptionsApply = {
   readonly permanent: Readonly<Record<string, boolean>>;
   readonly structural: Readonly<Record<string, boolean>>;
-  readonly conditions: Readonly<Record<string, boolean>>;
+  readonly mechanics: Readonly<Record<string, boolean>>;
   readonly rerolls: number;
   readonly diceRerolled: number;
 };

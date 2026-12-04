@@ -583,7 +583,7 @@ const npcActions = (
 ): CardAction[] => {
   const a = live.actions;
   const actions: CardAction[] = [];
-  if (onOptions) actions.push({ key: "conditions", icon: "options", label: "Roll options and conditions", keep: true, onClick: onOptions });
+  if (onOptions) actions.push({ key: "conditions", icon: "options", label: "Roll options and mechanics", keep: true, onClick: onOptions });
   if (onConfigure) {
     actions.push({ key: "configure", icon: "options", label: "Roll from the NPC's stats", keep: true, onClick: onConfigure });
   }
@@ -810,25 +810,25 @@ const RollOptions = ({ popup, access, send, onClose }: { popup: OptionsPopup; ac
                 </button>
               ))}
             </div>
-            {(view.activeConditions?.length ?? 0) > 0 && (
+            {(view.activeMechanics?.length ?? 0) > 0 && (
               <div>
-                <span className="roll-options-head">Active conditions</span>
+                <span className="roll-options-head">Active mechanics</span>
                 <div className="roll-flags roll-active-conditions">
-                  {view.activeConditions?.map((condition) => (
+                  {view.activeMechanics?.map((condition) => (
                     <span key={condition.id}>{condition.label}</span>
                   ))}
                 </div>
               </div>
             )}
-            {view.conditions.length > 0 && (
+            {view.mechanics.length > 0 && (
               <>
-                <span className="roll-options-head">Roll conditions</span>
+                <span className="roll-options-head">Roll mechanics</span>
                 <div className="roll-options-grid">
-                  {view.conditions.map((condition) => (
+                  {view.mechanics.map((condition) => (
                     <button
                       key={condition.id}
                       type="button"
-                      className={`roll-toggle${draft.conditions[condition.id] ? " on" : ""}`}
+                      className={`roll-toggle${draft.mechanics[condition.id] ? " on" : ""}`}
                       onClick={() => setDraft(toggleCondition(draft, condition.id, view.negating))}
                     >
                       {condition.label}
@@ -858,7 +858,7 @@ const RollOptions = ({ popup, access, send, onClose }: { popup: OptionsPopup; ac
                     color,
                     permanent: draft.permanent,
                     structural: draft.structural,
-                    conditions: draft.conditions,
+                    mechanics: draft.mechanics,
                     rerolls: draft.rerolls,
                     diceRerolled: draft.diceRerolled
                   });

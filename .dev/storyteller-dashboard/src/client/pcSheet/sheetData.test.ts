@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  advantageStatMod,
   advantageTitle,
   canAddRitual,
   heldRitualKinds,
@@ -35,6 +36,19 @@ const advantage = (partial: Partial<AdvantageEntry>): AdvantageEntry => ({
 
 const images = (slots: readonly { active: boolean; image?: string }[]): string[] =>
   slots.map((slot) => (slot.active ? slot.image ?? "?" : "blank"));
+
+describe("advantage StatMod", () => {
+  it("turns a bonus into temporary dots and a penalty into disabled dots", () => {
+    const changes = [
+      { trait: "status", focus: "camarilla", modifier: 1 },
+      { trait: "resources", focus: "", modifier: -2 }
+    ];
+    expect(advantageStatMod(changes, "Status", "Camarilla")).toEqual({ temp: 1, disabled: 0 });
+    expect(advantageStatMod(changes, "Resources", "")).toEqual({ temp: 0, disabled: 2 });
+    const painted = advantage({ name: "Resources", base: 3, disabled: 2, max: 5 });
+    expect(images(traitDotSlots(painted, 0))).toContain("dot_grey_red_x");
+  });
+});
 
 describe("advantage dots", () => {
   it("paints title-bar dots base then temp from the left, blanks on the right", () => {

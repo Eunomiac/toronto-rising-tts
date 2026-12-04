@@ -14,7 +14,7 @@ Toronto Rising stores **which** conditions are active in `gameState.playerData[i
 | `lib/condition_roll_policies.ttslua` | Pure merge → roll policy snapshot |
 | `lib/effective_stats.ttslua` | Read-time facade: one resolve pass, typed stat getters |
 | `lib/pc_sheet_collect.ttslua` | Pure merge math: `trackerMaxFromStats`, `effectiveTempForDot/Aggregate` |
-| `core/conditions.ttslua` | Mutate, reconcile, validate, `afterChange`, `resolveRollPolicy` |
+| `core/mechanics.ttslua` | Mutate, reconcile, validate, `afterChange`, `resolveRollPolicy` |
 | `core/roll_condition_handlers.ttslua` | Tier 3 roll lifecycle handlers |
 
 ## Persisted shape
@@ -68,17 +68,11 @@ Pass `{ skipPresentation = true }` when the caller runs `Sync.full` immediately 
 
 Triggers: location Apply, scene library apply, End scene, seat presence toggle, table switch, game load.
 
-Example registry entries:
+Dupont by the Castle hosts `StatMod:bloodPotency:1` instead of a registry row. Present characters who already have a Blood Potency rating gain +1. A character with no rating does not gain a tracker. Leaving the district clears that id unless a sheet Condition owns it.
+
+Example registry entry:
 
 ```lua
-bumpBloodPotency = {
-  canApplyManually = true,
-  derive = function(stats, _activeConditions)
-    return CD.statsHasBloodPotencyRating(stats)
-  end,
-  statChanges = { bloodPotency = 1 },
-}
-
 bonusWpReroll = {
   canApplyManually = true,
   roll = { wpRerollCountBonus = 1 },
@@ -95,13 +89,13 @@ See the **checklist** in [Conditions System Guide §0](../../.dev/PC%20Data%20&%
 
 - **Derived reconcile** runs only on explicit triggers (damage/heal, humanity changes, load, torpor clear) — not on every `stats` write (e.g. hunger/XP alone do not reconcile).
 - **Location reconcile** runs when session location, seat presence, or active table layout changes (see above).
-- **Presentation** runs on `Sync.player(color)` after mutations (`Conditions.afterChange` simply calls it), and via on-demand `resolveForPlayer` during sheet/light/HUD reconcile.
+- **Presentation** runs on `Sync.player(color)` after mutations (`Mechanics.afterChange` simply calls it), and via on-demand `resolveForPlayer` during sheet/light/HUD reconcile.
 
 ## Roll policy
 
-- Registry `roll = { ... }` merges into `active.rollPolicy` at roll initiate via `Conditions.resolveRollPolicy`.
-- Roll FSM reads **`active.rollPolicy`** only — not `playerData.conditions` or `CD.Defs`.
-- Stat helpers: **`EffectiveStats.forPlayer`** (preferred); legacy `Conditions.effectiveStatDelta`, `Conditions.effectiveAggregateDelta` delegate to the facade.
+- Registry `roll = { ... }` merges into `active.rollPolicy` at roll initiate via `Mechanics.resolveRollPolicy`.
+- Roll FSM reads **`active.rollPolicy`** only — not `playerData.mechanics` or `CD.Defs`.
+- Stat helpers: **`EffectiveStats.forPlayer`** (preferred); legacy `Mechanics.effectiveStatDelta`, `Mechanics.effectiveAggregateDelta` delegate to the facade.
 
 ## Debug
 

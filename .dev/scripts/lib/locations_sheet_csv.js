@@ -74,6 +74,16 @@ function parseKey(raw, label, warnings) {
   return key;
 }
 
+/** Registry ids and parameterized mechanic ids a location may list. */
+function isListedMechanic(id, conditionIds) {
+  if (conditionIds.has(id)) return true;
+  if (id === "NoResonance") return true;
+  if (/^StatMod:[^:\s]+:(?:[^:\s]+:)?(?:[+-]?\d+|half|zero)$/i.test(id)) return true;
+  if (/^RollMod:[^:\s]+:[+-]?\d+$/i.test(id)) return true;
+  if (/^WPRerollLimit:\d+$/.test(id)) return true;
+  return /^WPRefresh:(?:\d+|low)$/i.test(id);
+}
+
 /**
  * @param {string} raw `a|b` or `a, b`
  * @param {string} label
@@ -83,8 +93,8 @@ function parseKey(raw, label, warnings) {
  */
 function parseConditions(raw, label, conditionIds, warnings) {
   const ids = raw.split(/[|,\s]+/).filter(Boolean);
-  const known = ids.filter((id) => conditionIds.has(id));
-  const unknown = ids.filter((id) => !conditionIds.has(id));
+  const known = ids.filter((id) => isListedMechanic(id, conditionIds));
+  const unknown = ids.filter((id) => !isListedMechanic(id, conditionIds));
   if (unknown.length > 0) {
     warnings.push(`${label}: skipped condition(s) not implemented as manual conditions: ${unknown.join(", ")}.`);
   }
@@ -262,7 +272,7 @@ function renderLocationsCatalogLua({ districts, sites }) {
   ];
   for (const d of districts) {
     out.push(`  ${d.key} = {`, `    name = ${q(d.name)},`);
-    if (d.conditions.length > 0) out.push(`    conditions = ${conditionList(d.conditions)},`);
+    if (d.conditions.length > 0) out.push(`    mechanics = ${conditionList(d.conditions)},`);
     out.push("  },");
   }
   out.push("}", "", "LocationsCatalog.Districts = Districts", "", "LocationsCatalog.Sites = {");
@@ -276,7 +286,7 @@ function renderLocationsCatalogLua({ districts, sites }) {
     out.push(`      location = { playlist = "location", track = ${q(s.locationTrack)} },`, "    },");
     out.push(`    isIndoors = ${s.isIndoors},`, `    weatherDucking = ${s.weatherDucking},`, `    isTopFogActive = ${s.isTopFogActive},`);
     if (s.offsetXY !== null) out.push(`    offsetXY = ${q(s.offsetXY)},`);
-    if (s.conditions.length > 0) out.push(`    conditions = ${conditionList(s.conditions)},`);
+    if (s.conditions.length > 0) out.push(`    mechanics = ${conditionList(s.conditions)},`);
     out.push("  },");
   }
   out.push("}", "", "return LocationsCatalog", "");
@@ -286,6 +296,7 @@ function renderLocationsCatalogLua({ districts, sites }) {
 module.exports = {
   MUSIC_GAPS,
   findColumn,
+  isListedMechanic,
   parseDistrictRows,
   parseSiteRows,
   renderLocationsCatalogLua,

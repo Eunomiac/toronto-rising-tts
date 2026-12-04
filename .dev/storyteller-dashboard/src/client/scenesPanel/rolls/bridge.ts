@@ -16,9 +16,9 @@ export type RollOptionsView = {
   readonly permanent: Readonly<Record<string, boolean>>;
   readonly structural: Readonly<Record<string, boolean>>;
   readonly locked: { readonly takeHalf: boolean; readonly hungerDice: boolean };
-  readonly conditions: readonly { readonly id: string; readonly label: string; readonly on: boolean }[];
-  readonly activeConditions?: readonly { readonly id: string; readonly label: string; readonly type: string }[];
-  /** Structural option → the roll condition that switches it off (`takeHalf` → `noTakeHalf`). */
+  readonly mechanics: readonly { readonly id: string; readonly label: string; readonly on: boolean }[];
+  readonly activeMechanics?: readonly { readonly id: string; readonly label: string; readonly type: string }[];
+  /** Structural option → the roll mechanic that switches it off (`takeHalf` → `noTakeHalf`). */
   readonly negating: Readonly<Record<string, string>>;
   readonly rerolls: number;
   readonly diceRerolled: number;
@@ -48,8 +48,8 @@ export const parseRollOptions = (returnValue: unknown): RollOptionsView => {
     permanent: asFlags(parsed.permanent),
     structural: asFlags(parsed.structural),
     locked: { takeHalf: locked.takeHalf === true, hungerDice: locked.hungerDice === true },
-    conditions: asList(parsed.conditions),
-    activeConditions: asList(parsed.activeConditions),
+    mechanics: asList(parsed.mechanics),
+    activeMechanics: asList(parsed.activeMechanics),
     negating: isRecord(parsed.negating) ? (parsed.negating as Record<string, string>) : {},
     rerolls: Number(parsed.rerolls),
     diceRerolled: Number(parsed.diceRerolled)

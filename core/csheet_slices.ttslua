@@ -110,7 +110,7 @@ function CSL.compute(color)
     local main = table.concat({
         color,
         fp(stats, STATS_SKIP_KEYS),
-        fp(pd.conditions, nil),
+        fp(pd.mechanics, nil),
         fp(require("lib.effective_stats").forPlayer(pid).statChanges, nil),
         tostring(pd.desire),
         tostring(XpLog.getCurrentXp(pid)),

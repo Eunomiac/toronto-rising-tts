@@ -52,6 +52,11 @@ local function attr(updates, id, key)
   end
   return nil
 end
+local suppressed = PC.sheetUpdates(1, PC.listForSheet(list, true))
+assert(attr(suppressed, "resonance_container", "active") == "false", "no resonance hides the tag")
+assert(attr(suppressed, "dyscrasia_container", "active") == "false", "no resonance hides the dyscrasia")
+assert(PC.resonanceCard(list) ~= nil, "the stored resonance card stays")
+
 assert(attr(page1, "resonance_container", "active") == "true", "resonance shows")
 assert(attr(page1, "resonance_tag", "image") == "resonance_acutelySanguine", "resonance art")
 assert(attr(page1, "dyscrasia_container", "active") == "true", "dyscrasia shows")
@@ -125,5 +130,31 @@ assert(dated[1].removalTrigger == "Manual", "skipping a date makes it manual")
 
 assert(PC.hungerChangeQualifies(5, 4) == true, "a drop qualifies")
 assert(PC.hungerChangeQualifies(5, 5) == false, "staying at 5 does not")
+
+local trigger, resolveErr = PC.resolveDurationRule({ kind = "EndOfSession", offset = 2 }, 2)
+assert(resolveErr == nil and trigger == "EndOfSession4", "offset 2 in session 2 ends at session 4")
+assert(PC.durationForTrigger(trigger) == "The end of Session 4.", "session 4 duration line")
+local badOffset = PC.resolveDurationRule({ kind = "EndOfSession", offset = 3 }, 2)
+assert(badOffset == nil, "an offset past the next two sessions is refused")
+local function zeroRng()
+  return 0
+end
+local firstId = PC.newConditionId(zeroRng)
+assert(firstId == "00000000-0000-4000-8000-000000000000", "a fixed source mints a known id")
+assert(PC.newConditionId(zeroRng) == firstId, "the same random source repeats")
+local stepped = 0
+local steppedId = PC.newConditionId(function()
+  stepped = stepped + 1
+  return stepped / 100
+end)
+assert(steppedId ~= firstId, "a moving source mints a different id")
+
+local skipped = card({
+  removalTrigger = "EndOfSession4",
+  durationRule = { kind = "EndOfSession", offset = 2 },
+  pending = "EndOfSession",
+})
+PC.skipCard(skipped)
+assert(skipped.durationRule == nil, "skipping a session drops the duration rule")
 
 print("personal conditions ok")

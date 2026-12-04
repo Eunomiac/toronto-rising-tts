@@ -1,0 +1,116 @@
+.companion-library button {
+  font-family: "Penumbra Flare";
+}
+
+.project-modal__body {
+  padding-top: 1rem;
+}
+
+.project-modal__ready-launch {
+  gap: 0.25rem;
+}
+
+.project-modal .project-ready-date-start,
+.project-modal .project-ready-date-end {
+  font-size: 1.5rem;
+}
+
+.project-ready-date-end {
+animation: neonGlow 2s infinite alternate cubic-bezier(0.455, 0.030, 0.515, 0.955);
+}
+.project-modal button.project-launch-pool {
+  padding: 0.25rem;
+  height: 1.75rem;
+  gap: 0.15rem;
+}
+
+.project-modal .project-ready-goal {
+  padding: 0;
+  width: calc(100% + 2rem + 2px);
+  margin-left: calc(-1rem - 1px);
+  border-radius: 0;
+
+}
+.project-modal .project-launch-trait {
+  flex-grow: 0.5;
+  text-align: right;
+}
+
+.project-modal .project-launch-trait-dots {
+  font-size: 2rem;
+  flex-grow: 0;
+  text-align: left;
+  display: inline-block;
+  margin-top: -0.25rem;
+  margin-bottom: -0.5rem;
+  letter-spacing: -0.05rem;
+}
+
+.project-modal .project-launch-sign {
+  text-align: center;
+  flex-grow: 0.5;
+}
+
+.project-modal .project-launch-specialty-dot {
+  color: white;
+}
+
+.project-modal .project-launch-trait-sign {
+
+}
+
+
+.project-modal .project-launch-vs {
+  font-size: 0.75rem;
+  margin-bottom: -0.25rem;
+  flex-grow: 1;
+  text-align: right;
+
+}
+.project-modal .project-launch-difficulty {
+  flex-grow: 1;
+  text-align: left;
+  font-size: 1.5rem;
+  display: inline-block;
+  margin-top: -0.20rem;
+  margin-bottom: -0.06rem;
+
+
+}
+
+
+.project-modal__ready-review {
+  font-size: 0.8rem;
+}
+
+.project-modal__header,
+.project-modal__actions {
+  background: black;
+  z-index: 10;
+
+}
+
+@keyframes neonGlow {
+0% {
+  text-shadow: 0 0 10px rgba(255,255,255,.8),
+               0 0 20px rgba(255,255,255,.8),
+               0 0 22px  rgba(255,255,255,.8),
+               0 0 40px  rgb(255 238 105 / 80%),
+               0 0 60px  rgb(255 238 105 / 80%),
+               0 0 80px  rgb(255 238 105 / 50%),
+               0 0 100px rgb(255 238 105 / 50%),
+               0 0 140px rgb(255 238 105 / 50%),
+               0 0 200px rgb(255 238 105 / 50%);
+}
+100% {
+  text-shadow: 0 0 2px rgba(255,255,255,.8),
+               0 0 8px rgba(255,255,255,.8),
+               0 0 10px rgba(255,255,255,.8),
+               0 0 20px rgb(255 238 105 / 80%),
+               0 0 30px rgb(255 238 105 / 80%),
+               0 0 40px rgb(255 238 105 / 50%),
+               0 0 50px rgb(255 238 105 / 50%),
+               0 0 80px rgb(255 238 105 / 50%),
+               0 0 120px rgb(255 238 105 / 50%);
+}
+}

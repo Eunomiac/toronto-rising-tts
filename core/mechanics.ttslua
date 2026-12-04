@@ -1,10 +1,10 @@
 --[[
-  Global-side condition mutation, derivation reconcile, and resolved-effect accessors.
+  Global-side mechanic mutation, derivation reconcile, and resolved-effect accessors.
   Agent guidance: .dev/PC Data & Tracking/Conditions System Guide.md
 ]]
 
 ---@diagnostic disable: undefined-global
-local Conditions = {}
+local Mechanics = {}
 
 local S = require("core.state")
 local C = require("lib.constants")
@@ -12,10 +12,27 @@ local CD = require("lib.condition_defs")
 local Derive = require("lib.condition_derive")
 local Effects = require("lib.condition_effects")
 local RollPolicies = require("lib.condition_roll_policies")
+local MP = require("lib.mechanic_params")
 
 --- @param conditionId string
 --- @param value any
 local function assertPersistedShape(conditionId, value)
+  local parsed = MP.parse(conditionId)
+  if parsed ~= nil then
+    if value ~= nil and value ~= true then
+      error("Mechanics: \"" .. conditionId .. "\" is on or off only")
+    end
+    if parsed.kind == "WPRerollLink" then
+      local targetId = C.GetPlayerIDOrNil(parsed.pcKey)
+      if targetId == nil or targetId == C.StorytellerID then
+        error("Mechanics: WPRerollLink names an unknown character \"" .. tostring(parsed.pcKey) .. "\"")
+      end
+    end
+    return
+  end
+  if MP.looksParameterized(conditionId) then
+    error("Mechanics: \"" .. conditionId .. "\" is not a valid mechanic id")
+  end
   CD.getDef(conditionId)
 
   if value == nil then
@@ -26,7 +43,7 @@ local function assertPersistedShape(conditionId, value)
     local def = CD.Defs[conditionId]
     if type(def.instanceSchema) == "table" then
       error(
-        "Conditions: condition \""
+        "Mechanics: condition \""
           .. conditionId
           .. "\" requires instance data (not true)"
       )
@@ -36,7 +53,7 @@ local function assertPersistedShape(conditionId, value)
 
   if type(value) ~= "table" then
     error(
-      "Conditions: invalid persisted entry for \""
+      "Mechanics: invalid persisted entry for \""
         .. conditionId
         .. "\" — value must be true or an instance table"
     )
@@ -45,11 +62,11 @@ local function assertPersistedShape(conditionId, value)
   for legacyKey, _ in pairs(CD.LEGACY_PERSISTED_KEYS) do
     if value[legacyKey] ~= nil then
       error(
-        "Conditions: legacy inline condition payload for \""
+        "Mechanics: legacy inline mechanic payload for \""
           .. conditionId
           .. "\" (key \""
           .. legacyKey
-          .. "\"). Clear playerData.conditions or restore a pre-migration save."
+          .. "\"). Clear playerData.mechanics or restore a pre-migration save."
       )
     end
   end
@@ -58,7 +75,7 @@ local function assertPersistedShape(conditionId, value)
   local schema = def.instanceSchema
   if type(schema) ~= "table" then
     error(
-      "Conditions: condition \""
+      "Mechanics: condition \""
         .. conditionId
         .. "\" does not allow instance data; use true"
     )
@@ -67,60 +84,63 @@ local function assertPersistedShape(conditionId, value)
   for key, expectedType in pairs(schema) do
     local instVal = value[key]
     if instVal == nil then
-      error("Conditions: missing instance." .. key .. " for \"" .. conditionId .. "\"")
+      error("Mechanics: missing instance." .. key .. " for \"" .. conditionId .. "\"")
     end
     if expectedType == "number" and type(instVal) ~= "number" then
-      error("Conditions: instance." .. key .. " must be number for \"" .. conditionId .. "\"")
+      error("Mechanics: instance." .. key .. " must be number for \"" .. conditionId .. "\"")
     end
   end
 
   if schema.variant == "number" then
     local v = tonumber(value.variant)
     if v == nil or v < 1 or v > C.BlindfoldVariantCount then
-      error("Conditions: instance.variant must be 1.." .. tostring(C.BlindfoldVariantCount) .. " for \"" .. conditionId .. "\"")
+      error("Mechanics: instance.variant must be 1.." .. tostring(C.BlindfoldVariantCount) .. " for \"" .. conditionId .. "\"")
     end
   end
 end
 
 --- @param conditions table|nil
-local function validateConditionsTable(conditions)
+local function validateMechanicsTable(conditions)
   if conditions == nil then
     return
   end
   if type(conditions) ~= "table" then
-    error("Conditions: playerData.conditions must be a table")
+    error("Mechanics: playerData.mechanics must be a table")
   end
   for conditionId, value in pairs(conditions) do
     if type(conditionId) ~= "string" then
-      error("Conditions: condition keys must be strings")
+      error("Mechanics: mechanic keys must be strings")
     end
-    if not CD.isKnownId(conditionId) then
-      error("Conditions: unknown persisted condition id \"" .. conditionId .. "\"")
+    if MP.parse(conditionId) == nil and not CD.isKnownId(conditionId) then
+      if MP.looksParameterized(conditionId) then
+        error("Mechanics: \"" .. conditionId .. "\" is not a valid mechanic id")
+      end
+      error("Mechanics: unknown persisted mechanic id \"" .. conditionId .. "\"")
     end
     assertPersistedShape(conditionId, value)
   end
 end
 
 --- Validate every PC's persisted conditions (call after load).
-function Conditions.validateAllPersisted()
+function Mechanics.validateAllPersisted()
   local pd = S.getStateVal("playerData")
   if type(pd) ~= "table" then
     return
   end
   for playerID, row in pairs(pd) do
     if playerID ~= C.StorytellerID and type(row) == "table" then
-      validateConditionsTable(row.conditions)
+      validateMechanicsTable(row.mechanics)
     end
   end
 end
 
 --- @param playerID string
 --- @param conditions table|nil
-function Conditions.validatePersistedShape(playerID, conditions)
+function Mechanics.validatePersistedShape(playerID, conditions)
   if playerID == C.StorytellerID then
     return
   end
-  validateConditionsTable(conditions)
+  validateMechanicsTable(conditions)
 end
 
 --- @param playerID string
@@ -136,9 +156,9 @@ end
 
 --- @param playerID string
 --- @return table
-function Conditions.resolveForPlayer(playerID)
+function Mechanics.resolveForPlayer(playerID)
   if type(playerID) ~= "string" or playerID == "" then
-    error("Conditions.resolveForPlayer: playerID required")
+    error("Mechanics.resolveForPlayer: playerID required")
   end
   if playerID == C.StorytellerID then
     return {
@@ -148,7 +168,7 @@ function Conditions.resolveForPlayer(playerID)
     }
   end
   local stats = S.getStateVal("playerData", playerID, "stats")
-  local conditions = S.getStateVal("playerData", playerID, "conditions") or {}
+  local conditions = S.getStateVal("playerData", playerID, "mechanics") or {}
   local seatColor = seatColorForPlayer(playerID) or "Brown"
   return Effects.resolveForPlayer(conditions, stats, seatColor)
 end
@@ -156,16 +176,16 @@ end
 --- Merge roll policy from active conditions (snapshot at roll initiate).
 --- @param playerID string
 --- @return table
-function Conditions.resolveRollPolicy(playerID)
-  return Conditions.resolveRollPolicyForActive(playerID, nil)
+function Mechanics.resolveRollPolicy(playerID)
+  return Mechanics.resolveRollPolicyForActive(playerID, nil)
 end
 
 --- Dispatch a condition event outside the roll FSM using the same resolved policy.
-function Conditions.dispatchEvent(playerID, hook, ...)
+function Mechanics.dispatchEvent(playerID, hook, ...)
   local color = seatColorForPlayer(playerID)
   if color ~= nil then
     return require("core.roll_condition_handlers").run(hook, color, {
-      rollPolicy = Conditions.resolveRollPolicy(playerID),
+      rollPolicy = Mechanics.resolveRollPolicy(playerID),
     }, ...)
   end
 end
@@ -174,13 +194,13 @@ end
 --- @param playerID string
 --- @param active table|nil
 --- @return table
-function Conditions.buildEffectiveConditionsForRoll(playerID, active)
+function Mechanics.buildEffectiveMechanicsForRoll(playerID, active)
   local effective = {}
   if playerID == C.StorytellerID then
     if type(active) == "table" and type(active.npcCharacterKey) == "string" then
       effective = require("core.npc_conditions").conditionSet(active.npcCharacterKey)
     end
-    local overlay = type(active) == "table" and active.rollConditionOverlay or nil
+    local overlay = type(active) == "table" and active.rollMechanicOverlay or nil
     if type(overlay) == "table" then
       if type(overlay.forceOn) == "table" then
         for id, on in pairs(overlay.forceOn) do
@@ -198,17 +218,17 @@ function Conditions.buildEffectiveConditionsForRoll(playerID, active)
       end
     end
     for id in pairs(effective) do
-      if not Conditions.canUseRollCondition(playerID, active, id) then effective[id] = nil end
+      if not Mechanics.canUseRollMechanic(playerID, active, id) then effective[id] = nil end
     end
     return effective
   end
-  local base = S.getStateVal("playerData", playerID, "conditions")
+  local base = S.getStateVal("playerData", playerID, "mechanics")
   if type(base) == "table" then
     for id, val in pairs(base) do
       effective[id] = val
     end
   end
-  local overlay = type(active) == "table" and active.rollConditionOverlay or nil
+  local overlay = type(active) == "table" and active.rollMechanicOverlay or nil
   if type(overlay) == "table" then
     if type(overlay.forceOff) == "table" then
       for id, on in pairs(overlay.forceOff) do
@@ -226,62 +246,65 @@ function Conditions.buildEffectiveConditionsForRoll(playerID, active)
     end
   end
   for id in pairs(effective) do
-    if not Conditions.canUseRollCondition(playerID, active, id) then
+    if not Mechanics.canUseRollMechanic(playerID, active, id) then
       effective[id] = nil
     end
   end
   return effective
 end
 
---- Whether a roll condition id is active for this roll (persisted + overlay).
-function Conditions.canUseRollCondition(playerID, active, conditionId)
+--- Whether a roll mechanic id is active for this roll (persisted + overlay).
+function Mechanics.canUseRollMechanic(playerID, active, conditionId)
+  if MP.parse(conditionId) ~= nil then
+    return false
+  end
   local def = CD.getDef(conditionId)
   if def.onlyRollType ~= nil and (active == nil or active.rollType ~= def.onlyRollType) then
     return false
   end
-  if def.requiresCondition ~= nil then
+  if def.requiresMechanic ~= nil then
     local base = playerID == C.StorytellerID and active ~= nil and active.npcCharacterKey ~= nil
       and require("core.npc_conditions").conditionSet(active.npcCharacterKey)
-      or S.getStateVal("playerData", playerID, "conditions") or {}
-    return base[def.requiresCondition] ~= nil
+      or S.getStateVal("playerData", playerID, "mechanics") or {}
+    return base[def.requiresMechanic] ~= nil
   end
   return true
 end
 
---- Whether a roll condition id is active for this roll (persisted + overlay).
+--- Whether a roll mechanic id is active for this roll (persisted + overlay).
 --- @param playerID string
 --- @param active table|nil
 --- @param conditionId string
 --- @return boolean
-function Conditions.isRollConditionEffective(playerID, active, conditionId)
+function Mechanics.isRollMechanicEffective(playerID, active, conditionId)
   if type(conditionId) ~= "string" or conditionId == "" then
     return false
   end
-  local effective = Conditions.buildEffectiveConditionsForRoll(playerID, active)
+  local effective = Mechanics.buildEffectiveMechanicsForRoll(playerID, active)
   return effective[conditionId] ~= nil
 end
 
---- Merge roll policy for one roll including per-roll condition overlay.
+--- Merge roll policy for one roll including the per-roll mechanic overlay.
 --- @param playerID string
 --- @param active table|nil
 --- @return table
-function Conditions.resolveRollPolicyForActive(playerID, active)
+function Mechanics.resolveRollPolicyForActive(playerID, active)
   if type(playerID) ~= "string" or playerID == "" then
-    error("Conditions.resolveRollPolicyForActive: playerID required")
+    error("Mechanics.resolveRollPolicyForActive: playerID required")
   end
   local stats = S.getStateVal("playerData", playerID, "stats")
   if playerID == C.StorytellerID then
     stats = type(active) == "table" and type(active.npcCharacterKey) == "string"
       and require("core.npc_conditions").statsFor(active.npcCharacterKey) or {}
   end
-  local effective = Conditions.buildEffectiveConditionsForRoll(playerID, active)
+  local effective = Mechanics.buildEffectiveMechanicsForRoll(playerID, active)
   return RollPolicies.mergeForPlayer(effective, stats)
 end
 
 --- @param playerID string
 --- @param dotKey string
 --- @return number
-function Conditions.effectiveStatDelta(playerID, dotKey)
+function Mechanics.effectiveStatDelta(playerID, dotKey)
   if type(dotKey) ~= "string" then
     return 0
   end
@@ -292,7 +315,7 @@ end
 --- @param playerID string
 --- @param trackerKey string health|willpower|humanity
 --- @return number temp + merged condition delta (not including base)
-function Conditions.effectiveAggregateDelta(playerID, trackerKey)
+function Mechanics.effectiveAggregateDelta(playerID, trackerKey)
   if type(trackerKey) ~= "string" then
     return 0
   end
@@ -303,70 +326,89 @@ end
 --- @param playerID string
 --- @param conditionId string
 --- @param instanceOrTrue boolean|table|nil when nil, treated as true
-function Conditions.setManual(playerID, conditionId, instanceOrTrue, opts)
+function Mechanics.setManual(playerID, conditionId, instanceOrTrue, opts)
   if playerID == C.StorytellerID then
+    return
+  end
+  if MP.parse(conditionId) ~= nil or MP.looksParameterized(conditionId) then
+    local value = instanceOrTrue
+    if value == nil then
+      value = true
+    end
+    assertPersistedShape(conditionId, value)
+    if value ~= nil then
+      local stats = S.getStateVal("playerData", playerID, "stats")
+      MP.collectStatMods(stats, { [conditionId] = true })
+    end
+    S.setStateVal(value, "playerData", playerID, "mechanics", conditionId)
+    if not (opts and opts.skipAfterChange) then Mechanics.afterChange(playerID) end
     return
   end
   local def = CD.getDef(conditionId)
   if def.canApplyManually ~= true then
-    error("Conditions.setManual: \"" .. conditionId .. "\" cannot be applied manually")
+    error("Mechanics.setManual: \"" .. conditionId .. "\" cannot be applied manually")
   end
   if type(def.instanceSchema) == "table" then
-    error("Conditions.setManual: \"" .. conditionId .. "\" requires setEvent with instance data")
+    error("Mechanics.setManual: \"" .. conditionId .. "\" requires setEvent with instance data")
   end
   local value = instanceOrTrue
   if value == nil then
     value = true
   end
   assertPersistedShape(conditionId, value)
-  S.setStateVal(value, "playerData", playerID, "conditions", conditionId)
-  if not (opts and opts.skipAfterChange) then Conditions.afterChange(playerID) end
+  S.setStateVal(value, "playerData", playerID, "mechanics", conditionId)
+  if not (opts and opts.skipAfterChange) then Mechanics.afterChange(playerID) end
 end
 
 --- @param playerID string
 --- @param conditionId string
 --- @param instance table
 --- @param opts table|nil `{ skipAfterChange?: boolean }` — when true, write state only; caller owns presentation
-function Conditions.setEvent(playerID, conditionId, instance, opts)
+function Mechanics.setEvent(playerID, conditionId, instance, opts)
   if playerID == C.StorytellerID then
     return
   end
   local def = CD.getDef(conditionId)
   if def.canApplyManually ~= true then
-    error("Conditions.setEvent: \"" .. conditionId .. "\" cannot be applied manually")
+    error("Mechanics.setEvent: \"" .. conditionId .. "\" cannot be applied manually")
   end
   if type(def.instanceSchema) ~= "table" then
-    error("Conditions.setEvent: \"" .. conditionId .. "\" does not use instance data")
+    error("Mechanics.setEvent: \"" .. conditionId .. "\" does not use instance data")
   end
   assertPersistedShape(conditionId, instance)
-  S.setStateVal(instance, "playerData", playerID, "conditions", conditionId)
+  S.setStateVal(instance, "playerData", playerID, "mechanics", conditionId)
   opts = type(opts) == "table" and opts or {}
   if opts.skipAfterChange == true then
     return
   end
-  Conditions.afterChange(playerID)
+  Mechanics.afterChange(playerID)
 end
 
 --- @param playerID string
 --- @param conditionId string
 --- @param opts table|nil `{ skipAfterChange?: boolean }` — when true, write state only; caller owns presentation
-function Conditions.clear(playerID, conditionId, opts)
+function Mechanics.clear(playerID, conditionId, opts)
   if playerID == C.StorytellerID then
     return
   end
-  CD.getDef(conditionId)
-  S.setStateVal(nil, "playerData", playerID, "conditions", conditionId)
+  if MP.parse(conditionId) == nil then
+    if MP.looksParameterized(conditionId) then
+      error("Mechanics: \"" .. conditionId .. "\" is not a valid mechanic id")
+    end
+    CD.getDef(conditionId)
+  end
+  S.setStateVal(nil, "playerData", playerID, "mechanics", conditionId)
   opts = type(opts) == "table" and opts or {}
   if opts.skipAfterChange == true then
     return
   end
-  Conditions.afterChange(playerID)
+  Mechanics.afterChange(playerID)
 end
 
 --- Announce one PC's seat after a condition mutation (`Sync.player`). Lazy require: load-time
 --- cycle sync → hud_overlays → conditions.
 --- @param playerID string
-function Conditions.afterChange(playerID)
+function Mechanics.afterChange(playerID)
   if playerID == C.StorytellerID then
     return
   end
@@ -381,7 +423,7 @@ end
 --- @param playerID string
 --- @param opts table|nil `{ skipPresentation = true }` writes state only; the caller announces the seat
 --- @return boolean changed
-function Conditions.reconcileDerivedForPlayer(playerID, opts)
+function Mechanics.reconcileDerivedForPlayer(playerID, opts)
   if playerID == C.StorytellerID then
     return false
   end
@@ -389,10 +431,10 @@ function Conditions.reconcileDerivedForPlayer(playerID, opts)
   if type(stats) ~= "table" then
     return false
   end
-  local conditions = S.getStateVal("playerData", playerID, "conditions")
+  local conditions = S.getStateVal("playerData", playerID, "mechanics")
   if type(conditions) ~= "table" then
     conditions = {}
-    S.setStateVal(conditions, "playerData", playerID, "conditions")
+    S.setStateVal(conditions, "playerData", playerID, "mechanics")
   end
 
   local seatColor = seatColorForPlayer(playerID) or "Brown"
@@ -409,61 +451,140 @@ function Conditions.reconcileDerivedForPlayer(playerID, opts)
       local sticky = def.deriveSticky == true
 
       if want and not has then
-        S.setStateVal(true, "playerData", playerID, "conditions", id)
+        S.setStateVal(true, "playerData", playerID, "mechanics", id)
         changed = true
       elseif not want and has and not sticky then
-        S.setStateVal(nil, "playerData", playerID, "conditions", id)
+        S.setStateVal(nil, "playerData", playerID, "mechanics", id)
         changed = true
       end
     end
   end
 
   if changed and not (type(opts) == "table" and opts.skipPresentation == true) then
-    Conditions.afterChange(playerID)
+    Mechanics.afterChange(playerID)
   end
   return changed
 end
 
 --- Reconcile derived conditions for every PC (load / bulk repair).
-function Conditions.reconcileDerivedAllPlayers()
+function Mechanics.reconcileDerivedAllPlayers()
   local pd = S.getStateVal("playerData")
   if type(pd) ~= "table" then
     return
   end
   for playerID, _ in pairs(pd) do
     if type(playerID) == "string" and playerID ~= C.StorytellerID then
-      Conditions.reconcileDerivedForPlayer(playerID)
+      Mechanics.reconcileDerivedForPlayer(playerID)
     end
   end
 end
 
---- Append validated manually-applicable condition ids from a district or site constants row.
+--- A sheet Condition that owns this mechanic keeps it when the location no longer lists it.
+--- @param playerID string
+--- @param mechanicId string
+--- @return boolean
+local function sheetOwnsMechanic(playerID, mechanicId)
+  local list = S.getStateVal("playerData", playerID, "personalConditions")
+  if type(list) ~= "table" then
+    return false
+  end
+  for i = 1, #list do
+    local card = list[i]
+    if type(card) == "table" and card.ownsMechanic == true then
+      local named = card.mechanic
+      if named == mechanicId then
+        return true
+      end
+      if type(named) == "table" then
+        for j = 1, #named do
+          if named[j] == mechanicId then
+            return true
+          end
+        end
+      end
+    end
+  end
+  return false
+end
+
+--- Parameterized mechanics may be listed on a district, site, or scene.
+--- A Willpower reroll link names one character, so a location cannot host it.
+--- @param out table<string, boolean>
+--- @param conditionId string
+--- @param sourceLabel string
+local function acceptListedMechanic(out, conditionId, sourceLabel)
+  if type(conditionId) ~= "string" or conditionId == "" then
+    error(
+      "Mechanics: invalid mechanic id in "
+        .. sourceLabel
+        .. " (expected non-empty string)"
+    )
+  end
+  local parsed = MP.parse(conditionId)
+  if parsed ~= nil then
+    if parsed.kind == "WPRerollLink" then
+      error(
+        "Mechanics: "
+          .. sourceLabel
+          .. " cannot host \""
+          .. conditionId
+          .. "\""
+      )
+    end
+    out[conditionId] = true
+    return
+  end
+  if MP.looksParameterized(conditionId) then
+    error("Mechanics: " .. sourceLabel .. " references invalid mechanic \"" .. conditionId .. "\"")
+  end
+  local def = CD.getDef(conditionId)
+  if not CD.canListInSceneOrLocation(def) then
+    error(
+      "Mechanics: "
+        .. sourceLabel
+        .. " references \""
+        .. conditionId
+        .. "\" which has canApplyManually false (automatic-only mechanics cannot be hosted)"
+    )
+  end
+  out[conditionId] = true
+end
+
+--- Parameterized ids authored on any district or site. Those clear when the
+--- character leaves. A StatMod that only a sheet card turned on is not in this set.
+--- @return table<string, boolean>
+local function catalogHostedOpenIds()
+  local ids = {}
+  local function take(row)
+    if type(row) ~= "table" or type(row.mechanics) ~= "table" then
+      return
+    end
+    for _, conditionId in ipairs(row.mechanics) do
+      local parsed = MP.parse(conditionId)
+      if parsed ~= nil and parsed.kind ~= "WPRerollLink" then
+        ids[conditionId] = true
+      end
+    end
+  end
+  for _, row in pairs(C.Districts or {}) do
+    take(row)
+  end
+  for _, row in pairs(C.Sites or {}) do
+    take(row)
+  end
+  return ids
+end
+
+--- Append validated manually-applicable mechanic ids from a district or site constants row.
 --- @param out table<string, boolean>
 --- @param locRow table|nil
 --- @param sourceLabel string for errors
 local function collectLocationIdsFromRow(out, locRow, sourceLabel)
-  if type(locRow) ~= "table" or type(locRow.conditions) ~= "table" then
+  if type(locRow) ~= "table" or type(locRow.mechanics) ~= "table" then
     return
   end
-  for _, conditionId in ipairs(locRow.conditions) do
-    if type(conditionId) ~= "string" or conditionId == "" then
-      error(
-        "Conditions: invalid condition id in "
-          .. sourceLabel
-          .. " (expected non-empty string)"
-      )
-    end
-    local def = CD.getDef(conditionId)
-    if not CD.canListInSceneOrLocation(def) then
-      error(
-        "Conditions: "
-          .. sourceLabel
-          .. " references \""
-          .. conditionId
-          .. "\" which has canApplyManually false (automatic-only conditions cannot be hosted)"
-      )
-    end
-    out[conditionId] = true
+  for _, conditionId in ipairs(locRow.mechanics) do
+    acceptListedMechanic(out, conditionId, sourceLabel)
   end
 end
 
@@ -473,34 +594,21 @@ local function isHostedConditionDef(def)
   return CD.isSessionHostedCondition(def)
 end
 
---- Append scene condition ids from `sessionScene.conditions`.
+--- Append scene mechanic ids from `sessionScene.mechanics`.
 --- @param out table<string, boolean>
 local function collectSceneIdsFromSession(out)
-  local arr = S.getStateVal("sessionScene", "conditions")
+  local arr = S.getStateVal("sessionScene", "mechanics")
   if type(arr) ~= "table" then
     return
   end
   for _, conditionId in ipairs(arr) do
-    if type(conditionId) ~= "string" or conditionId == "" then
-      error(
-        "Conditions: invalid condition id in sessionScene.conditions (expected non-empty string)"
-      )
-    end
-    local def = CD.getDef(conditionId)
-    if not CD.canListInSceneOrLocation(def) then
-      error(
-        "Conditions: sessionScene.conditions references \""
-          .. conditionId
-          .. "\" which has canApplyManually false (automatic-only conditions cannot be hosted)"
-      )
-    end
-    out[conditionId] = true
+    acceptListedMechanic(out, conditionId, "sessionScene.mechanics")
   end
 end
 
---- Union of location-hosted condition ids from current session site + district.
+--- Union of location-hosted mechanic ids from current session site + district.
 --- @return table<string, boolean>
-function Conditions.collectLocationHostedIdsForSession()
+function Mechanics.collectLocationHostedIdsForSession()
   local desired = {}
 
   local siteKey = S.getStateVal("sessionScene", "siteKey")
@@ -527,10 +635,10 @@ function Conditions.collectLocationHostedIdsForSession()
   return desired
 end
 
---- Union of hosted condition ids: site + district and `sessionScene.conditions` (all `canApplyManually` true).
+--- Union of hosted mechanic ids: site + district and `sessionScene.mechanics` (all `canApplyManually` true).
 --- @return table<string, boolean>
-function Conditions.collectHostedIdsForSession()
-  local desired = Conditions.collectLocationHostedIdsForSession()
+function Mechanics.collectHostedIdsForSession()
+  local desired = Mechanics.collectLocationHostedIdsForSession()
   collectSceneIdsFromSession(desired)
   return desired
 end
@@ -543,7 +651,7 @@ local function isSeatPresentInScene(seatColor)
   return L.isPlayerPresentInActiveSeatLayout(seatColor)
 end
 
---- Reconcile hosted conditions for one PC.
+--- Reconcile hosted mechanics for one PC.
 --- @param playerID string
 --- @param desired table<string, boolean>
 --- @param present boolean
@@ -554,10 +662,10 @@ local function reconcileHostedForPlayer(playerID, desired, present, skipPresenta
     return false
   end
 
-  local conditions = S.getStateVal("playerData", playerID, "conditions")
+  local conditions = S.getStateVal("playerData", playerID, "mechanics")
   if type(conditions) ~= "table" then
     conditions = {}
-    S.setStateVal(conditions, "playerData", playerID, "conditions")
+    S.setStateVal(conditions, "playerData", playerID, "mechanics")
   end
 
   local stats = S.getStateVal("playerData", playerID, "stats")
@@ -567,7 +675,18 @@ local function reconcileHostedForPlayer(playerID, desired, present, skipPresenta
   for id, def in pairs(CD.Defs) do
     if isHostedConditionDef(def) and conditions[id] ~= nil then
       if not present or desired[id] ~= true then
-        S.setStateVal(nil, "playerData", playerID, "conditions", id)
+        S.setStateVal(nil, "playerData", playerID, "mechanics", id)
+        changed = true
+      end
+    end
+  end
+
+  for id in pairs(catalogHostedOpenIds()) do
+    if conditions[id] ~= nil and not sheetOwnsMechanic(playerID, id) then
+      local parsed = MP.parse(id)
+      local keep = present and desired[id] == true and MP.hostedApplies(stats, parsed)
+      if not keep then
+        S.setStateVal(nil, "playerData", playerID, "mechanics", id)
         changed = true
       end
     end
@@ -575,38 +694,43 @@ local function reconcileHostedForPlayer(playerID, desired, present, skipPresenta
 
   if present then
     for id, _ in pairs(desired) do
-      local def = CD.getDef(id)
+      local parsed = MP.parse(id)
       local want = true
-      if type(def.derive) == "function" then
-        want = def.derive(stats, conditions) == true
+      if parsed ~= nil then
+        want = MP.hostedApplies(stats, parsed)
+      else
+        local def = CD.getDef(id)
+        if type(def.derive) == "function" then
+          want = def.derive(stats, conditions) == true
+        end
       end
       local has = conditions[id] ~= nil
       if want and not has then
-        S.setStateVal(true, "playerData", playerID, "conditions", id)
+        S.setStateVal(true, "playerData", playerID, "mechanics", id)
         added[id] = true
         changed = true
-      elseif not want and has then
-        S.setStateVal(nil, "playerData", playerID, "conditions", id)
+      elseif not want and has and not (parsed ~= nil and sheetOwnsMechanic(playerID, id)) then
+        S.setStateVal(nil, "playerData", playerID, "mechanics", id)
         changed = true
       end
     end
   end
 
   if present then
-    Conditions.dispatchEvent(playerID, "onHostedEnter", added)
+    Mechanics.dispatchEvent(playerID, "onHostedEnter", added)
   end
   if changed then
     if skipPresentation ~= true then
-      Conditions.afterChange(playerID)
+      Mechanics.afterChange(playerID)
     end
   end
   return changed
 end
 
---- Apply or remove hosted conditions for all PCs at the current session.
+--- Apply or remove hosted mechanics for all PCs at the current session.
 --- @param opts table|nil `{ skipPresentation = boolean? }` — when true, mutate only; caller must sync (e.g. `Sync.full`)
 --- @return string[] changedSeatColors
-function Conditions.reconcileHostedForSession(opts)
+function Mechanics.reconcileHostedForSession(opts)
   local skipPresentation = type(opts) == "table" and opts.skipPresentation == true
   -- Memoriam is a past self: hosted district/site conditions stay off even when a Toronto location is set.
   local Memoriam = require("core.memoriam")
@@ -633,7 +757,7 @@ function Conditions.reconcileHostedForSession(opts)
     require("core.npc_conditions").reconcileForSession()
     return changedSeatColors
   end
-  local desired = Conditions.collectHostedIdsForSession()
+  local desired = Mechanics.collectHostedIdsForSession()
   local changedSeatColors = {}
   local changedSeatColorSet = {}
   local pd = S.getStateVal("playerData")
@@ -658,4 +782,4 @@ function Conditions.reconcileHostedForSession(opts)
   return changedSeatColors
 end
 
-return Conditions
+return Mechanics

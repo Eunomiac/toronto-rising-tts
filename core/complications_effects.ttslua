@@ -6,8 +6,8 @@ local C=require('lib.constants')
 local Model=require('lib.complications_model')
 local registered=false
 local variants={
- limitWillpowerRerolls={{'WPRerollLimit2'},{'WPRerollLimit1'}},
- limitWillpowerRefresh={{'WPRefreshLow'},{'WPRefresh1'}},
+ limitWillpowerRerolls={{'WPRerollLimit:2'},{'WPRerollLimit:1'}},
+ limitWillpowerRefresh={{'WPRefresh:low'},{'WPRefresh:1'}},
  nullifySuccessesOnBestialOnes={{'BestialNullBasicSuccess'},{'BestialNullBasicSuccess','BestialNullCrit'}},
  blockMessyRerolls={{'NoMessyReroll'},{'NoMessyReroll'}},
  restrictBloodSurgeAndDiscipline={{'noBloodSurge'},{'noBloodSurge','NoDisciplineBonus'}},
@@ -83,12 +83,12 @@ function E.register()
 end
 function E.execute(op)
  if op.effect=='conditions' then
-  local Conditions=require('core.conditions')
+  local Mechanics=require('core.mechanics')
   for id,value in pairs(op.values) do
-   if value then Conditions.setManual(op.pid,id,value,{skipAfterChange=true})
-   else Conditions.clear(op.pid,id,{skipAfterChange=true}) end
+   if value then Mechanics.setManual(op.pid,id,value,{skipAfterChange=true})
+   else Mechanics.clear(op.pid,id,{skipAfterChange=true}) end
   end
-  Conditions.afterChange(op.pid)
+  Mechanics.afterChange(op.pid)
  elseif op.effect=='project' then
   local Projects=require('core.projects');local p=Projects.getProject(op.id)
   if not p then error('Complications Project disappeared: '..op.id) end

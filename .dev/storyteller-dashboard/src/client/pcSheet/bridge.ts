@@ -40,7 +40,8 @@ export const parsePersonalResonance = (value: unknown): PersonalResonance | unde
     temperament: value.temperament,
     resonanceType: value.resonanceType,
     ...(typeof value.dyscrasiaTitle === "string" ? { dyscrasiaTitle: value.dyscrasiaTitle } : {}),
-    ...(typeof value.dyscrasiaDescription === "string" ? { dyscrasiaDescription: value.dyscrasiaDescription } : {})
+    ...(typeof value.dyscrasiaDescription === "string" ? { dyscrasiaDescription: value.dyscrasiaDescription } : {}),
+    ...(value.suppressed === true ? { suppressed: true } : {})
   };
 };
 
@@ -58,7 +59,9 @@ export const parsePersonalCards = (value: unknown): PersonalCard[] => asList(val
     removalTrigger: asString(row.removalTrigger),
     triggerLabel: asString(row.triggerLabel),
     ...(asString(row.duration) !== "" ? { duration: asString(row.duration) } : {}),
-    ...(asString(row.condition) !== "" ? { condition: asString(row.condition) } : {})
+    ...(asString(row.mechanic) !== "" || asString(row.condition) !== ""
+      ? { mechanic: asString(row.mechanic) !== "" ? asString(row.mechanic) : asString(row.condition) }
+      : {})
   }];
 });
 
@@ -107,6 +110,29 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
       }
     }
   }
+  const statDisabled: Record<string, number> = {};
+  if (isRecord(value.statDisabled)) {
+    for (const [key, count] of Object.entries(value.statDisabled)) {
+      if (typeof count === "number" && count > 0) {
+        statDisabled[key] = count;
+      }
+    }
+  }
+  const advantageChanges = Array.isArray(value.advantageChanges)
+    ? value.advantageChanges.flatMap((row) => {
+      const modifier = isRecord(row) && (row.modifier === "half" || row.modifier === "zero")
+        ? row.modifier
+        : isRecord(row) && typeof row.modifier === "number" && row.modifier !== 0 ? row.modifier : undefined;
+      if (!isRecord(row) || modifier === undefined) {
+        return [];
+      }
+      return [{
+        trait: asString(row.trait).trim().toLowerCase(),
+        focus: asString(row.focus).trim().toLowerCase(),
+        modifier
+      }];
+    })
+    : [];
   const badges: Record<string, number> = {};
   if (isRecord(value.badges)) {
     for (const [key, delta] of Object.entries(value.badges)) {
@@ -184,6 +210,8 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
     hunger: asNumber(value.hunger),
     hungerMax: asNumber(value.hungerMax, 5),
     resolvedStatChanges: resolved,
+    statDisabled,
+    advantageChanges,
     badges,
     bloodSurge: asNumber(value.bloodSurge),
     mending: asNumber(value.mending),
