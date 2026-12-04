@@ -585,9 +585,10 @@ export function ongoingProgressFilled(
 }
 
 /**
- * True when the project has fully run its duration against the present-day clock.
- * Requires a positive duration, a derived end date on/before present, and elapsed
- * increments covering that duration — so a bad/zero die cannot dump Ongoing into Complete.
+ * True when the derived end date is on or before the present-day clock.
+ * That date compare is the whole rule. Duration must be at least one block first:
+ * with a zero die, endDateFrom collapses to startDate, and the same compare would
+ * falsely mark a brand-new Ongoing project Complete.
  */
 export function isProjectDue(
   draft: Pick<
@@ -598,12 +599,10 @@ export function isProjectDue(
 ): boolean {
   if (!draft || !present) return false;
   if (!draft.startDate || !draft.incrementUnit) return false;
-  const duration = projectDurationBlocks(draft);
-  if (duration < 1) return false;
+  if (projectDurationBlocks(draft) < 1) return false;
   const end = endDateFrom(draft);
   if (!end) return false;
-  if (compareProjectDates(present, end) < 0) return false;
-  return countElapsedIncrements(draft, present) >= duration;
+  return compareProjectDates(present, end) >= 0;
 }
 /** Blocks of incrementNum × incrementUnit added (projectDie + projectDieModifier) times to startDate. */
 export function endDateFrom(draft: Pick<
