@@ -237,6 +237,80 @@ function titleCaseWords(value: string): string {
     .join(" ");
 }
 
+function stakeRowDisplayLabel(row: ProjectStakeRow): string {
+  if (row.customLabel !== undefined) {
+    const custom = row.customLabel.trim();
+    if (custom) return custom;
+  }
+  const name = titleCaseWords(row.name.trim() || "—");
+  const focus = row.focus.trim();
+  return focus ? `${name}: ${titleCaseWords(focus)}` : name;
+}
+
+function resolveStakeAdvantageFree(
+  row: ProjectStakeRow,
+  pcAdvantages: readonly ChronicleAdvantage[],
+  coterieAdvantages: readonly ChronicleAdvantage[],
+): number | null {
+  const pool = row.source === "coterie" ? coterieAdvantages : pcAdvantages;
+  const focus = row.focus.trim();
+  const entry = pool.find(
+    (adv) => adv.name === row.name && (adv.focus || "").trim() === focus,
+  );
+  return entry ? Math.max(0, Math.floor(entry.free)) : null;
+}
+
+function StakeDotLine({
+  qty,
+  max,
+  coterie = false,
+  disabled = false,
+  interactive = true,
+  onSetQty,
+}: {
+  qty: number;
+  max: number;
+  coterie?: boolean;
+  disabled?: boolean;
+  interactive?: boolean;
+  onSetQty?: (qty: number) => void;
+}) {
+  const count = Math.max(1, Math.floor(max));
+  const filled = Math.max(0, Math.floor(qty));
+  return (
+    <div
+      className={`project-stake-dots${coterie ? " project-stake-dots--coterie" : ""}`}
+      role="group"
+      aria-label={`${filled} of ${count}`}
+    >
+      {Array.from({ length: count }, (_, index) => {
+        const value = index + 1;
+        const isFilled = value <= filled;
+        if (!interactive || !onSetQty) {
+          return (
+            <span
+              key={value}
+              className={`project-stake-dot${isFilled ? " is-filled" : ""}`}
+              aria-hidden="true"
+            />
+          );
+        }
+        return (
+          <button
+            key={value}
+            type="button"
+            className={`project-stake-dot${isFilled ? " is-filled" : ""}`}
+            disabled={disabled}
+            aria-label={`Set quantity to ${value}`}
+            aria-pressed={isFilled}
+            onClick={() => onSetQty(value)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 /** Local text/qty buffers so ST NPC stake typing is not remounted by each PATCH. */
 function OtherContributorStakeRow({
   contributor,
@@ -284,7 +358,9 @@ function OtherContributorStakeRow({
           onCommit(contributor, label, safe);
         }}
       />
-      <span className="project-stake-row__paid">{paid ? "Paid" : "Needs 1+"}</span>
+      <span className={`project-stake-row__paid${paid ? "" : " is-needed"}`}>
+        {paid ? "Paid" : "Needs 1+"}
+      </span>
     </div>
   );
 }
@@ -1642,15 +1718,23 @@ function ProjectStakeModal({
       ? row.finalTotal
       : row.subject.margin || 0;
   const [rows, setRows] = useState<ProjectStakeRow[]>(() => [...(draft.stakeRows ?? [])]);
+  const [selectValue, setSelectValue] = useState("");
   useEffect(() => {
     setRows([...(row.draft?.stakeRows ?? [])]);
   }, [row.draft?.stakeRows]);
   const required = requiredStake(draft, margin);
   const paid = sumStake(rows);
   const canLaunch = stakeRequirementsMet({ ...draft, stakeRows: rows }, margin);
+  const hexCount = Math.max(required, paid, 0);
   const viewerKey = storyteller ? null : isCharacterKey(user) ? user : null;
   const pcAdvantages = viewerKey ? snapshot?.advantages?.[viewerKey] ?? [] : [];
   const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
+  const resultLabel = String(row.subject.result || "Win").trim() || "Win";
+  const resultLine = `${resultLabel.toUpperCase()} ${margin >= 0 ? `+${margin}` : String(margin)}`;
+  const goalText = draft.goal.trim() || "—";
+  const allContributorsPaid =
+    draft.pcContributors.every((key) => sourcePaid(rows, key)) &&
+    draft.otherContributors.every((contributor) => sourcePaid(rows, contributor));
 
   const saveRows = async (next: ProjectStakeRow[]) => {
     setRows(next);
@@ -1678,16 +1762,34 @@ function ProjectStakeModal({
     void saveRows(next);
   };
 
-  const addPcRow = () => {
-    if (!viewerKey) return;
-    void saveRows([
-      ...rows,
-      { source: viewerKey, name: "", focus: "", qty: 1 },
-    ]);
-  };
-
   const removeRow = (index: number) => {
     void saveRows(rows.filter((_, i) => i !== index));
+  };
+
+  const clearOrRemoveRow = (index: number) => {
+    const current = rows[index];
+    if (!current) return;
+    if (current.qty > 0) {
+      upsertPcRow(index, { qty: 0 });
+      return;
+    }
+    removeRow(index);
+  };
+
+  const addAdvantageRow = (value: string) => {
+    if (!viewerKey || !value) return;
+    const parsed = parseAdvantageOptionValue(value);
+    const source = parsed.source === "coterie" ? "coterie" : viewerKey;
+    void saveRows([
+      ...rows,
+      {
+        source,
+        name: parsed.name,
+        focus: parsed.focus,
+        qty: 1,
+      },
+    ]);
+    setSelectValue("");
   };
 
   const setOtherStake = (contributor: string, customLabel: string, qty: number) => {
@@ -1722,10 +1824,36 @@ function ProjectStakeModal({
         )
     : [];
 
+  const contributorEntries: {
+    key: string;
+    label: string;
+    kind: "pc" | "other";
+    paid: boolean;
+    stakes: ProjectStakeRow[];
+  }[] = [
+    ...draft.pcContributors.filter(isCharacterKey).map((key) => ({
+      key,
+      label: characterLabel(key),
+      kind: "pc" as const,
+      paid: sourcePaid(rows, key),
+      stakes: rows.filter((stake) => stake.source === key && stake.qty >= 1),
+    })),
+    ...draft.otherContributors.map((name) => {
+      const label = name.trim();
+      return {
+        key: `other:${label}`,
+        label,
+        kind: "other" as const,
+        paid: sourcePaid(rows, label),
+        stakes: rows.filter((stake) => stake.source === label && stake.qty >= 1),
+      };
+    }),
+  ];
+
   return (
     <div className="project-modal-backdrop" role="presentation">
       <div
-        className="project-modal project-modal--roomy"
+        className="project-modal project-modal--roomy project-modal--stake"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stake-project-title"
@@ -1737,134 +1865,187 @@ function ProjectStakeModal({
           </button>
         </header>
         <div className="project-modal__body">
-          <p className="project-modal__plain">
-            Result: {row.subject.result || "Win"} · Margin {margin >= 0 ? `+${margin}` : margin}
-          </p>
-          <p className="project-modal__section-title">
-            Stakes — {paid} of {required} required
-          </p>
+          <p className="project-ready-goal">{goalText}</p>
 
-          {storyteller ? (
-            <div className="project-stake-list">
-              {(draft.otherContributors.length > 0
-                ? draft.otherContributors
-                : ["(no other contributors)"]
-              ).map((contributor) => {
-                if (contributor === "(no other contributors)") {
-                  return (
-                    <p key={contributor} className="companion-muted">
-                      No comma-delimited contributors to stake for.
-                    </p>
-                  );
-                }
-                const existing = rows.find((rowItem) => rowItem.source === contributor);
-                return (
-                  <OtherContributorStakeRow
-                    key={contributor}
-                    contributor={contributor}
-                    customLabel={existing?.customLabel ?? ""}
-                    qty={existing?.qty ?? 0}
-                    paid={sourcePaid(rows, contributor)}
-                    busy={busy}
-                    onCommit={setOtherStake}
+          <div className="project-stake-hexes" aria-label={`Stake ${paid} of ${required}`}>
+            {Array.from({ length: hexCount }, (_, index) => {
+              const filled = index < paid;
+              return (
+                <span key={index} className="project-ready-hex">
+                  {filled ? (
+                    <img
+                      className="project-ready-hex-fill"
+                      src="/assets/icons/projects/hex-fill.webp"
+                      alt=""
+                      draggable={false}
+                    />
+                  ) : null}
+                  <img
+                    className="project-ready-hex-border"
+                    src="/assets/icons/projects/hex-border.webp"
+                    alt=""
+                    draggable={false}
                   />
-                );
-              })}
+                </span>
+              );
+            })}
+          </div>
+
+          <p className="project-stake-result">{resultLine}</p>
+
+          <div className="project-stake-meter" aria-label="Stake totals">
+            <span className="project-stake-meter__title">Stake</span>
+            <div className="project-stake-meter__row">
+              <span>Minimum Required: {required}</span>
+              <span>Committed: {paid}</span>
             </div>
-          ) : (
-            <div className="project-stake-list">
+          </div>
+
+          {!storyteller && viewerKey ? (
+            <div className="project-stake-editor">
               {viewerRows.map(({ rowItem, index }) => {
-                const advValue =
-                  rowItem.source === "coterie"
-                    ? advantageOptionValue(
-                        { name: rowItem.name, focus: rowItem.focus },
-                        true,
-                      )
-                    : advantageOptionValue(
-                        { name: rowItem.name, focus: rowItem.focus },
-                        false,
-                      );
+                const free = resolveStakeAdvantageFree(
+                  rowItem,
+                  pcAdvantages,
+                  coterieAdvantages,
+                );
+                const maxDots = free != null ? Math.max(free, 1) : Math.max(rowItem.qty, 1);
+                const coterie = rowItem.source === "coterie";
                 return (
-                  <div key={index} className="project-stake-row">
-                    <select
-                      value={rowItem.source === "coterie" ? "coterie" : "self"}
-                      disabled={busy}
-                      onChange={(event) => {
-                        const source =
-                          event.target.value === "coterie" ? "coterie" : viewerKey!;
-                        upsertPcRow(index, { source, name: "", focus: "", qty: 1 });
-                      }}
+                  <div key={`${rowItem.source}:${rowItem.name}:${rowItem.focus}:${index}`} className="project-stake-commit-row">
+                    <span
+                      className={`project-stake-commit-row__label${coterie ? " is-coterie" : ""}`}
                     >
-                      <option value="self">Self</option>
-                      <option value="coterie">Coterie</option>
-                    </select>
-                    <select
-                      value={rowItem.name ? advValue : ""}
+                      {stakeRowDisplayLabel(rowItem)}
+                    </span>
+                    <StakeDotLine
+                      qty={rowItem.qty}
+                      max={maxDots}
+                      coterie={coterie}
                       disabled={busy}
-                      onChange={(event) => {
-                        const parsed = parseAdvantageOptionValue(event.target.value);
-                        upsertPcRow(index, {
-                          source: parsed.source === "coterie" ? "coterie" : viewerKey!,
-                          name: parsed.name,
-                          focus: parsed.focus,
-                          qty: Math.max(1, rowItem.qty || 1),
-                        });
+                      onSetQty={(qty) => {
+                        const capped =
+                          free != null ? Math.min(Math.max(0, qty), free) : Math.max(0, qty);
+                        upsertPcRow(index, { qty: capped });
                       }}
-                    >
-                      <AdvantageSelectOptions
-                        pcAdvantages={
-                          rowItem.source === "coterie" ? coterieAdvantages : pcAdvantages
-                        }
-                        coterieAdvantages={[]}
-                      />
-                    </select>
-                    <SignedIntInput
-                      value={rowItem.qty}
-                      disabled={busy || !rowItem.name}
-                      onChange={(qty) =>
-                        upsertPcRow(index, { qty: Math.max(1, qty) })
-                      }
                     />
                     <button
                       type="button"
-                      className="project-modal__btn project-modal__btn--danger"
+                      className="project-stake-commit-row__clear"
                       disabled={busy}
-                      onClick={() => removeRow(index)}
+                      aria-label={rowItem.qty > 0 ? "Clear stake quantity" : "Remove stake row"}
+                      onClick={() => clearOrRemoveRow(index)}
                     >
                       ×
                     </button>
                   </div>
                 );
               })}
-              <button
-                type="button"
-                className="project-modal__btn project-modal__btn--gold"
-                disabled={busy || !viewerKey}
-                onClick={addPcRow}
+              <select
+                className="project-stake-select"
+                value={selectValue}
+                disabled={busy}
+                aria-label="Add advantage stake"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setSelectValue(value);
+                  if (value) addAdvantageRow(value);
+                }}
               >
-                + Stake row
-              </button>
-              {viewerKey && !sourcePaid(rows, viewerKey) ? (
-                <p className="companion-muted">You still need to stake at least one dot.</p>
-              ) : null}
+                <AdvantageSelectOptions
+                  pcAdvantages={pcAdvantages}
+                  coterieAdvantages={coterieAdvantages}
+                />
+              </select>
             </div>
-          )}
+          ) : null}
+
+          {storyteller ? (
+            <div className="project-stake-editor project-stake-editor--storyteller">
+              {draft.otherContributors.length > 0 ? (
+                draft.otherContributors.map((contributor) => {
+                  const existing = rows.find((rowItem) => rowItem.source === contributor);
+                  return (
+                    <OtherContributorStakeRow
+                      key={contributor}
+                      contributor={contributor}
+                      customLabel={existing?.customLabel ?? ""}
+                      qty={existing?.qty ?? 0}
+                      paid={sourcePaid(rows, contributor)}
+                      busy={busy}
+                      onCommit={setOtherStake}
+                    />
+                  );
+                })
+              ) : (
+                <p className="companion-muted">No other contributors to stake for.</p>
+              )}
+            </div>
+          ) : null}
+
+          {contributorEntries.length > 0 ? (
+            <div className="project-stake-contributors">
+              <span className="project-stake-contributors__heading">Contributors:</span>
+              <ul className="project-stake-contributors__list">
+                {contributorEntries.map((entry) => (
+                  <li key={entry.key} className="project-stake-contributors__item">
+                    <span
+                      className={
+                        entry.kind === "pc"
+                          ? "project-stake-contributors__name project-stake-contributors__name--pc"
+                          : "project-stake-contributors__name project-stake-contributors__name--other"
+                      }
+                    >
+                      {entry.label}:
+                    </span>
+                    {!entry.paid ? (
+                      <span
+                        className="project-stake-contributors__empty"
+                        aria-label="Has not staked yet"
+                      />
+                    ) : (
+                      <span className="project-stake-contributors__stakes">
+                        {entry.stakes.map((stake, stakeIndex) => (
+                          <span
+                            key={`${stake.name}:${stake.focus}:${stakeIndex}`}
+                            className="project-stake-contributors__stake"
+                          >
+                            <span className="project-stake-contributors__stake-label">
+                              {stakeRowDisplayLabel(stake)}
+                            </span>
+                            <StakeDotLine
+                              qty={stake.qty}
+                              max={Math.max(stake.qty, 1)}
+                              coterie={stake.source === "coterie"}
+                              interactive={false}
+                            />
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {!allContributorsPaid ? (
+            <p className="project-stake-warning">
+              [ALL CONTRIBUTORS MUST STAKE AT LEAST ONCE.]
+            </p>
+          ) : null}
         </div>
         <footer className="project-modal__actions">
           {canLaunch ? (
             <button
               type="button"
-              className="project-modal__btn project-modal__btn--gold"
+              className="project-modal__btn project-modal__btn--gold project-stake-launch"
               disabled={busy}
               onClick={() => void onLaunch()}
             >
               Launch
             </button>
-          ) : (
-            <span className="companion-muted">
-              Launch unlocks when all stake requirements are met.
-            </span>
-          )}
+          ) : null}
         </footer>
       </div>
     </div>
