@@ -157,12 +157,13 @@ const HOVER_RAISE = { y: -14, z: 18, scale: 1.02 } as const;
  * Face-down hover: same raise distances as the start of physicalFlip, applied to
  * the inner flipper only. Transforming the slot button itself (y/z/scale) under
  * the tipped perspective bloated hit-testing so the first hover ate the board.
+ *
+ * Use fromTo (not to) so a killed mid-raise always has an explicit rest endpoint
+ * and cannot leave the flipper stuck elevated when leave fires.
  */
 export function magneticLift(el: Element | null, on: boolean) {
   if (!el) return;
   const root = el as HTMLElement;
-  // Opening deal / physical flip own slot transforms — never killTweensOf mid-motion.
-  if (root.closest(".is-dealing") || root.classList.contains("is-flipping")) return;
   const flipper = root.querySelector(".card-flipper") as HTMLElement | null;
   if (!flipper) return;
 
@@ -170,19 +171,50 @@ export function magneticLift(el: Element | null, on: boolean) {
   gsap.killTweensOf(root);
   gsap.set(root, { y: 0, z: 0, scale: 1 });
 
+  // Never raise during deal/flip — but always allow settle-to-rest on leave.
+  if (on && (root.closest(".is-dealing") || root.classList.contains("is-flipping"))) {
+    return;
+  }
+
   if (prefersReducedMotion()) {
     gsap.set(flipper, { y: 0, z: 0, scale: 1 });
     return;
   }
 
+  const current = {
+    y: Number(gsap.getProperty(flipper, "y")) || 0,
+    z: Number(gsap.getProperty(flipper, "z")) || 0,
+    scale: Number(gsap.getProperty(flipper, "scale")) || 1,
+  };
+
   gsap.killTweensOf(flipper);
-  gsap.to(flipper, {
-    y: on ? HOVER_RAISE.y : 0,
-    z: on ? HOVER_RAISE.z : 0,
-    scale: on ? HOVER_RAISE.scale : 1,
-    duration: on ? 0.22 : 0.26,
-    ease: on ? "power2.out" : "power2.in",
-  });
+  if (on) {
+    gsap.fromTo(
+      flipper,
+      current,
+      {
+        y: HOVER_RAISE.y,
+        z: HOVER_RAISE.z,
+        scale: HOVER_RAISE.scale,
+        duration: 0.22,
+        ease: "power2.out",
+        overwrite: "auto",
+      },
+    );
+    return;
+  }
+  gsap.fromTo(
+    flipper,
+    current,
+    {
+      y: 0,
+      z: 0,
+      scale: 1,
+      duration: 0.26,
+      ease: "power2.in",
+      overwrite: "auto",
+    },
+  );
 }
 
 /** Real face art is 630×879 (not the old 416×542 authoring note). */

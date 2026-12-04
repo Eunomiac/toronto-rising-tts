@@ -1745,8 +1745,13 @@ function ProjectStakeModal({
   const resultLabel = String(row.subject.result || "Win").trim() || "Win";
   const resultLine = `${resultLabel.toUpperCase()} ${margin >= 0 ? `+${margin}` : String(margin)}`;
   const goalText = draft.goal.trim() || "—";
+  const ownerKey = row.charKey;
+  // Owner stakes in the editor above — never count them as a "contributor" here.
+  const otherPcKeys = draft.pcContributors
+    .filter(isCharacterKey)
+    .filter((key) => key !== ownerKey);
   const allContributorsPaid =
-    draft.pcContributors.every((key) => sourcePaid(rows, key)) &&
+    otherPcKeys.every((key) => sourcePaid(rows, key)) &&
     draft.otherContributors.every((contributor) => sourcePaid(rows, contributor));
 
   const saveRows = async (next: ProjectStakeRow[]) => {
@@ -1845,23 +1850,23 @@ function ProjectStakeModal({
     paid: boolean;
     stakes: ProjectStakeRow[];
   }[] = [
-    ...draft.pcContributors.filter(isCharacterKey).map((key) => ({
+    ...otherPcKeys.map((key) => ({
       key,
       label: characterLabel(key),
       kind: "pc" as const,
       paid: sourcePaid(rows, key),
       stakes: rows.filter((stake) => stake.source === key && stake.qty >= 1),
     })),
-    ...draft.otherContributors.map((name) => {
-      const label = name.trim();
-      return {
+    ...draft.otherContributors
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .map((label) => ({
         key: `other:${label}`,
         label,
         kind: "other" as const,
         paid: sourcePaid(rows, label),
         stakes: rows.filter((stake) => stake.source === label && stake.qty >= 1),
-      };
-    }),
+      })),
   ];
 
   return (
@@ -1971,26 +1976,22 @@ function ProjectStakeModal({
             </div>
           ) : null}
 
-          {storyteller ? (
+          {storyteller && draft.otherContributors.length > 0 ? (
             <div className="project-stake-editor project-stake-editor--storyteller">
-              {draft.otherContributors.length > 0 ? (
-                draft.otherContributors.map((contributor) => {
-                  const existing = rows.find((rowItem) => rowItem.source === contributor);
-                  return (
-                    <OtherContributorStakeRow
-                      key={contributor}
-                      contributor={contributor}
-                      customLabel={existing?.customLabel ?? ""}
-                      qty={existing?.qty ?? 0}
-                      paid={sourcePaid(rows, contributor)}
-                      busy={busy}
-                      onCommit={setOtherStake}
-                    />
-                  );
-                })
-              ) : (
-                <p className="companion-muted">No other contributors to stake for.</p>
-              )}
+              {draft.otherContributors.map((contributor) => {
+                const existing = rows.find((rowItem) => rowItem.source === contributor);
+                return (
+                  <OtherContributorStakeRow
+                    key={contributor}
+                    contributor={contributor}
+                    customLabel={existing?.customLabel ?? ""}
+                    qty={existing?.qty ?? 0}
+                    paid={sourcePaid(rows, contributor)}
+                    busy={busy}
+                    onCommit={setOtherStake}
+                  />
+                );
+              })}
             </div>
           ) : null}
 
@@ -2040,7 +2041,7 @@ function ProjectStakeModal({
             </div>
           ) : null}
 
-          {!allContributorsPaid ? (
+          {contributorEntries.length > 0 && !allContributorsPaid ? (
             <p className="project-stake-warning">
               [ALL CONTRIBUTORS MUST STAKE AT LEAST ONCE.]
             </p>

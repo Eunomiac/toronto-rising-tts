@@ -118,4 +118,25 @@ describe("approve and endDate", () => {
     expect(isProjectDue(draft, { year: 2026, month: 11, day: 15 })).toBe(true);
     expect(ongoingProgressFilled(draft, { year: 2026, month: 11, day: 30 })).toBe(10);
   });
+
+  it("does not mark Complete when duration is zero or the end is still ahead", () => {
+    const zeroDie = {
+      startDate: { year: 2026, month: 1, day: 15 },
+      incrementUnit: "months" as const,
+      incrementNum: 1,
+      projectDie: 0,
+      projectDieModifier: 0,
+    };
+    expect(isProjectDue(zeroDie, { year: 2026, month: 9, day: 22 })).toBe(false);
+    expect(ongoingProgressFilled(zeroDie, { year: 2026, month: 9, day: 22 })).toBe(0);
+
+    const futureEnd = {
+      startDate: { year: 2026, month: 9, day: 1 },
+      incrementUnit: "months" as const,
+      incrementNum: 1,
+      projectDie: 10,
+      projectDieModifier: 0,
+    };
+    expect(isProjectDue(futureEnd, { year: 2026, month: 9, day: 22 })).toBe(false);
+  });
 });

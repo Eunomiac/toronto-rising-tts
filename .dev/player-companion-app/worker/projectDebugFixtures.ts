@@ -466,6 +466,15 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
         "Ongoing",
         "aishe",
         "Post-stake Ongoing card — end-date banner and progress chrome only (no further mechanics yet).",
+        {
+          // Pin a future end relative to the Sep 22 present-day fixture so this
+          // stays under In Progress instead of flipping to Resolved Complete.
+          startDate: { year: 2026, month: 9, day: 1 },
+          incrementUnit: "months",
+          incrementNum: 1,
+          projectDie: 10,
+          projectDieModifier: 0,
+        },
       ),
       finalTotal: 1,
       subjectMargin: 1,

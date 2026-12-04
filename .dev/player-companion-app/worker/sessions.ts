@@ -558,6 +558,13 @@ export function countElapsedIncrements(
   return elapsed;
 }
 
+/** Duration in increment blocks (TTS: 10 + die modifier). */
+export function projectDurationBlocks(
+  draft: Pick<ProjectDraft, "projectDie" | "projectDieModifier">,
+): number {
+  return Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
+}
+
 /**
  * How many of the ten ongoing banner slots should be filled (0–10), from present day.
  * Mirrors TTS `deriveDieAndEnd` elapsed vs duration.
@@ -570,13 +577,18 @@ export function ongoingProgressFilled(
   present: ProjectDate | null | undefined,
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
-  const duration = Math.max(0, Math.floor(draft.projectDie + draft.projectDieModifier));
-  if (duration <= 0) return 10;
+  const duration = projectDurationBlocks(draft);
+  // Zero duration is incomplete setup — do not paint the die as finished.
+  if (duration < 1) return 0;
   const elapsed = countElapsedIncrements(draft, present);
   return Math.max(0, Math.min(10, elapsed));
 }
 
-/** True when the derived end date is on or before the present-day clock. */
+/**
+ * True when the project has fully run its duration against the present-day clock.
+ * Requires a positive duration, a derived end date on/before present, and elapsed
+ * increments covering that duration — so a bad/zero die cannot dump Ongoing into Complete.
+ */
 export function isProjectDue(
   draft: Pick<
     ProjectDraft,
@@ -585,11 +597,14 @@ export function isProjectDue(
   present: ProjectDate | null | undefined,
 ): boolean {
   if (!draft || !present) return false;
+  if (!draft.startDate || !draft.incrementUnit) return false;
+  const duration = projectDurationBlocks(draft);
+  if (duration < 1) return false;
   const end = endDateFrom(draft);
   if (!end) return false;
-  return compareProjectDates(present, end) >= 0;
+  if (compareProjectDates(present, end) < 0) return false;
+  return countElapsedIncrements(draft, present) >= duration;
 }
-
 /** Blocks of incrementNum × incrementUnit added (projectDie + projectDieModifier) times to startDate. */
 export function endDateFrom(draft: Pick<
   ProjectDraft,
