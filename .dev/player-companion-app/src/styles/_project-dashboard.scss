@@ -595,12 +595,9 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       overflow: visible;
     }
 
-    // Fill the middle grid row so the icon is height-capped (same as when it was
-    // a direct grid child). Width:100% alone let intrinsic image width dominate.
+    // Middle grid cell only — absolute img so intrinsic SVG size cannot blow the row.
     .project-card-icon-wrap {
       position: relative;
-      display: grid;
-      place-items: center;
       align-self: stretch;
       justify-self: stretch;
       box-sizing: border-box;
@@ -608,46 +605,60 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       height: 100%;
       min-width: 0;
       min-height: 0;
-      max-width: 100%;
-      max-height: 100%;
       overflow: visible;
     }
 
     > img,
     .project-card-icon-wrap > img,
     .project-card-icon {
-      width: auto;
-      height: auto;
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      margin: 0 auto;
       display: block;
+      margin: 0 auto;
+      object-fit: contain;
       filter:
         drop-shadow(1px 1px 0.5px rgba(#ffffff, 0.75))
         drop-shadow(-1px -1px 0.5px rgba(#000000, 0.75));
-      transform: scale(1.25);
+    }
+
+    // Direct child icons (e.g. New Project) — cap to the middle track, no scale overflow.
+    > img,
+    .project-card-icon {
+      width: auto;
+      height: auto;
+      max-width: 78%;
+      max-height: 100%;
+    }
+
+    .project-card-icon-wrap > img {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      max-width: 78%;
+      max-height: 92%;
+      margin: auto;
     }
 
     .project-card-retry-badge {
       position: absolute;
       left: 50%;
-      top: 58%;
+      top: 62%;
       z-index: 2;
       transform: translate(-50%, -35%);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 1.55rem;
-      padding: 0.12rem 0.42rem;
-      border: 1px solid #fff;
+      min-width: 2.6rem;
+      padding: 0.22rem 0.55rem;
+      border: 1.5px solid #fff;
       border-radius: 999px;
       background: #c43c30;
       color: #fff;
       font-family: 'Penumbra Flare', $serif;
-      font-size: calc(var(--card-font-size) * 0.62);
+      font-size: calc(var(--card-font-size) * 0.78);
+      font-variant: small-caps;
       line-height: 1;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
       pointer-events: none;
       animation: project-retry-badge-glow 1.6s ease-in-out infinite;
 

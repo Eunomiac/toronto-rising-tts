@@ -2290,7 +2290,7 @@ function ProjectCard({
         <img src={icon} alt="" />
         {showRetry ? (
           <span className="project-card-retry-badge" aria-label={`Difficulty +${retryBonus}`}>
-            +{retryBonus}
+            +{retryBonus} Diff
           </span>
         ) : null}
       </span>
