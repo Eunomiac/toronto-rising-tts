@@ -266,7 +266,15 @@ Footer buttons use the shared top-level `.project-modal__btn` Penumbra Flare sty
 
 ### 7. Project Resolution Section
 
-In Progress holds **Stake** and **Ongoing** cards. Complete / Abandoned remain under Resolved. Ongoing mechanics beyond the card are not in this pass.
+In Progress holds **Stake**, **Ongoing**, and post-Complications **Failure** cards. Complete / Abandoned remain under Resolved.
+
+When a project-embedded Deck of Complications ends:
+
+| Adjusted margin | Launch had a pair of 10s? | Next stage |
+| --- | --- | --- |
+| Negative | (either) | **Failure** modal — Abandon only (no Retry / Complicate) |
+| ≥ 0 | Yes | **Critical Win** → skip Stake → Ongoing (or Complete if end date is due) |
+| ≥ 0 | No | **Stake** (required stake floored at 1) |
 
 ### 8. Abandoned Projects Section
 

@@ -1,8 +1,10 @@
 import { replaceProjectSessions } from "./projectDebugFixtures";
 import {
   addSession,
+  applyComplicationsFinish,
   finishedSessions,
   finishSession,
+  normalizeProjectStage,
   removeSession,
   updateSession,
   type SessionRecord,
@@ -70,11 +72,31 @@ export class SessionRegistryV2 implements DurableObject {
     }
 
     if (request.method === "POST" && url.pathname === "/finish") {
-      const body = (await request.json()) as { sessionId?: string; finalTotal?: number | null };
+      const body = (await request.json()) as {
+        sessionId?: string;
+        finalTotal?: number | null;
+        adjustedMargin?: number | null;
+      };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
       const before = await this.read();
       const existing = before.find((session) => session.id === body.sessionId);
       if (!existing) return Response.json({ error: "Unknown session" }, { status: 404 });
+
+      // Project-embedded decks resolve into Stake / Ongoing / Failure — they are not
+      // "finished table-roll" sessions for the Dashboard apply queue.
+      if (
+        existing.kind === "project-launch" &&
+        normalizeProjectStage(existing.stage) === "complications"
+      ) {
+        const resolved = applyComplicationsFinish(existing, {
+          complicationsTotal: body.finalTotal ?? null,
+          adjustedMargin: body.adjustedMargin ?? null,
+        });
+        const list = updateSession(before, body.sessionId, resolved);
+        await this.ctx.storage.put("sessions", list);
+        return Response.json({ ok: true, session: resolved });
+      }
+
       const already = existing.status === "finished";
       const list = finishSession(before, body.sessionId, body.finalTotal ?? null);
       await this.ctx.storage.put("sessions", list);

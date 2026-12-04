@@ -123,6 +123,8 @@ export type SessionStage =
   | "ongoing"
   | "storyteller-finish"
   | "complications"
+  /** Deck ended with a still-negative margin — player may only Abandon. */
+  | "complications-failed"
   | "collected-pending"
   | "abandoned"
   /** Legacy U7 — normalized on read. */
@@ -343,7 +345,67 @@ export function requiredStake(
 ): number {
   const base = baseRequiredStake(draft.scope, margin);
   const contributors = contributorCount(draft);
-  return Math.max(base, contributors);
+  // Always at least 1 — a repaired Win after Complications still requires Stake.
+  return Math.max(1, base, contributors);
+}
+
+/**
+ * After a project-embedded Deck of Complications ends, route the project by
+ * adjusted margin and whether the Launch roll had a pair of tens.
+ */
+export function resolveProjectAfterComplications(opts: {
+  adjustedMargin: number;
+  hasCriticalPair: boolean;
+}): {
+  stage: "complications-failed" | "ongoing" | "stake";
+  adjustedMargin: number;
+  resultLabel: "Failure" | "Critical Win" | "Win";
+} {
+  const adjustedMargin = Math.floor(opts.adjustedMargin);
+  if (adjustedMargin < 0) {
+    return { stage: "complications-failed", adjustedMargin, resultLabel: "Failure" };
+  }
+  if (opts.hasCriticalPair) {
+    return { stage: "ongoing", adjustedMargin, resultLabel: "Critical Win" };
+  }
+  return { stage: "stake", adjustedMargin, resultLabel: "Win" };
+}
+
+/** Apply a finished deck result onto a project-launch session still in Complications. */
+export function applyComplicationsFinish(
+  session: SessionRecord,
+  opts: { complicationsTotal: number | null; adjustedMargin?: number | null },
+): SessionRecord {
+  if (session.kind !== "project-launch") return session;
+  if (normalizeProjectStage(session.stage) !== "complications") return session;
+
+  const complicationsTotal =
+    typeof opts.complicationsTotal === "number" && Number.isFinite(opts.complicationsTotal)
+      ? Math.floor(opts.complicationsTotal)
+      : 0;
+  const originalMargin = Math.floor(session.subject.margin || 0);
+  const adjustedMargin =
+    typeof opts.adjustedMargin === "number" && Number.isFinite(opts.adjustedMargin)
+      ? Math.floor(opts.adjustedMargin)
+      : originalMargin + complicationsTotal;
+
+  const hasCriticalPair = session.draft?.launchOutcome?.hasCriticalPair === true;
+  const resolution = resolveProjectAfterComplications({
+    adjustedMargin,
+    hasCriticalPair,
+  });
+
+  return {
+    ...session,
+    stage: resolution.stage,
+    status: "open",
+    finalTotal: resolution.adjustedMargin,
+    subject: {
+      ...session.subject,
+      margin: resolution.adjustedMargin,
+      result: resolution.resultLabel,
+    },
+  };
 }
 
 export function sumStake(rows: readonly ProjectStakeRow[]): number {

@@ -787,7 +787,7 @@ function LaunchResultActions({
   );
 }
 
-function LaunchHoldAbandon({
+export function LaunchHoldAbandon({
   onComplete,
   disabled,
 }: {

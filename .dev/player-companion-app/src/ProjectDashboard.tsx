@@ -49,6 +49,7 @@ import {
   type ChroniclePresentDay,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
+import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import type { LaunchRollOutcome } from "./launchRoll";
 
@@ -578,6 +579,7 @@ function storytellerActionRank(row: LibrarySession): number {
   if (row.kind !== "project-launch") return 90;
   if (stage === "for-review") return 0;
   if (stage === "submitted") return 1;
+  if (stage === "complications-failed") return 7;
   if (stage === "stake" || stage === "storyteller-finish") return 8;
   if (stage === "ongoing" || stage === "collected-pending") return 10;
   if (stage === "ready" || stage === "roll" || stage === "outcome") return 20;
@@ -599,6 +601,7 @@ function cardPropsForProject(
     | "ongoing"
     | "complications"
     | "complications-waiting"
+    | "complications-failed"
     | "complete"
     | "abandoned";
   banner: string;
@@ -654,6 +657,14 @@ function cardPropsForProject(
       // Ready / Launch is the player's turn — not Storyteller-actionable.
       attention: !storyteller,
       retryBonus: bonus > 0 ? bonus : undefined,
+    };
+  }
+  if (row.status === "open" && row.stage === "complications-failed") {
+    return {
+      cardType: "complications-failed",
+      banner: "FAILURE",
+      icon: "/assets/icons/projects/project-roll.svg",
+      attention: !storyteller,
     };
   }
   if (row.status === "open" && (row.stage === "stake" || row.stage === "storyteller-finish")) {
@@ -798,7 +809,15 @@ function HoldButton({
   );
 }
 
-type ModalMode = "draft" | "submitted" | "ready" | "launch-roll" | "stake" | "ongoing" | null;
+type ModalMode =
+  | "draft"
+  | "submitted"
+  | "ready"
+  | "launch-roll"
+  | "stake"
+  | "ongoing"
+  | "complications-failed"
+  | null;
 
 function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
   const base = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
@@ -1073,6 +1092,7 @@ export function ProjectDashboard({
     projects.filter((row) => {
       const stage = row.stage;
       if (row.status !== "open") return false;
+      if (stage === "complications-failed") return true;
       if (stage === "stake" || stage === "storyteller-finish") return true;
       if (stage === "ongoing" || stage === "collected-pending") {
         // Due projects move to the Resolved COMPLETE band for display.
@@ -1122,6 +1142,10 @@ export function ProjectDashboard({
   const openProject = (row: LibrarySession) => {
     setActive(row);
     const sec = projectSection(row);
+    if (row.stage === "complications-failed") {
+      setModal("complications-failed");
+      return;
+    }
     if (row.stage === "stake" || row.stage === "storyteller-finish") {
       setModal("stake");
       return;
@@ -1578,7 +1602,12 @@ export function ProjectDashboard({
         );
       })()}
 
-      {active && modal && modal !== "launch-roll" && modal !== "stake" && modal !== "ongoing" && (
+      {active &&
+        modal &&
+        modal !== "launch-roll" &&
+        modal !== "stake" &&
+        modal !== "ongoing" &&
+        modal !== "complications-failed" && (
         <ProjectModal
           row={active}
           mode={modal}
@@ -1605,6 +1634,42 @@ export function ProjectDashboard({
             return next ?? null;
           }}
           onLaunchRoll={() => setModal("launch-roll")}
+        />
+      )}
+
+      {active && modal === "complications-failed" && (
+        <ComplicationsFailedModal
+          title={projectLabel(active)}
+          margin={
+            typeof active.finalTotal === "number" && Number.isFinite(active.finalTotal)
+              ? active.finalTotal
+              : active.subject.margin || 0
+          }
+          busy={busy}
+          onClose={() => {
+            setModal(null);
+            setActive(null);
+          }}
+          onAbandon={() => {
+            void (async () => {
+              if (busy) return;
+              setBusy(true);
+              setError(null);
+              try {
+                const join = joinFor(active);
+                await projectAction(active.id, join.role, join.token, "abandon");
+                const list = await reload();
+                localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
+                onMutated();
+                setModal(null);
+                setActive(null);
+              } catch (reason: unknown) {
+                setError(reason instanceof Error ? reason.message : "Could not abandon the project.");
+              } finally {
+                setBusy(false);
+              }
+            })();
+          }}
         />
       )}
 
@@ -2247,6 +2312,7 @@ function ProjectCard({
     | "stake"
     | "complications"
     | "complications-waiting"
+    | "complications-failed"
     | "ongoing"
     | "complete"
     | "abandoned";

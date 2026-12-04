@@ -1016,6 +1016,7 @@ async function projectAction(
       return json({ error: "Failed to start Deck of Complications", detail: await init.text() }, 500);
     }
 
+    // Keep launchOutcome so a pair of tens can promote a repaired margin to Critical Win.
     return respond({
       stage: "complications",
       deckRoomId: roomId,
@@ -1024,7 +1025,7 @@ async function projectAction(
       stToken,
       subject: target,
       status: "open",
-      draft: { ...draft, launchOutcome: null },
+      draft,
     });
   }
 

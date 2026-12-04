@@ -7,6 +7,7 @@ import {
   maybeAutoEnd,
   publicView,
   reveal,
+  totals,
   type PublicGameView,
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
@@ -141,6 +142,7 @@ export class GameRoom extends Server<RoomEnv> {
     if (!this.game?.ended || !this.meta?.sessionId || !this.env.SessionRegistry || !this.env.HOST_SECRET) return;
     const id = this.env.SessionRegistry.idFromName("registry-v3");
     const stub = this.env.SessionRegistry.get(id);
+    const t = totals(this.game);
     await stub.fetch(
       new Request("https://registry/finish", {
         method: "POST",
@@ -151,6 +153,7 @@ export class GameRoom extends Server<RoomEnv> {
         body: JSON.stringify({
           sessionId: this.meta.sessionId,
           finalTotal: this.game.finalTotal,
+          adjustedMargin: t.adjustedMargin,
         }),
       }),
     );

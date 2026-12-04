@@ -130,3 +130,47 @@ describe("approve and endDate", () => {
     expect(isProjectDue(futureEnd, { year: 2026, month: 9, day: 22 })).toBe(false);
   });
 });
+
+describe("post-Complications resolution", () => {
+  it("routes negative margin to abandon-only failure", async () => {
+    const { resolveProjectAfterComplications } = await import("../worker/sessions");
+    expect(
+      resolveProjectAfterComplications({ adjustedMargin: -1, hasCriticalPair: false }),
+    ).toEqual({
+      stage: "complications-failed",
+      adjustedMargin: -1,
+      resultLabel: "Failure",
+    });
+  });
+
+  it("promotes a repaired critical pair straight to Ongoing", async () => {
+    const { resolveProjectAfterComplications } = await import("../worker/sessions");
+    expect(
+      resolveProjectAfterComplications({ adjustedMargin: 2, hasCriticalPair: true }),
+    ).toEqual({
+      stage: "ongoing",
+      adjustedMargin: 2,
+      resultLabel: "Critical Win",
+    });
+  });
+
+  it("sends a repaired non-critical Win to Stake with a floor of 1", async () => {
+    const { resolveProjectAfterComplications, requiredStake, emptyProjectDraft } =
+      await import("../worker/sessions");
+    expect(
+      resolveProjectAfterComplications({ adjustedMargin: 8, hasCriticalPair: false }),
+    ).toEqual({
+      stage: "stake",
+      adjustedMargin: 8,
+      resultLabel: "Win",
+    });
+    const draft = {
+      ...emptyProjectDraft("T", "aishe"),
+      scope: 2,
+      pcContributors: ["aishe" as const],
+      otherContributors: [],
+    };
+    // Huge margin would make scope+1−margin negative; stake still requires at least 1.
+    expect(requiredStake(draft, 99)).toBe(1);
+  });
+});

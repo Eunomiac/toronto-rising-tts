@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addSession,
+  applyComplicationsFinish,
   approveComplete,
   baseRequiredStake,
   coerceLaunchOutcome,
@@ -17,6 +18,7 @@ import {
   publicSessions,
   requiredStake,
   removeSession,
+  resolveProjectAfterComplications,
   sortLibraryForPlayer,
   stakeNeedsAttention,
   stakeRequirementsMet,
@@ -266,5 +268,75 @@ describe("session registry", () => {
     expect(outcome?.label).toBe("Critical Win");
     expect(outcome?.dice).toHaveLength(3);
     expect(coerceLaunchOutcome({ label: "Win" })).toBeNull();
+  });
+});
+
+describe("post-Complications project finish", () => {
+  it("routes adjusted margins by critical-pair memory", () => {
+    expect(resolveProjectAfterComplications({ adjustedMargin: -2, hasCriticalPair: true })).toEqual({
+      stage: "complications-failed",
+      adjustedMargin: -2,
+      resultLabel: "Failure",
+    });
+    expect(resolveProjectAfterComplications({ adjustedMargin: 1, hasCriticalPair: true })).toEqual({
+      stage: "ongoing",
+      adjustedMargin: 1,
+      resultLabel: "Critical Win",
+    });
+    expect(resolveProjectAfterComplications({ adjustedMargin: 0, hasCriticalPair: false })).toEqual({
+      stage: "stake",
+      adjustedMargin: 0,
+      resultLabel: "Win",
+    });
+  });
+
+  it("applies a deck finish onto a project without marking the session finished", () => {
+    const project: SessionRecord = {
+      id: "p1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "complications",
+      subject: {
+        rollId: "p1",
+        color: "Pink",
+        rollType: "launch",
+        playerLabel: "Aishe",
+        margin: -3,
+        result: "Failure",
+      },
+      deckRoomId: "room-1",
+      draft: {
+        ...emptyProjectDraft("Repair", "aishe"),
+        launchOutcome: {
+          dice: [
+            { value: 10, face: "crit" },
+            { value: 10, face: "crit" },
+            { value: 6, face: "success" },
+          ],
+          pairedCrit: [true, true, false],
+          poolSize: 3,
+          difficulty: 8,
+          successes: 6,
+          tens: 2,
+          margin: -2,
+          label: "Failure",
+          hasCriticalPair: true,
+        },
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "open",
+      finalTotal: -3,
+      createdAt: 1,
+    };
+    const next = applyComplicationsFinish(project, {
+      complicationsTotal: 5,
+      adjustedMargin: 2,
+    });
+    expect(next.status).toBe("open");
+    expect(next.stage).toBe("ongoing");
+    expect(next.finalTotal).toBe(2);
+    expect(next.subject.result).toBe("Critical Win");
   });
 });
