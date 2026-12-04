@@ -23,6 +23,26 @@ export type DebugSeedTokenFactory = {
 
 const START: ProjectDraft["startDate"] = { year: 2026, month: 1, day: 15 };
 
+/** Rotate duration knobs so debug end-date banners are not all identical. */
+const DEBUG_DURATIONS: readonly Pick<ProjectDraft, "incrementUnit" | "incrementNum">[] = [
+  { incrementUnit: "weeks", incrementNum: 1 },
+  { incrementUnit: "weeks", incrementNum: 2 },
+  { incrementUnit: "fortnights", incrementNum: 1 },
+  { incrementUnit: "months", incrementNum: 1 },
+  { incrementUnit: "months", incrementNum: 2 },
+  { incrementUnit: "days", incrementNum: 14 },
+  { incrementUnit: "seasons", incrementNum: 1 },
+  { incrementUnit: "years", incrementNum: 1 },
+];
+
+let debugDurationCursor = 0;
+
+function nextDebugDuration(): Pick<ProjectDraft, "incrementUnit" | "incrementNum"> {
+  const duration = DEBUG_DURATIONS[debugDurationCursor % DEBUG_DURATIONS.length]!;
+  debugDurationCursor += 1;
+  return duration;
+}
+
 /**
  * First real Advantage option per owner — mirrors scripts/dev-chronicle-fixture ADVANTAGES
  * so the Storyteller Advantage select is not blank on Approve / Launch Roll.
@@ -42,6 +62,7 @@ export function configuredDraft(
   goal: string,
   extras: Partial<ProjectDraft> = {},
 ): ProjectDraft {
+  const duration = nextDebugDuration();
   return {
     ...emptyProjectDraft(title, owner),
     goal,
@@ -49,8 +70,8 @@ export function configuredDraft(
     proposedTraits: "Politics + Etiquette",
     proposedRewards: "Major Boon",
     launchNotes: "Debug fixture",
-    incrementUnit: "months",
-    incrementNum: 1,
+    incrementUnit: duration.incrementUnit,
+    incrementNum: duration.incrementNum,
     startDate: START,
     projectDie: 10,
     projectDieModifier: 0,
@@ -200,6 +221,9 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
     offset += 1;
     return offset;
   };
+
+  // Reset so each Load Debug Projects pass gets the same duration variety.
+  debugDurationCursor = 0;
 
   return [
     session(tokens, {

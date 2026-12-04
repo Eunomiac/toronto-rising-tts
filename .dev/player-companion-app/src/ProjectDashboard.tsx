@@ -275,41 +275,41 @@ function StakeDotLine({
   coterie?: boolean;
   disabled?: boolean;
   interactive?: boolean;
+  /** Whole row is the hit target: each tap adds one (capped at max). */
   onSetQty?: (qty: number) => void;
 }) {
   const count = Math.max(1, Math.floor(max));
   const filled = Math.max(0, Math.floor(qty));
+  const dots = Array.from({ length: count }, (_, index) => {
+    const value = index + 1;
+    return (
+      <span
+        key={value}
+        className={`project-stake-dot${value <= filled ? " is-filled" : ""}`}
+        aria-hidden="true"
+      />
+    );
+  });
+  const className = `project-stake-dots${coterie ? " project-stake-dots--coterie" : ""}${
+    interactive && onSetQty ? " project-stake-dots--interactive" : ""
+  }`;
+  if (!interactive || !onSetQty) {
+    return (
+      <div className={className} role="group" aria-label={`${filled} of ${count}`}>
+        {dots}
+      </div>
+    );
+  }
   return (
-    <div
-      className={`project-stake-dots${coterie ? " project-stake-dots--coterie" : ""}`}
-      role="group"
-      aria-label={`${filled} of ${count}`}
+    <button
+      type="button"
+      className={className}
+      disabled={disabled || filled >= count}
+      aria-label={`Add one stake dot (${filled} of ${count})`}
+      onClick={() => onSetQty(Math.min(filled + 1, count))}
     >
-      {Array.from({ length: count }, (_, index) => {
-        const value = index + 1;
-        const isFilled = value <= filled;
-        if (!interactive || !onSetQty) {
-          return (
-            <span
-              key={value}
-              className={`project-stake-dot${isFilled ? " is-filled" : ""}`}
-              aria-hidden="true"
-            />
-          );
-        }
-        return (
-          <button
-            key={value}
-            type="button"
-            className={`project-stake-dot${isFilled ? " is-filled" : ""}`}
-            disabled={disabled}
-            aria-label={`Set quantity to ${value}`}
-            aria-pressed={isFilled}
-            onClick={() => onSetQty(value)}
-          />
-        );
-      })}
-    </div>
+      {dots}
+    </button>
   );
 }
 
@@ -1738,7 +1738,7 @@ function ProjectStakeModal({
   const required = requiredStake(draft, margin);
   const paid = sumStake(rows);
   const canLaunch = stakeRequirementsMet({ ...draft, stakeRows: rows }, margin);
-  const hexCount = Math.max(required, paid, 0);
+  const scopeHexes = Math.max(0, Math.floor(Number(draft.scope) || 0));
   const viewerKey = storyteller ? null : isCharacterKey(user) ? user : null;
   const pcAdvantages = viewerKey ? snapshot?.advantages?.[viewerKey] ?? [] : [];
   const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
@@ -1769,7 +1769,7 @@ function ProjectStakeModal({
       source: viewerKey || row.charKey,
       name: "",
       focus: "",
-      qty: 1,
+      qty: 0,
     };
     next[index] = { ...current, ...patch };
     void saveRows(next);
@@ -1779,6 +1779,7 @@ function ProjectStakeModal({
     void saveRows(rows.filter((_, i) => i !== index));
   };
 
+  /** X clears qty to 0; X again on an empty row removes it. */
   const clearOrRemoveRow = (index: number) => {
     const current = rows[index];
     if (!current) return;
@@ -1799,7 +1800,7 @@ function ProjectStakeModal({
         source,
         name: parsed.name,
         focus: parsed.focus,
-        qty: 1,
+        qty: 0,
       },
     ]);
     setSelectValue("");
@@ -1880,28 +1881,23 @@ function ProjectStakeModal({
         <div className="project-modal__body">
           <p className="project-ready-goal">{goalText}</p>
 
-          <div className="project-stake-hexes" aria-label={`Stake ${paid} of ${required}`}>
-            {Array.from({ length: hexCount }, (_, index) => {
-              const filled = index < paid;
-              return (
-                <span key={index} className="project-ready-hex">
-                  {filled ? (
-                    <img
-                      className="project-ready-hex-fill"
-                      src="/assets/icons/projects/hex-fill.webp"
-                      alt=""
-                      draggable={false}
-                    />
-                  ) : null}
-                  <img
-                    className="project-ready-hex-border"
-                    src="/assets/icons/projects/hex-border.webp"
-                    alt=""
-                    draggable={false}
-                  />
-                </span>
-              );
-            })}
+          <div className="project-stake-hexes" aria-label={`Scope ${scopeHexes}`}>
+            {Array.from({ length: scopeHexes }, (_, index) => (
+              <span key={index} className="project-ready-hex">
+                <img
+                  className="project-ready-hex-fill"
+                  src="/assets/icons/projects/hex-fill.webp"
+                  alt=""
+                  draggable={false}
+                />
+                <img
+                  className="project-ready-hex-border"
+                  src="/assets/icons/projects/hex-border.webp"
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+            ))}
           </div>
 
           <p className="project-stake-result">{resultLine}</p>
@@ -1922,7 +1918,9 @@ function ProjectStakeModal({
                   pcAdvantages,
                   coterieAdvantages,
                 );
-                const maxDots = free != null ? Math.max(free, 1) : Math.max(rowItem.qty, 1);
+                // Show available free dots (at least one empty slot so a 0-qty row is visible).
+                const maxDots =
+                  free != null ? Math.max(free, rowItem.qty, 1) : Math.max(rowItem.qty, 1);
                 const coterie = rowItem.source === "coterie";
                 return (
                   <div key={`${rowItem.source}:${rowItem.name}:${rowItem.focus}:${index}`} className="project-stake-commit-row">
@@ -1935,7 +1933,7 @@ function ProjectStakeModal({
                       qty={rowItem.qty}
                       max={maxDots}
                       coterie={coterie}
-                      disabled={busy}
+                      disabled={busy || (free != null && free <= 0 && rowItem.qty <= 0)}
                       onSetQty={(qty) => {
                         const capped =
                           free != null ? Math.min(Math.max(0, qty), free) : Math.max(0, qty);
