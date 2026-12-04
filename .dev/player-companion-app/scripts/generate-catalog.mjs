@@ -33,6 +33,15 @@ function parseLuaCatalog(text) {
     const rarity = match[4];
     const body = match[5];
     const valueMatch = body.match(/value\s*=\s*("X"|-?\d+)/);
+    const automationMatch = body.match(/automation\s*=\s*("(?:\\.|[^"\\])*")/);
+    let automation;
+    if (automationMatch) {
+      try {
+        automation = JSON.parse(JSON.parse(automationMatch[1]));
+      } catch {
+        automation = undefined;
+      }
+    }
     const pauseMatch = body.match(/requiresPause\s*=\s*(true|false)/);
     const rollTypes = {
       standard: /standard\s*=\s*true/.test(body),
@@ -51,6 +60,7 @@ function parseLuaCatalog(text) {
       rarity,
       value,
       requiresPause: pauseMatch ? pauseMatch[1] === "true" : true,
+      ...(automation ? { automation } : {}),
       rollTypes,
       imageStem: `${String(index).padStart(2, "0")}-${slugify(name)}`,
     });

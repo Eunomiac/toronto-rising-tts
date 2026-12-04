@@ -5,6 +5,68 @@
   3. Tip (rotateX) + gentle rock applied after that size is set.
 */
 
+.queue-panel {
+  position: absolute;
+  z-index: 4;
+  left: 0.6rem;
+  top: 0.6rem;
+  width: min(18rem, 42vw);
+  color: #f4efe6;
+  font-size: 0.85rem;
+
+  .queue-toggle {
+    background: rgba(12, 8, 8, 0.72);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .queue-list,
+  .queue-end ol {
+    margin: 0.35rem 0 0;
+    padding: 0.4rem 0.7rem 0.4rem 1.4rem;
+    background: rgba(12, 8, 8, 0.72);
+    list-style: decimal;
+  }
+
+  .negated {
+    text-decoration: line-through;
+    opacity: 0.65;
+  }
+
+  .enhanced {
+    color: #e7c56a;
+  }
+}
+
+.temp-slots {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  animation: temp-bob 3.2s ease-in-out infinite;
+
+  .card-slot {
+    width: 7%;
+    min-width: 2.4rem;
+  }
+}
+
+.table-stage.stage-spotlight {
+  filter: brightness(0.35);
+
+  .card-slot.is-spotlight {
+    filter: brightness(2.4);
+    animation: spotlight-flicker 0.35s steps(2) infinite;
+  }
+}
+
+@keyframes temp-bob {
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes spotlight-flicker {
+  50% { opacity: 0.45; }
+}
+
 .playmat-wrap {
   flex: 1 1 auto;
   min-height: 0;
@@ -29,6 +91,10 @@
   justify-content: center;
   transition: filter 0.35s ease;
   overflow: visible;
+
+  &.stage-wide {
+    transform: scale(0.86);
+  }
 
   &.stage-dimmed {
     filter: brightness(0.42);

@@ -279,6 +279,10 @@ function MP.dotKey(stats, trait)
   if want == "bloodpotency" and type(stats.bloodPotency) == "table" then
     return "bloodPotency"
   end
+  local trackers = { health = "health", willpower = "willpower", humanity = "humanity" }
+  if trackers[want] and type(stats[trackers[want]]) == "table" then
+    return trackers[want]
+  end
   local groups = { stats.attributes, stats.skills, stats.disciplines }
   for i = 1, #groups do
     local group = groups[i]
@@ -353,8 +357,8 @@ local function storedBaseAndTemp(stats, key)
     return nil, nil
   end
   local row = nil
-  if key == "bloodPotency" then
-    row = stats.bloodPotency
+  if key == "bloodPotency" or key == "health" or key == "willpower" or key == "humanity" then
+    row = stats[key]
   elseif type(stats.attributes) == "table" then
     row = stats.attributes[key]
   end

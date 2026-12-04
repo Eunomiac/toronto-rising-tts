@@ -142,6 +142,13 @@ function Effects.resolveForPlayer(activeConditions, stats, seatColor)
   for statKey, delta in pairs(tempDots) do
     resolved.statChanges[statKey] = (resolved.statChanges[statKey] or 0) + delta
   end
+  for _, trackerKey in ipairs({ "health", "willpower", "humanity" }) do
+    local off = tonumber(disabledDots[trackerKey]) or 0
+    if off ~= 0 then
+      resolved.statChanges[trackerKey] = (resolved.statChanges[trackerKey] or 0) - off
+      disabledDots[trackerKey] = nil
+    end
+  end
   local healthDelta, willpowerDelta = MP.linkedTrackerDeltas(stats, tempDots, disabledDots)
   if healthDelta ~= 0 then
     resolved.statChanges.health = (resolved.statChanges.health or 0) + healthDelta

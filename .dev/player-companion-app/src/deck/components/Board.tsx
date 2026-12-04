@@ -32,6 +32,7 @@ export function Board({
   onToggleSelect?: (cardId: string) => void;
   onIntent?: (intent: GameIntent) => void;
 }) {
+  const spotlight = new Set(view.spotlight || []);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -199,7 +200,10 @@ export function Board({
 
   return (
     <div className="playmat-wrap" ref={rootRef}>
-      <div className="table-stage" ref={stageRef}>
+      <div
+        className={`table-stage${spotlight.size ? " stage-spotlight" : ""}${(view.tempSlots || []).some(Boolean) ? " stage-wide" : ""}`}
+        ref={stageRef}
+      >
         <div className="board-stack" ref={tableRef}>
           <div className="board-thickness" aria-hidden />
           <div className="playmat" aria-label="Complications board">
@@ -210,6 +214,7 @@ export function Board({
                   slot={slot}
                   selected={false}
                   highlighted={!!slot && slot.id === view.highlightId}
+                  spotlighted={!!slot && spotlight.has(slot.id)}
                   canFlip={!!slot && !slot.up && canFlip}
                   storyteller={false}
                   playerChrome={playerChrome}
@@ -235,6 +240,27 @@ export function Board({
                 />
               ))}
             </div>
+            {(view.tempSlots || []).some(Boolean) && (
+              <div className="temp-slots">
+                {(view.tempSlots || []).map((slot, index) => (
+                  <CardSlot
+                    key={slot?.id ?? `temp-${index}`}
+                    slot={slot}
+                    selected={false}
+                    highlighted={!!slot && slot.id === view.highlightId}
+                    spotlighted={!!slot && spotlight.has(slot.id)}
+                    canFlip={!!slot && !slot.up && canFlip}
+                    storyteller={false}
+                    playerChrome={playerChrome}
+                    onFlip={() => slot && onFlip(slot.id)}
+                    onSelect={() => {}}
+                    onContextMenu={() => {}}
+                    onFaceUpEnter={() => {}}
+                    onFaceUpLeave={() => {}}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

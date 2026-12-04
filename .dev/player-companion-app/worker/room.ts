@@ -1,5 +1,6 @@
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import catalogJson from "../public/data/catalog.json";
+import { answerPlayerPrompt, emptyPlay } from "../src/deck/engine/effects";
 import {
   confirmEnd,
   createGame,
@@ -45,6 +46,8 @@ export class GameRoom extends Server<RoomEnv> {
     if (stored) {
       this.game = stored.game;
       this.meta = stored.meta;
+      if (this.game && !this.game.play) this.game.play = emptyPlay();
+      if (this.game && !this.game.projects) this.game.projects = [];
       if (this.game && ensureCardPublicIds(this.game)) {
         await this.persist();
       }
@@ -154,6 +157,8 @@ export class GameRoom extends Server<RoomEnv> {
           sessionId: this.meta.sessionId,
           finalTotal: this.game.finalTotal,
           adjustedMargin: t.adjustedMargin,
+          queue: this.game.play?.queue || [],
+          storytellerPrompts: this.game.play?.storytellerPrompts || [],
         }),
       }),
     );
@@ -234,13 +239,14 @@ export class GameRoom extends Server<RoomEnv> {
     if (role !== "player") {
       throw new Error("Only the seated player can play this deck.");
     }
-    const playerAllowed = new Set(["flip", "stop", "confirmEnd"]);
+    const playerAllowed = new Set(["flip", "stop", "confirmEnd", "answer"]);
     if (!playerAllowed.has(intent.op)) {
       throw new Error("That action is not available.");
     }
 
     switch (intent.op) {
       case "flip": {
+        if (g.play?.prompt) throw new Error("Answer the prompt before flipping another card.");
         if (g.mode !== "stop") throw new Error("Cannot flip right now.");
         const result = reveal(g, intent.cardId, catalog);
         if (!result.ok) throw new Error("That card cannot be flipped.");
@@ -250,6 +256,9 @@ export class GameRoom extends Server<RoomEnv> {
       case "stop":
       case "confirmEnd":
         confirmEnd(g);
+        break;
+      case "answer":
+        if (!answerPlayerPrompt(g, intent.text)) throw new Error("There is no prompt to answer.");
         break;
       default:
         throw new Error("Unknown action");

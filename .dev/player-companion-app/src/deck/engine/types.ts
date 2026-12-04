@@ -19,6 +19,19 @@ export interface RollTypes {
   goal: boolean;
 }
 
+export interface CardAutomation {
+  helpers: string[];
+  isImmediate: boolean;
+  baseImmediate: string;
+  enhancedImmediate: string;
+  baseQueued: string;
+  baseBroadcast: string;
+  enhancedQueued: string;
+  enhancedBroadcast: string;
+  baseMechanics: string;
+  enhancedMechanics: string;
+}
+
 export interface CatalogCard {
   index: number;
   name: string;
@@ -28,6 +41,51 @@ export interface CatalogCard {
   requiresPause: boolean;
   rollTypes: RollTypes;
   imageStem: string;
+  automation?: CardAutomation;
+}
+
+export type QueuedStyle = "base" | "enhanced" | "negated" | "benefit" | "duplicateEffect";
+
+export interface QueuedEffect {
+  id: string;
+  isProjectEffect: boolean;
+  styles: QueuedStyle[];
+  listDisplay: string;
+  broadcastMsg?: string;
+  helper: string;
+  effectData?: Record<string, unknown>;
+}
+
+export interface DeckPrompt {
+  cardId: string;
+  text: string;
+  options: string[];
+  selectCount: number;
+  input: "buttons" | "text";
+}
+
+export interface ProjectSnap {
+  id: string;
+  title: string;
+  die: number;
+  dieMod: number;
+  incrementNum: number;
+  incrementUnit: string;
+}
+
+export interface PlayState {
+  queue: QueuedEffect[];
+  locks: { endGame: boolean; flip: boolean };
+  /** Null when card effects resolve immediately. */
+  deferRemaining: number | null;
+  marginCap: number | null;
+  flipWatch: { cardId: string; amount: number; cap: number | null } | null;
+  /** Rare copies already added by each Impending Doom card id. */
+  doomCopies: Record<string, number>;
+  prompt: DeckPrompt | null;
+  storytellerPrompts: { cardId: string; text: string; source: string }[];
+  spotlight: string[];
+  suspendCategories: boolean;
 }
 
 export interface CatalogFile {
@@ -86,6 +144,10 @@ export interface GameState {
   enhanceNext: boolean;
   ended: boolean;
   finalTotal: number | null;
+  play: PlayState;
+  /** Projects this deck may change when it ends. Not written to Tabletop Simulator. */
+  projects: ProjectSnap[];
+  catalog?: CatalogCard[];
   createdAt: number;
   updatedAt: number;
 }

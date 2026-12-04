@@ -1,10 +1,19 @@
 // Copied from the deck app. That project does not use noUncheckedIndexedAccess.
 // @ts-nocheck
+import {
+  afterDiscard,
+  afterEnhance,
+  afterNegate,
+  afterReveal,
+  applyProjectEffects,
+  emptyPlay,
+} from "./effects";
 import { buildDeckInstances } from "./rarity";
 import type {
   CatalogCard,
   CardInstance,
   GameState,
+  ProjectSnap,
   PublicTotals,
   TargetRoll,
 } from "./types";
@@ -63,6 +72,9 @@ export function createGame(
     enhanceNext: false,
     ended: false,
     finalTotal: null,
+    play: emptyPlay(),
+    projects: [] as ProjectSnap[],
+    catalog,
     createdAt: now(),
     updatedAt: now(),
   };
@@ -102,19 +114,20 @@ function pickRandom<T>(items: T[], rng: Rng): T {
 export function totals(g: GameState): PublicTotals {
   let total = g.adjust;
   let capped = false;
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 14; i++) {
     const id = g.slots[i];
     if (!id) continue;
     const c = g.cards[id];
     if (c && c.zone === "slot" && c.up) {
       total += Number.isFinite(c.value) ? c.value : 0;
-      if (c.index === 9 && !c.negated) capped = true;
+      if ((c.index === 9 || g.play?.marginCap === 0) && !c.negated) capped = true;
     }
   }
   const margin = g.target.margin + total;
+  const cap = g.play?.marginCap;
   return {
     complicationsTotal: total,
-    adjustedMargin: capped ? Math.min(0, margin) : margin,
+    adjustedMargin: capped ? Math.min(cap ?? 0, margin) : margin,
     buzzkillCapped: capped,
     originalMargin: g.target.margin,
   };
@@ -142,7 +155,7 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
 }
 
 function clearSlotOf(g: GameState, id: string): number | null {
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 14; i++) {
     if (g.slots[i] === id) {
       g.slots[i] = undefined;
       return i;
@@ -162,7 +175,7 @@ export function move(g: GameState, id: string, zone: "deck" | "discard") {
 
 export function redeal(g: GameState, rng: Rng = Math.random) {
   const slots: number[] = [];
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 14; i++) {
     const id = g.slots[i];
     if (!id || !g.cards[id].up) {
       slots.push(i);
@@ -281,7 +294,8 @@ export function reveal(
   g.selectedIds = [];
   g.mode = "stop";
   g.highlightId = null;
-  restrictCategory(g, c.category, rng);
+  if (!g.play?.suspendCategories) restrictCategory(g, c.category, rng);
+  afterReveal(g, id, catalog, rng);
   touch(g);
   return { ok: true, pause };
 }
@@ -324,6 +338,7 @@ export function discardCard(
   }
   // Never leave a primary slot empty while the deck still has cards.
   fillEmptyPrimarySlots(g, rng);
+  afterDiscard(g, cardId);
   touch(g);
   return true;
 }
@@ -450,6 +465,7 @@ export function toggleEnhance(g: GameState, cardId: string): boolean {
   const c = g.cards[cardId];
   if (!c || c.zone !== "slot" || !c.up) return false;
   c.enhanced = !c.enhanced;
+  if (c.enhanced) afterEnhance(g, cardId, g.catalog || [], Math.random);
   touch(g);
   return true;
 }
@@ -464,6 +480,8 @@ export function toggleNegate(
   const next = !c.negated;
   if (next && c.enhanced) passEnhancement(g, cardId, rng);
   c.negated = next;
+  if (next && (c.index === 9 || g.play?.marginCap === 0)) g.play.marginCap = null;
+  afterNegate(g, cardId, g.catalog || []);
   touch(g);
   return true;
 }
@@ -533,6 +551,9 @@ export function requestStop(g: GameState) {
 }
 
 export function confirmEnd(g: GameState): PublicTotals {
+  if (g.projects?.length && g.play?.queue) {
+    g.projects = applyProjectEffects(g.projects, g.play.queue);
+  }
   const t = totals(g);
   g.ended = true;
   g.mode = "ended";
@@ -569,6 +590,7 @@ export function faceUpCount(g: GameState): number {
 
 /** After tenth face-up card, game must end. */
 export function maybeAutoEnd(g: GameState) {
+  if (g.play?.locks.endGame) return;
   if (!g.ended && faceUpCount(g) >= 10) {
     confirmEnd(g);
   }
@@ -592,9 +614,32 @@ export function publicView(g: GameState) {
     ended: g.ended,
     finalTotal: g.finalTotal,
     totals: t,
+    queue: g.play?.queue || [],
+    prompt: g.play?.prompt || null,
+    spotlight: g.play?.spotlight || [],
+    storytellerPrompts: g.play?.storytellerPrompts || [],
     deckCount: deckIds(g).length,
     discardCount: Object.values(g.cards).filter((c) => c.zone === "discard")
       .length,
+    tempSlots: Array.from({ length: 4 }, (_, i) => {
+      const id = g.slots[i + 11];
+      if (!id) return null;
+      const c = g.cards[id];
+      return {
+        slot: i + 11,
+        id: c.publicId,
+        up: c.up,
+        index: c.up ? c.index : 0,
+        name: c.up ? c.name : "",
+        category: c.up ? c.category : "",
+        value: c.up ? c.value : 0,
+        printedValue: (c.up ? c.printedValue : 0) as number | "X",
+        enhanced: c.up && c.enhanced,
+        negated: c.up && c.negated,
+        revalued: c.up && c.revalued,
+        imageStem: c.up ? c.imageStem : "",
+      };
+    }),
     slots: Array.from({ length: 10 }, (_, i) => {
       const id = g.slots[i + 1];
       if (!id) return null;

@@ -20,9 +20,13 @@ In a series of accelerated staggered animations, one card after another should b
 
 Then, the spotlight over the one remaining card should brighten, keeping it clearly indicated, while a duplicate spotlight expands from the same area to illuminate the rest of the board.
 
-### Queued Effects List
+### Types of Effects:  "Queued", "Queued Project" and "Instant"
 
-Most Complication Cards do not apply their effects immediately. Instead, they add their effect(s) to a queue that is only resolved once the Deck of Complications game has concluded and all resolution data has been passed through the Storyteller Dashboard and into TTS for broadcast. During the Deck of Complications game itself, these effects only ever exist as items in a list -- and so things like enhancements, negations, duplications and other instant-application effects only operate on this list (i.e. we no longer need to worry about 'reversing' a base effect before applying an enhanced effect: We simply replace the base version of the card's queued effect with the enhanced version).
+When a Complication card is "resolved", its effect doesn't necessarily take place immediately. There are three broad types of Complication card effect:
+
+* "Instant Effect" -- Reserved for Complication Cards that affect the Deck of Complications game directly, by e.g. enhancing, negating, discarding, or otherwise affecting other cards on the board, or elements of the game itself. These must apply immediately for obvious reasons.
+* "Queued Effect" -- Upon resolution, these cards add their effect(s) to a queue that is only resolved once the Deck of Complications game has concluded AND all resolution data has been passed through the Storyteller Dashboard and into TTS for broadcast. During the Deck of Complications game itself, these effects only ever exist as items in a list -- and so things like enhancements, negations, duplications and other instant-application effects only operate on this list (i.e. we no longer need to worry about 'reversing' a base effect before applying an enhanced effect: We simply replace the base version of the card's queued effect with the enhanced version).
+* "Queued Project Effect" -- Like Queued Effects, these also add themselves to the same queue list. But these Complications affect other PC Projects -- such as changing the increment, modifying the Project Die, or demanding additional stakes. As such, their effects are applied when the Deck of Complication game ends, but _without_ waiting for broadcast into TTS. They still add a line of text to the TTS broadcast message, but their mechanical effect on the Project they are targeting takes place entirely within the Player Companion app and its library of PC Projects.
 
 #### Registering a Queued Effect
 
@@ -33,6 +37,7 @@ type QueuedItemStyle = "base" | "enhanced" | "negated" | "benefit" | "duplicateE
 
 interface QueuedComplicationEffect {
   id: string; // The unique card ID that added this effect.
+  isProjectEffect: boolean; // 'true' for Queued Project Effects, 'false' for other Queued Effects.
   styles: QueuedItemStyle[]; // A list of classes used to apply styles to the queued effects, e.g. `["enhanced", "benefit"]`
   listDisplay: string; // The text to display for this item in the queue list, e.g. `"A Matter of Pride (Enhanced): Aggravated WP Damage"`
   broadcastMsg?: string; // The text this effect will add to the broadcast in TTS when the effects of this Deck of Complications game are ultimately applied, e.g. `"A Matter of Pride (Enhanced): Lord Lucien suffers two points of aggravated Willpower damage."`
@@ -40,7 +45,7 @@ interface QueuedComplicationEffect {
 }
 ```
 
-[1] A note on card resolution: In general, a Complication card "resolves" immediately upon being flipped over. For most Complication cards, this resolution leads to a queued effect. For Complication cards that affect the Deck of Complications game directly (e.g. by enhancing another card), however, their resolution will also resolve their effect. Some effects _defer_ resolution of cards flipped afterwards until some event or trigger is met, at which point all deferred card resolutions that are still on the board are resolved. For example, Complication Card 38, "Options", reads: "Flip two Complications. Choose one to discard." Its instant-application resolution effect applies a defer to the next two Complications flipped, triggers a player prompt to choose one of the flipped Complications, discards that Complication, and then releases the deferral -- which results in the remaining Complication being resolved as normal.
+[1] A note on card resolution: In general, a Complication card "resolves" immediately upon being flipped over. For most Complication cards, this resolution leads to a queued effect. Complication cards that affect the Deck of Complications game directly (e.g. by enhancing another card), however, are "Instant Effects" and as such their resolution will _also_ apply their effect at the same time (i.e. when the card is flipped over). That being said, some Instant Effects _defer_ resolution of cards flipped afterwards until some event or trigger is met, at which point all deferred card resolutions that are still on the board are resolved. For example, Complication Card 38, "Options", reads: "Flip two Complications. Choose one to discard." Its Instant Effect applies a defer to the next two Complications flipped, triggers a player prompt to choose one of the flipped Complications, discards that Complication, and then releases the deferral -- which results in the remaining Complications being resolved as normal.
 
 #### Maintaining the Queued Effect List
 

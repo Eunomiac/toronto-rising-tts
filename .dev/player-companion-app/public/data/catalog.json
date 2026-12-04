@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T07:32:25.284Z",
+  "generatedAt": "2026-12-04T14:23:03.239Z",
   "cards": [
     {
       "index": 1,
@@ -9,6 +9,20 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"A Matter of Pride: Aggravated WP Damage\" | Deal one point of aggravated Willpower damage to <PC>.",
+        "baseBroadcast": "\"A Matter of Pride: <PC> suffers one point of aggravated Willpower damage.\"",
+        "enhancedQueued": "\"A Matter of Pride (Enhanced): Aggravated WP Damage\" | Deal two points of aggravated Willpower damage to <PC>.",
+        "enhancedBroadcast": "\"A Matter of Pride (Enhanced): <PC> suffers two points of aggravated Willpower damage.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -25,6 +39,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"A Moment of Despair: Superficial WP Damage\" | Deal one point of superficial Willpower damage to <PC>.",
+        "baseBroadcast": "\"A Moment of Despair: <PC> suffers one point of superficial Willpower damage.\"",
+        "enhancedQueued": "\"A Moment of Despair (Enhanced): Superficial WP Damage\" | Deal three points of superficial Willpower damage to <PC>.",
+        "enhancedBroadcast": "\"A Moment of Despair (Enhanced): <PC> suffers three points of superficial Willpower damage.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -40,7 +68,21 @@
       "category": "Benefit",
       "rarity": "Rare",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueXP"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"A Moment of Insight: +4 XP\" | Add an XP award under the most recent session with a \"Session Attendance\" award, titled \"A Moment of Insight\" with a value of 4.",
+        "baseBroadcast": "\"A Moment of Insight: <PC> gains 4 XP.\"",
+        "enhancedQueued": "\"A Moment of Insight (Enhanced): +2 XP\" | Add an XP award under the most recent session with a \"Session Attendance\" award, titled \"A Moment of Insight (Enhanced)\" with a value of 2.",
+        "enhancedBroadcast": "\"A Moment of Insight (Enhanced): <PC> gains 2 XP.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -57,6 +99,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"A Moment of Inspiration: Heal WP Damage\" | Heal all superficial Willpower damage on <PC>.",
+        "baseBroadcast": "\"A Moment of Inspiration: <PC> heals all superficial Willpower damage.\"",
+        "enhancedQueued": "\"A Moment of Inspiration (Enhanced): Heal WP Damage\" | Heal one point of superficial Willpower damage on <PC>.",
+        "enhancedBroadcast": "\"A Moment of Inspiration (Enhanced): <PC> heals one point of superficial Willpower damage.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -73,6 +129,22 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getConditionsByStyle",
+          "promptPlayer",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Absolution: Clear \"Beast\" & \"Debilitation\" Effects\" | Remove all Conditions with Style = \"Debilitation\" or Style = \"The Beast\" from <PC>.",
+        "baseBroadcast": "\"Absolution: All \"Beast\" and \"Debilitation\" effects were removed from <PC>.\"",
+        "enhancedQueued": "**IF 0 Beast/Debilitation Conditions on <PC>**\n(Queue nothing.)\n\n**IF 1 Beast/Debilitation Condition on <PC>**\n\"Absolution (Enhanced): Clear Beast/Debilitation Effect\" | Clear the one Beast/Debilitation Condition from <PC>.\n\n**IF 2+ Beast/Debilitation Conditions on <PC>**\n\"Absolution (Enhanced): Clear Beast/Debilitation Effect\" | <PLAYER PROMPT> \"Select one of the following effects to remove from your character: <BUTTON-ROW: All Beast/Debilitation Effects On PC>\" <THEN> Clear chosen Beast/Debilitation Condition from <PC>.",
+        "enhancedBroadcast": "**IF 0 Beast/Debilitation Conditions on <PC>**\n(Broadcast nothing.)\n\n**ELSE**\n\"Absolution (Enhanced): <CONDITION NAME> was removed from <PC>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -88,7 +160,23 @@
       "category": "Project",
       "rarity": "Rare",
       "value": 2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "getActiveProjects",
+          "selectRandom",
+          "queueProjectMod"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"At Cross Purposes: Delay PC Project\" | Randomly choose another active PC Project. If there are no other active PC Projects, choose this Project. Increase the Project Die Modifier by 2.",
+        "baseBroadcast": "\"At Cross Purposes: <PC> delayed <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "enhancedQueued": "\"At Cross Purposes (Enhanced): Delay PC Project\" | Randomly choose another active PC Project. If there are no other active PC Projects, choose this Project. Increase the Project Die Modifier by 4.",
+        "enhancedBroadcast": "\"At Cross Purposes (Enhanced): <PC> delayed <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -105,6 +193,22 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getCompulsions",
+          "promptStoryteller",
+          "queueCompulsion"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Blood Rush: Clan Compulsion\" | Start <PC>'s Clan Compulsion, using the same process as drawing a card from the Compulsions deck.",
+        "baseBroadcast": "\"Blood Rush: <PC> suffers a <CLAN COMPULSION NAME> Compulsion\"",
+        "enhancedQueued": "\"Blood Rush (Enhanced): Chosen Compulsion\" | <STORYTELLER PROMPT> \"Choose the Compulsion <PC> suffers:\" <BUTTON-ROW: Compulsions> <THEN> Start that Compulsion for <PC>.",
+        "enhancedBroadcast": "\"Blood Rush (Enhanced): <PC> suffers a <COMPULSION NAME> Compulsion.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -121,6 +225,22 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getActiveProjects",
+          "promptPlayer",
+          "queueProjectMod"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "**IF there are no active PC Projects**\n(Queue nothing.)\n\n**ELSE**\n\"Breakthrough: Accelerate PC Project\" | <PLAYER PROMPT> \"Choose a PC Project:\" <BUTTON-ROW: Active PC Projects> <THEN> Reduce that Project's incrementUnit by one step along Days, Weeks, Fortnights, Months, Seasons, Years, Decades. Days is the minimum. If it is already Days, the increment does not change.",
+        "baseBroadcast": "**IF there are no active PC Projects**\n(Broadcast nothing.)\n\n**ELSE**\n\"Breakthrough: <PC> advanced <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "enhancedQueued": "**IF there are no active PC Projects**\n(Queue nothing.)\n\n**ELSE**\n\"Breakthrough (Enhanced): Accelerate PC Project\" | <PLAYER PROMPT> \"Choose a PC Project:\" <BUTTON-ROW: Active PC Projects> <THEN> Halve that Project's Project Die (round down).",
+        "enhancedBroadcast": "**IF there are no active PC Projects**\n(Broadcast nothing.)\n\n**ELSE**\n\"Breakthrough (Enhanced): <PC> advanced <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -137,6 +257,21 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "capMargin",
+          "endGame"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "Cap the adjusted margin of the Deck of Complications game to a maximum of +0.",
+        "enhancedImmediate": "Cap the adjusted margin of the Deck of Complications game to a maximum of +0 AND immediately end the Deck of Complications game.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -153,6 +288,22 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "promptPlayer",
+          "promptStoryteller",
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Cathexis: Confront a Rival\" | <PLAYER PROMPT> \"Enter a rival NPC or NPC coterie: <NPC INPUT FIELD>\"",
+        "baseBroadcast": "\"Cathexis: <PC> must confront <ENTERED RIVAL> before the Project resolves, or the Project fails.\"",
+        "enhancedQueued": "\"Cathexis (Enhanced): Confront a Rival\" | <STORYTELLER PROMPT> \"Enter a rival NPC or NPC coterie: <NPC INPUT FIELD>\"",
+        "enhancedBroadcast": "\"Cathexis (Enhanced): <PC> must confront <ENTERED RIVAL> before the Project resolves, or the Project fails.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -168,7 +319,21 @@
       "category": "Debilitation",
       "rarity": "Common",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Cognitive Dissonance: Suppressed WP Reroll\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Cognitive Dissonance: <PC> may only reroll two dice when spending Willpower until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Cognitive Dissonance (Enhanced): Suppressed WP Reroll\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Cognitive Dissonance (Enhanced): <PC> may only reroll one die when spending Willpower until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "WPRerollLimit:2",
+        "enhancedMechanics": "WPRerollLimit:1"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -184,7 +349,22 @@
       "category": "Humanity",
       "rarity": "Rare",
       "value": 2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "getTouchstone",
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Collateral Damage: Touchstone Endangered\" | <PC>'s Touchstone <TOUCHSTONE NAME> is endangered. <TOUCHSTONE NAME> is read from the player's one Touchstone when this card is flipped.",
+        "baseBroadcast": "\"Collateral Damage: <TOUCHSTONE NAME> is endangered!\"",
+        "enhancedQueued": "\"Collateral Damage (Enhanced): Touchstone Endangered\" | <PC>'s Touchstone <TOUCHSTONE NAME> is endangered by <PC>'s own actions. <TOUCHSTONE NAME> is read from the player's one Touchstone when this card is flipped.",
+        "enhancedBroadcast": "\"Collateral Damage (Enhanced): <TOUCHSTONE NAME> is endangered by <PC>'s own actions!\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -201,6 +381,20 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Costly Blunder: Aggravated Health Damage\" | Deal one point of aggravated Health damage to <PC>.",
+        "baseBroadcast": "\"Costly Blunder: <PC> suffers one point of aggravated Health damage.\"",
+        "enhancedQueued": "\"Costly Blunder (Enhanced): Aggravated Health Damage\" | Deal two points of aggravated Health damage to <PC>.",
+        "enhancedBroadcast": "\"Costly Blunder (Enhanced): <PC> suffers two points of aggravated Health damage.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -217,6 +411,24 @@
       "rarity": "Rare",
       "value": 3,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getActiveProjects",
+          "promptPlayer",
+          "selectRandom",
+          "queueProjectMod",
+          "queueRush"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "**IF there are no active PC Projects**\n(Queue nothing.)\n\n**ELSE**\n\"Crisis Management: Halve PC Project Die\" | <PLAYER PROMPT> \"Choose an active PC Project:\" <BUTTON-ROW: Active PC Projects> <THEN> Halve its Project Die (round down). Rush is not automated yet.",
+        "baseBroadcast": "**IF there are no active PC Projects**\n(Broadcast nothing.)\n\n**ELSE**\n\"Crisis Management: <PC> halved the Project Die of <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>', moving its end from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "enhancedQueued": "**IF there are no active PC Projects**\n(Queue nothing.)\n\n**ELSE**\n\"Crisis Management (Enhanced): Rush PC Project\" | Choose an active PC Project at random. Do not halve its Project Die. Rush is not automated yet, so this face has no project change until Rush exists.",
+        "enhancedBroadcast": "**IF there are no active PC Projects**\n(Broadcast nothing.)\n\n**ELSE**\n\"Crisis Management (Enhanced): <PC> will Rush a random active PC Project once Rush exists.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -233,6 +445,20 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Ennui: −1 Humanity\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Ennui: <PC>'s Humanity is reduced by one until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Ennui (Enhanced): −2 Humanity\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Ennui (Enhanced): <PC>'s Humanity is reduced by two until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "StatMod:humanity:-1",
+        "enhancedMechanics": "StatMod:humanity:-2"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -249,6 +475,21 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "promptStoryteller",
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Espionage: Discover an NPC Project\" | <STORYTELLER PROMPT> \"Describe the rival Project <PC> has discovered: <INPUT FIELD>\".",
+        "baseBroadcast": "\"Espionage: <PC> has learned that <INPUT FIELD>.\"",
+        "enhancedQueued": "\"Espionage (Enhanced): Project Detection Bonus\" | <ST NOTE> \"+2 modifier to <PC>'s next Opposition Project detection attempt.\".",
+        "enhancedBroadcast": "\"Espionage (Enhanced): <PC> will gain a +2 bonus on their next roll to discover a rival Project in Toronto.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -264,7 +505,21 @@
       "category": "Debilitation",
       "rarity": "Common",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Exhausted: Lowest WP Refresh\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Exhausted: <PC>'s Willpower refresh equals the lowest of their Resolve or Composure until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Exhausted (Enhanced): WP Refresh 1\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Exhausted (Enhanced): <PC>'s Willpower refresh equals one until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "WPRefresh:low",
+        "enhancedMechanics": "WPRefresh:1"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -280,7 +535,29 @@
       "category": "Complication",
       "rarity": "Common",
       "value": 0,
-      "requiresPause": false,
+      "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "forceAvailableCard",
+          "lock",
+          "defer",
+          "promptOnFlip",
+          "discardCard",
+          "enhanceCard",
+          "unlock",
+          "unDefer"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\" rules).\n• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11.\n• When the player flips their next card, prompt them with the option to discard it.\n• If the player chooses to discard it, discard it.\n• If the player chooses to keep it, make a note of the card in case its Enhancement effect is triggered later.\n• Release LOCK and DEFER (immediately triggering the effects of the card if they kept it).\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• If the player chose to keep the card, Enhance it.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -296,7 +573,21 @@
       "category": "Debilitation",
       "rarity": "Rare",
       "value": 3,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueXP"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Fake News: −2 XP\" | Add an XP award under the most recent session with a \"Session Attendance\" award, titled \"Fake News\" with a value of -2.",
+        "baseBroadcast": "\"Fake News: <PC> loses 2 XP.\"",
+        "enhancedQueued": "\"Fake News (Enhanced): −4 XP\" | Add an XP award under the most recent session with a \"Session Attendance\" award, titled \"Fake News (Enhanced)\" with a value of -4.",
+        "enhancedBroadcast": "\"Fake News (Enhanced): <PC> loses 4 XP.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -312,7 +603,21 @@
       "category": "Project",
       "rarity": "Uncommon",
       "value": 3,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueProjectMod"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"False Lead: Delay This Project\" | Double the Increment of this Project.",
+        "baseBroadcast": "\"False Lead: <PC> delayed <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "enhancedQueued": "\"False Lead (Enhanced): Delay This Project\" | Triple the Increment of this Project.",
+        "enhancedBroadcast": "\"False Lead (Enhanced): <PC> delayed <PROJECT'S PC-OWNER>'s '<PROJECT TITLE>' Project from <ORIGINAL END DATE> to <NEW END DATE>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -329,6 +634,20 @@
       "rarity": "Rare",
       "value": 3,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Fan the Flames: Accelerate NPC Projects\" | <ST NOTE> \"Reduce the Project Die of THREE NPC Projects by one.\"",
+        "baseBroadcast": "\"Fan the Flames: <PC> has accelerated the progress of three rival Projects in the city.\"",
+        "enhancedQueued": "\"Fan the Flames (Enhanced): Accelerate NPC Projects\" | <ST NOTE> \"Reduce the Project Die of ALL NPC Projects by one.\"",
+        "enhancedBroadcast": "\"Fan the Flames (Enhanced): <PC> has accelerated ALL rival Projects in the city!\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -344,7 +663,21 @@
       "category": "Prestation",
       "rarity": "Rare",
       "value": 2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Favors: Minor Boon\" | When this result is broadcast, a Minor Boon for <PC> is managed in Tabletop Simulator. Boons are not chosen during this game.",
+        "baseBroadcast": "\"Favors: A Minor Boon for <PC> will be managed in Tabletop Simulator.\"",
+        "enhancedQueued": "\"Favors (Enhanced): Major Boon\" | When this result is broadcast, a Major Boon for <PC> is managed in Tabletop Simulator. Boons are not chosen during this game.",
+        "enhancedBroadcast": "\"Favors (Enhanced): A Major Boon for <PC> will be managed in Tabletop Simulator.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -361,6 +694,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Field Work: +1 Hunger\" | Increase <PC>'s Hunger by one.",
+        "baseBroadcast": "\"Field Work: <PC>'s Hunger increases by one.\"",
+        "enhancedQueued": "\"Field Work (Enhanced): +2 Hunger\" | Increase <PC>'s Hunger by two.",
+        "enhancedBroadcast": "\"Field Work (Enhanced): <PC>'s Hunger increases by two.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -377,6 +724,20 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Friction: Unnamed Ire\" | An Ancilla-level NPC, or a group of equal strength, bears <PC> ill will. Do not name them to the players. <ST NOTE> \"Choose the Ancilla-level NPC, or the group, whose ire <PC> has attracted.\"",
+        "baseBroadcast": "\"Friction: <PC> has attracted the ire of an Ancilla, or of a group as strong as one.\"",
+        "enhancedQueued": "\"Friction (Enhanced): A Deeper Ire\" | An Elder-level NPC, or a group of equal strength, bears <PC> ill will. Do not name them to the players. <ST NOTE> \"Choose the Elder-level NPC, or the group, whose ire <PC> has attracted.\"",
+        "enhancedBroadcast": "\"Friction (Enhanced): <PC> has attracted the ire of an Elder, or of a group as strong as one.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -393,6 +754,22 @@
       "rarity": "Rare",
       "value": 3,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getStatusAdvantages",
+          "promptPlayer",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "**IF <PC> has no Status Advantages**\n(Queue nothing.)\n\n**IF one Status Advantage is strictly highest**\n\"Guilt By Association: −1 Status\" | Apply Base CONDITION to that Status Advantage.\n\n**IF several Status Advantages are tied for highest**\n\"Guilt By Association: −1 Status\" | <PLAYER PROMPT:STATUSFOCUS> \"Which Status Advantage is reduced?\" <BUTTON-ROW: <PC>'s tied Status Advantages> <THEN> Apply Base CONDITION to the chosen Advantage.",
+        "baseBroadcast": "**IF <PC> has no Status Advantages**\n(Broadcast nothing.)\n\n**ELSE**\n\"Guilt By Association: <PC>'s <STATUS ADVANTAGE> is reduced by one until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "**IF <PC> has no Status Advantages**\n(Queue nothing.)\n\n**IF one Status Advantage is strictly highest**\n\"Guilt By Association (Enhanced): −2 Status\" | Apply Enhanced CONDITION to that Status Advantage.\n\n**IF several Status Advantages are tied for highest**\n\"Guilt By Association (Enhanced): −2 Status\" | <PLAYER PROMPT:STATUSFOCUS> \"Which Status Advantage is reduced?\" <BUTTON-ROW: <PC>'s tied Status Advantages> <THEN> Apply Enhanced CONDITION to the chosen Advantage.",
+        "enhancedBroadcast": "**IF <PC> has no Status Advantages**\n(Broadcast nothing.)\n\n**ELSE**\n\"Guilt By Association (Enhanced): <PC>'s <STATUS ADVANTAGE> is reduced by two until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "StatMod:Status:<STATUSFOCUS>:-1",
+        "enhancedMechanics": "StatMod:Status:<STATUSFOCUS>:-2"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -409,6 +786,22 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getOtherPcs",
+          "promptPlayer",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Heavy Lies the Crown: Shared Willpower\" | <PLAYER PROMPT:COTERIE_MATE> \"Choose a coterie-mate who must spend Willpower whenever you do:\" <BUTTON-ROW: Other PCs> <THEN> Apply Base CONDITION, naming <COTERIE_MATE>.",
+        "baseBroadcast": "\"Heavy Lies the Crown: Whenever <PC> spends Willpower to reroll, <COTERIE_MATE> must also spend Willpower, until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Heavy Lies the Crown (Enhanced): Shared Willpower, Two\" | <PLAYER PROMPT:COTERIE_MATE_1,COTERIE_MATE_2> \"Choose two coterie-mates who must spend Willpower whenever you do:\" <BUTTON-ROW: Other PCs> <THEN> Apply Enhanced CONDITION, defining two WPRerollLink mechanics naming <COTERIE_MATE_1> and <COTERIE_MATE_2>",
+        "enhancedBroadcast": "\"Heavy Lies the Crown (Enhanced): Whenever <PC> spends Willpower to reroll, <COTERIE-MATE 1> and <COTERIE-MATE 2> must also spend Willpower, until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "WPRerollLink:<COTERIE_MATE>",
+        "enhancedMechanics": "WPRerollLink:<COTERIE_MATE_1>, WPRerollLink:<COTERIE_MATE_2>"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -425,6 +818,23 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getConvictions",
+          "getChronicleTenets",
+          "promptPlayer",
+          "queueDiscardEntry"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Immortal Clay: Discard a Conviction\" | <PLAYER PROMPT> \"Choose a Conviction to discard:\" <DROPDOWN: <PC>'s Convictions> <THEN> Discard the chosen Conviction. The Conviction that replaces it is designed after this result is broadcast.",
+        "baseBroadcast": "\"Immortal Clay: <PC> discards the Conviction <CONVICTION>. A new Conviction will be designed to replace it.\"",
+        "enhancedQueued": "\"Immortal Clay (Enhanced): Discard a Tenet\" | <PLAYER PROMPT> \"Choose a Chronicle Tenet to discard:\" <DROPDOWN: Chronicle Tenets> <THEN> Discard the chosen Tenet. The Tenet that replaces it is designed with the Storyteller after this result is broadcast.",
+        "enhancedBroadcast": "\"Immortal Clay (Enhanced): The Chronicle Tenet <TENET> is discarded. A new Tenet will be designed to replace it.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -440,7 +850,21 @@
       "category": "",
       "rarity": "Uncommon",
       "value": 0,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "cloneRares"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• Immediately shuffle two new copies of each RARE Complication into the Deck of Complications.\n• This INCLUDES cards that were discarded because they match a Category already drawn, though these cards should be added to the discard pile instead of the main deck.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Immediately shuffle two new copies of each RARE Complication into the Deck of Complications (for a total of four).\n• This INCLUDES cards that were discarded because they match a Category already drawn, though these cards should be added to the discard pile instead of the main deck.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -456,7 +880,21 @@
       "category": "",
       "rarity": "Common",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"In A Bind: Stake an Advantage\" | Another coterie-mate must stake one Advantage on this Project. If they cannot, the Project fails. Who stakes, and which Advantage, is decided in play when this result is broadcast.",
+        "baseBroadcast": "\"In A Bind: A coterie-mate must stake one Advantage on <PROJECT TITLE>. If no one can, the Project fails.\"",
+        "enhancedQueued": "\"In A Bind (Enhanced): Stake Two Advantages\" | The other coterie-mates must stake a total of two Advantages on this Project. If they cannot, the Project fails. Who stakes, and which Advantages, are decided in play when this result is broadcast.",
+        "enhancedBroadcast": "\"In A Bind (Enhanced): The coterie must stake two Advantages on <PROJECT TITLE>. If they cannot, the Project fails.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -473,6 +911,22 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getAdvantages",
+          "promptPlayer",
+          "queueStake"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"In the Red: Stake an Advantage\" | <PLAYER PROMPT> \"Choose one additional Advantage to stake:\" <DROPDOWN: <PC>'s Advantages> <THEN> Stake that Advantage on this Project.",
+        "baseBroadcast": "\"In the Red: <PC> stakes <ADVANTAGE> on <PROJECT TITLE>.\"",
+        "enhancedQueued": "\"In the Red (Enhanced): Stake Two Advantages\" | <PLAYER PROMPT> \"Choose two additional Advantages to stake:\" <DROPDOWN: <PC>'s Advantages, select 2> <THEN> Stake those Advantages on this Project.",
+        "enhancedBroadcast": "\"In the Red (Enhanced): <PC> stakes <ADVANTAGE 1> and <ADVANTAGE 2> on <PROJECT TITLE>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -488,7 +942,21 @@
       "category": "Attention",
       "rarity": "Rare",
       "value": 3,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Irresistible Opportunity: Hijack an NPC Project\" | <PC> will Hijack or Loot an NPC Project chosen by the Storyteller, with a +4 bonus to those rolls. The project is chosen when this result is broadcast. Nothing is chosen during this game.",
+        "baseBroadcast": "\"Irresistible Opportunity: <PC> will Hijack or Loot an NPC Project chosen by the Storyteller, at +4 to those rolls.\"",
+        "enhancedQueued": "\"Irresistible Opportunity (Enhanced): Hijack an NPC Project\" | <PC> will Hijack or Loot an NPC Project chosen by the Storyteller. Those rolls receive no bonus. The project is chosen when this result is broadcast. Nothing is chosen during this game.",
+        "enhancedBroadcast": "\"Irresistible Opportunity (Enhanced): <PC> will Hijack or Loot an NPC Project chosen by the Storyteller.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -505,6 +973,20 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Loose Lips: Someone Knows\" | One NPC who did not know this Project now knows it. Do not name that NPC to the players. <ST NOTE> \"Choose a random NPC who was unaware of this Project. That NPC now knows it.\"",
+        "baseBroadcast": "\"Loose Lips: Word of <PROJECT TITLE> has reached someone who did not know of it.\"",
+        "enhancedQueued": "\"Loose Lips (Enhanced): Common Knowledge\" | This Project becomes common knowledge among the Kindred of Toronto. <ST NOTE> \"Treat this Project as known to the Kindred of Toronto.\"",
+        "enhancedBroadcast": "\"Loose Lips (Enhanced): <PROJECT TITLE> is now common knowledge among the Kindred of Toronto.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -521,6 +1003,23 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getDisciplinePowers",
+          "getDisciplines",
+          "promptPlayer",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Mental Block: Blocked Power\" | <PLAYER PROMPT> \"Choose a Discipline Power you cannot use:\" <BUTTON-ROW: <PC>'s Discipline Powers> <THEN> Apply Base CONDITION to that Power.",
+        "baseBroadcast": "\"Mental Block: <PC> may not use <POWER> until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Mental Block (Enhanced): Blocked Discipline\" | <PLAYER PROMPT> \"Choose a Discipline you cannot use:\" <BUTTON-ROW: <PC>'s Disciplines> <THEN> Apply Enhanced CONDITION to that Discipline.",
+        "enhancedBroadcast": "\"Mental Block (Enhanced): <PC> may not use any <DISCIPLINE> Powers, Rituals, or Ceremonies until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -537,6 +1036,20 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Micromanagement: Reroll Rouse Checks\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Micromanagement: <PC> must reroll successful Rouse Checks until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Micromanagement (Enhanced): Reroll Rouse Checks\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Micromanagement (Enhanced): <PC> must reroll successful Rouse Checks until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "rerollSuccessfulRouse",
+        "enhancedMechanics": "rerollSuccessfulRouse"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -553,6 +1066,20 @@
       "rarity": "Uncommon",
       "value": -2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "onEachFlip"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• For each Complication the player flips (INCLUDING Complications they are forced to flip by card effects), revalue this card by increasing its value by 1.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Cap the value of this Complication to a maximum of 0.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -569,6 +1096,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueTracker"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Necessary Evils: One Stain\" | Give <PC> one Stain.",
+        "baseBroadcast": "\"Necessary Evils: <PC> gains one Stain.\"",
+        "enhancedQueued": "\"Necessary Evils (Enhanced): Two Stains\" | Give <PC> two Stains.",
+        "enhancedBroadcast": "\"Necessary Evils (Enhanced): <PC> gains two Stains.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -585,6 +1126,20 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Obsessed: −2 Social\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Obsessed: <PC> suffers a −2 penalty to Social rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Obsessed (Enhanced): −2 Social\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Obsessed (Enhanced): <PC> suffers a −2 penalty to Social rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -600,7 +1155,29 @@
       "category": "Complication",
       "rarity": "Common",
       "value": 0,
-      "requiresPause": false,
+      "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "forceAvailableCard",
+          "lock",
+          "defer",
+          "promptOnFlip",
+          "discardCard",
+          "revalueCard",
+          "unlock",
+          "unDefer"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\")\n• If this is the ninth Complication flipped, deal a Complication card into Slot #11.\n• If this is the tenth Complication flipped, deal a Complication card into Slots #11 and #12.\n• When the player has flipped two cards, prompt them to discard one of them.\n• Store a reference to the kept card in case its Enhancement effect is triggered later.\n• Release LOCK and DEFER (immediately triggering the effects of the card they kept).\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Set the value of the kept card to 0 (even if it is negative).",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -617,6 +1194,20 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Overwhelmed: −2 Mental\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Overwhelmed: <PC> suffers a −2 penalty to Mental rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Overwhelmed (Enhanced): −2 Mental\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Overwhelmed (Enhanced): <PC> suffers a −2 penalty to Mental rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -633,6 +1224,25 @@
       "rarity": "Very Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "forceAvailableCard",
+          "lock",
+          "enhanceCard",
+          "selectRandom",
+          "unlock"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\"\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\" rules).\n• If this is the tenth Complication flipped, deal a new face-down Complication into Slot #11.\n• When the player flips their next card, UNLOCK, then enhance the flipped card.\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Randomly select another face-up, unenhanced Complication, enhance it, and immediately apply its enhanced effect.\n• If there are no other face-up, unenhanced Complications, do nothing.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -649,6 +1259,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Preoccupied: −1 Social\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Preoccupied: <PC> suffers a −1 penalty to Social rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Preoccupied (Enhanced): −1 Social\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Preoccupied (Enhanced): <PC> suffers a −1 penalty to Social rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -665,6 +1289,22 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getDomainControl",
+          "promptPlayer",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Prolonged Absence: Reduced Domain Benefit\" | <PLAYER PROMPT> \"Choose a Domain Control benefit to reduce by one tier:\" <BUTTON-ROW: <COTERIE>'s Domain Control benefits> <THEN> Apply Base CONDITION to that benefit.",
+        "baseBroadcast": "\"Prolonged Absence: The coterie's <ORIGINAL TIER> Control over <DISTRICT> is reduced to <NEW TIER> Control until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Prolonged Absence (Enhanced): No Domain Benefits\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Prolonged Absence (Enhanced): All of the coterie's Domain Control benefits are negated until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -681,6 +1321,21 @@
       "rarity": "Rare",
       "value": 4,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "queueProjectMod",
+          "promptStoryteller"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Pyrrhic Victory: Reduce Project Scope\" | Subtract one from Scope value. <STORYTELLER PROMPT> \"Scope reduced from <ORIGINAL VALUE> to <NEW VALUE>. Revise Rewards: <INPUT FIELD>\" <THEN> Replace Project Rewards with entered string.",
+        "baseBroadcast": "\"Pyrrhic Victory: The Scope of <PROJECT TITLE> was reduced by one, and its rewards reduced to <NEW VALUE>.\"",
+        "enhancedQueued": "\"Pyrrhic Victory (Enhanced): Halve Project Scope\" | Halve the Project's Scope, rounded down. <STORYTELLER PROMPT> \"Scope reduced from <ORIGINAL VALUE> to <NEW VALUE>. Revise Rewards: <INPUT FIELD>\" <THEN> Replace Project Rewards with entered string.",
+        "enhancedBroadcast": "\"Pyrrhic Victory (Enhanced): The Scope of <PROJECT TITLE> was halved, and its rewards reduced to <NEW VALUE>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -697,6 +1352,28 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "lock",
+          "defer",
+          "promptFaceUp",
+          "negateCard",
+          "selectRandom",
+          "enhanceCard",
+          "unlock",
+          "unDefer"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\", \"Player Can Flip Cards\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\" rules).\n• Highlight all face-up Complication cards with QUEUED EFFECTS that have NOT been Negated (i.e. cards with only immediate effects are ineligible).\n• Prompt the player to choose one of the highlighted cards.\n• Negate the effects of that card (removing their effects from the queue), leaving the value intact.\n• Then, choose one other face-up un-Enhanced Complication at random, enhance it, and apply its effects immediately. If this is the only face-up un-Enhanced Complication, Enhance this Complication.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• If there are no other face-up unEnhanced Complications, do nothing.\n• Otherwise, randomly select another face-up unenhanced Complication, Enhance it, and apply its effects immediately.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -713,6 +1390,21 @@
       "rarity": "Uncommon",
       "value": 0,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "setCategoryRule",
+          "revalueCard"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• Shuffle any cards discarded for matching previously-drawn Categories back into the main deck.\n• Shuffle all face-down Complication cards on the table back into the deck.\n• Redeal face-down Complications to all empty slots.\n• WHILE THIS CARD IS ACTIVE: Do not trigger automatic discard of Complications for matching already-flipped categories.\n• IF THIS CARD IS DEACTIVATED (negated/discarded): Apply standard Category filtering into Discard and replacement with new cards for face-down Complications ONLY (i.e. leave face-up cards untouched, even if there are duplicate categories)",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Starting at the top-left and moving right (then wrapping to the second row), retain the value of the first Complication in each category, and set to zero all subsequent  Complications in that category. This should be done to face-down Complications, too, and should be refreshed whenever cards are replaced (for whatever reason) ensuring that only the Complication of each category that is closest to the top left of the board retains its value.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -728,7 +1420,21 @@
       "category": "",
       "rarity": "Rare",
       "value": "X",
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "invalidateCard"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "Call invalidateCard as soon as this card is flipped. Discard it and replace that slot with a newly drawn face-down card. It registers no queued effect.",
+        "enhancedImmediate": "Same as the base effect. Enhancement does not change this. The card is discarded either way.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -745,6 +1451,25 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "forceAvailableCard",
+          "lock",
+          "revalueCard",
+          "enhanceCard",
+          "unlock"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\"\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\" rules).\n• If this is the ninth Complication flipped, deal a face-down Complication into Slot #11.\n• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11 and Slot #12.\n• Set the values of the next two cards the player flips to zero. Store a reference to the first of those Complications in case its Enhancement effect is triggered later.\n• Once the second card has been flipped (and its value reduced to zero), release LOCK.\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Enhance the first Complication that was drawn and zeroed.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -760,7 +1485,22 @@
       "category": "",
       "rarity": "Common",
       "value": -2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "discardCard",
+          "revalueCard"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• If this is NOT the first Complication flipped by the player, immediately discard it.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Revalue this Complication to -4.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -776,7 +1516,21 @@
       "category": "",
       "rarity": "Uncommon",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Silent Beneficiary: Accelerate Secret NPC Project\" | <ST NOTE> \"Halve the Project Die of an undiscovered NPC Project.\"",
+        "baseBroadcast": "\"Silent Beneficiary: <PC> significantly accelerated an undiscovered NPC Project in the city.",
+        "enhancedQueued": "\"Silent Beneficiary (Enhanced): Advance Hidden NPC Project\" | <ST NOTE> Reduce an undiscovered NPC Project's Project Die to one.",
+        "enhancedBroadcast": "\"Silent Beneficiary (Enhanced): <PC> has brought a rival's Project to the verge of completion!",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -793,6 +1547,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Spread Thin: −1 Mental\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Spread Thin: <PC> suffers a −1 penalty to Mental rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Spread Thin (Enhanced): −1 Mental\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Spread Thin (Enhanced): <PC> suffers a −1 penalty to Mental rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -809,6 +1577,20 @@
       "rarity": "Rare",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Tangled Webs: An Unseen Partnership\" | Two NPCs form a partnership toward a goal opposed to this Project. Do not name them to the players. <ST NOTE> \"Choose the two NPCs, and the common goal that opposes this Project.\"",
+        "baseBroadcast": "\"Tangled Webs: Two NPCs have joined in a purpose opposed to <PROJECT TITLE>.\"",
+        "enhancedQueued": "\"Tangled Webs (Enhanced): An Unseen Alliance\" | Two NPCs form an indefinite alliance opposed to <PC>'s coterie. Do not name them to the players. <ST NOTE> \"Choose the two NPCs. Their alliance is indefinite, and it is opposed to the coterie.\"",
+        "enhancedBroadcast": "\"Tangled Webs (Enhanced): Two NPCs have entered an alliance against <PC>'s coterie.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": false,
         "discipline": false,
@@ -824,7 +1606,21 @@
       "category": "Beast, the",
       "rarity": "Uncommon",
       "value": 2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Ascendant: Bestial Dice Negate Successes\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Ascendant: Each Bestial die <PC> rolls negates one success until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Ascendant (Enhanced): Bestial Dice Negate Successes and Crits\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Ascendant (Enhanced): Each Bestial die <PC> rolls negates one success and one Critical non-Hunger die until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "BestialNullBasicSuccess",
+        "enhancedMechanics": "BestialNullBasicSuccess, BestialNullCrit"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -841,6 +1637,21 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "promptStoryteller",
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Despotic: Prey Exclusion\" | <STORYTELLER PROMPT> \"Choose the class of prey <PC> cannot feed on:\" <BUTTON-ROW: Prey classes> <THEN> Apply Base CONDITION for that prey class.",
+        "baseBroadcast": "\"The Beast Despotic: <PC> gains the Prey Exclusion flaw against <PREY TYPE> until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Despotic (Enhanced): Prey Exclusion, All But One\" | <STORYTELLER PROMPT> \"Choose the only class of prey <PC> may feed on:\" <BUTTON-ROW: Prey classes> <THEN> Apply Enhanced CONDITION for that prey class.",
+        "enhancedBroadcast": "\"The Beast Despotic (Enhanced): <PC> gains the Prey Exclusion flaw against every mortal except <PREY TYPE> until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -857,6 +1668,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Insatiable: Reduced Slaking\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Insatiable: <PC> slakes 1 less Hunger from humans, bagged blood, and animals until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Insatiable (Enhanced): Reduced Slaking\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Insatiable (Enhanced): <PC> slakes 1 less Hunger from humans, bagged blood, and animals until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -873,6 +1698,20 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Insensate: No Resonance\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Insensate: <PC> does not benefit from resonance or dyscrasias of the Blood until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Insensate (Enhanced): No Resonance\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Insensate (Enhanced): <PC> does not benefit from resonance or dyscrasias of the Blood until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "NoResonance",
+        "enhancedMechanics": "NoResonance"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -889,6 +1728,20 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Perilous: Hunger Floor 2\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Perilous: <PC> must kill a human to reduce Hunger below 2 until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Perilous (Enhanced): Hunger Floor 3\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Perilous (Enhanced): <PC> must kill a human to reduce Hunger below 3 until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -904,7 +1757,21 @@
       "category": "Beast, the",
       "rarity": "Common",
       "value": 2,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Rampant: No Next Messy Reroll\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Rampant: <PC> may not spend Willpower to reroll their next Messy Critical.\"",
+        "enhancedQueued": "\"The Beast Rampant (Enhanced): No Messy Rerolls\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Rampant (Enhanced): <PC> may not spend Willpower to reroll Messy Criticals until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "NoMessyReroll",
+        "enhancedMechanics": "NoMessyReroll"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -921,6 +1788,20 @@
       "rarity": "Uncommon",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Ravenous: Hunger Frenzy +1\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Ravenous: <PC>'s Hunger is treated as one point higher when checking for hunger frenzy until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Ravenous (Enhanced): Hunger Frenzy +1\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Ravenous (Enhanced): <PC>'s Hunger is treated as one point higher when checking for hunger frenzy until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -936,7 +1817,21 @@
       "category": "Beast, the",
       "rarity": "Common",
       "value": 3,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"The Beast Scorned: No Blood Surge\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"The Beast Scorned: <PC> may not activate Blood Surge until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"The Beast Scorned (Enhanced): No Blood Surge or Discipline Bonus\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"The Beast Scorned (Enhanced): <PC> may not activate Blood Surge, and does not receive a Discipline Bonus, until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "noBloodSurge",
+        "enhancedMechanics": "noBloodSurge, NoDisciplineBonus"
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -952,7 +1847,29 @@
       "category": "Complication",
       "rarity": "Uncommon",
       "value": 1,
-      "requiresPause": false,
+      "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "endGame",
+          "forceAvailableCard",
+          "lock",
+          "defer",
+          "promptOnFlip",
+          "discardCard",
+          "enhanceCard",
+          "unlock",
+          "unDefer"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\nRESOLUTION:\n• If this card is revealed in Slot #11 or Slot #12, end the game immediately (this trumps any \"DEFER UNTIL RESOLVED\" rules).\n• If this is the eighth Complication flipped, deal a face-down Complication into Slot #11.\n• If this is the ninth Complication flipped, deal a face-down Complication into Slot #11 and Slot #12.\n• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11, Slot #12 and Slot #13.\n• When the player has flipped three cards, prompt them to discard two of them.\n• Enhance the card they keep.\n• Release LOCK and DEFER (immediately triggering the effects of the card they kept).\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications. (Do not proceed to the Enhanced effect, even if the card was Enhanced when it was flipped.)",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• LOCK UNTIL RESOLVED: \"End Game\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\n• Deal additional face-down Complications into Slots #11, #12 and/or #13 as needed, to ensure two face-down Complications are available to the player.\n• When the player has flipped two Complications, prompt them to discard one of them.\n• Release LOCK and DEFER, Enhance the card they kept.\n• If there are ten or more Complications face-up on the board, end the game immediately --- this is a rare case where a game can end with more than ten face-up Complications.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -969,6 +1886,20 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Tilted: −1 Physical\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Tilted: <PC> suffers a −1 penalty to Physical rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Tilted (Enhanced): −1 Physical\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Tilted (Enhanced): <PC> suffers a −1 penalty to Physical rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -985,6 +1916,27 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "lock",
+          "defer",
+          "promptFaceUp",
+          "negateCard",
+          "revalueCard",
+          "enhanceCard",
+          "unlock",
+          "unDefer"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\", \"Player Can Flip Cards\"\n• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.\nRESOLUTION:\n• Highlight all face-up Complication cards with QUEUED EFFECTS _AS WELL AS_ this Complication card (_other_ immediate-effect Complications are ineligible)\n• Prompt the player to chose one of the highlighted cards.\n• Negate the chosen Complication. If the player chose this Complication, release LOCK and DEFER and skip the rest of this card's effects. \n• Highlight all face-up Complication cards with current values equal to or higher than the current value of this card. (If there are none, release LOCK and DEFER and skip the rest of this card's effects.)\n• Prompt the player to choose one of the highlighted cards.\n• Set the chosen card's value to zero. Store a reference to this chosen card, in case this Complication is Enhanced by a future card effect.\n• Release LOCK and DEFER.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Enhance the card whose value was reduced to zero.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -1000,7 +1952,22 @@
       "category": "Complication",
       "rarity": "Common",
       "value": 1,
-      "requiresPause": true,
+      "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "selectRandom",
+          "revalueCard"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• Randomly select a face-up Complication.\n• Set its value to zero (unless its value is already zero).",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Randomly select a face-up Complication from among those with the highest value.\n• Set its value to zero.",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -1017,6 +1984,22 @@
       "rarity": "Common",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "getOtherPcs",
+          "promptPlayer",
+          "queueNote"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Under the Bus: Complication for a Coterie-Mate\" | <PLAYER PROMPT> \"Choose another coterie-mate:\" <BUTTON-ROW: Other PCs> <THEN> When this result is applied, that coterie-mate draws a Complication in Tabletop Simulator and resolves it. Its Value is 0.",
+        "baseBroadcast": "\"Under the Bus: <OTHER PC> will draw a Complication in Tabletop Simulator and resolve it. Its Value is 0.\"",
+        "enhancedQueued": "\"Under the Bus (Enhanced): Enhanced Complication for a Coterie-Mate\" | <PLAYER PROMPT> \"Choose another coterie-mate:\" <BUTTON-ROW: Other PCs> <THEN> When this result is applied, that coterie-mate draws a Complication in Tabletop Simulator, enhances it, and resolves it. Its Value is 0.",
+        "enhancedBroadcast": "\"Under the Bus (Enhanced): <OTHER PC> will draw a Complication in Tabletop Simulator, enhance it, and resolve it. Its Value is 0.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -1033,6 +2016,24 @@
       "rarity": "Uncommon",
       "value": 1,
       "requiresPause": true,
+      "automation": {
+        "helpers": [
+          "lock",
+          "promptFaceUp",
+          "resolveAgain",
+          "enhanceCard",
+          "unlock"
+        ],
+        "isImmediate": true,
+        "baseImmediate": "• LOCK UNTIL RESOLVED: \"End Game\", \"Player Can Flip Cards\"\nRESOLUTION:\n• Highlight all face-up Complication cards EXCEPT this card.\n• Prompt the player to chose one of the highlighted cards.\n• Reapply the chosen card's effects in full, as if it were just flipped. Store a reference to this chosen card, in case this Complication is Enhanced by a future card effect.\n• Release LOCK and DEFER.",
+        "enhancedImmediate": "• (In Addition to Base Effect)\n• Enhance the chosen Complication (this will apply the Enhanced effect, which is the only impact of the Enhanced version of this card -- no further steps are necessary)",
+        "baseQueued": "",
+        "baseBroadcast": "",
+        "enhancedQueued": "",
+        "enhancedBroadcast": "",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,
@@ -1049,6 +2050,20 @@
       "rarity": "Common",
       "value": 2,
       "requiresPause": false,
+      "automation": {
+        "helpers": [
+          "queueConditions"
+        ],
+        "isImmediate": false,
+        "baseImmediate": "",
+        "enhancedImmediate": "",
+        "baseQueued": "\"Weight of the World: −2 Physical\" | Apply Base CONDITION.",
+        "baseBroadcast": "\"Weight of the World: <PC> suffers a −2 penalty to Physical rolls until the end of Session <SESSION NUM>.\"",
+        "enhancedQueued": "\"Weight of the World (Enhanced): −2 Physical\" | Apply Enhanced CONDITION.",
+        "enhancedBroadcast": "\"Weight of the World (Enhanced): <PC> suffers a −2 penalty to Physical rolls until the end of Session <SESSION NUM>.\"",
+        "baseMechanics": "",
+        "enhancedMechanics": ""
+      },
       "rollTypes": {
         "standard": true,
         "discipline": true,

@@ -38,6 +38,27 @@ test('parses Requires Pause, Dashboard Prompt and condition fields', () => {
   assert.match(render(cards), /requiresPause = false/);
   assert.match(render(cards), /condition = \{/);
 });
+test('reads helper names and message columns from the authoring tab', () => {
+  const header = [
+    'Index','Name','Category','Rarity','Value','Standard Roll Okay','Discipline Roll Okay','Willpower Roll Ok','Launch Roll Ok','Goal Roll Ok',
+    'DESIGN COMPLETE?','Is Immediate','Player Companion Base Functionality - Queued','Player Companion Base Functionality - Broadcast',
+    'Player Companion Enhanced Functionality - Queued','Player Companion Enhanced Functionality - Broadcast','Helper Functions',
+    'Title','Style','Color','Base Description','Base Mechanics','Enhanced Description','Enhanced Mechanics','Base Duration','Enhanced Duration',
+  ];
+  const row = [
+    '1','A Matter of Pride','','Uncommon','1','TRUE','TRUE','TRUE','TRUE','TRUE','✔️','FALSE',
+    '"A Matter of Pride: Aggravated WP Damage" | Deal one point.','"A Matter of Pride: spoken."',
+    '"A Matter of Pride (Enhanced): Aggravated WP Damage" | Deal two.','"A Matter of Pride (Enhanced): spoken."','queueTracker',
+    '','','','','','','','','',
+  ];
+  const cards = parseCards([header, row, ['','Blacker Powder','','Rare','0','TRUE','TRUE','TRUE','TRUE','TRUE','❌','FALSE','','','','','',]]);
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards[0].automation.helpers, ['queueTracker']);
+  assert.equal(cards[0].automation.isImmediate, false);
+  assert.match(cards[0].automation.baseQueued, /Aggravated WP Damage/);
+  assert.equal(cards[0].requiresPause, false);
+  assert.match(render(cards), /queueTracker/);
+});
 test('parses duration and style helpers', () => {
   assert.deepEqual(parseDuration('Session:+1', 'd', 'x'), { kind: 'EndOfSession', offset: 1 });
   assert.deepEqual(parseDuration('Manual', 'd', 'x'), { kind: 'Manual', offset: null });

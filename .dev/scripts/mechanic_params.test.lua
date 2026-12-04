@@ -38,6 +38,11 @@ assert(MP.advantageDelta(advantages, "Status", "Clan Malkavian") == 0, "the othe
 assert(MP.advantageDelta(advantages, "Resources", "") == 2, "resources delta")
 
 assert(MP.parse("WPRerollLink:aishe").pcKey == "aishe", "link key")
+
+local humanityStats = { humanity = { base = 7, temp = 0, stains = 1 } }
+assert(MP.dotKey(humanityStats, "Humanity") == "humanity", "humanity is a tracker StatMod")
+local _, humanityDisabled = MP.collectStatMods(humanityStats, { ["StatMod:humanity:-1"] = true })
+assert(humanityDisabled.humanity == 1, "ennui disables one humanity box")
 assert(MP.parse("WPRerollLink:") == nil, "empty link")
 assert(MP.parse("NoResonance").kind == "NoResonance", "no resonance")
 assert(MP.hasNoResonance({ NoResonance = true }) == true, "no resonance is on")

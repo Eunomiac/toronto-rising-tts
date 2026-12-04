@@ -98,18 +98,23 @@ function PSC.effectiveTempForDot(stats, resolvedStatChanges, dotKey)
   return baseT + add
 end
 
---- Max tracker boxes: base + temp + merged condition statChanges.
---- Shared by damage overflow, remorse pool, derived condition derive, and EffectiveStats.
+--- Max tracker boxes: base + temp + merged condition statChanges − disabled overlay.
+--- The disabled count is not stored on the tracker. Stains and damage still sit on the shorter track.
 --- @param stats table|nil
 --- @param resolvedStatChanges table|nil
 --- @param trackerKey string health|willpower|humanity
+--- @param resolvedStatDisabled table|nil
 --- @return number
-function PSC.trackerMaxFromStats(stats, resolvedStatChanges, trackerKey)
+function PSC.trackerMaxFromStats(stats, resolvedStatChanges, trackerKey, resolvedStatDisabled)
   local base = 0
   if type(stats) == "table" and type(stats[trackerKey]) == "table" then
     base = tonumber(stats[trackerKey].base) or 0
   end
-  return base + PSC.effectiveTempForAggregate(stats, resolvedStatChanges, trackerKey)
+  local disabled = 0
+  if type(resolvedStatDisabled) == "table" then
+    disabled = math.max(0, math.floor(tonumber(resolvedStatDisabled[trackerKey]) or 0))
+  end
+  return math.max(0, base + PSC.effectiveTempForAggregate(stats, resolvedStatChanges, trackerKey) - disabled)
 end
 
 --- Dot-line rating: base + temp + condition delta, clamped.

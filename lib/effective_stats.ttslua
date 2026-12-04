@@ -19,8 +19,8 @@ local BPDer = require("lib.blood_potency_derived")
 --- @param statChanges table|nil
 --- @param trackerKey string
 --- @return number
-function ES.trackerMaxFromStats(stats, statChanges, trackerKey)
-  return PSC.trackerMaxFromStats(stats, statChanges, trackerKey)
+function ES.trackerMaxFromStats(stats, statChanges, trackerKey, statDisabled)
+  return PSC.trackerMaxFromStats(stats, statChanges, trackerKey, statDisabled)
 end
 
 --- Blood Potency rating including condition deltas (legacy number/table shapes).
@@ -138,7 +138,7 @@ local function buildContext(playerID)
   --- @param key string health|willpower|humanity
   --- @return number
   function ctx.trackerMax(key)
-    return ES.trackerMaxFromStats(stats, statChanges, key)
+    return ES.trackerMaxFromStats(stats, statChanges, key, statDisabled)
   end
 
   function ctx.humanityLineLen()

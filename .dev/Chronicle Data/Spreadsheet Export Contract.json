@@ -330,7 +330,7 @@
     },
     {
       "name": "EXPORT_COMPLICATIONS",
-      "rangeAtVerification": "FU2:GH3001",
+      "rangeAtVerification": "GE2:HI2999",
       "headers": [
         "Index",
         "Name",
@@ -345,19 +345,26 @@
         "Willpower",
         "Launch",
         "Goal",
-        "Requires Pause",
-        "Function Calls",
         "Condition Title",
         "Condition Subtitle",
         "Condition Style",
         "Condition Color",
-        "Dashboard Prompt",
         "Condition Base Description",
         "Condition Enhanced Description",
         "Condition Base Duration",
-        "Condition Enhanced Duration"
+        "Condition Enhanced Duration",
+        "Is Immediate",
+        "Player Companion Base Functionality - Immediate",
+        "Player Companion Enhanced Functionality - Immediate",
+        "Player Companion Base Functionality - Queued",
+        "Player Companion Base Functionality - Broadcast",
+        "Player Companion Enhanced Functionality - Queued",
+        "Player Companion Enhanced Functionality - Broadcast",
+        "Helper Functions",
+        "Base Mechanics",
+        "Enhanced Mechanics"
       ],
-      "source": "Toronto Rising Decks: completed [CPL] Cards and automation keys",
+      "source": "Toronto Rising Decks: completed [CPL] Cards. Helper Functions, the immediate and queued instructions, the broadcast lines, and the condition mechanic ids are part of this export.",
       "verifiedRows": 66,
       "currentImporters": [
         ".dev/scripts/import_complications_from_sheet.js"

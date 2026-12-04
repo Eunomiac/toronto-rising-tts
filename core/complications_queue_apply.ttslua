@@ -1,0 +1,133 @@
+-- Apply a finished web-deck queue into the table.
+-- The Tabletop Simulator deck and board are not involved. The phone already played the cards.
+
+local Q = {}
+
+local TRACKERS = { health = "health", willpower = "willpower" }
+
+local function playerId(color)
+    local C = require("lib.constants")
+    local pid = C.SeatColorToPlayerID and C.SeatColorToPlayerID[color]
+    if type(pid) ~= "string" or pid == "" then
+        return nil, "That seat has no character."
+    end
+    return pid
+end
+
+local function applyTracker(color, data)
+    local tracker = type(data.tracker) == "string" and data.tracker or ""
+    local amount = tonumber(data.amount) or 0
+    if tracker == "hunger" then
+        local S = require("core.state")
+        local hunger = tonumber(S.getPlayerVal(color, "hunger")) or 0
+        local nextHunger = math.max(0, math.min(5, hunger + amount))
+        S.setPlayerVal(color, "hunger", nextHunger)
+        return nil
+    end
+    if tracker == "humanity" then
+        local P = require("lib.pc_stats")
+        return P.applyHumanityStainDelta(color, amount)
+    end
+    local which = TRACKERS[tracker]
+    if which == nil then
+        return "Unknown tracker " .. tracker
+    end
+    local superficial = data.damageType == "aggravated" and 0 or amount
+    local aggravated = data.damageType == "aggravated" and amount or 0
+    local P = require("lib.pc_stats")
+    P.applyDamageOrHeal(color, which, superficial, aggravated)
+    return nil
+end
+
+local function applyCondition(color, data)
+    local pid, err = playerId(color)
+    if pid == nil then
+        return err
+    end
+    local mechanic = type(data.mechanics) == "string" and data.mechanics or ""
+    if mechanic ~= "" then
+        local Mechanics = require("core.mechanics")
+        for id in mechanic:gmatch("[^,]+") do
+            local trimmed = (id:gsub("^%s+", ""):gsub("%s+$", ""))
+            if trimmed ~= "" then
+                Mechanics.setManual(pid, trimmed, true)
+            end
+        end
+    end
+    local title = type(data.title) == "string" and data.title or ""
+    if title == "" then
+        return nil
+    end
+    local S = require("core.state")
+    local session = math.floor(tonumber(S.getStateVal("sessionNum")) or 1)
+    local offset = math.floor(tonumber(data.durationOffset) or 1)
+    local PC = require("core.personal_conditions")
+    local fields = {
+        title = title,
+        description = type(data.description) == "string" and data.description or "",
+        displayType = type(data.style) == "string" and data.style or "general",
+        displayOnSheet = true,
+        mechanic = mechanic ~= "" and mechanic or nil,
+    }
+    if data.durationKind == "Manual" then
+        fields.kind = "Manual"
+    else
+        fields.kind = "EndOfSession"
+        fields.session = session + math.max(0, offset)
+    end
+    local addErr = PC.addCard(color, fields)
+    return addErr
+end
+
+local function applyOne(color, item)
+    if type(item) ~= "table" then
+        return nil
+    end
+    local styles = item.styles
+    if type(styles) == "table" then
+        for _, style in ipairs(styles) do
+            if style == "negated" then
+                return nil
+            end
+        end
+    end
+    local data = type(item.effectData) == "table" and item.effectData or {}
+    local helper = item.helper or data.helper
+    if helper == "queueTracker" then
+        return applyTracker(color, data)
+    end
+    if helper == "queueXP" then
+        local pid = playerId(color)
+        if pid == nil then
+            return "That seat has no character."
+        end
+        require("core.xp_log").appendEntry(pid, tonumber(data.amount) or 0, tostring(data.note or item.listDisplay or "Complication"))
+        return nil
+    end
+    if helper == "queueConditions" then
+        return applyCondition(color, data)
+    end
+    return nil
+end
+
+function Q.apply(color, queue)
+    if type(queue) ~= "table" then
+        return nil
+    end
+    local lines = {}
+    for _, item in ipairs(queue) do
+        local err = applyOne(color, item)
+        if err then
+            return err
+        end
+        if type(item) == "table" and type(item.broadcastMsg) == "string" and item.broadcastMsg ~= "" then
+            lines[#lines + 1] = item.broadcastMsg
+        end
+    end
+    if #lines > 0 then
+        print(table.concat(lines, "\n"))
+    end
+    return nil
+end
+
+return Q

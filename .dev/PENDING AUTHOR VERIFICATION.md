@@ -31,6 +31,10 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🔴 TOR-832 — Apply the web Deck of Complications queue in TTS
+
+**How to verify:** Save & Play. On the phone, finish a Deck of Complications that flipped A Matter of Pride. On the Storyteller Dashboard, press Apply for that finished game. The roll’s margin changes, and that character takes one aggravated Willpower. The spoken line shows in the Tabletop Simulator console. For Ennui, the Humanity track should be one box shorter until that condition ends. The table’s own Complications board is not part of this check.
+
 #### 🔴 TOR-831 — Chronicle snapshot sends Background/Merit category and skill specialties
 
 **How to verify:** Save & Play so the projects snapshot includes advantage `category`. Restart or refresh the Storyteller Dashboard so it can push a live chronicle snapshot. On the companion Project Dashboard, open a Submitted project as Storyteller. In the Skill dropdown, a skill that has specialties should list them after the rating (for example Investigation (2) (Dead-Reckoning)). In the Advantage dropdown, Backgrounds should sort above Merits, and Merits should look italic and a bit dimmer.

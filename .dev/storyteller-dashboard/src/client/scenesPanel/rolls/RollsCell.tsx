@@ -1027,22 +1027,34 @@ function FinishedDeckGames(): ReactElement | null {
       return;
     }
     setBusy(row.sessionId);
-    void fetch("/api/complications/apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        roomId: row.roomId,
-        color: row.subject.color,
-        rollId: row.subject.rollId,
-        finalTotal: row.finalTotal,
-        // Companion subject snapshot — TTS only keeps the last history row per seat,
-        // so Apply can still rebuild the target when that roll has rolled off.
-        margin: row.subject.margin,
-        rollType: row.subject.rollType,
-        result: row.subject.result,
-        playerLabel: row.subject.playerLabel,
-      }),
-    })
+    void fetch(`/api/complications/room/${encodeURIComponent(row.roomId)}`)
+      .then((response) => response.json())
+      .then((state: { queue?: { id?: string; broadcastMsg?: string; listDisplay?: string }[]; storytellerPrompts?: { text?: string; cardId?: string }[] }) => {
+        const queue = Array.isArray(state.queue) ? state.queue.map((item) => ({ ...item })) : [];
+        for (const prompt of state.storytellerPrompts || []) {
+          const answer = window.prompt(prompt.text || "Storyteller choice");
+          if (!answer) continue;
+          const line = queue.find((item) => item.id === prompt.cardId);
+          if (!line) continue;
+          line.listDisplay = `${line.listDisplay || ""} — ${answer}`;
+          line.broadcastMsg = `${line.broadcastMsg || ""} ${answer}`.trim();
+        }
+        return fetch("/api/complications/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            roomId: row.roomId,
+            color: row.subject.color,
+            rollId: row.subject.rollId,
+            finalTotal: row.finalTotal,
+            queue,
+            margin: row.subject.margin,
+            rollType: row.subject.rollType,
+            result: row.subject.result,
+            playerLabel: row.subject.playerLabel,
+          }),
+        });
+      })
       .then(async (response) => {
         const body = (await response.json()) as {
           error?: string;

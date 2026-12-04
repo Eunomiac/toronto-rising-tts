@@ -64,6 +64,8 @@ export async function fetchComplicationsRoomState(roomId: string): Promise<{
   rollId: string;
   rollType: string;
   originalMargin: number;
+  queue: unknown[];
+  storytellerPrompts: { cardId?: string; text?: string }[];
 }> {
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const response = await fetch(
@@ -83,6 +85,8 @@ export async function fetchComplicationsRoomState(roomId: string): Promise<{
       margin?: number;
     };
     totals?: { adjustedMargin?: number; originalMargin?: number };
+    queue?: unknown[];
+    storytellerPrompts?: { cardId?: string; text?: string }[];
   };
   return {
     ended: body.ended === true,
@@ -101,6 +105,8 @@ export async function fetchComplicationsRoomState(roomId: string): Promise<{
         : typeof body.totals?.originalMargin === "number"
           ? body.totals.originalMargin
           : 0,
+    queue: Array.isArray(body.queue) ? body.queue : [],
+    storytellerPrompts: Array.isArray(body.storytellerPrompts) ? body.storytellerPrompts : [],
   };
 }
 

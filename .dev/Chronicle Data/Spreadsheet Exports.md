@@ -59,7 +59,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 | EXPORT_MEMORIAM | 50 | 26 | Approved MEMORIAMS records and the existing runtime key transformations |
 | EXPORT_WEATHER | 366 | 4 | WEATHER month, temperature, day, and DayCodes columns |
 | EXPORT_SKYBOXES | 95 | 4 | Authored site names/availability and the API workbook's non-site keyed definitions |
-| EXPORT_COMPLICATIONS | 66 | 24 | Toronto Rising Decks → [CPL] Cards, automation keys, pause/prompt flags, personal condition fields |
+| EXPORT_COMPLICATIONS | 66 | 31 | Toronto Rising Decks → [CPL] Cards, helper names, immediate and queued instructions, broadcast lines, condition text and mechanic ids |
 | EXPORT_COMPULSIONS | 36 | 11 | Toronto Rising Decks → COM_DEFINITIONS joined to COM_VARIANTS |
 | EXPORT_DISCIPLINES | 382 | 15 | V5: DISCIPLINES → normalized in the Toronto Rising export |
 

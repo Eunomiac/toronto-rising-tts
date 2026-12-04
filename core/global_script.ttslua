@@ -1964,9 +1964,16 @@ function GlobalDashboardComplicationsApply(params)
         return JSON.encode({ ok = false, error = tostring(err) })
     end
     local finishErr = Rolls.finish(target, total, roomId)
+    if finishErr then
+        return JSON.encode({ ok = false, error = tostring(finishErr) })
+    end
+    local queueErr = nil
+    if type(payload.queue) == "table" then
+        queueErr = require("core.complications_queue_apply").apply(color, payload.queue)
+    end
     return JSON.encode({
-        ok = finishErr == nil,
-        error = finishErr and tostring(finishErr) or nil,
+        ok = queueErr == nil,
+        error = queueErr and tostring(queueErr) or nil,
     })
 end
 

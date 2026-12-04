@@ -8,6 +8,7 @@ export type ClientMessage =
 
 export type GameIntent =
   | { op: "flip"; cardId: string }
+  | { op: "answer"; text: string }
   | { op: "stop" }
   | { op: "confirmEnd" }
   | { op: "cancelConfirm" }

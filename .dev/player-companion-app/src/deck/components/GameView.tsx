@@ -4,6 +4,7 @@ import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
 import { Board } from "./Board";
 import { FloatingHud } from "./FloatingHud";
+import { QueuePanel } from "./QueuePanel";
 
 export function GameView({
   roomId,
@@ -62,6 +63,7 @@ export function GameView({
         </button>
       )}
       {!connected && <p className="reconnect-pill">Reconnecting…</p>}
+      <QueuePanel view={view} onIntent={sendIntent} />
       <FloatingHud role={role} view={view} onIntent={sendIntent} />
       <Board
         view={view}

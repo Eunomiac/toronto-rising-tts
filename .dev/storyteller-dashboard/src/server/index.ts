@@ -785,6 +785,9 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         ...(typeof body.playerLabel === "string" && body.playerLabel
           ? { playerLabel: body.playerLabel }
           : {}),
+        ...(Array.isArray((body as { queue?: unknown }).queue)
+          ? { queue: (body as { queue: unknown[] }).queue }
+          : {}),
       });
       const script = `return GlobalDashboardComplicationsApply([===[${payloadJson}]===])`;
       const result = await dashboardTtsBridge.executeLua(script);

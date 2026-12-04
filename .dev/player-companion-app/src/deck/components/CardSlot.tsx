@@ -24,6 +24,7 @@ export function CardSlot({
   slot,
   selected,
   highlighted,
+  spotlighted,
   canFlip,
   storyteller,
   playerChrome,
@@ -36,6 +37,7 @@ export function CardSlot({
   slot: Slot | null;
   selected: boolean;
   highlighted?: boolean;
+  spotlighted?: boolean;
   canFlip: boolean;
   storyteller: boolean;
   playerChrome: boolean;
@@ -139,6 +141,7 @@ export function CardSlot({
         faceUpChrome ? "is-flipped" : "",
         selected && storyteller ? "selected" : "",
         highlighted ? "highlight-pick" : "",
+        spotlighted ? "is-spotlight" : "",
         canFlip ? "flippable" : "",
         playerChrome ? "player-chrome" : "",
       ]

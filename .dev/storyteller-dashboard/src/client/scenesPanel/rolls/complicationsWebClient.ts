@@ -99,6 +99,9 @@ export async function applyComplicationsWebResult(
       color: pending.color,
       rollId: pending.rollId,
       finalTotal: state.finalTotal,
+      queue: Array.isArray((state as { queue?: unknown[] }).queue)
+        ? (state as { queue: unknown[] }).queue
+        : [],
       margin: pending.margin,
       rollType: pending.rollType,
       playerLabel: pending.playerLabel,
