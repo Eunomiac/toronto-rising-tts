@@ -65,7 +65,8 @@ export function CardSlot({
 
   useEffect(() => {
     if (!slot) return;
-    if (slot.up && !wasUp.current) {
+    // Face art arrives only after the server marks the card up — animate then.
+    if (slot.up && !wasUp.current && slot.imageStem) {
       wasUp.current = true;
       flipping.current = true;
       physicalFlip(ref.current, faceSrcFor(slot), () => {
@@ -75,6 +76,9 @@ export function CardSlot({
     }
     if (slot.up && wasUp.current) {
       ref.current?.classList.add("is-flipped");
+    }
+    if (!slot.up) {
+      flipping.current = false;
     }
   }, [slot]);
 
@@ -98,9 +102,12 @@ export function CardSlot({
     return <div className="card-slot empty" aria-hidden />;
   }
 
-  const faceSrc = faceSrcFor(slot);
+  // Local flip bookkeeping only — using slot.up here would flash the face before the animation.
+  const localFaceUp = wasUp.current;
+  // Art is allowed in the DOM only after the public view includes imageStem (face-up).
+  const faceSrc = slot.imageStem ? faceSrcFor(slot) : "";
   const showRevalue =
-    slot.up &&
+    localFaceUp &&
     slot.revalued &&
     Number.isInteger(slot.value) &&
     slot.value >= -5 &&
@@ -112,8 +119,8 @@ export function CardSlot({
       type="button"
       className={[
         "card-slot",
-        slot.up || wasUp.current ? "face-up" : "face-down",
-        slot.up || wasUp.current ? "is-flipped" : "",
+        localFaceUp ? "face-up" : "face-down",
+        localFaceUp ? "is-flipped" : "",
         selected && storyteller ? "selected" : "",
         highlighted ? "highlight-pick" : "",
         canFlip ? "flippable" : "",
@@ -125,13 +132,9 @@ export function CardSlot({
         if (flipping.current) return;
         pressFeedback(ref.current);
         if (!slot.up && canFlip) {
+          // Do not paint the face locally — wait for the revealed public view.
           flipping.current = true;
-          const el = ref.current;
-          physicalFlip(el, faceSrc, () => {
-            wasUp.current = true;
-            flipping.current = false;
-            onFlip();
-          });
+          onFlip();
           return;
         }
         if (slot.up) onSelect();
@@ -156,25 +159,23 @@ export function CardSlot({
       }}
       onPointerEnter={() => {
         if (!ref.current) return;
-        if (!slot.up && !wasUp.current) {
+        if (!localFaceUp) {
           magneticLift(ref.current, true);
           return;
         }
-        if (slot.up || wasUp.current) {
-          onFaceUpEnter(ref.current);
-        }
+        onFaceUpEnter(ref.current);
       }}
       onPointerLeave={() => {
         if (longPress.current) window.clearTimeout(longPress.current);
-        if (!slot.up && !wasUp.current) {
+        if (!localFaceUp) {
           magneticLift(ref.current, false);
           return;
         }
         onFaceUpLeave();
       }}
-      disabled={slot.up || wasUp.current ? false : !canFlip}
+      disabled={localFaceUp ? false : !canFlip}
       aria-label={
-        slot.up || wasUp.current
+        localFaceUp && slot.name
           ? `${slot.name}${slot.enhanced ? " (enhanced)" : ""}${slot.negated ? " (negated)" : ""}`
           : `Face-down complication in slot ${slot.slot}`
       }
@@ -185,9 +186,14 @@ export function CardSlot({
           <img src="/assets/card-back.webp" alt="" draggable={false} />
         </div>
         <div className="face-front">
-          {/* Always mounted so flip/enhance share one image node (no orphan base face). */}
-          <img className="card-face" src={faceSrc} alt="" draggable={false} />
-          {(slot.up || wasUp.current) && slot.negated && (
+          {/* No src while face-down — inspector HTML must not name the card. */}
+          <img
+            className="card-face"
+            {...(faceSrc ? { src: faceSrc } : {})}
+            alt=""
+            draggable={false}
+          />
+          {localFaceUp && slot.negated && (
             <img
               className="card-overlay negated"
               src="/assets/overlays/overlay-negated.webp"

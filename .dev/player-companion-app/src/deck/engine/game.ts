@@ -225,13 +225,49 @@ function passEnhancement(g: GameState, fromId: string, rng: Rng) {
   }
 }
 
+function newPublicId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID().replace(/-/g, "");
+  }
+  return `p${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+}
+
+/** Fill missing opaque ids on cards loaded from older persisted rooms. */
+export function ensureCardPublicIds(g: GameState): boolean {
+  let changed = false;
+  for (const c of Object.values(g.cards)) {
+    if (!c.publicId) {
+      c.publicId = newPublicId();
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Map a client card id (opaque publicId or legacy internal id) to the internal id. */
+export function resolveClientCardId(g: GameState, clientId: string): string | null {
+  if (!clientId) return null;
+  if (g.cards[clientId]) return clientId;
+  for (const c of Object.values(g.cards)) {
+    if (c.publicId === clientId) return c.id;
+  }
+  return null;
+}
+
+function toPublicCardId(g: GameState, internalId: string | null): string | null {
+  if (!internalId) return null;
+  return g.cards[internalId]?.publicId ?? internalId;
+}
+
 export function reveal(
   g: GameState,
-  id: string,
+  clientId: string,
   catalog: CatalogCard[],
   rng: Rng = Math.random,
 ): { ok: boolean; pause: boolean } {
   if (g.ended || g.exhausted || g.mode !== "stop") return { ok: false, pause: false };
+  const id = resolveClientCardId(g, clientId);
+  if (!id) return { ok: false, pause: false };
   const c = g.cards[id];
   if (!c || c.zone !== "slot" || c.up) return { ok: false, pause: false };
   const pause = catalogPause(catalog, c.index);
@@ -544,9 +580,11 @@ export function publicView(g: GameState) {
     id: g.id,
     target: g.target,
     mode: g.mode,
-    selectedIds: [...g.selectedIds],
-    highlightId: g.highlightId,
-    last: g.last,
+    selectedIds: g.selectedIds
+      .map((id) => toPublicCardId(g, id))
+      .filter((id): id is string => !!id),
+    highlightId: toPublicCardId(g, g.highlightId),
+    last: toPublicCardId(g, g.last),
     adjust: g.adjust,
     autoDiscard: g.autoDiscard,
     exhausted: g.exhausted,
@@ -561,10 +599,27 @@ export function publicView(g: GameState) {
       const id = g.slots[i + 1];
       if (!id) return null;
       const c = g.cards[id];
+      // Face-down: no name / stem / index / value — HTML and network must not leak the face.
+      if (!c.up) {
+        return {
+          slot: i + 1,
+          id: c.publicId,
+          up: false,
+          index: 0,
+          name: "",
+          category: "",
+          value: 0,
+          printedValue: 0 as number | "X",
+          enhanced: false,
+          negated: false,
+          revalued: false,
+          imageStem: "",
+        };
+      }
       return {
         slot: i + 1,
-        id: c.id,
-        up: c.up,
+        id: c.publicId,
+        up: true,
         index: c.index,
         name: c.name,
         category: c.category,

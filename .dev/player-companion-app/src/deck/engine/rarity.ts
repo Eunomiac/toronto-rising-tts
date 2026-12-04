@@ -13,6 +13,13 @@ export function copiesForRarity(rarity: string): number {
   return n;
 }
 
+function newPublicId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID().replace(/-/g, "");
+  }
+  return `p${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+}
+
 export function buildDeckInstances(
   catalog: CatalogCard[],
   rollType: string,
@@ -27,6 +34,7 @@ export function buildDeckInstances(
     for (let i = 0; i < copies; i++) {
       out.push({
         id: `${def.index}-${i + 1}`,
+        publicId: newPublicId(),
         index: def.index,
         name: def.name,
         category: def.category,

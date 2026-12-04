@@ -45,7 +45,10 @@ export interface TargetRoll {
 }
 
 export interface CardInstance {
+  /** Internal catalog copy id (`${index}-${copy}`); never send to clients. */
   id: string;
+  /** Opaque client-facing id — stable for the instance, reveals nothing about the face. */
+  publicId: string;
   index: number;
   name: string;
   category: string;

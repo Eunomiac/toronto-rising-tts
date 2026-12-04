@@ -3,6 +3,7 @@ import catalogJson from "../public/data/catalog.json";
 import {
   confirmEnd,
   createGame,
+  ensureCardPublicIds,
   maybeAutoEnd,
   publicView,
   reveal,
@@ -43,6 +44,9 @@ export class GameRoom extends Server<RoomEnv> {
     if (stored) {
       this.game = stored.game;
       this.meta = stored.meta;
+      if (this.game && ensureCardPublicIds(this.game)) {
+        await this.persist();
+      }
     }
   }
 

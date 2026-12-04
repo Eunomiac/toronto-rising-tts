@@ -108,6 +108,23 @@ describe("createGame", () => {
     expect(view.slots.every((s) => s && !s.up)).toBe(true);
     expect(view.deckCount).toBeGreaterThan(0);
   });
+
+  it("redacts face-down identity in the public view", () => {
+    const g = createGame(target, catalog, () => 0);
+    const view = publicView(g);
+    for (const slot of view.slots) {
+      expect(slot).toBeTruthy();
+      expect(slot!.up).toBe(false);
+      expect(slot!.imageStem).toBe("");
+      expect(slot!.name).toBe("");
+      expect(slot!.index).toBe(0);
+      expect(slot!.category).toBe("");
+      expect(slot!.id.includes("-")).toBe(false); // opaque publicId, not `${index}-${copy}`
+    }
+    const internal = g.cards[g.slots[1]!];
+    expect(internal.imageStem.length).toBeGreaterThan(0);
+    expect(view.slots[0]!.id).toBe(internal.publicId);
+  });
 });
 
 describe("reveal + category", () => {
