@@ -101,9 +101,15 @@ export function libraryRowNeedsPlayerAction(
     if (stage === "stake" || stage === "storyteller-finish") {
       return stakeNeedsAttention(row, viewer);
     }
+    // Open Complications decks are player-owned — never Storyteller-actionable.
+    if (stage === "complications" && row.deckRoomId) {
+      return !isStoryteller(viewer) && row.charKey === viewer;
+    }
     return false;
   }
-  return Boolean(row.deckRoomId);
+  // Table-roll / standalone decks: flash for the owning player only.
+  if (!row.deckRoomId) return false;
+  return !isStoryteller(viewer) && row.charKey === viewer;
 }
 
 export function deckHref(row: LibrarySession, user: CompanionUser): string {

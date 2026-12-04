@@ -30,7 +30,6 @@ import {
   projectLabel,
   projectSection,
   requiredStake,
-  roomNeedsPlayer,
   seedDebugProjects,
   sourcePaid,
   stakeNeedsAttention,
@@ -563,22 +562,16 @@ type BoardTarget = CharacterKey | typeof STORYTELLER_KEY;
 
 /**
  * Lower number = earlier on the Storyteller overview board.
- * For Complications, ST-needed decks (`WAIT FOR ST…`) sort before player-turn decks (`READY!`).
+ * Open Complications decks are player-owned (no ST pause) — sort after ST-actionable work.
  */
-function storytellerActionRank(
-  row: LibrarySession,
-  waitingDeckIds?: ReadonlySet<string>,
-): number {
+function storytellerActionRank(row: LibrarySession): number {
   if (row.status === "abandoned" || row.stage === "abandoned") return 80;
   if (row.status === "finished") return 70;
   const stage = row.stage;
   const isComplications =
     Boolean(row.deckRoomId) &&
     (row.kind === "table-roll" || stage === "complications");
-  if (isComplications) {
-    const playerTurn = waitingDeckIds?.has(row.id) === true;
-    return playerTurn ? 7 : 5;
-  }
+  if (isComplications) return 15;
   if (row.kind !== "project-launch") return 90;
   if (stage === "for-review") return 0;
   if (stage === "submitted") return 1;
@@ -593,7 +586,6 @@ function storytellerActionRank(
 function cardPropsForProject(
   row: LibrarySession,
   viewer: CompanionUser,
-  waitingDeckIds?: ReadonlySet<string>,
 ): {
   cardType:
     | "draft"
@@ -676,13 +668,12 @@ function cardPropsForProject(
     };
   }
   if (row.status === "open" && row.stage === "complications" && row.deckRoomId) {
-    const playerTurn = waitingDeckIds?.has(row.id) === true;
     return {
-      cardType: playerTurn ? "complications-waiting" : "complications",
-      banner: playerTurn ? "READY!" : "WAIT FOR ST...",
+      cardType: "complications",
+      banner: "COMPLICATIONS",
       icon: "/assets/icons/projects/project-complications.svg",
-      // Player-turn decks glow for the player; ST-needed decks glow for the Storyteller.
-      attention: playerTurn ? !storyteller : storyteller,
+      // Open decks are player-owned — glow for the player, not the Storyteller.
+      attention: !storyteller,
     };
   }
   return {
@@ -924,7 +915,6 @@ export function ProjectDashboard({
   const [titlePrompt, setTitlePrompt] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
-  const [waitingDeckIds, setWaitingDeckIds] = useState<ReadonlySet<string>>(new Set());
 
   const listAs: CompanionUser = storyteller ? "storyteller" : user;
 
@@ -1037,18 +1027,16 @@ export function ProjectDashboard({
     return projects
       .filter(storytellerCanAct)
       .sort((a, b) => {
-        const rank =
-          storytellerActionRank(a, waitingDeckIds) - storytellerActionRank(b, waitingDeckIds);
+        const rank = storytellerActionRank(a) - storytellerActionRank(b);
         if (rank !== 0) return rank;
         return projectLabel(a).localeCompare(projectLabel(b));
       });
-  }, [overview, projects, waitingDeckIds]);
+  }, [overview, projects]);
 
   const sortForStorytellerAction = (list: LibrarySession[]) => {
     if (!storyteller) return list;
     return [...list].sort((a, b) => {
-      const rank =
-        storytellerActionRank(a, waitingDeckIds) - storytellerActionRank(b, waitingDeckIds);
+      const rank = storytellerActionRank(a) - storytellerActionRank(b);
       if (rank !== 0) return rank;
       return projectLabel(a).localeCompare(projectLabel(b));
     });
@@ -1098,27 +1086,6 @@ export function ProjectDashboard({
         (overview || (boardCharKey != null && row.charKey !== boardCharKey)),
     ),
   );
-
-  useEffect(() => {
-    let alive = true;
-    const decks = boardRows.filter((row) => isOpenDeckRow(row));
-    if (decks.length === 0) {
-      setWaitingDeckIds(new Set());
-      return;
-    }
-    void Promise.all(
-      decks.map(async (row) => {
-        const waiting = row.deckRoomId ? await roomNeedsPlayer(row.deckRoomId) : false;
-        return waiting ? row.id : null;
-      }),
-    ).then((ids) => {
-      if (!alive) return;
-      setWaitingDeckIds(new Set(ids.filter((id): id is string => Boolean(id))));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [boardRows]);
 
   const joinFor = (row: LibrarySession) => {
     if (storyteller) {
@@ -1347,7 +1314,7 @@ export function ProjectDashboard({
         <section className="project-dashboard-section project-dashboard-section-overview">
           <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
             {overviewProjects.map((row) => {
-              const props = cardPropsForProject(row, user, waitingDeckIds);
+              const props = cardPropsForProject(row, user);
               const openDeck =
                 row.stage === "complications" && row.deckRoomId
                   ? () => onOpen(deckHref(row, user))
@@ -1489,15 +1456,13 @@ export function ProjectDashboard({
                 />
               );
             })}
-            {ownDecks.map((row) => {
-              const waiting = waitingDeckIds.has(row.id);
-              return (
+            {ownDecks.map((row) => (
                 <ProjectCard
                   key={row.id}
-                  cardType={waiting ? "complications-waiting" : "complications"}
-                  banner={waiting ? "READY!" : "WAIT FOR ST..."}
+                  cardType="complications"
+                  banner="COMPLICATIONS"
                   icon="/assets/icons/projects/project-complications.svg"
-                  attention={waiting ? !storyteller : storyteller}
+                  attention={!storyteller}
                   title={
                     row.kind === "project-launch"
                       ? projectLabel(row)
@@ -1506,8 +1471,7 @@ export function ProjectDashboard({
                   ownerColor={characterSeatHex(row.charKey)}
                   onClick={() => onOpen(deckHref(row, user))}
                 />
-              );
-            })}
+            ))}
           </div>
         </section>
       )}

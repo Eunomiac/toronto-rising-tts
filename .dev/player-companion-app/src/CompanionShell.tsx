@@ -155,14 +155,14 @@ export function CompanionShell() {
     if (!route.token) {
       return (
         <>
-          <Atmosphere />
+          <Atmosphere showParticles={false} />
           <main className="companion-login"><h1>This game link is missing its token.</h1></main>
         </>
       );
     }
     return (
       <>
-        <Atmosphere />
+        <Atmosphere showParticles={false} />
         <Suspense fallback={<main className="companion-login"><p>Opening the game…</p></main>}>
           <DeckScreen roomId={route.roomId} role={route.role} token={route.token} />
         </Suspense>

@@ -65,6 +65,13 @@ describe("library token", () => {
     expect(libraryRowNeedsPlayerAction(stakeRow, "aishe")).toBe(false);
     expect(libraryRowNeedsPlayerAction(stakeRow, "rashid")).toBe(true);
   });
+
+  it("treats open Complications decks as player-owned", () => {
+    const deck = projectRow("complications", { deckRoomId: "room-1" });
+    expect(libraryRowNeedsPlayerAction(deck, "aishe")).toBe(true);
+    expect(libraryRowNeedsPlayerAction(deck, "storyteller")).toBe(false);
+    expect(libraryRowNeedsPlayerAction(deck, "rashid")).toBe(false);
+  });
 });
 
 describe("approve and endDate", () => {

@@ -241,13 +241,9 @@ export function reveal(
     c.enhanced = true;
     g.enhanceNext = false;
   }
-  if (pause) {
-    g.selectedIds = [id];
-    g.mode = "select";
-  } else {
-    g.selectedIds = [];
-    g.mode = "stop";
-  }
+  // requiresPause no longer parks for Storyteller — player keeps flipping in "stop".
+  g.selectedIds = [];
+  g.mode = "stop";
   g.highlightId = null;
   restrictCategory(g, c.category, rng);
   touch(g);
@@ -272,7 +268,7 @@ export function discardCard(
   c.up = false;
   c.negated = false;
   removeFromSelection(g, cardId);
-  g.mode = "select";
+  g.mode = "stop";
   if (c.category !== "") {
     const matching = Object.keys(g.cards)
       .filter(
@@ -492,8 +488,9 @@ export function pickRandomSelected(
   return winner;
 }
 
+/** @deprecated Prefer confirmEnd — player ends without Storyteller confirm. */
 export function requestStop(g: GameState) {
-  if (g.ended || g.mode === "select") return false;
+  if (g.ended) return false;
   g.mode = "confirm";
   touch(g);
   return true;

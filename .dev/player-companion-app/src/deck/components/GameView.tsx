@@ -3,7 +3,6 @@ import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
 import { Board } from "./Board";
 import { FloatingHud } from "./FloatingHud";
-import { MuteButton } from "./MuteButton";
 
 export function GameView({
   roomId,
@@ -21,7 +20,6 @@ export function GameView({
   if (error && !view) {
     return (
       <div className="page error">
-        <MuteButton />
         <h1>Deck of Complications</h1>
         <p>{error}</p>
       </div>
@@ -31,7 +29,6 @@ export function GameView({
   if (!view) {
     return (
       <div className="page loading">
-        <MuteButton />
         <p>{connected ? "Loading the board…" : "Connecting…"}</p>
       </div>
     );
@@ -39,7 +36,6 @@ export function GameView({
 
   return (
     <div className={`page game immersive role-${role}`}>
-      <MuteButton />
       {role === "storyteller" && playerUrl && (
         <button
           type="button"
@@ -62,8 +58,6 @@ export function GameView({
             sendIntent({ op: "flip", cardId });
           });
         }}
-        onToggleSelect={(cardId) => sendIntent({ op: "toggleSelect", cardId })}
-        onIntent={sendIntent}
       />
       {error && <p className="banner error">{error}</p>}
     </div>

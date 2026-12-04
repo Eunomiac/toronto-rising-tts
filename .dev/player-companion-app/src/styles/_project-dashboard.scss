@@ -1225,7 +1225,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
   }
 
-  // `button.project-modal__close` beats `.companion-column button { font: inherit }`.
+  // `button.project-modal__close` beats `.companion-library button { font: inherit }`.
   button#{&}__close,
   &__close {
     display: inline-flex;

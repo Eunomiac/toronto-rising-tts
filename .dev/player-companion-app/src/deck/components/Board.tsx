@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { ClientRole } from "../engine/types";
@@ -13,7 +13,6 @@ import {
 } from "../motion";
 import { playSfx } from "../audio/sfx";
 import { CardSlot } from "./CardSlot";
-import { CardRadialMenu } from "./CardRadialMenu";
 
 gsap.registerPlugin(useGSAP);
 
@@ -21,14 +20,13 @@ export function Board({
   view,
   role,
   onFlip,
-  onToggleSelect,
-  onIntent,
 }: {
   view: PublicGameView;
   role: ClientRole;
   onFlip: (cardId: string) => void;
-  onToggleSelect: (cardId: string) => void;
-  onIntent: (intent: GameIntent) => void;
+  /** @deprecated Storyteller select/radial removed — kept optional for call-site compatibility. */
+  onToggleSelect?: (cardId: string) => void;
+  onIntent?: (intent: GameIntent) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -39,14 +37,6 @@ export function Board({
   const prevSlots = useRef<(string | null)[]>([]);
   const leapDismiss = useRef<(() => void) | null>(null);
   const lastHighlight = useRef<string | null>(null);
-
-  const [radial, setRadial] = useState<{
-    x: number;
-    y: number;
-    cardId: string;
-  } | null>(null);
-
-  const closeMenus = useCallback(() => setRadial(null), []);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -135,13 +125,9 @@ export function Board({
     !view.ended &&
     view.mode === "stop" &&
     !view.exhausted &&
-    (role === "player" || role === "storyteller");
+    role === "player";
 
-  const storyteller = role === "storyteller";
   const playerChrome = role === "player";
-  const radialSlot = radial
-    ? view.slots.find((s) => s?.id === radial.cardId)
-    : null;
 
   return (
     <div className="playmat-wrap" ref={rootRef}>
@@ -154,29 +140,15 @@ export function Board({
                 <CardSlot
                   key={slot?.id ?? `empty-${index}`}
                   slot={slot}
-                  selected={
-                    !!slot && view.selectedIds.includes(slot.id)
-                  }
+                  selected={false}
                   highlighted={!!slot && slot.id === view.highlightId}
                   canFlip={!!slot && !slot.up && canFlip}
-                  storyteller={storyteller}
+                  storyteller={false}
                   playerChrome={playerChrome}
                   onFlip={() => slot && onFlip(slot.id)}
-                  onSelect={() => {
-                    if (!slot?.up || !storyteller) return;
-                    onToggleSelect(slot.id);
-                    setRadial(null);
-                  }}
-                  onContextMenu={(e) => {
-                    if (!slot?.up || !storyteller) return;
-                    setRadial({
-                      x: e.clientX,
-                      y: e.clientY,
-                      cardId: slot.id,
-                    });
-                  }}
+                  onSelect={() => {}}
+                  onContextMenu={() => {}}
                   onFaceUpEnter={(el) => {
-                    if (storyteller) return;
                     if (leapDismiss.current) return;
                     pauseRock();
                     const { dismiss } = leapToRead({
@@ -198,20 +170,6 @@ export function Board({
           </div>
         </div>
       </div>
-
-      {storyteller && radial && radialSlot && (
-        <CardRadialMenu
-          x={radial.x}
-          y={radial.y}
-          cardId={radial.cardId}
-          enhanced={radialSlot.enhanced}
-          negated={radialSlot.negated}
-          value={radialSlot.value}
-          revalued={radialSlot.revalued}
-          onIntent={onIntent}
-          onClose={closeMenus}
-        />
-      )}
     </div>
   );
 }

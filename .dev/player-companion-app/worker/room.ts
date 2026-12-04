@@ -1,29 +1,11 @@
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import catalogJson from "../public/data/catalog.json";
 import {
-  adjust,
-  armSelect,
-  cancelConfirm,
-  candidates,
-  clearSelection,
   confirmEnd,
   createGame,
-  discardCard,
   maybeAutoEnd,
-  pickRandomSelected,
   publicView,
-  requestStop,
-  resumePlay,
   reveal,
-  selectCard,
-  setAdjust,
-  setCardValue,
-  setMargin,
-  setModeStop,
-  toggleCategories,
-  toggleEnhance,
-  toggleNegate,
-  toggleSelect,
   type PublicGameView,
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
@@ -231,16 +213,20 @@ export class GameRoom extends Server<RoomEnv> {
 
   applyIntent(role: ClientRole, intent: GameIntent) {
     const g = this.game!;
-    if (g.ended && intent.op !== "confirmEnd") {
+    if (g.ended && intent.op !== "confirmEnd" && intent.op !== "stop") {
       throw new Error("This game has already ended.");
     }
 
     if (role === "observer") {
       throw new Error("Watchers cannot play.");
     }
-    const playerAllowed = new Set(["flip", "stop"]);
-    if (role === "player" && !playerAllowed.has(intent.op)) {
-      throw new Error("Only the Storyteller can do that.");
+    // Player owns the deck end-to-end. Storyteller cannot seize or mutate play.
+    if (role !== "player") {
+      throw new Error("Only the seated player can play this deck.");
+    }
+    const playerAllowed = new Set(["flip", "stop", "confirmEnd"]);
+    if (!playerAllowed.has(intent.op)) {
+      throw new Error("That action is not available.");
     }
 
     switch (intent.op) {
@@ -251,93 +237,9 @@ export class GameRoom extends Server<RoomEnv> {
         maybeAutoEnd(g);
         break;
       }
-      case "stop": {
-        if (role === "player") {
-          requestStop(g);
-          break;
-        }
-        if (g.mode === "select") {
-          setModeStop(g);
-        } else if (g.mode === "confirm") {
-          confirmEnd(g);
-        } else {
-          requestStop(g);
-        }
-        break;
-      }
+      case "stop":
       case "confirmEnd":
-        if (role !== "storyteller") throw new Error("Only the Storyteller can confirm.");
         confirmEnd(g);
-        break;
-      case "cancelConfirm":
-        cancelConfirm(g);
-        break;
-      case "resume":
-        resumePlay(g);
-        break;
-      case "forceSelect":
-        if (role !== "storyteller") throw new Error("ST only");
-        armSelect(g);
-        break;
-      case "toggleSelect":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!toggleSelect(g, intent.cardId)) throw new Error("Cannot select that card.");
-        break;
-      case "clearSelection":
-        if (role !== "storyteller") throw new Error("ST only");
-        clearSelection(g);
-        break;
-      case "select":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!selectCard(g, intent.cardId)) throw new Error("Cannot select that card.");
-        break;
-      case "enhance":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!toggleEnhance(g, intent.cardId)) throw new Error("Cannot enhance that card.");
-        break;
-      case "negate":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!toggleNegate(g, intent.cardId)) throw new Error("Cannot negate that card.");
-        break;
-      case "discard":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!discardCard(g, intent.cardId)) throw new Error("Cannot discard that card.");
-        break;
-      case "setValue":
-        if (role !== "storyteller") throw new Error("ST only");
-        if (!setCardValue(g, intent.cardId, intent.value)) {
-          throw new Error("Cannot revalue that card.");
-        }
-        break;
-      case "pickRandomSelected": {
-        if (role !== "storyteller") throw new Error("ST only");
-        const winner = pickRandomSelected(g);
-        if (!winner) throw new Error("Select at least one face-up card first.");
-        break;
-      }
-      case "random": {
-        if (role !== "storyteller") throw new Error("ST only");
-        const list = candidates(g, intent.mode);
-        if (!list.length) throw new Error("No eligible cards.");
-        selectCard(g, list[Math.floor(Math.random() * list.length)]);
-        g.mode = "select";
-        break;
-      }
-      case "adjust":
-        if (role !== "storyteller") throw new Error("ST only");
-        adjust(g, intent.delta);
-        break;
-      case "setAdjust":
-        if (role !== "storyteller") throw new Error("ST only");
-        setAdjust(g, intent.value);
-        break;
-      case "setMargin":
-        if (role !== "storyteller") throw new Error("ST only");
-        setMargin(g, intent.value);
-        break;
-      case "toggleAutoDiscard":
-        if (role !== "storyteller") throw new Error("ST only");
-        toggleCategories(g);
         break;
       default:
         throw new Error("Unknown action");

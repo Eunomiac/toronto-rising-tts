@@ -1,29 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import catalogJson from "../../../public/data/catalog.json";
 import {
-  adjust,
-  armSelect,
-  cancelConfirm,
-  candidates,
-  clearSelection,
   confirmEnd,
   createGame,
-  discardCard,
   maybeAutoEnd,
-  pickRandomSelected,
   publicView,
-  requestStop,
-  resumePlay,
   reveal,
-  selectCard,
-  setAdjust,
-  setCardValue,
-  setMargin,
-  setModeStop,
-  toggleCategories,
-  toggleEnhance,
-  toggleNegate,
-  toggleSelect,
   type PublicGameView,
 } from "../engine/game";
 import type { CatalogCard, ClientRole, GameState } from "../engine/types";
@@ -31,7 +13,6 @@ import type { GameIntent } from "../protocol";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { Board } from "./Board";
 import { FloatingHud } from "./FloatingHud";
-import { MuteButton } from "./MuteButton";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
 
@@ -75,67 +56,11 @@ export function SoloPlay() {
           break;
         }
         case "stop":
-          if (role === "player") requestStop(g);
-          else if (g.mode === "select") setModeStop(g);
-          else if (g.mode === "confirm") confirmEnd(g);
-          else requestStop(g);
-          break;
         case "confirmEnd":
           confirmEnd(g);
           break;
-        case "cancelConfirm":
-          cancelConfirm(g);
+        default:
           break;
-        case "resume":
-          resumePlay(g);
-          break;
-        case "forceSelect":
-          armSelect(g);
-          break;
-        case "toggleSelect":
-          toggleSelect(g, intent.cardId);
-          break;
-        case "clearSelection":
-          clearSelection(g);
-          break;
-        case "select":
-          selectCard(g, intent.cardId);
-          break;
-        case "enhance":
-          toggleEnhance(g, intent.cardId);
-          break;
-        case "negate":
-          toggleNegate(g, intent.cardId);
-          break;
-        case "discard":
-          discardCard(g, intent.cardId);
-          break;
-        case "setValue":
-          setCardValue(g, intent.cardId, intent.value);
-          break;
-        case "pickRandomSelected":
-          pickRandomSelected(g);
-          break;
-        case "adjust":
-          adjust(g, intent.delta);
-          break;
-        case "setAdjust":
-          setAdjust(g, intent.value);
-          break;
-        case "setMargin":
-          setMargin(g, intent.value);
-          break;
-        case "toggleAutoDiscard":
-          toggleCategories(g);
-          break;
-        case "random": {
-          const list = candidates(g, intent.mode);
-          if (list.length) {
-            selectCard(g, list[Math.floor(Math.random() * list.length)]);
-            g.mode = "select";
-          }
-          break;
-        }
       }
       return g;
     });
@@ -144,7 +69,6 @@ export function SoloPlay() {
   if (!view || !game) {
     return (
       <div className="page loading">
-        <MuteButton />
         <p>Dealing…</p>
       </div>
     );
@@ -152,7 +76,6 @@ export function SoloPlay() {
 
   return (
     <div className={`page game immersive solo role-${role}`}>
-      <MuteButton />
       {/* Solo practice only — hidden from real player sessions */}
       <div className="solo-dev-tools">
         <label>
@@ -162,7 +85,7 @@ export function SoloPlay() {
             onChange={(e) => setRole(e.target.value as ClientRole)}
           >
             <option value="player">Player</option>
-            <option value="storyteller">Storyteller</option>
+            <option value="storyteller">Storyteller (watch)</option>
           </select>
         </label>
         <label>
@@ -194,8 +117,6 @@ export function SoloPlay() {
             apply({ op: "flip", cardId });
           });
         }}
-        onToggleSelect={(cardId) => apply({ op: "toggleSelect", cardId })}
-        onIntent={apply}
       />
     </div>
   );

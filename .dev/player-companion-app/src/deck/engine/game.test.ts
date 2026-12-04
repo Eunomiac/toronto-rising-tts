@@ -132,7 +132,8 @@ describe("reveal + category", () => {
     const result = reveal(g, debil.id, catalog, () => 0);
     expect(result.ok).toBe(true);
     expect(result.pause).toBe(true);
-    expect(g.mode).toBe("select");
+    // Pause cards no longer wait for Storyteller — player keeps control in "stop".
+    expect(g.mode).toBe("stop");
 
     for (const c of Object.values(g.cards)) {
       if (c.category === "Debilitation" && c.id !== debil.id) {
