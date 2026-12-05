@@ -55,7 +55,11 @@ test('pins map and interface feedback, persists it, and displays agent replies',
   expect(mapBox).not.toBeNull();
   await page.mouse.click(mapBox!.x + mapBox!.width * 0.5, mapBox!.y + mapBox!.height * 0.45);
   await page.getByPlaceholder(/What should change here/).fill('Map note from the browser test.');
-  await page.getByPlaceholder(/What should change here/).press('Enter');
+  const [mapSave] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/api/debug-notes') && response.request().method() === 'POST'),
+    page.getByPlaceholder(/What should change here/).press('Enter'),
+  ]);
+  expect(mapSave.status()).toBe(201);
 
   await page.getByRole('button', { name: /Adding: click anywhere/ }).click();
   await page.getByRole('button', { name: 'Add note' }).click();
@@ -71,7 +75,11 @@ test('pins map and interface feedback, persists it, and displays agent replies',
   expect(panelBox).not.toBeNull();
   await page.mouse.click(panelBox!.x + panelBox!.width * 0.45, panelBox!.y + panelBox!.height * 0.55);
   await page.getByPlaceholder(/What should change here/).fill('Interface note from the browser test.');
-  await page.getByPlaceholder(/What should change here/).press('Enter');
+  const [interfaceSave] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith('/api/debug-notes') && response.request().method() === 'POST'),
+    page.getByPlaceholder(/What should change here/).press('Enter'),
+  ]);
+  expect(interfaceSave.status()).toBe(201);
 
   await expect.poll(async () => {
     const response = await request.get('/api/debug-notes');
