@@ -7,6 +7,8 @@ const OPEN_DURATION = 0.4;
 const CLOSE_DURATION = 0.25;
 const OPEN_STAGGER = 0.04;
 const FLICKER_STAGGER = 0.12;
+const FLICKER_DURATION = 0.75;
+const FLICKER_COUNT = 6;
 const WINNER_HOLD = 0.5;
 const UNLIT = { strength: 0, glow: 0, radius: 1 };
 const LIT = { strength: 1, glow: 1, radius: 1 };
@@ -24,6 +26,28 @@ function shuffle(items) {
     [items[index], items[other]] = [items[other], items[index]];
   }
   return items;
+}
+
+function flickerKeyframes() {
+  const keyframes = [];
+  const pulseWindow = FLICKER_DURATION * 0.93;
+  let previousEnd = 0;
+
+  for (let index = 0; index < FLICKER_COUNT; index++) {
+    const progress = (index + 1) / FLICKER_COUNT;
+    // Shorten the gaps as the light goes out, leaving a little time for the final fade.
+    const end = pulseWindow * (1 - (1 - progress) ** 1.5);
+    const duration = end - previousEnd;
+    const peak = 1 - 0.6 * progress;
+    keyframes.push(
+      { glow: peak * 0.25, duration: duration * 0.45 },
+      { glow: peak, duration: duration * 0.55 },
+    );
+    previousEnd = end;
+  }
+
+  keyframes.push({ glow: 0, duration: FLICKER_DURATION - previousEnd });
+  return keyframes;
 }
 
 /**
@@ -166,17 +190,8 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
         shuffle(extinguishing).forEach((light, index) => {
           const start = index * FLICKER_STAGGER;
           // Let the glow sputter independently while the opening closes continuously.
-          timeline.to(light, {
-            keyframes: [
-              { glow: 0.18, duration: 0.045 },
-              { glow: 0.85, duration: 0.055 },
-              { glow: 0.08, duration: 0.045 },
-              { glow: 0.38, duration: 0.06 },
-              { glow: 0, duration: 0.125 },
-            ],
-            ease: "none",
-          }, start);
-          timeline.to(light, { strength: 0, radius: 0, duration: 0.38, ease: "power1.in" }, start + 0.04);
+          timeline.to(light, { keyframes: flickerKeyframes(), ease: "none" }, start);
+          timeline.to(light, { strength: 0, radius: 0, duration: FLICKER_DURATION, ease: "power2.in" }, start);
           timeline.set(light, { radius: 1 }, ">");
         });
       }
