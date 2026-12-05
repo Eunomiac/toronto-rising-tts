@@ -117,12 +117,12 @@ async function SelectRandomCard(cardSlots) {
   return winner;
 }
 
-export const CCLib = { SpotlightCards, SelectRandomCard };
+export const CCLib = { SpotlightCards, SelectRandomCard, SetupSpotlights };
 
 if (typeof window !== "undefined") window.CCLib = CCLib;
 
-/** Connect the mounted board to CCLib and to spotlights requested by game prompts. */
-export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
+/** Attach the mounted card grid and its light layers. Call this when the board is prepared, not from a gameplay prompt. */
+export function SetupSpotlights(grid, overlay, brightnessOverlay) {
   const lights = Array.from({ length: BOARD.slotCount }, () => ({ ...SPOTLIGHT.unlit }));
   const darkness = { opacity: 0 };
   let geometry = [];

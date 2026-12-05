@@ -13,7 +13,7 @@ import {
   tableRock,
 } from "../motion";
 import { playSfx } from "../audio/sfx";
-import { connectCardSpotlights } from "../CCLib";
+import { SetupSpotlights } from "../CCLib";
 import { CardSlot } from "./CardSlot";
 
 gsap.registerPlugin(useGSAP);
@@ -44,7 +44,7 @@ export function Board({
   const gridRef = useRef<HTMLDivElement>(null);
   const spotlightOverlayRef = useRef<HTMLDivElement>(null);
   const spotlightBrightnessRef = useRef<HTMLDivElement>(null);
-  const cardSpotlights = useRef<ReturnType<typeof connectCardSpotlights> | null>(null);
+  const cardSpotlights = useRef<ReturnType<typeof SetupSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
   const rockRef = useRef<gsap.core.Timeline | null>(null);
   const prevSlots = useRef<(string | null)[]>([]);
@@ -55,7 +55,7 @@ export function Board({
 
   useEffect(() => {
     if (!gridRef.current || !spotlightOverlayRef.current || !spotlightBrightnessRef.current) return;
-    const board = connectCardSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current);
+    const board = SetupSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current);
     cardSpotlights.current = board;
     return () => {
       board.disconnect();
