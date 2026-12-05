@@ -5,9 +5,12 @@ const SLOT_COUNT = 10;
 const RADIUS_PER_CARD = 0.72;
 const OPEN_DURATION = 0.4;
 const CLOSE_DURATION = 0.25;
+const CLOSE_START = 1.25; // How long after flicker animation begins should the closing animation start
 const OPEN_STAGGER = 0.04;
+const CLOSE_EASE = "power2.in"; // GSAP: none, linear, power0–power4, quad, cubic, quart, quint, strong, sine, circ, expo, back, bounce, elastic (optional .in/.out/.inOut), steps(n), or an ease function.
+const CLOSE_EASE_INTENSITY = 0.8; // 0 = linear, 1 = the selected ease, above 1 = stronger.
 const FLICKER_STAGGER = 0.12;
-const FLICKER_DURATION = 0.75;
+const FLICKER_DURATION = 1.75;
 const FLICKER_COUNT = 6;
 const WINNER_HOLD = 0.5;
 const UNLIT = { strength: 0, glow: 0, radius: 1 };
@@ -48,6 +51,24 @@ function flickerKeyframes() {
 
   keyframes.push({ glow: 0, duration: FLICKER_DURATION - previousEnd });
   return keyframes;
+}
+
+function createCloseEase() {
+  const ease = gsap.parseEase(CLOSE_EASE);
+  if (typeof ease !== "function") throw new Error(`Invalid CLOSE_EASE value: ${CLOSE_EASE}`);
+  if (!Number.isFinite(CLOSE_EASE_INTENSITY) || CLOSE_EASE_INTENSITY < 0) {
+    throw new RangeError("CLOSE_EASE_INTENSITY must be a nonnegative number.");
+  }
+
+  return (progress) => {
+    if (progress === 0 || progress === 1) return progress;
+    // Scale the departure from linear against the room left before the endpoint.
+    const difference = gsap.utils.clamp(0, 1, ease(progress)) - progress;
+    const room = difference < 0 ? progress : 1 - progress;
+    const fraction = Math.abs(difference) / room;
+    const scaled = 1 - (1 - fraction) ** CLOSE_EASE_INTENSITY;
+    return progress + Math.sign(difference) * room * scaled;
+  };
 }
 
 /**
@@ -186,12 +207,19 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
     }
 
     return animate((timeline) => {
-      if (!reducedMotion) {
+      if (!reducedMotion && extinguishing.length) {
+        const closeStart = gsap.utils.clamp(0, FLICKER_DURATION, CLOSE_START);
+        const closeEase = createCloseEase();
         shuffle(extinguishing).forEach((light, index) => {
           const start = index * FLICKER_STAGGER;
           // Let the glow sputter independently while the opening closes continuously.
           timeline.to(light, { keyframes: flickerKeyframes(), ease: "none" }, start);
-          timeline.to(light, { strength: 0, radius: 0, duration: FLICKER_DURATION, ease: "power2.in" }, start);
+          timeline.to(light, {
+            strength: 0,
+            radius: 0,
+            duration: FLICKER_DURATION - closeStart,
+            ease: closeEase,
+          }, start + closeStart);
           timeline.set(light, { radius: 1 }, ">");
         });
       }
