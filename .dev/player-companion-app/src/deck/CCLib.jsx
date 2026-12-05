@@ -1,26 +1,44 @@
 import gsap from "gsap";
 import { prefersReducedMotion } from "./motion";
 
-const SLOT_COUNT = 10;
-const RADIUS_PER_CARD = 0.72;
-const OPEN_DURATION = 1.5;
-const CLOSE_DURATION = 1.5;
-const CLOSE_START = 1.25; // How long after flicker animation begins should the closing animation start
-const OPEN_STAGGER = 0.4;
-const CLOSE_EASE = "power2.in"; // GSAP: none, linear, power0–power4, quad, cubic, quart, quint, strong, sine, circ, expo, back, bounce, elastic (optional .in/.out/.inOut), steps(n), or an ease function.
-const CLOSE_EASE_INTENSITY = 0.8; // 0 = linear, 1 = the selected ease, above 1 = stronger.
-const FLICKER_STAGGER = 0.85;
-const FLICKER_DURATION = 1.75;
-const FLICKER_COUNT = 16;
-const WINNER_HOLD = 2.5;
-const UNLIT = { strength: 0, glow: 0, radius: 1 };
-const LIT = { strength: 1, glow: 1, radius: 1 };
+/** Board layout. Slots are numbered 1–10 across each row. */
+const BOARD = {
+  slotCount: 10,
+  /** Spotlight ellipse, as a fraction of each slot's width and height. */
+  radiusPerCard: 0.72,
+};
+
+/** Steady open and close when the spotlight set changes. */
+const SPOTLIGHT = {
+  openDuration: 1.5,
+  closeDuration: 1.5,
+  openStagger: 0.4,
+  unlit: { strength: 0, glow: 0, radius: 1 },
+  lit: { strength: 1, glow: 1, radius: 1 },
+};
+
+/**
+ * Losing cards sputter out, then the winner holds before the board lights restore.
+ * closeStart is how long after a card's flicker begins before its opening starts to close.
+ * closeEase is a GSAP ease: none, linear, power0–power4, quad, cubic, quart, quint, strong,
+ * sine, circ, expo, back, bounce, elastic (optional .in / .out / .inOut), steps(n), or an ease function.
+ * closeEaseIntensity: 0 = linear, 1 = the selected ease, above 1 = stronger.
+ */
+const FLICKER = {
+  stagger: 0.85,
+  duration: 1.75,
+  count: 16,
+  closeStart: 1.25,
+  closeEase: "power2.in",
+  closeEaseIntensity: 0.8,
+  winnerHold: 2.5,
+};
 
 let activeBoard;
 
 function slotNumbers(cardSlots) {
   const requested = Array.isArray(cardSlots) ? cardSlots : [cardSlots];
-  return [...new Set(requested.filter((slot) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT))];
+  return [...new Set(requested.filter((slot) => Number.isInteger(slot) && slot >= 1 && slot <= BOARD.slotCount))];
 }
 
 function shuffle(items) {
@@ -33,11 +51,11 @@ function shuffle(items) {
 
 function flickerKeyframes() {
   const keyframes = [];
-  const pulseWindow = FLICKER_DURATION * 0.93;
+  const pulseWindow = FLICKER.duration * 0.93;
   let previousEnd = 0;
 
-  for (let index = 0; index < FLICKER_COUNT; index++) {
-    const progress = (index + 1) / FLICKER_COUNT;
+  for (let index = 0; index < FLICKER.count; index++) {
+    const progress = (index + 1) / FLICKER.count;
     // Shorten the gaps as the light goes out, leaving a little time for the final fade.
     const end = pulseWindow * (1 - (1 - progress) ** 1.5);
     const duration = end - previousEnd;
@@ -49,15 +67,15 @@ function flickerKeyframes() {
     previousEnd = end;
   }
 
-  keyframes.push({ glow: 0, duration: FLICKER_DURATION - previousEnd });
+  keyframes.push({ glow: 0, duration: FLICKER.duration - previousEnd });
   return keyframes;
 }
 
 function createCloseEase() {
-  const ease = gsap.parseEase(CLOSE_EASE);
-  if (typeof ease !== "function") throw new Error(`Invalid CLOSE_EASE value: ${CLOSE_EASE}`);
-  if (!Number.isFinite(CLOSE_EASE_INTENSITY) || CLOSE_EASE_INTENSITY < 0) {
-    throw new RangeError("CLOSE_EASE_INTENSITY must be a nonnegative number.");
+  const ease = gsap.parseEase(FLICKER.closeEase);
+  if (typeof ease !== "function") throw new Error(`Invalid flicker close ease: ${FLICKER.closeEase}`);
+  if (!Number.isFinite(FLICKER.closeEaseIntensity) || FLICKER.closeEaseIntensity < 0) {
+    throw new RangeError("Flicker close-ease intensity must be a nonnegative number.");
   }
 
   return (progress) => {
@@ -66,7 +84,7 @@ function createCloseEase() {
     const difference = gsap.utils.clamp(0, 1, ease(progress)) - progress;
     const room = difference < 0 ? progress : 1 - progress;
     const fraction = Math.abs(difference) / room;
-    const scaled = 1 - (1 - fraction) ** CLOSE_EASE_INTENSITY;
+    const scaled = 1 - (1 - fraction) ** FLICKER.closeEaseIntensity;
     return progress + Math.sign(difference) * room * scaled;
   };
 }
@@ -105,7 +123,7 @@ if (typeof window !== "undefined") window.CCLib = CCLib;
 
 /** Connect the mounted board to CCLib and to spotlights requested by game prompts. */
 export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
-  const lights = Array.from({ length: SLOT_COUNT }, () => ({ ...UNLIT }));
+  const lights = Array.from({ length: BOARD.slotCount }, () => ({ ...SPOTLIGHT.unlit }));
   const darkness = { opacity: 0 };
   let geometry = [];
   let darkOrigin;
@@ -146,8 +164,8 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
     geometry = Array.from(grid.children, (slot) => ({
       x: gridX + slot.offsetLeft + slot.offsetWidth / 2,
       y: gridY + slot.offsetTop + slot.offsetHeight / 2,
-      rx: slot.offsetWidth * RADIUS_PER_CARD,
-      ry: slot.offsetHeight * RADIUS_PER_CARD,
+      rx: slot.offsetWidth * BOARD.radiusPerCard,
+      ry: slot.offsetHeight * BOARD.radiusPerCard,
     }));
     if (darkness.opacity) render();
   }
@@ -174,7 +192,7 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
 
     if (prefersReducedMotion()) {
       lights.forEach((light, index) => {
-        Object.assign(light, selected.has(index + 1) ? LIT : UNLIT);
+        Object.assign(light, selected.has(index + 1) ? SPOTLIGHT.lit : SPOTLIGHT.unlit);
       });
       darkness.opacity = opacity;
       render();
@@ -185,14 +203,14 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
 
     return animate((timeline) => {
       if (darkness.opacity !== opacity) {
-        timeline.to(darkness, { opacity, duration: opacity ? OPEN_DURATION : CLOSE_DURATION }, 0);
+        timeline.to(darkness, { opacity, duration: opacity ? SPOTLIGHT.openDuration : SPOTLIGHT.closeDuration }, 0);
       }
       if (closing.length) {
-        timeline.to(closing, { strength: 0, glow: 0, duration: CLOSE_DURATION, ease: "sine.inOut" }, 0);
+        timeline.to(closing, { strength: 0, glow: 0, duration: SPOTLIGHT.closeDuration, ease: "sine.inOut" }, 0);
         timeline.set(closing, { radius: 1 }, ">");
       }
       shuffle(opening).forEach((light, index) => {
-        timeline.to(light, { ...LIT, duration: OPEN_DURATION, ease: "sine.inOut" }, index * OPEN_STAGGER);
+        timeline.to(light, { ...SPOTLIGHT.lit, duration: SPOTLIGHT.openDuration, ease: "sine.inOut" }, index * SPOTLIGHT.openStagger);
       });
     });
   }
@@ -202,29 +220,29 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
     const extinguishing = slots.map((slot) => lights[slot - 1]);
     const reducedMotion = prefersReducedMotion();
     if (reducedMotion) {
-      extinguishing.forEach((light) => Object.assign(light, UNLIT));
+      extinguishing.forEach((light) => Object.assign(light, SPOTLIGHT.unlit));
       render();
     }
 
     return animate((timeline) => {
       if (!reducedMotion && extinguishing.length) {
-        const closeStart = gsap.utils.clamp(0, FLICKER_DURATION, CLOSE_START);
+        const closeStart = gsap.utils.clamp(0, FLICKER.duration, FLICKER.closeStart);
         const closeEase = createCloseEase();
         shuffle(extinguishing).forEach((light, index) => {
-          const start = index * FLICKER_STAGGER;
+          const start = index * FLICKER.stagger;
           // Let the glow sputter independently while the opening closes continuously.
           timeline.to(light, { keyframes: flickerKeyframes(), ease: "none" }, start);
           timeline.to(light, {
             strength: 0,
             radius: 0,
-            duration: FLICKER_DURATION - closeStart,
+            duration: FLICKER.duration - closeStart,
             ease: closeEase,
           }, start + closeStart);
           timeline.set(light, { radius: 1 }, ">");
         });
       }
       // Keep the last light visible before restoring the board.
-      timeline.to({}, { duration: WINNER_HOLD });
+      timeline.to({}, { duration: FLICKER.winnerHold });
     });
   }
 
