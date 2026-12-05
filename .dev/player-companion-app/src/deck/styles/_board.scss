@@ -189,15 +189,25 @@
   }
 }
 
-.card-spotlight-overlay {
+.card-spotlight-overlay,
+.card-spotlight-brightness {
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
+  mask-repeat: no-repeat;
+}
+
+.card-spotlight-overlay {
   background: black;
   opacity: 0;
   mask-composite: intersect;
-  mask-repeat: no-repeat;
+}
+
+.card-spotlight-brightness {
+  visibility: hidden;
+  mask-composite: add;
+  backdrop-filter: brightness(2);
 }
 
 .slot-grid.is-dealing {

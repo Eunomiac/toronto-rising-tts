@@ -43,6 +43,7 @@ export function Board({
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const spotlightOverlayRef = useRef<HTMLDivElement>(null);
+  const spotlightBrightnessRef = useRef<HTMLDivElement>(null);
   const cardSpotlights = useRef<ReturnType<typeof connectCardSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
   const rockRef = useRef<gsap.core.Timeline | null>(null);
@@ -53,8 +54,8 @@ export function Board({
   const settleTimerRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!gridRef.current || !spotlightOverlayRef.current) return;
-    const board = connectCardSpotlights(gridRef.current, spotlightOverlayRef.current);
+    if (!gridRef.current || !spotlightOverlayRef.current || !spotlightBrightnessRef.current) return;
+    const board = connectCardSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current);
     cardSpotlights.current = board;
     return () => {
       board.disconnect();
@@ -261,6 +262,7 @@ export function Board({
                 />
               ))}
             </div>
+            <div className="card-spotlight-brightness" ref={spotlightBrightnessRef} aria-hidden />
             <div className="card-spotlight-overlay" ref={spotlightOverlayRef} aria-hidden />
             {(view.tempSlots || []).some(Boolean) && (
               <div className={`temp-slots${spotlight.size ? " has-spotlight" : ""}`}>

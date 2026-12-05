@@ -26,23 +26,28 @@ export const CCLib = { SpotlightCards };
 if (typeof window !== "undefined") window.CCLib = CCLib;
 
 /** Connect the mounted board to CCLib and to spotlights requested by game prompts. */
-export function connectCardSpotlights(grid, overlay) {
+export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
   const lights = Array.from({ length: SLOT_COUNT }, () => ({ strength: 0 }));
   const darkness = { opacity: 0 };
   let geometry = [];
   let transition;
 
   function render() {
-    const gradients = lights.flatMap(({ strength }, index) => {
-      if (!strength || !geometry[index]) return [];
+    const darkMask = [];
+    const brightMask = [];
+    lights.forEach(({ strength }, index) => {
+      if (!strength || !geometry[index]) return;
       const { x, y, rx, ry } = geometry[index];
       const bloom = 0.65 + 0.35 * strength;
-      return `radial-gradient(
-        ellipse ${rx * bloom}px ${ry * bloom}px at ${x}px ${y}px,
-        rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`;
+      const ellipse = `ellipse ${rx * bloom}px ${ry * bloom}px at ${x}px ${y}px`;
+      darkMask.push(`radial-gradient(${ellipse}, rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`);
+      brightMask.push(`radial-gradient(${ellipse}, rgba(0, 0, 0, ${strength}) 55%, transparent 100%)`);
     });
-    overlay.style.maskImage = gradients.join(", ") || "none";
+    overlay.style.maskImage = darkMask.join(", ") || "none";
     overlay.style.opacity = String(darkness.opacity);
+    // Adding the inverted gradients gives the complement of the intersected dark mask.
+    brightnessOverlay.style.maskImage = brightMask.join(", ");
+    brightnessOverlay.style.visibility = brightMask.length ? "visible" : "";
   }
 
   function measure() {
@@ -99,6 +104,8 @@ export function connectCardSpotlights(grid, overlay) {
       transition?.kill();
       overlay.style.removeProperty("mask-image");
       overlay.style.removeProperty("opacity");
+      brightnessOverlay.style.removeProperty("mask-image");
+      brightnessOverlay.style.removeProperty("visibility");
       if (activeBoard === board) activeBoard = undefined;
     },
   };
