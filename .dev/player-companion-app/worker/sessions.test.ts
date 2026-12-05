@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addSession,
+  addsDuplicateStakeAdvantage,
   applyComplicationsFinish,
   approveComplete,
   baseRequiredStake,
@@ -24,6 +25,17 @@ import {
   stakeRequirementsMet,
   type SessionRecord,
 } from "./sessions";
+
+it("rejects newly duplicated stake Advantages while allowing existing rows to be repaired", () => {
+  const personal = { source: "aishe", name: "Contacts", focus: "Media", qty: 0 };
+  const equivalent = { ...personal, name: " contacts ", focus: "media", qty: 2 };
+  const shared = { ...personal, source: "coterie" };
+  const alternate = { ...personal, focus: "Police" };
+  expect(addsDuplicateStakeAdvantage([personal], [personal, equivalent])).toBe(true);
+  expect(addsDuplicateStakeAdvantage([personal], [personal, shared, alternate])).toBe(false);
+  expect(addsDuplicateStakeAdvantage([personal, equivalent], [equivalent])).toBe(false);
+  expect(addsDuplicateStakeAdvantage([personal, equivalent], [personal, equivalent, personal])).toBe(true);
+});
 
 function session(id: string, charKey: SessionRecord["charKey"], status: SessionRecord["status"] = "open"): SessionRecord {
   return {

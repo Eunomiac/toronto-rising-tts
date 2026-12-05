@@ -60,6 +60,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
       return;
     }
     const msg: ClientMessage = { type: "intent", intent };
+    setError(null);
     socket.send(JSON.stringify(msg));
   }, []);
 

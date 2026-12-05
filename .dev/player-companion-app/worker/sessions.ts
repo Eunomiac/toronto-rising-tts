@@ -321,6 +321,24 @@ export function coerceStakeRows(raw: unknown): ProjectStakeRow[] {
   return raw.map(coerceStakeRow).filter((row): row is ProjectStakeRow => row !== null);
 }
 
+export function stakeAdvantageKey(row: Pick<ProjectStakeRow, "source" | "name" | "focus">): string {
+  return JSON.stringify([row.source, row.name, row.focus].map((value) => value.trim().toLowerCase()));
+}
+
+export function addsDuplicateStakeAdvantage(current: readonly ProjectStakeRow[], next: readonly ProjectStakeRow[]): boolean {
+  const counts = (rows: readonly ProjectStakeRow[]) => {
+    const result = new Map<string, number>();
+    for (const row of rows) {
+      if (!row.name.trim()) continue;
+      const key = stakeAdvantageKey(row);
+      result.set(key, (result.get(key) ?? 0) + 1);
+    }
+    return result;
+  };
+  const before = counts(current);
+  return [...counts(next)].some(([key, count]) => count > Math.max(1, before.get(key) ?? 0));
+}
+
 export function rowCommitsStake(row: ProjectStakeRow): boolean {
   if (row.qty < 1) return false;
   if (row.customLabel !== undefined) return row.customLabel.trim().length > 0 || row.qty >= 1;

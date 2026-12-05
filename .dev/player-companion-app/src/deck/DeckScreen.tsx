@@ -24,24 +24,21 @@ export function DeckScreen({
   };
 
   const backToDashboard = useCallback(
-    (focusSessionId?: string | null) => {
+    (resultId?: string | null) => {
       if (identity.user) {
-        const focus = focusSessionId || projectFromUrl;
-        go(hubHref(identity.user, focus ? { focus } : undefined));
+        go(hubHref(identity.user, resultId ? { deckResult: resultId } : undefined));
         return;
       }
       go("/");
     },
-    [identity.user, projectFromUrl],
+    [identity.user],
   );
 
-  const onEnded = useCallback(
+  const onConfirmed = useCallback(
     (sessionId: string | null) => {
-      // Only the seated player leaves automatically; watchers stay on the sealed board.
-      if (role !== "player") return;
-      backToDashboard(sessionId);
+      backToDashboard(sessionId || projectFromUrl);
     },
-    [role, backToDashboard],
+    [backToDashboard, projectFromUrl],
   );
 
   return (
@@ -50,11 +47,11 @@ export function DeckScreen({
         type="button"
         className="companion-back companion-back--deck-close"
         aria-label="Close and return to Project Dashboard"
-        onClick={() => backToDashboard(projectFromUrl)}
+        onClick={() => backToDashboard()}
       >
         X
       </button>
-      <GameView roomId={roomId} role={role} token={token} onEnded={onEnded} />
+      <GameView key={roomId} roomId={roomId} role={role} token={token} onConfirmed={onConfirmed} />
       <DebugNotesSlot />
     </div>
   );

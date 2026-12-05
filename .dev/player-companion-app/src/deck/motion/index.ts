@@ -5,15 +5,6 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function pressFeedback(el: Element | null) {
-  if (!el || prefersReducedMotion()) return;
-  gsap.fromTo(
-    el,
-    { scale: 1 },
-    { scale: 0.97, duration: 0.07, yoyo: true, repeat: 1, ease: "power2.out" },
-  );
-}
-
 /** Rest tip — mostly pitch toward the viewer, no static yaw skew. */
 export function tableRestTip(): { x: number; y: number } {
   if (typeof window === "undefined") return { x: 14, y: 0 };
@@ -149,112 +140,54 @@ export function dealFromAbove(opts: {
   return tl;
 }
 
-/** Same rise the physical flip opens with — hover uses a smaller copy. */
+/** Lift shared by a held card and a reveal on another client. */
 const FLIP_RAISE = { y: -48, z: 60, scale: 1.06 } as const;
-const HOVER_RAISE = { y: -14, z: 18, scale: 1.02 } as const;
 
-/**
- * Face-down hover: same raise distances as the start of physicalFlip, applied to
- * the inner flipper only. Transforming the slot button itself (y/z/scale) under
- * the tipped perspective bloated hit-testing so the first hover ate the board.
- *
- * Use fromTo (not to) so a killed mid-raise always has an explicit rest endpoint
- * and cannot leave the flipper stuck elevated when leave fires.
- */
-export function magneticLift(el: Element | null, on: boolean) {
-  if (!el) return;
-  const root = el as HTMLElement;
-  const flipper = root.querySelector(".card-flipper") as HTMLElement | null;
-  if (!flipper) return;
-
-  // Clear any leftover slot-level hover raise from older builds.
-  gsap.killTweensOf(root);
-  gsap.set(root, { y: 0, z: 0, scale: 1 });
-
-  // Never touch the flipper during deal/flip — leave used to kill rotateY mid-flip.
-  if (root.closest(".is-dealing") || root.classList.contains("is-flipping")) {
-    return;
-  }
-
-  if (prefersReducedMotion()) {
-    gsap.set(flipper, { y: 0, z: 0, scale: 1 });
-    return;
-  }
-
-  const current = {
-    y: Number(gsap.getProperty(flipper, "y")) || 0,
-    z: Number(gsap.getProperty(flipper, "z")) || 0,
-    scale: Number(gsap.getProperty(flipper, "scale")) || 1,
-  };
-
-  gsap.killTweensOf(flipper);
-  if (on) {
-    gsap.fromTo(
-      flipper,
-      current,
-      {
-        y: HOVER_RAISE.y,
-        z: HOVER_RAISE.z,
-        scale: HOVER_RAISE.scale,
-        duration: 0.22,
-        ease: "power2.out",
-        overwrite: "auto",
-      },
-    );
-    return;
-  }
-  gsap.fromTo(
-    flipper,
-    current,
-    {
-      y: 0,
-      z: 0,
-      scale: 1,
-      duration: 0.26,
-      ease: "power2.in",
-      overwrite: "auto",
-    },
-  );
+export function holdToFlip(slot: HTMLElement, onReady: () => void) {
+  const duration = 0.45;
+  return prefersReducedMotion()
+    ? gsap.delayedCall(duration, onReady)
+    : gsap.to(slot, { ...FLIP_RAISE, duration, ease: "power2.out", overwrite: "auto", onComplete: onReady });
 }
 
-/** Snap face-down hover raise off before a flip starts (safe while not is-flipping yet). */
-export function clearMagneticLift(el: Element | null) {
-  if (!el) return;
-  const root = el as HTMLElement;
-  const flipper = root.querySelector(".card-flipper") as HTMLElement | null;
-  gsap.killTweensOf(root);
-  gsap.set(root, { y: 0, z: 0, scale: 1 });
-  if (!flipper || root.classList.contains("is-flipping")) return;
-  gsap.killTweensOf(flipper);
-  gsap.set(flipper, { y: 0, z: 0, scale: 1 });
+export function releaseFlipHold(slot: HTMLElement) {
+  gsap.to(slot, { y: 0, z: 0, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
 }
-
 /** Real face art is 630×879 (not the old 416×542 authoring note). */
 export const CARD_ASPECT = 879 / 630;
 
 /**
- * Face-up read hover: enlarge + flatten toward the player, anchored on the
+ * Face-up inspection: enlarge and flatten toward the player, anchored on the
  * slot's screen position (does not fly to viewport center).
- * Source slot stays an opacity-only hit plate so hover cannot flicker.
+ * The inspection opens from an explicit card activation.
  */
 export function leapToRead(opts: {
   source: HTMLElement;
   dimRoot: HTMLElement | null;
   onDone?: () => void;
+  onDismiss: () => void;
 }): { clone: HTMLElement; dismiss: () => void } {
   const { source, dimRoot } = opts;
   const rect = source.getBoundingClientRect();
-  const img =
-    (source.querySelector(".face-front img, .card-face") as HTMLImageElement | null)?.src ||
-    "";
+  const images = source.querySelectorAll(".face-front > img");
 
   dimRoot?.classList.add("stage-dimmed");
   source.classList.add("leap-source");
 
   const clone = document.createElement("div");
   clone.className = "leap-clone";
-  clone.innerHTML = `<img src="${img}" alt="" draggable="false" />`;
+  clone.setAttribute("role", "dialog");
+  clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
+  for (const img of images) clone.appendChild(img.cloneNode());
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "leap-clone__close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Close card inspection");
+  close.addEventListener("click", opts.onDismiss);
+  clone.appendChild(close);
   document.body.appendChild(clone);
+  close.focus({ preventScroll: true });
 
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
@@ -320,6 +253,8 @@ export function leapToRead(opts: {
       ease: "power3.out",
     });
   }
+  const negate = clone.querySelector(".card-overlay.negated");
+  if (negate) gsap.to(negate, { opacity: 0.5, duration: prefersReducedMotion() ? 0 : 0.42 });
 
   const dismiss = () => {
     const home = source.getBoundingClientRect();
@@ -332,6 +267,7 @@ export function leapToRead(opts: {
       gsap.set(source, { clearProps: "opacity" });
       source.classList.remove("leap-source");
       dimRoot?.classList.remove("stage-dimmed");
+      if (source.isConnected && document.activeElement === document.body) source.focus({ preventScroll: true });
       opts.onDone?.();
     };
     if (prefersReducedMotion()) {
@@ -360,6 +296,7 @@ export function physicalFlip(
   slotEl: HTMLElement | null,
   faceSrc: string,
   onDone?: () => void,
+  fromRaised = false,
 ) {
   if (!slotEl) {
     onDone?.();
@@ -398,15 +335,8 @@ export function physicalFlip(
       onDone?.();
     },
   });
-  // Raise, hold through the full rotate, then drop — never overlap drop with flip
-  // (that clipped the card through the board when hover lift also fought the tween).
-  tl.to(slotEl, {
-    y: FLIP_RAISE.y,
-    z: FLIP_RAISE.z,
-    scale: FLIP_RAISE.scale,
-    duration: 0.22,
-    ease: "power2.out",
-  });
+  // A completed press is already raised. A reveal on another client still lifts first.
+  if (!fromRaised) tl.to(slotEl, { ...FLIP_RAISE, duration: 0.22, ease: "power2.out" });
   tl.to(flipper, {
     rotateY: 180,
     duration: 0.48,

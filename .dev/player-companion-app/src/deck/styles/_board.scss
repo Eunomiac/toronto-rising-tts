@@ -10,25 +10,55 @@
   position: absolute;
   z-index: 4;
   left: 0.6rem;
-  top: 0.6rem;
-  width: min(22rem, 46vw);
+  bottom: 5%;
+  width: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  border-left: 5px solid white;
+  transform-origin: left;
+  transition: width 0.5s;
   background: rgba(0, 0, 0, 0.62);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
   border-radius: 0;
+
+  &:is(:focus-within, .is-expanded) { width: min(18rem, calc(100vw - 1.2rem)); }
+
+  @media (hover: hover) {
+    &:hover { width: min(18rem, calc(100vw - 1.2rem)); }
+  }
+
+  @media (pointer: coarse) {
+    &:not(.is-expanded) { width: 44px; }
+    min-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+
+  &__toggle {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  &.is-expanded &__toggle { right: auto; width: 44px; }
 
   .queue-list {
     list-style: none;
     margin: 0;
     padding: 0.15rem 0;
+    max-height: 35dvh;
+    overflow: auto;
   }
 
   li {
     margin: 0;
     padding: 0.28rem 0.75rem;
     color: #ffffff;
-    font-family: "Penumbra Flare", var(--font-display);
+    font-family: "Bebas Neue", var(--font-display);
     font-size: 0.92rem;
-    line-height: 1.35;
+    line-height: 1;
 
     &:nth-child(even) {
       color: #f3efe4;
@@ -43,6 +73,38 @@
     color: var(--neon-glow);
     animation: queue-neon 2s infinite alternate cubic-bezier(0.455, 0.03, 0.515, 0.955);
   }
+}
+
+.playmat-banner {
+  position: absolute;
+  z-index: 20;
+  top: 10%;
+  left: 50%;
+  transform: translate3d(-50%, 0, 20px);
+  width: max-content;
+  max-width: 84%;
+  font: clamp(1.65rem, 8vw, 3rem) "Penumbra Flare", serif;
+  text-align: center;
+  overflow: visible;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  color: #fff;
+  --neon-glow: #d4b784;
+  --neon-glow-bright: #fff !important;
+  animation: neonGlow 2s infinite alternate cubic-bezier(0.455, 0.03, 0.515, 0.955);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1.3em -2.8em;
+    z-index: -1;
+    background: rgb(0 0 0 / 90%);
+    border-radius: 0.4em;
+    filter: blur(0.72em);
+  }
+
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 }
 
 @keyframes queue-neon {
@@ -213,7 +275,7 @@
 }
 
 .slot-grid.is-dealing {
-  // Block hover lift (and clicks) until the opening deal + settle finish.
+  // Wait for the opening deal and settle before accepting card gestures.
   pointer-events: none;
 }
 
@@ -231,6 +293,18 @@
   transform-style: preserve-3d;
   overflow: visible;
   cursor: pointer;
+
+  &.flippable { touch-action: manipulation; user-select: none; }
+
+  @media (pointer: coarse) {
+    &:not(.empty)::after {
+      // Keep touch hit testing on the card plane while its faces rotate in 3D.
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateZ(1px);
+    }
+  }
 
   &.empty {
     background: rgba(0, 0, 0, 0.28);
@@ -349,6 +423,23 @@
     border-radius: 10px;
     display: block;
     pointer-events: none;
+  }
+
+  .card-overlay { position: absolute; inset: 0; object-fit: contain; }
+
+  &__close {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--gold);
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    pointer-events: auto;
+    cursor: pointer;
   }
 }
 

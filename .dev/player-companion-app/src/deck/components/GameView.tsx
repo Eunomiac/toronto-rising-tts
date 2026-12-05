@@ -1,37 +1,69 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { createPortal } from "react-dom";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
 import { Board } from "./Board";
 import { FloatingHud } from "./FloatingHud";
 import { PromptModal } from "./PromptModal";
-import { QueuePanel } from "./QueuePanel";
+import { QueuePanel, QueuedEffects } from "./QueuePanel";
+import { prefersReducedMotion } from "../motion";
+import type { PublicGameView } from "../engine/game";
+
+function DeckResults({ view, onReview, onConfirm }: {
+  view: PublicGameView;
+  onReview: () => void;
+  onConfirm: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialog} className="deck-results" aria-labelledby="deck-results-title"
+      onCancel={(event) => { event.preventDefault(); onReview(); }}>
+      <h2 id="deck-results-title">Complications Results</h2>
+      <dl className="deck-results__totals">
+        <div><dt>Original margin</dt><dd>{view.totals.originalMargin}</dd></div>
+        <div><dt>Complications</dt><dd>{view.finalTotal ?? view.totals.complicationsTotal}</dd></div>
+        <div><dt>Final margin</dt><dd>{view.totals.adjustedMargin}</dd></div>
+      </dl>
+      <h3>Queued effects</h3>
+      <div className="deck-results__effects"><QueuedEffects view={view} full /></div>
+      <div className="deck-results__actions">
+        <button type="button" onClick={onConfirm}>Confirm</button>
+        <button type="button" onClick={onReview}>View Board</button>
+      </div>
+    </dialog>
+  );
+}
 
 export function GameView({
   roomId,
   role,
   token,
   playerUrl,
-  onEnded,
+  onConfirmed,
 }: {
   roomId: string;
   role: ClientRole;
   token: string;
   playerUrl?: string;
-  /** Fired once when this client first sees the sealed board (player Stop / auto-end). */
-  onEnded?: (sessionId: string | null) => void;
+  onConfirmed: (sessionId: string | null) => void;
 }) {
   const { view, sessionId, error, connected, sendIntent } = useGameRoom(roomId, role, token);
-  const wasEnded = useRef(false);
+  const [reviewingBoard, setReviewingBoard] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const exitFade = useRef<HTMLDivElement>(null);
+  const exitTween = useRef<gsap.core.Tween | null>(null);
+  const confirming = useRef(false);
+  const pendingChoice = useRef(false);
+  useEffect(() => () => { exitTween.current?.kill(); }, []);
 
   useEffect(() => {
-    if (!view) return;
-    if (view.ended && !wasEnded.current) {
-      wasEnded.current = true;
-      onEnded?.(sessionId);
-    }
-    if (!view.ended) wasEnded.current = false;
-  }, [view, sessionId, onEnded]);
+    pendingChoice.current = false;
+  }, [view?.prompt, error, connected]);
 
   if (error && !view) {
     return (
@@ -50,6 +82,23 @@ export function GameView({
     );
   }
 
+  const prompt = view.prompt;
+  const onBoard = !view.ended && prompt?.purpose === "board" && prompt.input === "select" &&
+    prompt.selectCount === 1 && !prompt.error && prompt.options.length > 0;
+  const choiceIds = onBoard && role === "player" ? prompt.options.map((option) => option.id) : undefined;
+  const resultAvailable = view.ended && role === "player";
+  const confirm = () => {
+    if (confirming.current || !exitFade.current) return;
+    confirming.current = true;
+    setLeaving(true);
+    exitTween.current = gsap.to(exitFade.current, {
+      autoAlpha: 1,
+      duration: prefersReducedMotion() ? 0 : 1,
+      ease: "none",
+      onComplete: () => onConfirmed(sessionId),
+    });
+  };
+
   return (
     <div className={`page game immersive role-${role}`}>
       {role === "storyteller" && playerUrl && (
@@ -65,18 +114,29 @@ export function GameView({
       )}
       {!connected && <p className="reconnect-pill">Reconnecting…</p>}
       <QueuePanel view={view} />
-      <PromptModal view={view} onIntent={sendIntent} />
-      <FloatingHud role={role} view={view} onIntent={sendIntent} />
+      {!onBoard && !view.ended && <PromptModal view={view} onIntent={sendIntent} />}
+      <FloatingHud role={role} view={view} onIntent={sendIntent} connected={connected} error={error}
+        onContinue={resultAvailable && reviewingBoard && !leaving ? () => setReviewingBoard(false) : undefined} />
       <Board
         view={view}
         role={role}
+        connected={connected}
+        flipError={error}
+        choiceIds={choiceIds}
+        onChoose={(id) => {
+          if (!connected || pendingChoice.current) return;
+          pendingChoice.current = true;
+          sendIntent({ op: "answer", text: id });
+        }}
         onFlip={(cardId) => {
-          void unlockAudio().then(() => {
-            playSfx("burn");
-            sendIntent({ op: "flip", cardId });
-          });
+          sendIntent({ op: "flip", cardId });
+          void unlockAudio().then(() => playSfx("burn"));
         }}
       />
+      {resultAvailable && !reviewingBoard && !leaving && (
+        <DeckResults view={view} onReview={() => setReviewingBoard(true)} onConfirm={confirm} />
+      )}
+      {createPortal(<div className="deck-exit-fade" ref={exitFade} aria-hidden />, document.body)}
       {error && <p className="banner error">{error}</p>}
     </div>
   );
