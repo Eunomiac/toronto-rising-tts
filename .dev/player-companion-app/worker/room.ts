@@ -259,6 +259,7 @@ export class GameRoom extends Server<RoomEnv> {
 
     switch (intent.op) {
       case "flip": {
+        if (g.play?.locks.flip) throw new Error("Card flips are locked right now.");
         if (g.play?.prompt) throw new Error("Answer the prompt before flipping another card.");
         if (g.mode !== "stop") throw new Error("Cannot flip right now.");
         const result = reveal(g, intent.cardId, catalog);
@@ -268,9 +269,13 @@ export class GameRoom extends Server<RoomEnv> {
       }
       case "stop":
       case "confirmEnd":
+        if (g.play?.locks.endGame) throw new Error("Ending the game is locked right now.");
         confirmEnd(g);
         break;
       case "answer":
+        if (g.play?.prompt?.purpose === "board" && !g.play.prompt.options.some((option) => option.id === intent.text.trim())) {
+          throw new Error("Choose one of the available cards.");
+        }
         if (!answerPlayerPrompt(g, intent.text)) throw new Error("There is no prompt to answer.");
         break;
       default:

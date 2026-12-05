@@ -54,6 +54,7 @@ import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import type { LaunchRollOutcome } from "./launchRoll";
+import { stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 
@@ -830,6 +831,7 @@ type ModalMode =
   | "stake"
   | "ongoing"
   | "complications-failed"
+  | "deck-result"
   | null;
 
 function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
@@ -875,9 +877,11 @@ function launchAdvantageSelected(
 function AdvantageSelectOptions({
   pcAdvantages,
   coterieAdvantages,
+  isDisabled,
 }: {
   pcAdvantages: readonly ChronicleAdvantage[];
   coterieAdvantages: readonly ChronicleAdvantage[];
+  isDisabled?: (value: string) => boolean;
 }) {
   const sortedPc = sortAdvantagesForSelect(pcAdvantages);
   const sortedCoterie = sortAdvantagesForSelect(coterieAdvantages);
@@ -923,6 +927,7 @@ function AdvantageSelectOptions({
           <option
             key={`${source}:${value}`}
             value={value}
+            disabled={isDisabled?.(value)}
             className={advantageOptionClass(source, cat)}
           >
             {label}
@@ -936,6 +941,7 @@ function AdvantageSelectOptions({
 export function ProjectDashboard({
   user,
   focusId,
+  deckResultId,
   viewChar,
   stToken,
   onOpen,
@@ -943,6 +949,7 @@ export function ProjectDashboard({
 }: {
   user: CompanionUser;
   focusId: string | null;
+  deckResultId?: string | null;
   viewChar: CompanionUser | null;
   stToken: string | null;
   onOpen: (path: string) => void;
@@ -985,8 +992,17 @@ export function ProjectDashboard({
     reload()
       .then((list) => {
         if (!alive) return;
-        if (focusId) {
-          const hit = list.find((row) => row.id === focusId);
+        const targetId = deckResultId || focusId;
+        if (targetId) {
+          const hit = list.find((row) => row.id === targetId);
+          if (deckResultId) {
+            if (hit?.kind === "project-launch" && !storyteller && hit.charKey === user &&
+              (hit.stage === "complications-failed" || hit.stage === "stake" || hit.stage === "ongoing" || hit.stage === "storyteller-finish")) {
+              setActive(hit);
+              setModal("deck-result");
+            }
+            return;
+          }
           if (hit?.kind === "project-launch") {
             setActive(hit);
             if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
@@ -1040,7 +1056,7 @@ export function ProjectDashboard({
     return () => {
       alive = false;
     };
-  }, [reload, focusId, storyteller]);
+  }, [reload, focusId, deckResultId, storyteller, user]);
 
   useEffect(() => {
     let alive = true;
@@ -1629,6 +1645,7 @@ export function ProjectDashboard({
         modal !== "launch-roll" &&
         modal !== "stake" &&
         modal !== "ongoing" &&
+        modal !== "deck-result" &&
         modal !== "complications-failed" && (
         <ProjectModal
           row={active}
@@ -1657,6 +1674,17 @@ export function ProjectDashboard({
           }}
           onLaunchRoll={() => setModal("launch-roll")}
         />
+      )}
+
+      {active && modal === "deck-result" && (
+        <ProjectDeckResult row={active} onClose={() => {
+          setModal(null);
+          setActive(null);
+          window.history.replaceState(null, "", hubHref(user));
+        }} onContinue={() => {
+          window.history.replaceState(null, "", hubHref(user));
+          setModal(active.stage === "complications-failed" ? "complications-failed" : active.stage === "ongoing" ? "ongoing" : "stake");
+        }} />
       )}
 
       {active && modal === "complications-failed" && (
@@ -1792,6 +1820,34 @@ export function ProjectDashboard({
   );
 }
 
+function ProjectDeckResult({ row, onClose, onContinue }: {
+  row: LibrarySession;
+  onClose: () => void;
+  onContinue: () => void;
+}) {
+  const outcome = row.draft?.launchOutcome;
+  const margin = row.subject.margin ?? 0;
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  return (
+    <dialog ref={dialog} className="project-modal project-modal--deck-result" aria-labelledby="project-deck-result-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <header className="project-modal__header">
+        <h2 id="project-deck-result-title">Launch Roll Results</h2>
+        <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
+      </header>
+      <div className="project-modal__body">
+        <p>{projectLabel(row)}</p>
+        {outcome && <p>{outcome.successes} successes · Difficulty {outcome.difficulty} · Original margin {outcome.margin}</p>}
+        <p>{row.subject.result} · Final margin {margin >= 0 ? `+${margin}` : margin}</p>
+      </div>
+      <footer className="project-modal__actions">
+        <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onContinue}>Continue</button>
+      </footer>
+    </dialog>
+  );
+}
+
 function ProjectStakeModal({
   row,
   user,
@@ -1852,6 +1908,7 @@ function ProjectStakeModal({
       await patchProject(row.id, join.role, join.token, { stakeRows: next });
       await onRefresh();
     } catch (reason: unknown) {
+      setRows(rows);
       onError(reason instanceof Error ? reason.message : "Could not save stakes.");
     } finally {
       onBusy(false);
@@ -1885,20 +1942,16 @@ function ProjectStakeModal({
     removeRow(index);
   };
 
-  const addAdvantageRow = (value: string) => {
-    if (!viewerKey || !value) return;
+  const usedAdvantages = new Set(rows.map(stakeAdvantageKey));
+  const advantageRow = (value: string) => {
     const parsed = parseAdvantageOptionValue(value);
-    const source = parsed.source === "coterie" ? "coterie" : viewerKey;
-    void saveRows([
-      ...rows,
-      {
-        source,
-        name: parsed.name,
-        focus: parsed.focus,
-        qty: 0,
-      },
-    ]);
+    return { ...parsed, source: parsed.source === "coterie" ? "coterie" : viewerKey || row.charKey, qty: 0 };
+  };
+  const advantageAlreadyUsed = (value: string) => usedAdvantages.has(stakeAdvantageKey(advantageRow(value)));
+  const addAdvantageRow = (value: string) => {
     setSelectValue("");
+    if (!viewerKey || !value || busy || advantageAlreadyUsed(value)) return;
+    void saveRows([...rows, advantageRow(value)]);
   };
 
   const setOtherStake = (contributor: string, customLabel: string, qty: number) => {
@@ -1999,10 +2052,12 @@ function ProjectStakeModal({
           <p className="project-stake-result">{resultLine}</p>
 
           <div className="project-stake-meter" aria-label="Stake totals">
-            <span className="project-stake-meter__title">Stake</span>
+            <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
             <div className="project-stake-meter__row">
-              <span>Minimum Required: {required}</span>
-              <span>Committed: {paid}</span>
+              <span className="project-stake-meter__min-label">Minimum Required:</span>
+              <span className="project-stake-meter__min-value">{required}</span>
+              <span className="project-stake-meter__committed-label">Committed:</span>
+              <span className="project-stake-meter__committed-value">{paid}</span>
             </div>
           </div>
 
@@ -2019,7 +2074,7 @@ function ProjectStakeModal({
                   free != null ? Math.max(free, rowItem.qty, 1) : Math.max(rowItem.qty, 1);
                 const coterie = rowItem.source === "coterie";
                 return (
-                  <div key={`${rowItem.source}:${rowItem.name}:${rowItem.focus}:${index}`} className="project-stake-commit-row">
+                  <div key={`${rowItem.source}:${rowItem.name}:${rowItem.focus}:${index}`} className={`project-stake-commit-row ${rowItem.qty > 0 ? "has-stake" : "is-empty"}`}>
                     <span
                       className={`project-stake-commit-row__label${coterie ? " is-coterie" : ""}`}
                     >
@@ -2062,6 +2117,7 @@ function ProjectStakeModal({
                 <AdvantageSelectOptions
                   pcAdvantages={pcAdvantages}
                   coterieAdvantages={coterieAdvantages}
+                  isDisabled={advantageAlreadyUsed}
                 />
               </select>
             </div>
@@ -2088,7 +2144,10 @@ function ProjectStakeModal({
 
           {contributorEntries.length > 0 ? (
             <div className="project-stake-contributors">
-              <span className="project-stake-contributors__heading">Contributors:</span>
+              <div className="project-stake-contributors__header">
+                <span className="project-stake-contributors__heading">Contributors:</span>
+                {!allContributorsPaid && <p className="project-stake-warning">All contributors must stake at least once.</p>}
+              </div>
               <ul className="project-stake-contributors__list">
                 {contributorEntries.map((entry) => (
                   <li key={entry.key} className="project-stake-contributors__item">
@@ -2132,11 +2191,6 @@ function ProjectStakeModal({
             </div>
           ) : null}
 
-          {contributorEntries.length > 0 && !allContributorsPaid ? (
-            <p className="project-stake-warning">
-              [ALL CONTRIBUTORS MUST STAKE AT LEAST ONCE.]
-            </p>
-          ) : null}
         </div>
         <footer className="project-modal__actions">
           {canLaunch ? (

@@ -1098,6 +1098,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   -webkit-backdrop-filter: blur(10px) saturate(0.75);
 }
 
+.project-modal--deck-result::backdrop { background: rgb(0 0 0 / 62%); }
+
 .project-modal {
   --modal-gold: #dbc772;
   --modal-gold-bright: #f0dfa0;
@@ -2925,6 +2927,28 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
+.project-modal[data-note-surface="project-modal-ready"] .project-ready-goal {
+  margin-bottom: 0;
+}
+
+.project-modal .project-modal__field {
+  :is(textarea, input[type="text"]) {
+    scrollbar-width: thin;
+    scrollbar-color: #f7cd64 #000;
+
+    &::-webkit-scrollbar { width: 4px; height: 4px; }
+    &::-webkit-scrollbar-track { background: #000; }
+    &::-webkit-scrollbar-thumb { background: #f7cd64; }
+    &::-webkit-scrollbar-button { display: none; }
+  }
+}
+
+.project-modal[data-note-surface="project-modal-draft"] .project-modal__field--goal {
+  > span, > input { color: #ffe49b; }
+  > input { border-color: #f4ce72; }
+  > input::placeholder { color: #e8c676; }
+}
+
 .project-stake-hexes {
   display: flex;
   justify-content: center;
@@ -2957,27 +2981,32 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.55);
 
-  &__title {
-    font-family: 'Penumbra Flare', $serif;
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-align: center;
-    text-transform: uppercase;
-    font-variant: small-caps;
-    color: var(--modal-gold, #dbc772);
-    text-shadow: var(--modal-gold-shadow, 0 1px 2px #000);
-  }
-
   &__row {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
     align-items: baseline;
-    gap: 0.75rem;
+    column-gap: 0.35rem;
     font-family: 'Penumbra Flare', $serif;
     font-size: 0.78rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #fff;
+  }
+}
+
+.project-stake-commit-row {
+  position: relative;
+
+  &.has-stake:has(.project-stake-commit-row__clear:is(:hover, :focus-visible)) .project-stake-dot.is-filled {
+    opacity: 0.45;
+  }
+
+  &.is-empty:has(.project-stake-commit-row__clear:is(:hover, :focus-visible))::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 2px solid #e23b3b;
+    pointer-events: none;
   }
 }
 
@@ -3216,14 +3245,21 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
+.project-stake-contributors__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
 .project-stake-warning {
-  margin: 0.55rem 0 0.15rem;
+  margin: 0;
   color: #e23b3b;
-  font-family: 'Penumbra Flare', $serif;
+  font-family: 'Bebas Neue', $sans;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
   line-height: 1.35;
-  text-align: center;
+  text-align: right;
   text-transform: uppercase;
 }
 

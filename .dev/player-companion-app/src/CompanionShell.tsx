@@ -26,7 +26,7 @@ const DeckScreen = lazy(() => import("./deck/DeckScreen").then((mod) => ({ defau
 
 type Route =
   | { kind: "map" }
-  | { kind: "projects"; focus: string | null; viewChar: CompanionUser | null; stToken: string | null }
+  | { kind: "projects"; focus: string | null; deckResult: string | null; viewChar: CompanionUser | null; stToken: string | null }
   | { kind: "chronicle" }
   | { kind: "library-redirect" }
   | { kind: "game"; roomId: string; role: ClientRole; token: string };
@@ -51,6 +51,7 @@ function parseRoute(pathname: string, search: string): Route {
     return {
       kind: pathname === "/library" ? "library-redirect" : "projects",
       focus: params.get("focus"),
+      deckResult: params.get("deckResult"),
       viewChar: isCompanionUser(view) ? view : null,
       stToken: params.get("token"),
     };
@@ -64,6 +65,7 @@ function parseRoute(pathname: string, search: string): Route {
     return {
       kind: "projects",
       focus: decodeURIComponent(legacy[1]),
+      deckResult: null,
       viewChar: isCompanionUser(view) ? view : null,
       stToken: params.get("token"),
     };
@@ -215,6 +217,7 @@ export function CompanionShell() {
         <ProjectDashboard
           user={companionUser}
           focusId={route.focus}
+          deckResultId={route.deckResult}
           viewChar={route.viewChar}
           stToken={route.stToken}
           onOpen={go}

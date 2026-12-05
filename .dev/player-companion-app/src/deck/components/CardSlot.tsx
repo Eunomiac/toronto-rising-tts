@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PublicGameView } from "../engine/game";
 import {
-  clearMagneticLift,
   enhancePulse,
-  magneticLift,
+  holdToFlip,
   negateFlash,
   physicalFlip,
-  pressFeedback,
+  releaseFlipHold,
 } from "../motion";
 
 type Slot = NonNullable<PublicGameView["slots"][number]>;
@@ -22,56 +21,63 @@ function overlaySrc(value: number): string {
 
 export function CardSlot({
   slot,
-  selected,
   highlighted,
   spotlighted,
   canFlip,
-  storyteller,
   playerChrome,
   onFlip,
   onSelect,
-  onContextMenu,
-  onFaceUpEnter,
-  onFaceUpLeave,
+  flipError,
 }: {
   slot: Slot | null;
-  selected: boolean;
   highlighted?: boolean;
   spotlighted?: boolean;
   canFlip: boolean;
-  storyteller: boolean;
   playerChrome: boolean;
   onFlip: () => void;
-  onSelect: () => void;
-  onContextMenu: (e: ReactMouseEvent | { clientX: number; clientY: number; preventDefault(): void }) => void;
-  onFaceUpEnter: (el: HTMLButtonElement) => void;
-  onFaceUpLeave: () => void;
+  onSelect: (element: HTMLButtonElement) => void;
+  flipError?: string | null;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const wasUp = useRef(slot?.up ?? false);
   const wasEnhanced = useRef(!!slot?.enhanced);
   const wasNegated = useRef(!!slot?.negated);
-  const trackedId = useRef(slot?.id ?? null);
-  const longPress = useRef<number | null>(null);
+  const hold = useRef<ReturnType<typeof holdToFlip> | null>(null);
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const awaitingReveal = useRef(false);
+  const revealTimeout = useRef<number>(0);
   const flipping = useRef(false);
-  const onFaceUpEnterRef = useRef(onFaceUpEnter);
-  onFaceUpEnterRef.current = onFaceUpEnter;
-
-  // State (not a ref) so hover handlers switch to leap-to-read as soon as the flip finishes.
   const [faceUpChrome, setFaceUpChrome] = useState(() => slot?.up ?? false);
 
-  // Reset transition trackers when this button hosts a different card id.
+  function cancelHold(cancelRequest = false) {
+    pointer.current = null;
+    if (awaitingReveal.current && !cancelRequest) return;
+    if (!hold.current && !awaitingReveal.current) return;
+    hold.current?.kill();
+    hold.current = null;
+    awaitingReveal.current = false;
+    window.clearTimeout(revealTimeout.current);
+    if (ref.current) releaseFlipHold(ref.current);
+  }
+
+  function startHold() {
+    if (!ref.current || !canFlip || ref.current.closest(".is-dealing") || hold.current || awaitingReveal.current || flipping.current) return;
+    hold.current = holdToFlip(ref.current, () => {
+      hold.current = null;
+      awaitingReveal.current = true;
+      revealTimeout.current = window.setTimeout(() => cancelHold(true), 5000);
+      onFlip();
+    });
+  }
+
+  useEffect(() => () => {
+    hold.current?.kill();
+    window.clearTimeout(revealTimeout.current);
+  }, []);
+
   useEffect(() => {
-    if (!slot) return;
-    if (trackedId.current !== slot.id) {
-      trackedId.current = slot.id;
-      wasUp.current = slot.up;
-      wasEnhanced.current = slot.enhanced;
-      wasNegated.current = slot.negated;
-      setFaceUpChrome(slot.up);
-      flipping.current = false;
-    }
-  }, [slot]);
+    if (!slot?.up && (!canFlip || flipError)) cancelHold(true);
+  }, [canFlip, flipError, slot?.up]);
 
   useEffect(() => {
     if (!slot) return;
@@ -80,19 +86,18 @@ export function CardSlot({
       wasUp.current = true;
       flipping.current = true;
       setFaceUpChrome(false);
-      clearMagneticLift(ref.current);
+      const raised = awaitingReveal.current;
+      awaitingReveal.current = false;
+      hold.current?.kill();
+      hold.current = null;
+      window.clearTimeout(revealTimeout.current);
       physicalFlip(ref.current, faceSrcFor(slot), () => {
         flipping.current = false;
         setFaceUpChrome(true);
-        // Pointer often never leaves during the flip — open the read hover if still over.
-        const el = ref.current;
-        if (el?.matches(":hover")) {
-          onFaceUpEnterRef.current(el);
-        }
-      });
+      }, raised);
       return;
     }
-    if (slot.up && wasUp.current) {
+    if (slot.up && wasUp.current && !flipping.current) {
       ref.current?.classList.add("is-flipped");
       setFaceUpChrome(true);
     }
@@ -139,7 +144,6 @@ export function CardSlot({
         "card-slot",
         faceUpChrome ? "face-up" : "face-down",
         faceUpChrome ? "is-flipped" : "",
-        selected && storyteller ? "selected" : "",
         highlighted ? "highlight-pick" : "",
         spotlighted ? "is-spotlight" : "",
         canFlip ? "flippable" : "",
@@ -147,53 +151,36 @@ export function CardSlot({
       ]
         .filter(Boolean)
         .join(" ")}
-      onClick={() => {
-        if (flipping.current || ref.current?.classList.contains("is-flipping")) return;
-        pressFeedback(ref.current);
-        if (!slot.up && canFlip) {
-          // Do not paint the face locally — wait for the revealed public view.
-          clearMagneticLift(ref.current);
-          flipping.current = true;
-          onFlip();
-          return;
-        }
-        if (slot.up) onSelect();
+      onClick={(event) => {
+        if (flipping.current) return;
+        if (faceUpChrome) onSelect(event.currentTarget);
+        else if (event.detail === 0) startHold();
       }}
-      onContextMenu={(e) => {
-        if (!storyteller || !slot.up) return;
-        e.preventDefault();
-        onContextMenu(e);
+      onPointerDown={(event) => {
+        if (!canFlip || !event.isPrimary || event.button !== 0 || event.currentTarget.closest(".is-dealing")) return;
+        pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        startHold();
       }}
-      onPointerDown={(e) => {
-        if (!storyteller || !slot.up || e.pointerType === "mouse") return;
-        longPress.current = window.setTimeout(() => {
-          onContextMenu({
-            preventDefault() {},
-            clientX: e.clientX,
-            clientY: e.clientY,
-          });
-        }, 480);
+      onPointerMove={(event) => {
+        const start = pointer.current;
+        if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 20) cancelHold();
       }}
-      onPointerUp={() => {
-        if (longPress.current) window.clearTimeout(longPress.current);
+      onPointerUp={() => cancelHold()}
+      onPointerCancel={() => cancelHold()}
+      onLostPointerCapture={() => cancelHold()}
+      onBlur={() => cancelHold()}
+      onContextMenu={(event) => { if (canFlip) event.preventDefault(); }}
+      onKeyDown={(event) => {
+        if (!canFlip || (event.key !== " " && event.key !== "Enter")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat && !event.currentTarget.closest(".is-dealing")) startHold();
       }}
-      onPointerEnter={() => {
-        if (!ref.current) return;
-        if (flipping.current || ref.current.classList.contains("is-flipping")) return;
-        if (!faceUpChrome) {
-          magneticLift(ref.current, true);
-          return;
-        }
-        onFaceUpEnter(ref.current);
-      }}
-      onPointerLeave={() => {
-        if (longPress.current) window.clearTimeout(longPress.current);
-        if (flipping.current || ref.current?.classList.contains("is-flipping")) return;
-        if (!faceUpChrome) {
-          magneticLift(ref.current, false);
-          return;
-        }
-        onFaceUpLeave();
+      onKeyUp={(event) => {
+        if (!canFlip || (event.key !== " " && event.key !== "Enter")) return;
+        event.preventDefault();
+        cancelHold();
       }}
       disabled={faceUpChrome ? false : !canFlip}
       aria-label={

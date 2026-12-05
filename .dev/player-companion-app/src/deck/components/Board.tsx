@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { ClientRole } from "../engine/types";
@@ -25,10 +25,18 @@ export function Board({
   view,
   role,
   onFlip,
+  connected = true,
+  flipError,
+  choiceIds,
+  onChoose,
 }: {
   view: PublicGameView;
   role: ClientRole;
   onFlip: (cardId: string) => void;
+  connected?: boolean;
+  flipError?: string | null;
+  choiceIds?: readonly string[];
+  onChoose?: (cardId: string) => void;
   /** @deprecated Storyteller select/radial removed — kept optional for call-site compatibility. */
   onToggleSelect?: (cardId: string) => void;
   onIntent?: (intent: GameIntent) => void;
@@ -38,12 +46,16 @@ export function Board({
     .flatMap((slot) => slot && spotlight.has(slot.id) ? [slot.slot] : [])
     .join(",");
   const hasTemporarySpotlight = (view.tempSlots || []).some((slot) => slot && spotlight.has(slot.id));
+  const choiceKey = choiceIds?.join(",");
+  const [readyChoice, setReadyChoice] = useState<string>();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const spotlightOverlayRef = useRef<HTMLDivElement>(null);
   const spotlightBrightnessRef = useRef<HTMLDivElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const localLocks = useSyncExternalStore(CCLib.SubscribeLocks, CCLib.GetLocks);
   const cardSpotlights = useRef<ReturnType<typeof CCLib.SetupSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
   const rockRef = useRef<gsap.core.Timeline | null>(null);
@@ -55,7 +67,7 @@ export function Board({
 
   useEffect(() => {
     if (!gridRef.current || !spotlightOverlayRef.current || !spotlightBrightnessRef.current) return;
-    const board = CCLib.SetupSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current);
+    const board = CCLib.SetupSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current, bannerRef.current);
     cardSpotlights.current = board;
     return () => {
       board.disconnect();
@@ -65,8 +77,19 @@ export function Board({
 
   useEffect(() => {
     const slots = mainSpotlightSlots ? mainSpotlightSlots.split(",").map(Number) : [];
-    void cardSpotlights.current?.setSlots(slots, hasTemporarySpotlight);
-  }, [view.id, mainSpotlightSlots, hasTemporarySpotlight]);
+    CCLib.CancelCardPrompt();
+    setReadyChoice(undefined);
+    const lighting = cardSpotlights.current?.setSlots(slots, hasTemporarySpotlight);
+    if (!choiceKey || !lighting) return;
+    let cancelled = false;
+    void lighting.then(() => {
+      if (cancelled) return;
+      CCLib.SetBanner("Select one of the spotlit cards.");
+      void CCLib.ShowBanner();
+      setReadyChoice(choiceKey);
+    });
+    return () => { cancelled = true; void CCLib.HideBanner(); };
+  }, [view.id, mainSpotlightSlots, hasTemporarySpotlight, choiceKey]);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -75,6 +98,27 @@ export function Board({
   const resumeRock = useCallback(() => {
     rockRef.current?.resume();
   }, []);
+
+  const closeInspection = useCallback(() => {
+    const dismiss = leapDismiss.current;
+    leapDismiss.current = null;
+    dismiss?.();
+  }, []);
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (leapDismiss.current) closeInspection();
+      else if (CCLib.CancelCardPrompt()) void CCLib.SpotlightCards();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [closeInspection]);
+
+  const choosing = Boolean(choiceIds);
+  useEffect(() => {
+    if (choosing) closeInspection();
+  }, [choosing, closeInspection]);
 
   const clearDealLock = useCallback(() => {
     gridRef.current?.classList.remove("is-dealing");
@@ -215,11 +259,21 @@ export function Board({
 
   const canFlip =
     !view.ended &&
+    connected && !view.prompt && !view.locks?.flip && !localLocks.flip &&
     view.mode === "stop" &&
     !view.exhausted &&
     role === "player";
 
   const playerChrome = role === "player";
+  const activateCard = (slot: NonNullable<PublicGameView["slots"][number]>, element: HTMLButtonElement) => {
+    if (choiceIds) {
+      if (readyChoice === choiceKey && choiceIds.includes(slot.id)) onChoose?.(slot.id);
+      return;
+    }
+    if (CCLib.ChooseSpotlitSlot(slot.slot) || leapDismiss.current) return;
+    pauseRock();
+    leapDismiss.current = leapToRead({ source: element, dimRoot: stageRef.current, onDismiss: closeInspection, onDone: resumeRock }).dismiss;
+  };
 
   return (
     <div className="playmat-wrap" ref={rootRef}>
@@ -235,30 +289,12 @@ export function Board({
                 <CardSlot
                   key={slot?.id ?? `empty-${index}`}
                   slot={slot}
-                  selected={false}
                   highlighted={!!slot && slot.id === view.highlightId}
                   canFlip={!!slot && !slot.up && canFlip}
-                  storyteller={false}
                   playerChrome={playerChrome}
-                  onFlip={() => slot && onFlip(slot.id)}
-                  onSelect={() => {}}
-                  onContextMenu={() => {}}
-                  onFaceUpEnter={(el) => {
-                    if (leapDismiss.current) return;
-                    pauseRock();
-                    const { dismiss } = leapToRead({
-                      source: el,
-                      dimRoot: stageRef.current,
-                    });
-                    leapDismiss.current = dismiss;
-                  }}
-                  onFaceUpLeave={() => {
-                    if (!leapDismiss.current) return;
-                    const dismiss = leapDismiss.current;
-                    leapDismiss.current = null;
-                    dismiss();
-                    resumeRock();
-                  }}
+                  flipError={flipError}
+                  onFlip={() => slot && !CCLib.GetLocks().flip && onFlip(slot.id)}
+                  onSelect={(element) => slot && activateCard(slot, element)}
                 />
               ))}
             </div>
@@ -270,17 +306,13 @@ export function Board({
                   <CardSlot
                     key={slot?.id ?? `temp-${index}`}
                     slot={slot}
-                    selected={false}
                     highlighted={!!slot && slot.id === view.highlightId}
                     spotlighted={!!slot && spotlight.has(slot.id)}
                     canFlip={!!slot && !slot.up && canFlip}
-                    storyteller={false}
                     playerChrome={playerChrome}
-                    onFlip={() => slot && onFlip(slot.id)}
-                    onSelect={() => {}}
-                    onContextMenu={() => {}}
-                    onFaceUpEnter={() => {}}
-                    onFaceUpLeave={() => {}}
+                    flipError={flipError}
+                    onFlip={() => slot && !CCLib.GetLocks().flip && onFlip(slot.id)}
+                    onSelect={(element) => slot && activateCard(slot, element)}
                   />
                 ))}
               </div>
@@ -288,6 +320,7 @@ export function Board({
           </div>
         </div>
       </div>
+      <div id="playmat-banner" className="playmat-banner" ref={bannerRef} role="status" />
     </div>
   );
 }

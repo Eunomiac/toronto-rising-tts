@@ -8,10 +8,12 @@ import {
   DEBUG_COMPLICATIONS_TITLE,
 } from "./projectDebugFixtures";
 import {
+  addsDuplicateStakeAdvantage,
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
   coerceLaunchOutcome,
+  coerceStakeRows,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
@@ -630,6 +632,16 @@ async function patchProjectSession(
   }
 
   const draft = session.draft ?? emptyProjectDraft("", session.charKey);
+  if (session.stage === "stake" && body.stakeRows !== undefined) {
+    const next = coerceStakeRows(body.stakeRows);
+    if (addsDuplicateStakeAdvantage(draft.stakeRows, next)) {
+      return json({ error: "An Advantage can only be staked once per project." }, 400);
+    }
+    const nextDraft = { ...draft, stakeRows: next };
+    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
+    if (!updated) return json({ error: "Failed to update" }, 500);
+    return json({ session: publicAuthSession(updated, auth), ...projectUrls(env.PUBLIC_ORIGIN || origin, updated) });
+  }
   if (auth === "player") {
     if (session.stage === "draft" || session.stage === "returned") {
       const filtered: Record<string, unknown> = {};
@@ -657,47 +669,14 @@ async function patchProjectSession(
         ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
       });
     }
-    if (session.stage === "stake" && body.stakeRows !== undefined) {
-      const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
-        scopeResetsDifficulty: false,
-      });
-      const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-      if (!updated) return json({ error: "Failed to update" }, 500);
-      return json({
-        session: publicAuthSession(updated, auth),
-        ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
-      });
-    }
     return json({ error: "Players cannot edit this project in its current stage" }, 400);
   }
 
   if (auth === "contributor") {
-    if (session.stage !== "stake" || body.stakeRows === undefined) {
-      return json({ error: "Contributors can only update stakes during Stake" }, 400);
-    }
-    const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
-      scopeResetsDifficulty: false,
-    });
-    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-    if (!updated) return json({ error: "Failed to update" }, 500);
-    return json({
-      session: publicAuthSession(updated, auth),
-      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
-    });
+    return json({ error: "Contributors can only update stakes during Stake" }, 400);
   }
 
   // Storyteller
-  if (session.stage === "stake" && body.stakeRows !== undefined) {
-    const nextDraft = mergeProjectDraft(draft, { stakeRows: body.stakeRows }, {
-      scopeResetsDifficulty: false,
-    });
-    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-    if (!updated) return json({ error: "Failed to update" }, 500);
-    return json({
-      session: publicAuthSession(updated, auth),
-      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
-    });
-  }
 
   if (session.stage !== "submitted" && session.stage !== "for-review") {
     return json({ error: "Storyteller can only edit Submitted projects" }, 400);

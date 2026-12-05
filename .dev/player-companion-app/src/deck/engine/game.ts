@@ -616,6 +616,7 @@ export function publicView(g: GameState) {
     totals: t,
     queue: g.play?.queue || [],
     prompt: g.play?.prompt || null,
+    locks: g.play?.locks || { endGame: false, flip: false },
     spotlight: g.play?.spotlight || [],
     storytellerPrompts: g.play?.storytellerPrompts || [],
     deckCount: deckIds(g).length,
