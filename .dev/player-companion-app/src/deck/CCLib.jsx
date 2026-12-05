@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { prefersReducedMotion } from "./motion";
 
+// #region CONSTANTS & CONFIGURATION
 /** Board layout. Slots are numbered 1–10 across each row. */
 const BOARD = {
   slotCount: 10,
@@ -34,6 +35,9 @@ const FLICKER = {
   winnerHold: 2.5,
 };
 
+// #endregion
+
+// #region HELPER FUNCTIONS
 let activeBoard;
 
 function slotNumbers(cardSlots) {
@@ -89,40 +93,18 @@ function createCloseEase() {
   };
 }
 
-/**
- * Replace the current set of spotlights. The promise settles when the transition
- * finishes or a newer call takes over.
- * @param {number | number[]} [cardSlots] Slots 1–10, numbered across each row.
- */
-async function SpotlightCards(cardSlots) {
-  await activeBoard?.setSlots(slotNumbers(cardSlots));
-}
+// #endregion
+
+// #region CCLIB LIBRARY FUNCTIONS
+const CCLib = {};
 
 /**
- * Restore the board lights before returning the winning slot. An empty or
- * interrupted selection returns null.
- * @param {number | number[]} [cardSlots] Defaults to the face-up cards in slots 1–10.
- * @returns {Promise<number | null>}
+ * Attach the mounted card grid and its light layers. Call this when the board is prepared, not from a gameplay prompt.
+ * @param {HTMLElement} grid - The grid element containing the card slots.
+ * @param {HTMLElement} overlay - The overlay element containing the dark mask.
+ * @param {HTMLElement} brightnessOverlay - The brightness overlay element containing the bright mask.
  */
-async function SelectRandomCard(cardSlots) {
-  const board = activeBoard;
-  const slots = board?.candidateSlots(cardSlots);
-  if (!slots?.length) return null;
-
-  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards(slots)))) return null;
-  const winner = slots.length === 1 ? slots[0] : slots[Math.floor(Math.random() * slots.length)];
-  const losers = slots.filter((slot) => slot !== winner);
-  if (!(await board.finishedCurrentTransition(board.flickerOutAndHold(losers)))) return null;
-  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards()))) return null;
-  return winner;
-}
-
-export const CCLib = { SpotlightCards, SelectRandomCard, SetupSpotlights };
-
-if (typeof window !== "undefined") window.CCLib = CCLib;
-
-/** Attach the mounted card grid and its light layers. Call this when the board is prepared, not from a gameplay prompt. */
-export function SetupSpotlights(grid, overlay, brightnessOverlay) {
+CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay) {
   const lights = Array.from({ length: BOARD.slotCount }, () => ({ ...SPOTLIGHT.unlit }));
   const darkness = { opacity: 0 };
   let geometry = [];
@@ -277,3 +259,36 @@ export function SetupSpotlights(grid, overlay, brightnessOverlay) {
   activeBoard = board;
   return board;
 }
+
+/**
+ * Replace the current set of spotlights. The promise settles when the transition
+ * finishes or a newer call takes over.
+ * @param {number | number[]} [cardSlots] Slots 1–10, numbered across each row.
+ */
+CCLib.SpotlightCards = async function(cardSlots) {
+  await activeBoard?.setSlots(slotNumbers(cardSlots));
+}
+
+/**
+ * Animate the selection of a random card from a provided subset of card slots.
+ * @param {number | number[]} [cardSlots] Defaults to the face-up cards in slots 1–10.
+ * @returns {Promise<number | null>} The winning slot, or null if the selection was interrupted.
+ */
+CCLib.SelectRandomCard = async function(cardSlots) {
+  const board = activeBoard;
+  const slots = board?.candidateSlots(cardSlots);
+  if (!slots?.length) return null;
+
+  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards(slots)))) return null;
+  const winner = slots.length === 1 ? slots[0] : slots[Math.floor(Math.random() * slots.length)];
+  const losers = slots.filter((slot) => slot !== winner);
+  if (!(await board.finishedCurrentTransition(board.flickerOutAndHold(losers)))) return null;
+  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards()))) return null;
+  return winner;
+}
+
+export {CCLib};
+
+if (typeof window !== "undefined") window.CCLib = CCLib;
+
+// #endregion
