@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { createPortal } from "react-dom";
+import { CCLib } from "../CCLib";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
@@ -52,7 +53,7 @@ export function GameView({
   playerUrl?: string;
   onConfirmed: (sessionId: string | null) => void;
 }) {
-  const { view, sessionId, error, connected, sendIntent } = useGameRoom(roomId, role, token);
+  const { view, sessionId, error, connected, sendIntent, runHelper } = useGameRoom(roomId, role, token);
   const [reviewingBoard, setReviewingBoard] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const exitFade = useRef<HTMLDivElement>(null);
@@ -60,6 +61,9 @@ export function GameView({
   const confirming = useRef(false);
   const pendingChoice = useRef(false);
   useEffect(() => () => { exitTween.current?.kill(); }, []);
+  useEffect(() => {
+    if (import.meta.env.DEV && role === "player") return CCLib.BindRoomHelpers(runHelper);
+  }, [role, runHelper]);
 
   useEffect(() => {
     pendingChoice.current = false;

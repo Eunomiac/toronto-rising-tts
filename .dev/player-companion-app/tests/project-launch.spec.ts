@@ -347,7 +347,8 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("button", { name: "End Game" })).toBeDisabled();
     await expect(page.locator("#playmat-banner")).toBeVisible();
     await front.click();
-    expect(await selection).toBe(1);
+    expect(await selection).toMatchObject({ slot: 1, id: revealedId });
+    expect(await page.evaluate(() => window.CCLib.SelectRandomCard(1))).toMatchObject({ slot: 1, id: revealedId });
     await expect(page.getByRole("button", { name: "End Game" })).toBeEnabled();
     expect(flipRequests).toBe(1);
 

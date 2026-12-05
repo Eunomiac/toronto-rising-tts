@@ -1,10 +1,24 @@
 import type { PublicGameView } from "./engine/game";
-import type { ClientRole, TargetRoll } from "./engine/types";
+import type { ClientRole, PublicCard, TargetRoll } from "./engine/types";
 
 /** Messages client → room */
 export type ClientMessage =
   | { type: "hello"; role: ClientRole; token: string }
-  | { type: "intent"; intent: GameIntent };
+  | { type: "intent"; intent: GameIntent }
+  | { type: "deck-helper"; id: string; helper: DeckHelper };
+
+/** Developer-console calls, accepted only by a Worker with local deck helpers enabled. */
+export type DeckHelper =
+  | { name: "Defer" | "Undefer" | "CheckCategories" }
+  | { name: "RequireFlips"; count: number }
+  | { name: "ReconcileCardEffects"; cardId: string }
+  | { name: "RefreshBoard"; reshuffle: boolean; minFaceDown?: number }
+  | { name: "CheckAutoEnd"; isForcing: boolean }
+  | { name: "RevalueCard"; slot: number; value: number | null }
+  | { name: "EnhanceCard" | "NegateCard"; slot: number; isReversing: boolean }
+  | { name: "DiscardCard"; slot: number };
+
+export type DeckHelperResult = boolean | PublicCard[] | null;
 
 export type GameIntent =
   | { op: "flip"; cardId: string }
@@ -33,6 +47,7 @@ export type GameIntent =
 export type ServerMessage =
   | { type: "state"; view: PublicGameView; role: ClientRole; sessionId?: string }
   | { type: "error"; message: string }
+  | { type: "deck-helper-result"; id: string; result?: DeckHelperResult; error?: string }
   | { type: "ended"; view: PublicGameView; sessionId?: string };
 
 export interface CreateRoomRequest {

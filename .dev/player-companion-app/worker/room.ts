@@ -1,19 +1,27 @@
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import catalogJson from "../public/data/catalog.json";
-import { answerPlayerPrompt, emptyPlay } from "../src/deck/engine/effects";
+import { answerPlayerPrompt, defer, emptyPlay, reconcileCardEffects, restoreDeckEffects, settleCardResolutions, undefer } from "../src/deck/engine/effects";
+import { requireFlips } from "../src/deck/engine/instant";
 import {
   confirmEnd,
+  checkAutoEnd,
+  checkCategories,
   createGame,
+  discardCard,
+  enhanceCard,
   ensureCardPublicIds,
-  maybeAutoEnd,
   publicView,
+  negateCard,
+  refreshBoard,
   reveal,
+  revalueCard,
+  resolveClientCardId,
   totals,
   type PublicGameView,
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
 import { loadDeckSheet } from "./deckSheet";
-import type { ClientMessage, GameIntent, ServerMessage } from "../src/deck/protocol";
+import type { ClientMessage, DeckHelper, DeckHelperResult, GameIntent, ServerMessage } from "../src/deck/protocol";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
 
@@ -24,6 +32,13 @@ export type RoomEnv = {
   HOST_SECRET: string;
   PUBLIC_ORIGIN: string;
   SESSION_PINS?: KVNamespace;
+  DECK_HELPERS?: string;
+};
+
+type RoomConnection = {
+  role?: ClientRole;
+  token?: string;
+  helper?: { id: string; requiredFlips?: number; result?: DeckHelperResult };
 };
 
 type RoomMeta = {
@@ -59,7 +74,7 @@ export class GameRoom extends Server<RoomEnv> {
         );
         await this.persist();
       }
-      if (this.game && ensureCardPublicIds(this.game)) {
+      if (this.game && [ensureCardPublicIds(this.game), restoreDeckEffects(this.game)].some(Boolean)) {
         await this.persist();
       }
     }
@@ -197,7 +212,7 @@ export class GameRoom extends Server<RoomEnv> {
 
   pushState(conn: Connection) {
     if (!this.game) return;
-    const state = conn.state as { role?: ClientRole } | null;
+    const state = conn.state as RoomConnection | null;
     const role = state?.role;
     if (!role) return;
     const view = publicView(this.game);
@@ -206,6 +221,22 @@ export class GameRoom extends Server<RoomEnv> {
       ? { type: "ended", view, sessionId }
       : { type: "state", view, role, sessionId };
     this.send(conn, msg);
+    const helper = state.helper;
+    if (!helper) return;
+    const game = this.game;
+    const completed = game.play.completedFlipRequest;
+    if (helper.requiredFlips !== undefined && completed?.id !== helper.id && !game.ended) return;
+    if (helper.requiredFlips === undefined && !game.ended && (game.play.prompt || game.play.sequence)) return;
+    conn.setState({ role, token: state.token });
+    const cards = completed?.id === helper.id ? completed.cards : null;
+    if (cards && helper.requiredFlips !== cards.length) {
+      this.send(conn, { type: "deck-helper-result", id: helper.id, error: "The deck could not supply every requested flip." });
+      return;
+    }
+    this.send(conn, {
+      type: "deck-helper-result", id: helper.id,
+      result: helper.requiredFlips === undefined ? helper.result : cards,
+    });
   }
 
   async onMessage(conn: Connection, message: string | ArrayBuffer) {
@@ -217,26 +248,105 @@ export class GameRoom extends Server<RoomEnv> {
       this.send(conn, { type: "error", message: "Bad message" });
       return;
     }
-    const state = conn.state as { role?: ClientRole; token?: string } | null;
+    if (!parsed || typeof parsed !== "object") return;
+    const state = conn.state as RoomConnection | null;
     if (!state?.role || !this.authorize(state.role, state.token || "")) {
       this.send(conn, { type: "error", message: "Not authorized" });
       return;
     }
-    if (parsed.type !== "intent") return;
+    if (parsed.type !== "intent" && parsed.type !== "deck-helper") return;
     try {
       const wasEnded = this.game.ended;
-      this.applyIntent(state.role, parsed.intent);
+      if (parsed.type === "deck-helper") {
+        if (this.env.DECK_HELPERS !== "true" || state.role !== "player") throw new Error("Deck helpers are available on the local player room.");
+        if (typeof parsed.id !== "string" || parsed.id.length > 80 || !parsed.helper) throw new Error("Invalid deck helper request.");
+        if (state.helper) throw new Error("A deck helper is already in progress.");
+        const result = this.applyDeckHelper(parsed.id, parsed.helper);
+        const requiredFlips = parsed.helper.name === "RequireFlips" ? parsed.helper.count : undefined;
+        conn.setState({ ...state, helper: { id: parsed.id, requiredFlips, result } });
+      } else this.applyIntent(state.role, parsed.intent);
       await this.persist();
       // Resolve the project (or finish the table-roll) before clients see `ended`,
       // so a Stop → dashboard handoff loads the updated stage on first fetch.
       if (this.game?.ended && !wasEnded) await this.notifyFinished();
       this.broadcastState();
     } catch (err) {
+      if (parsed.type === "deck-helper") {
+        this.send(conn, { type: "deck-helper-result", id: parsed.id, error: err instanceof Error ? err.message : "Deck helper failed" });
+        return;
+      }
       this.send(conn, {
         type: "error",
         message: err instanceof Error ? err.message : "Action failed",
       });
     }
+  }
+
+  applyDeckHelper(id: string, helper: DeckHelper): DeckHelperResult | undefined {
+    const g = this.game!;
+    if (helper.name === "CheckAutoEnd") return checkAutoEnd(g, helper.isForcing === true);
+    if (g.ended) {
+      if (helper.name === "RequireFlips") return null;
+      if (helper.name === "RefreshBoard") return false;
+      throw new Error("This game has already ended.");
+    }
+    if (g.play.sequence || g.play.prompt) throw new Error("Finish the active card resolution first.");
+    if (helper.name === "Defer") {
+      defer(g);
+      return;
+    }
+    if (helper.name === "Undefer") {
+      undefer(g, catalog);
+      return;
+    }
+    if (helper.name === "CheckCategories") {
+      checkCategories(g);
+      checkAutoEnd(g);
+      return;
+    }
+    if (helper.name === "RefreshBoard") {
+      if (helper.minFaceDown !== undefined && (!Number.isSafeInteger(helper.minFaceDown) || helper.minFaceDown < 0)) {
+        throw new Error("The minimum face-down count must be a nonnegative integer.");
+      }
+      return refreshBoard(g, helper.reshuffle === true, helper.minFaceDown) &&
+        (helper.minFaceDown ? true : checkAutoEnd(g));
+    }
+    if (helper.name === "RequireFlips") {
+      if (!Number.isSafeInteger(helper.count) || helper.count < 0) throw new Error("The flip count must be a nonnegative integer.");
+      if (helper.count === 0) {
+        g.play.completedFlipRequest = { id, cards: [] };
+        return;
+      }
+      requireFlips(g, {
+        kind: "watch", sourceId: "", requestId: id, mode: "collect", defer: false,
+        need: helper.count, seen: [], discardCount: 0, enhanceKept: false,
+        revalueKept: null, alsoRandomEnhance: false,
+      }, Math.random);
+      return;
+    }
+    if (helper.name === "ReconcileCardEffects") {
+      const cardId = resolveClientCardId(g, helper.cardId);
+      if (!cardId || !g.cards[cardId]?.up) throw new Error("Choose a known face-up card.");
+      reconcileCardEffects(g, cardId, catalog);
+    } else if ("slot" in helper) {
+      const cardId = Number.isInteger(helper.slot) && g.slots[helper.slot];
+      if (!cardId || !g.cards[cardId]?.up) throw new Error("Choose a face-up slot.");
+      switch (helper.name) {
+        case "RevalueCard":
+          revalueCard(g, cardId, helper.value);
+          break;
+        case "EnhanceCard":
+          enhanceCard(g, cardId, helper.isReversing === true);
+          break;
+        case "NegateCard":
+          negateCard(g, cardId, helper.isReversing === true);
+          break;
+        case "DiscardCard":
+          discardCard(g, cardId);
+          break;
+      }
+    } else throw new Error("Unknown deck helper.");
+    settleCardResolutions(g, catalog, Math.random);
   }
 
   applyIntent(role: ClientRole, intent: GameIntent) {
@@ -264,12 +374,11 @@ export class GameRoom extends Server<RoomEnv> {
         if (g.mode !== "stop") throw new Error("Cannot flip right now.");
         const result = reveal(g, intent.cardId, catalog);
         if (!result.ok) throw new Error("That card cannot be flipped.");
-        maybeAutoEnd(g);
         break;
       }
       case "stop":
       case "confirmEnd":
-        if (g.play?.locks.endGame) throw new Error("Ending the game is locked right now.");
+        if (g.play?.locks.endGame || g.play?.prompt) throw new Error("Ending the game is locked right now.");
         confirmEnd(g);
         break;
       case "answer":

@@ -126,19 +126,28 @@
 }
 
 .temp-slots {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
   display: flex;
   gap: 0.4rem;
   justify-content: center;
   animation: temp-bob 3.2s ease-in-out infinite;
 
   .card-slot {
-    width: 7%;
-    min-width: 2.4rem;
+    width: clamp(2.35rem, 8%, 4.5rem);
+    height: auto;
+    aspect-ratio: 630 / 879;
+    filter: brightness(var(--spotlight-brightness, 1));
   }
+}
 
-  &.has-spotlight .card-slot:not(.is-spotlight) {
-    filter: brightness(0.65);
-  }
+.discarded-card {
+  overflow: hidden;
+  border-radius: 8px;
+
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 }
 
 @keyframes temp-bob {
@@ -172,6 +181,11 @@
 
   &.stage-wide {
     transform: scale(0.86);
+
+    @media (orientation: landscape) and (max-height: 560px) {
+      box-sizing: border-box;
+      padding-bottom: min(18vh, 5rem);
+    }
   }
 
   &.stage-dimmed {

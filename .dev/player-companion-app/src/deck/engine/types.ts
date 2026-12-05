@@ -1,4 +1,7 @@
 import type { DeckSheet } from "./sheet";
+import type { publicCard } from "./game";
+
+export type PublicCard = NonNullable<ReturnType<typeof publicCard>>;
 
 export type RollType =
   | "launch"
@@ -81,19 +84,20 @@ export interface WatchStep {
   defer: boolean;
   need: number;
   seen: string[];
-  mode: "discardOrKeep" | "discard" | "enhance" | "zero";
+  mode: "discardOrKeep" | "discard" | "enhance" | "zero" | "collect";
   discardCount: number;
   enhanceKept: boolean;
   revalueKept: number | null;
-  endIfTen: boolean;
   alsoRandomEnhance: boolean;
+  continuation?: boolean;
+  requestId?: string;
+  cards?: PublicCard[];
 }
 
 export interface BoardStep {
   kind: "board";
   sourceId: string;
   phase: "negate" | "zero" | "again";
-  endIfTen: boolean;
   enhanceChosen: boolean;
   extraRandom: boolean;
   chosenId: string | null;
@@ -124,6 +128,41 @@ export interface PlayState {
   storytellerPrompts: { cardId: string; text: string; source: string }[];
   spotlight: string[];
   suspendCategories: boolean;
+  deferredCards?: string[];
+  pendingResolutions?: PendingResolution[];
+  suspendedSequences?: { sequence: WatchStep; pending: PendingResolution[] }[];
+  cardEffects?: Record<string, CardEffects>;
+  effectOrder?: number;
+  deferActive?: boolean;
+  completedFlipRequest?: { id: string; cards: PublicCard[] };
+  zeroedCategories?: string[];
+}
+
+export interface PendingResolution {
+  cardId: string;
+  enhancedWatch?: boolean;
+  reconcileOnly?: boolean;
+}
+
+export interface CardEffects {
+  version: "base" | "enhanced" | null;
+  answers?: Partial<Record<"base" | "enhanced", string[]>>;
+  baseTargets?: string[];
+  enhancedTargets?: string[];
+  contributions?: EffectContribution[];
+  rareCopies?: string[];
+  completed?: boolean;
+  began?: boolean;
+  reversed?: EffectContribution[];
+  legacyQueue?: QueuedEffect;
+}
+
+export interface EffectContribution {
+  cardId: string;
+  changes: Partial<Pick<CardInstance, "value" | "revalued" | "enhanced" | "negated">>;
+  before: Partial<Pick<CardInstance, "value" | "revalued" | "enhanced" | "negated">>;
+  version: "base" | "enhanced";
+  order: number;
 }
 
 export interface CatalogFile {
@@ -160,6 +199,8 @@ export interface CardInstance {
   negated: boolean;
   /** True when value was changed from the printed face. */
   revalued: boolean;
+  /** Category exclusions can return to the deck independently of manual discards. */
+  categoryRemoved?: boolean;
 }
 
 export interface GameState {
@@ -167,7 +208,7 @@ export interface GameState {
   id: string;
   target: TargetRoll;
   cards: Record<string, CardInstance>;
-  /** Slot 1..10 → card id */
+  /** Primary slots 1..10 and spill-over slots 11..14. */
   slots: Record<number, string | undefined>;
   adjust: number;
   autoDiscard: boolean;
@@ -178,7 +219,7 @@ export interface GameState {
   highlightId: string | null;
   last: string | null;
   exhausted: boolean;
-  /** Next flip should be enhanced (conservation of enhancement). */
+  /** Explicitly queued enhancement of the next flip. */
   enhanceNext: boolean;
   ended: boolean;
   finalTotal: number | null;

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PublicGameView } from "../engine/game";
+import { CCLib } from "../CCLib";
 import {
-  enhancePulse,
+  animateDiscard,
+  flashCard,
   holdToFlip,
   negateFlash,
   physicalFlip,
@@ -28,6 +30,7 @@ export function CardSlot({
   onFlip,
   onSelect,
   flipError,
+  isRemoved,
 }: {
   slot: Slot | null;
   highlighted?: boolean;
@@ -37,11 +40,13 @@ export function CardSlot({
   onFlip: () => void;
   onSelect: (element: HTMLButtonElement) => void;
   flipError?: string | null;
+  isRemoved?: (cardId: string) => boolean;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const wasUp = useRef(slot?.up ?? false);
-  const wasEnhanced = useRef(!!slot?.enhanced);
-  const wasNegated = useRef(!!slot?.negated);
+  const previousSlot = useRef(slot);
+  const currentSlot = useRef(slot);
+  currentSlot.current = slot;
   const hold = useRef<ReturnType<typeof holdToFlip> | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const awaitingReveal = useRef(false);
@@ -74,6 +79,14 @@ export function CardSlot({
     hold.current?.kill();
     window.clearTimeout(revealTimeout.current);
   }, []);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    return () => {
+      const card = currentSlot.current;
+      if (element && card?.up && isRemoved?.(card.id)) CCLib.TrackMotion(animateDiscard(element));
+    };
+  }, [isRemoved]);
 
   useEffect(() => {
     if (!slot?.up && (!canFlip || flipError)) cancelHold(true);
@@ -108,20 +121,15 @@ export function CardSlot({
   }, [slot]);
 
   useEffect(() => {
-    if (!slot) return;
-    if (slot.enhanced && !wasEnhanced.current) {
-      enhancePulse(ref.current);
+    const before = previousSlot.current;
+    previousSlot.current = slot;
+    if (!before?.up || !slot?.up) return;
+    if (slot.enhanced !== before.enhanced || slot.negated !== before.negated ||
+        slot.value !== before.value || slot.revalued !== before.revalued) {
+      CCLib.TrackMotion(flashCard(ref.current?.querySelector(".card-flipper") ?? null));
     }
-    wasEnhanced.current = slot.enhanced;
-  }, [slot?.id, slot?.enhanced]);
-
-  useEffect(() => {
-    if (!slot) return;
-    if (slot.negated && !wasNegated.current) {
-      negateFlash(ref.current);
-    }
-    wasNegated.current = slot.negated;
-  }, [slot?.id, slot?.negated]);
+    if (slot.negated && !before.negated) negateFlash(ref.current);
+  }, [slot]);
 
   if (!slot) {
     return <div className="card-slot empty" aria-hidden />;
@@ -140,6 +148,7 @@ export function CardSlot({
     <button
       ref={ref}
       type="button"
+      data-card-slot={slot.slot}
       className={[
         "card-slot",
         faceUpChrome ? "face-up" : "face-down",

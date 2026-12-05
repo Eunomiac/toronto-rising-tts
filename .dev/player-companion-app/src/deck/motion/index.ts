@@ -98,8 +98,9 @@ export function dealFromAbove(opts: {
   tableEl?: Element | null;
   onCardLand?: (index: number) => void;
   onComplete?: () => void;
+  onInterrupt?: () => void;
 }): gsap.core.Timeline | undefined {
-  const { slotEls, tableEl, onCardLand, onComplete } = opts;
+  const { slotEls, tableEl, onCardLand, onComplete, onInterrupt } = opts;
   if (!slotEls.length) {
     onComplete?.();
     return;
@@ -110,7 +111,7 @@ export function dealFromAbove(opts: {
     return;
   }
 
-  const tl = gsap.timeline({ onComplete });
+  const tl = gsap.timeline({ onComplete, onInterrupt });
   slotEls.forEach((slot, i) => {
     gsap.killTweensOf(slot);
     tl.fromTo(
@@ -386,19 +387,44 @@ export function discardOffBoard(
   });
 }
 
-export function enhancePulse(el: Element | null) {
-  if (!el || prefersReducedMotion()) return;
-  gsap.fromTo(
-    el,
-    { filter: "brightness(1)" },
-    {
-      filter: "brightness(1.35) saturate(1.15)",
-      duration: 0.2,
+export function flashCard(el: HTMLElement | null) {
+  if (!el || prefersReducedMotion()) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      el.style.removeProperty("filter");
+      resolve();
+    };
+    gsap.fromTo(el, { filter: "brightness(1)" }, {
+      filter: "brightness(1.65)",
+      duration: 0.15,
+      repeat: 5,
       yoyo: true,
-      repeat: 1,
-      ease: "power1.inOut",
-    },
-  );
+      ease: "sine.inOut",
+      overwrite: "auto",
+      onComplete: finish,
+      onInterrupt: finish,
+    });
+  });
+}
+
+export function animateDiscard(slot: HTMLButtonElement) {
+  if (prefersReducedMotion()) return;
+  const front = slot.querySelector<HTMLElement>(".face-front");
+  if (!front) return;
+  const rect = slot.getBoundingClientRect();
+  const copy = front.cloneNode(true) as HTMLElement;
+  copy.setAttribute("aria-hidden", "true");
+  copy.classList.add("discarded-card");
+  Object.assign(copy.style, {
+    position: "fixed", inset: "auto",
+    top: `${rect.top}px`, left: `${rect.left}px`,
+    width: `${rect.width}px`, height: `${rect.height}px`,
+    zIndex: "19", pointerEvents: "none",
+  });
+  document.body.append(copy);
+  return flashCard(copy).then(() => new Promise<void>((resolve) => {
+    discardOffBoard(copy, () => { copy.remove(); resolve(); });
+  }));
 }
 
 export function negateFlash(el: Element | null) {

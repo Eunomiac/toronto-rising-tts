@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmEnd, createGame, reveal, toggleEnhance, toggleNegate } from "./game";
+import { checkAutoEnd, checkCategories, confirmEnd, createGame, discardCard, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
 import { answerPlayerPrompt, applyProjectEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
 
@@ -94,8 +94,9 @@ describe("queued effects", () => {
     const value = card.value;
     toggleNegate(g, card.id);
     expect(card.value).toBe(value);
-    expect(g.play.queue[0].broadcastMsg).toBe("");
-    expect(g.play.queue[0].styles).toContain("negated");
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, card.id);
+    expect(g.play.queue[0]?.listDisplay).toMatch(/Enhanced/);
   });
 });
 
@@ -223,6 +224,129 @@ const buzz = card({
   },
 });
 
+const ruleOfThree = card({
+  ...faith, index: 60, name: "The Rule of Three",
+  automation: {
+    ...faith.automation!,
+    baseImmediate: [
+      '• LOCK UNTIL RESOLVED: "End Game"',
+      '• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.',
+      '• When the player has flipped three cards, prompt them to discard two of them.',
+      '• Enhance the card they keep.',
+    ].join("\n"),
+    enhancedImmediate: "• When the player has flipped two Complications, prompt them to discard one of them.",
+  },
+});
+
+function putInSlot(g: ReturnType<typeof createGame>, index: number, slot: number) {
+  const next = Object.values(g.cards).find((candidate) => candidate.index === index && candidate.zone === "deck")!;
+  expect(next).toBeDefined();
+  const previous = g.slots[slot];
+  if (previous) g.cards[previous].zone = "deck";
+  g.slots[slot] = next.id;
+  next.zone = "slot";
+  return next;
+}
+
+describe("board refresh and automatic sealing", () => {
+  const plainCards = [10, 11, 12, 13].map((index) => card({ index, name: "Plain card", rarity: "Very Common" }));
+
+  it("waits for the tenth card's required flips and resolves only the survivor", () => {
+    const g = createGame(target, [...plainCards, pride, ruleOfThree], () => 0.25);
+    for (let slot = 1; slot <= 9; slot++) g.cards[g.slots[slot]!].up = true;
+    const source = putInSlot(g, 60, 10);
+    expect(reveal(g, source.publicId, g.catalog!, () => 0.5).ok).toBe(true);
+    expect(checkAutoEnd(g)).toBe(true);
+    expect([11, 12, 13].every((slot) => g.slots[slot])).toBe(true);
+    expect(g.slots[14]).toBeUndefined();
+    const survivor = putInSlot(g, 1, 13);
+    const initial = totals(g);
+    const flipIds = [11, 12, 13].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of flipIds) expect(reveal(g, id, g.catalog!, () => 0).ok).toBe(true);
+    expect(g.play.prompt?.selectCount).toBe(2);
+    expect(totals(g)).toEqual(initial);
+    expect(g.play.queue).toHaveLength(0);
+    expect(g.ended).toBe(false);
+    expect(answerPlayerPrompt(g, flipIds.slice(0, 2).join("\n"), () => 0)).toBe(true);
+    expect(survivor.enhanced).toBe(true);
+    expect(g.play.queue[0]?.listDisplay).toMatch(/Enhanced/);
+    expect(g.ended).toBe(true);
+  });
+
+  it("seals immediately when an outstanding request would need slot 15", () => {
+    const g = createGame(target, [...plainCards, ruleOfThree], () => 0);
+    for (let slot = 1; slot <= 13; slot++) {
+      if (!g.slots[slot]) putInSlot(g, 11, slot);
+      g.cards[g.slots[slot]!].up = true;
+    }
+    const source = putInSlot(g, 60, 14);
+    expect(reveal(g, source.publicId, g.catalog!, () => 0).ok).toBe(true);
+    expect(g.ended).toBe(true);
+    expect(g.play.sequence).toBeNull();
+    expect(g.play.prompt).toBeNull();
+    expect(g.slots[15]).toBeUndefined();
+  });
+
+  it("settles an enhanced follow-up before treating ten face-up cards as a natural end", () => {
+    const g = createGame(target, [...plainCards, ruleOfThree], () => 0);
+    for (let slot = 1; slot <= 9; slot++) g.cards[g.slots[slot]!].up = true;
+    const source = putInSlot(g, 60, 10);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, g.catalog!, () => 0);
+    const first = [11, 12, 13].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of first) reveal(g, id, g.catalog!, () => 0);
+    answerPlayerPrompt(g, first.slice(0, 2).join("\n"), () => 0);
+    expect(g.ended).toBe(false);
+    expect(g.play.sequence).toMatchObject({ kind: "watch", continuation: true, need: 2 });
+    const next = [11, 12].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of next) reveal(g, id, g.catalog!, () => 0);
+    expect(g.ended).toBe(false);
+    answerPlayerPrompt(g, next[0]!, () => 0);
+    expect(g.ended).toBe(true);
+  });
+
+  it("recycles uncategorized discards at exactly 20 and retains categorized discards", () => {
+    const g = createGame(target, [...plainCards, pride, ruleOfThree], () => 0);
+    const deck = Object.values(g.cards).filter((c) => c.zone === "deck");
+    expect(deck.length).toBeGreaterThan(20);
+    for (const candidate of deck.slice(20)) {
+      candidate.zone = "discard";
+      candidate.category = "Consequence";
+    }
+    const uncategorized = deck.at(-1)!;
+    uncategorized.category = "";
+    refreshBoard(g, false, 0, () => 0);
+    expect(uncategorized.zone).toBe("deck");
+    expect(deck[20]?.zone).toBe("discard");
+  });
+
+  it("only returns category exclusions when a face-up category leaves the board", () => {
+    const g = createGame(target, [filler, pride, ruleOfThree], () => 0);
+    const category = "Consequence";
+    const active = g.cards[g.slots[1]!]!;
+    const excluded = g.cards[g.slots[2]!]!;
+    const explicitlyDiscarded = Object.values(g.cards).find((c) => c.zone === "deck")!;
+    for (const c of [active, excluded, explicitlyDiscarded]) c.category = category;
+    explicitlyDiscarded.zone = "discard";
+    active.up = true;
+    checkCategories(g, () => 0);
+    expect(excluded).toMatchObject({ zone: "discard", categoryRemoved: true });
+    discardCard(g, active.id, () => 0);
+    expect(excluded.zone).not.toBe("discard");
+    expect(explicitlyDiscarded.zone).toBe("discard");
+    expect(active.zone).toBe("discard");
+  });
+
+  it("clears an X card to an explicit zero overlay", () => {
+    const g = createGame(target, [filler, pride], () => 0);
+    const selected = g.cards[g.slots[1]!]!;
+    Object.assign(selected, { up: true, printedValue: "X" });
+    expect(revalueCard(g, selected.id, 2)).toBe(true);
+    expect(revalueCard(g, selected.id, null)).toBe(true);
+    expect(selected).toMatchObject({ value: 0, revalued: true });
+  });
+});
+
 const rocky = card({
   index: 48,
   name: "Rocky Start",
@@ -282,7 +406,7 @@ describe("instant cards", () => {
     second!.zone = "slot";
     second!.up = false;
     reveal(g, second!.publicId, g.catalog || []);
-    expect(second!.zone).toBe("discard");
+    expect(second!.zone).not.toBe("slot");
   });
 });
 
@@ -456,6 +580,11 @@ describe("character lists", () => {
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual(["Camarilla", "Clan Tremere"]);
     answerPlayerPrompt(g, "Clan Tremere");
     expect(g.play.queue[0]?.broadcastMsg).toContain("Status (Clan Tremere)");
+    expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Tremere:-1");
+    toggleNegate(g, opened.id);
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, opened.id);
+    expect(g.play.prompt).toBeNull();
     expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Tremere:-1");
   });
 

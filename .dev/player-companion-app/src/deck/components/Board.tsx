@@ -42,7 +42,8 @@ export function Board({
   onIntent?: (intent: GameIntent) => void;
 }) {
   const spotlight = new Set(view.spotlight || []);
-  const mainSpotlightSlots = view.slots
+  const cards = [...view.slots, ...(view.tempSlots ?? [])];
+  const spotlightSlots = cards
     .flatMap((slot) => slot && spotlight.has(slot.id) ? [slot.slot] : [])
     .join(",");
   const hasTemporarySpotlight = (view.tempSlots || []).some((slot) => slot && spotlight.has(slot.id));
@@ -55,6 +56,9 @@ export function Board({
   const spotlightOverlayRef = useRef<HTMLDivElement>(null);
   const spotlightBrightnessRef = useRef<HTMLDivElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+  const isRemoved = useCallback((id: string) => !cardsRef.current.some((card) => card?.id === id), []);
   const localLocks = useSyncExternalStore(CCLib.SubscribeLocks, CCLib.GetLocks);
   const cardSpotlights = useRef<ReturnType<typeof CCLib.SetupSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
@@ -67,7 +71,7 @@ export function Board({
 
   useEffect(() => {
     if (!gridRef.current || !spotlightOverlayRef.current || !spotlightBrightnessRef.current) return;
-    const board = CCLib.SetupSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current, bannerRef.current);
+    const board = CCLib.SetupSpotlights(gridRef.current, spotlightOverlayRef.current, spotlightBrightnessRef.current, bannerRef.current, () => cardsRef.current);
     cardSpotlights.current = board;
     return () => {
       board.disconnect();
@@ -76,10 +80,10 @@ export function Board({
   }, [view.id]);
 
   useEffect(() => {
-    const slots = mainSpotlightSlots ? mainSpotlightSlots.split(",").map(Number) : [];
+    const slots = !view.ended && spotlightSlots ? spotlightSlots.split(",").map(Number) : [];
     CCLib.CancelCardPrompt();
     setReadyChoice(undefined);
-    const lighting = cardSpotlights.current?.setSlots(slots, hasTemporarySpotlight);
+    const lighting = cardSpotlights.current?.setSlots(slots, !view.ended && hasTemporarySpotlight);
     if (!choiceKey || !lighting) return;
     let cancelled = false;
     void lighting.then(() => {
@@ -89,7 +93,7 @@ export function Board({
       setReadyChoice(choiceKey);
     });
     return () => { cancelled = true; void CCLib.HideBanner(); };
-  }, [view.id, mainSpotlightSlots, hasTemporarySpotlight, choiceKey]);
+  }, [view.id, view.ended, spotlightSlots, hasTemporarySpotlight, choiceKey]);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -149,7 +153,7 @@ export function Board({
   useEffect(() => {
     if (dealtFor.current === view.id) return;
     dealtFor.current = view.id;
-    prevSlots.current = view.slots.map((s) => s?.id ?? null);
+    prevSlots.current = cards.map((s) => s?.id ?? null);
 
     let cancelled = false;
     let finished = false;
@@ -201,26 +205,28 @@ export function Board({
 
   useEffect(() => {
     const prev = prevSlots.current;
-    const next = view.slots.map((s) => s?.id ?? null);
+    const next = [...view.slots, ...(view.tempSlots ?? [])].map((s) => s?.id ?? null);
 
     const applyReplacements = () => {
-      if (prev.length !== 10) {
+      if (!prev.length) {
         prevSlots.current = next;
         return;
       }
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < next.length; i++) {
         // React remounts the slot on id change before this effect runs, so the
         // DOM node is already the replacement — deal it in; do not discardOffBoard
         // the new card (that left replacements stuck at autoAlpha: 0).
         if (prev[i] !== next[i] && next[i]) {
-          const el = gridRef.current?.querySelectorAll(".card-slot")[i];
+          const el = gridRef.current?.parentElement?.querySelector(`[data-card-slot="${i + 1}"]`);
           if (el && !el.classList.contains("empty")) {
             snapDealRest([el]);
-            dealFromAbove({
+            CCLib.TrackMotion(new Promise<void>((resolve) => dealFromAbove({
               slotEls: [el],
               tableEl: tableRef.current,
               onCardLand: () => playSfx("deal"),
-            });
+              onComplete: resolve,
+              onInterrupt: resolve,
+            })));
           }
         }
       }
@@ -238,7 +244,7 @@ export function Board({
       return () => window.clearInterval(timer);
     }
     applyReplacements();
-  }, [view.slots, view.discardCount]);
+  }, [view.slots, view.tempSlots, view.discardCount]);
 
   useEffect(
     () => () => {
@@ -261,7 +267,6 @@ export function Board({
     !view.ended &&
     connected && !view.prompt && !view.locks?.flip && !localLocks.flip &&
     view.mode === "stop" &&
-    !view.exhausted &&
     role === "player";
 
   const playerChrome = role === "player";
@@ -293,6 +298,7 @@ export function Board({
                   canFlip={!!slot && !slot.up && canFlip}
                   playerChrome={playerChrome}
                   flipError={flipError}
+                  isRemoved={isRemoved}
                   onFlip={() => slot && !CCLib.GetLocks().flip && onFlip(slot.id)}
                   onSelect={(element) => slot && activateCard(slot, element)}
                 />
@@ -311,6 +317,7 @@ export function Board({
                     canFlip={!!slot && !slot.up && canFlip}
                     playerChrome={playerChrome}
                     flipError={flipError}
+                    isRemoved={isRemoved}
                     onFlip={() => slot && !CCLib.GetLocks().flip && onFlip(slot.id)}
                     onSelect={(element) => slot && activateCard(slot, element)}
                   />

@@ -1,10 +1,11 @@
 import gsap from "gsap";
-import { prefersReducedMotion } from "./motion";
+import { flashCard, prefersReducedMotion } from "./motion";
 
 // #region CONSTANTS & CONFIGURATION
-/** Board layout. Slots are numbered 1–10 across each row. */
+/** The primary grid has slots 1–10, followed by four spill-over slots. */
 const BOARD = {
-  slotCount: 10,
+  slotCount: 14,
+  primarySlotCount: 10,
   /** Spotlight ellipse, as a fraction of each slot's width and height. */
   radiusPerCard: 0.72,
 };
@@ -121,6 +122,45 @@ function createCloseEase() {
 
 // #region CCLIB LIBRARY FUNCTIONS
 const CCLib = {};
+let runRoomHelper;
+const boardMotion = new Set();
+CCLib.TrackMotion = (animation) => {
+  if (!animation) return;
+  boardMotion.add(animation);
+  void animation.then(() => boardMotion.delete(animation), () => boardMotion.delete(animation));
+};
+CCLib.BindRoomHelpers = (run) => {
+  runRoomHelper = run;
+  return () => {
+    if (runRoomHelper === run) runRoomHelper = undefined;
+  };
+};
+
+async function roomHelper(helper) {
+  if (!runRoomHelper) throw new Error("Open a local player room to use this helper.");
+  return runRoomHelper(helper);
+}
+
+async function animateRoomHelper(helper) {
+  const result = await roomHelper(helper);
+  if (document.visibilityState === "visible" && !prefersReducedMotion()) {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.all(boardMotion);
+  }
+  return result;
+}
+
+CCLib.Defer = () => roomHelper({ name: "Defer" });
+CCLib.Undefer = () => animateRoomHelper({ name: "Undefer" });
+CCLib.RequireFlips = (count) => roomHelper({ name: "RequireFlips", count });
+CCLib.ReconcileCardEffects = (cardId) => animateRoomHelper({ name: "ReconcileCardEffects", cardId });
+CCLib.RefreshBoard = (reshuffle = false, minFaceDown) => animateRoomHelper({ name: "RefreshBoard", reshuffle, minFaceDown });
+CCLib.CheckAutoEnd = (isForcing = false) => roomHelper({ name: "CheckAutoEnd", isForcing });
+CCLib.CheckCategories = () => animateRoomHelper({ name: "CheckCategories" });
+CCLib.RevalueCard = (slot, value) => animateRoomHelper({ name: "RevalueCard", slot, value });
+CCLib.EnhanceCard = (slot, isReversing = false) => animateRoomHelper({ name: "EnhanceCard", slot, isReversing });
+CCLib.NegateCard = (slot, isReversing = false) => animateRoomHelper({ name: "NegateCard", slot, isReversing });
+CCLib.DiscardCard = (slot) => animateRoomHelper({ name: "DiscardCard", slot });
 CCLib.GetLocks = () => locks;
 CCLib.SubscribeLocks = (listener) => {
   lockListeners.add(listener);
@@ -149,7 +189,7 @@ CCLib.ChooseSpotlitSlot = (slot) => {
   if (!choice) return false;
   if (choice.accepting && choice.slots.has(slot)) {
     choice.accepting = false;
-    choice.resolve(slot);
+    choice.resolve(choice.board.card(slot));
   }
   return true;
 };
@@ -160,7 +200,7 @@ CCLib.ChooseSpotlitSlot = (slot) => {
  * @param {HTMLElement} overlay - The overlay element containing the dark mask.
  * @param {HTMLElement} brightnessOverlay - The brightness overlay element containing the bright mask.
  */
-CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner) {
+CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCards) {
   const lights = Array.from({ length: BOARD.slotCount }, () => ({ ...SPOTLIGHT.unlit }));
   const darkness = { opacity: 0 };
   let geometry = [];
@@ -169,6 +209,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner) {
   let transition;
   let transitionVersion = 0;
   let bannerAnimation;
+  const cardElement = (slot) => grid.parentElement?.querySelector(`[data-card-slot="${slot}"]`);
 
   function animateBanner(show, duration) {
     bannerAnimation?.kill();
@@ -187,6 +228,11 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner) {
     const darkMask = [];
     const brightMask = [];
     lights.forEach(({ strength, glow, radius }, index) => {
+      if (index >= BOARD.primarySlotCount) {
+        const el = cardElement(index + 1);
+        el?.style.setProperty("--spotlight-brightness", String(1 + glow - darkness.opacity * 0.35 * (1 - strength)));
+        return;
+      }
       if ((!strength && !glow) || !geometry[index]) return;
       const { x, y, rx, ry } = geometry[index];
       const bloom = (0.65 + 0.35 * strength) * radius;
@@ -306,12 +352,13 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner) {
   resize.observe(grid);
 
   const board = {
-    isFaceUp(slot) { return grid.children[slot - 1]?.matches(".face-up"); },
+    card(slot) { return getCards?.().find((card) => card?.slot === slot) ?? null; },
+    cardElement,
     candidateSlots(cardSlots) {
       if (cardSlots === undefined) {
-        return Array.from(grid.children).flatMap((slot, index) => slot.matches(".face-up") ? [index + 1] : []);
+        return getCards?.().flatMap((card) => card?.up ? [card.slot] : []) ?? [];
       }
-      return slotNumbers(cardSlots).filter((slot) => grid.children[slot - 1]?.matches(".card-slot:not(.empty)"));
+      return slotNumbers(cardSlots).filter((slot) => board.card(slot));
     },
     setSlots,
     flickerOutAndHold,
@@ -348,7 +395,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner) {
 /**
  * Replace the current set of spotlights. The promise settles when the transition
  * finishes or a newer call takes over.
- * @param {number | number[]} [cardSlots] Slots 1–10, numbered across each row.
+ * @param {number | number[]} [cardSlots] Primary or spill-over slot numbers.
  */
 CCLib.SpotlightCards = async function(cardSlots) {
   CCLib.CancelCardPrompt();
@@ -359,9 +406,11 @@ CCLib.SetBanner = (text) => activeBoard?.setBanner(text);
 CCLib.ShowBanner = (duration) => activeBoard?.animateBanner(true, duration) ?? Promise.resolve();
 CCLib.HideBanner = () => activeBoard?.animateBanner(false) ?? Promise.resolve();
 
+CCLib.FlashCard = (slotNum) => flashCard(activeBoard?.cardElement(slotNum)?.querySelector(".card-flipper") ?? null);
+
 CCLib.PromptSelectCard = async function(cardSlots) {
   const board = activeBoard;
-  const slots = board?.candidateSlots(cardSlots).filter((slot) => board.isFaceUp(slot));
+  const slots = board?.candidateSlots(cardSlots).filter((slot) => board.card(slot)?.up);
   if (!slots?.length) return null;
   CCLib.CancelCardPrompt();
   const release = holdActions();
@@ -387,13 +436,13 @@ CCLib.PromptSelectCard = async function(cardSlots) {
 
 /**
  * Animate the selection of a random card from a provided subset of card slots.
- * @param {number | number[]} [cardSlots] Defaults to the face-up cards in slots 1–10.
- * @returns {Promise<number | null>} The winning slot, or null if the selection was interrupted.
+ * @param {number | number[]} [cardSlots] Defaults to all face-up cards.
  */
 CCLib.SelectRandomCard = async function(cardSlots) {
   const board = activeBoard;
   const slots = board?.candidateSlots(cardSlots);
   if (!slots?.length) return null;
+  const cards = new Map(slots.map((slot) => [slot, board.card(slot)]));
 
   const release = holdActions();
   try {
@@ -402,7 +451,8 @@ CCLib.SelectRandomCard = async function(cardSlots) {
     const losers = slots.filter((slot) => slot !== winner);
     if (!(await board.finishedCurrentTransition(board.flickerOutAndHold(losers, winner)))) return null;
     if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards()))) return null;
-    return winner;
+    const selected = cards.get(winner);
+    return selected?.id === board.card(winner)?.id ? selected ?? null : null;
   } finally {
     release();
   }

@@ -1,8 +1,6 @@
 import type { BoardStep, CatalogCard, GameState, WatchStep } from "./types";
-import { confirmEnd, discardCard, draw, move, redeal, restrictCategory, type Rng } from "./game";
-import { resumeDeferred, syncQueued } from "./effects";
-
-const ORDINALS: Record<string, number> = { eighth: 8, ninth: 9, tenth: 10 };
+import { checkAutoEnd, currentCardValue, discardCard, faceDownCount, publicCard, refreshBoard, type Rng } from "./game";
+import { applyCardContribution, cardEffects, reconcileCardEffects, registerQueued } from "./effects";
 
 function play(g: GameState) {
   return g.play;
@@ -10,11 +8,6 @@ function play(g: GameState) {
 
 function autoOf(catalog: CatalogCard[], index: number) {
   return catalog.find((card) => card.index === index)?.automation;
-}
-
-function slotOf(g: GameState, id: string): number | null {
-  for (let i = 1; i <= 14; i++) if (g.slots[i] === id) return i;
-  return null;
 }
 
 function faceUpIds(g: GameState): string[] {
@@ -30,24 +23,6 @@ function publicId(g: GameState, id: string): string {
   return g.cards[id]?.publicId || id;
 }
 
-function endIfTen(g: GameState) {
-  if (faceUpIds(g).length >= 10) confirmEnd(g);
-}
-
-function dealInto(g: GameState, slots: number[], rng: Rng) {
-  const empty = slots.filter((slot) => !g.slots[slot]);
-  if (empty.length < slots.length && empty.length === 0 && slots.length > 0) {
-    const extras = [11, 12, 13, 14].filter((slot) => !g.slots[slot]);
-    if (extras.length < slots.length) {
-      confirmEnd(g);
-      return;
-    }
-    for (const slot of extras.slice(0, slots.length)) draw(g, slot, rng);
-    return;
-  }
-  for (const slot of slots) if (!g.slots[slot]) draw(g, slot, rng);
-}
-
 function bullets(text: string): string[] {
   return text
     .split("•")
@@ -59,24 +34,15 @@ function planWatch(
   base: string,
   enhanced: string,
   isEnhanced: boolean,
-): { step: Omit<WatchStep, "kind" | "sourceId" | "seen">; deals: { faces: number; slots: number[] }[] } | null {
+): Omit<WatchStep, "kind" | "sourceId" | "seen"> | null {
   const lines = bullets(base);
   if (!lines.some((line) => /LOCK UNTIL RESOLVED|flips their next card|has flipped|next two cards/i.test(line))) {
     return null;
   }
-  const deals: { faces: number; slots: number[] }[] = [];
   let need = 0;
   let mode: WatchStep["mode"] = "enhance";
   let discardCount = 1;
   for (const line of lines) {
-    const ordinal = line.match(/If this is the (eighth|ninth|tenth) Complication flipped, deal/i);
-    if (ordinal?.[1]) {
-      const faces = ORDINALS[ordinal[1].toLowerCase()];
-      const slots = [...line.matchAll(/Slot #(\d+)/gi)]
-        .map((match) => Number(match[1]))
-        .filter((slot) => Number.isFinite(slot));
-      if (faces) deals.push({ faces, slots });
-    }
     if (/flips their next card/i.test(line)) need = Math.max(need, 1);
     if (/next two cards/i.test(line)) need = Math.max(need, 2);
     if (/flipped two/i.test(line)) need = Math.max(need, 2);
@@ -96,32 +62,62 @@ function planWatch(
   if (need === 0) return null;
   const extra = `${base}\n${isEnhanced ? enhanced : ""}`;
   return {
-    deals,
-    step: {
       defer: /DEFER UNTIL RESOLVED/i.test(base),
       need,
       mode,
       discardCount,
       enhanceKept: /chose to keep the card, Enhance|Enhance the card they keep|Enhance the first/i.test(extra),
       revalueKept: /value of the kept card to 0/i.test(enhanced) && isEnhanced ? 0 : null,
-      endIfTen: /ten or more/i.test(base),
       alsoRandomEnhance: /Randomly select another face-up, unenhanced/i.test(isEnhanced ? enhanced : ""),
-    },
   };
 }
 
 function finishWatch(g: GameState, step: WatchStep, catalog: CatalogCard[], rng: Rng) {
+  if (g.ended) return;
   const state = play(g);
   state.locks.endGame = false;
   state.locks.flip = false;
   state.sequence = null;
   state.spotlight = [];
-  if (step.endIfTen) endIfTen(g);
-  if (g.ended) return;
-  if (!step.defer) return;
-  for (const id of step.seen) {
-    if (g.cards[id]?.zone === "slot") resumeDeferred(g, id, catalog, rng);
+  if (step.requestId) state.completedFlipRequest = { id: step.requestId, cards: step.cards ?? [] };
+  const pending = [];
+  if (step.defer) {
+    pending.push(...step.seen.map((cardId) => ({ cardId })));
   }
+  if (!step.continuation && g.cards[step.sourceId]?.enhanced &&
+      hasEnhancedWatch(g, step.sourceId, catalog)) {
+    pending.push({ cardId: step.sourceId, enhancedWatch: true });
+  }
+  (state.pendingResolutions ??= []).unshift(...pending);
+  refreshBoard(g, false, 0, rng);
+}
+
+/** Durable continuation for an awaited sequence of confirmed player flips. */
+export function requireFlips(g: GameState, step: WatchStep, rng: Rng) {
+  if (g.ended) return false;
+  const state = play(g);
+  state.sequence = step;
+  state.locks.endGame = true;
+  if (!refreshBoard(g, false, step.need - step.seen.length, rng)) return false;
+  // A depleted deck can leave a short request. Complete the choices that are possible.
+  step.need = Math.min(step.need, step.seen.length + faceDownCount(g));
+  if (step.need > step.seen.length) return true;
+  finishWatch(g, step, g.catalog ?? [], rng);
+  return false;
+}
+
+function hasEnhancedWatch(g: GameState, cardId: string, catalog: CatalogCard[]) {
+  const enhanced = autoOf(catalog, g.cards[cardId]?.index ?? -1)?.enhancedImmediate ?? "";
+  return /prompt them to discard one of them/i.test(enhanced) && /flipped two Complications/i.test(enhanced);
+}
+
+export function startEnhancedWatch(g: GameState, sourceId: string, rng: Rng) {
+  const source = g.cards[sourceId];
+  if (!source?.enhanced || source.zone !== "slot" || source.negated) return;
+  requireFlips(g, {
+    kind: "watch", sourceId, defer: true, need: 2, seen: [], mode: "discard", discardCount: 1,
+    enhanceKept: true, revalueKept: null, alsoRandomEnhance: false, continuation: true,
+  }, rng);
 }
 
 function openWatchPrompt(g: GameState, step: WatchStep) {
@@ -146,11 +142,12 @@ function openWatchPrompt(g: GameState, step: WatchStep) {
     return;
   }
   const discard = step.mode === "discard";
+  const selectCount = discard ? Math.min(step.discardCount, step.seen.length - 1) : 1;
   state.prompt = {
     cardId: publicId(g, step.sourceId),
     text: discard ? "Choose which cards to discard." : "Choose a card.",
     options: step.seen.map((id) => ({ id: publicId(g, id), label: g.cards[id]?.name || id })),
-    selectCount: discard ? step.discardCount : 1,
+    selectCount: Math.max(1, selectCount),
     input: "select",
     purpose: "watch",
     tokens: [],
@@ -164,21 +161,37 @@ function noteWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rn
   if (cardId === step.sourceId) return false;
   const card = g.cards[cardId];
   if (!card) return false;
-  if (step.mode === "zero") {
-    card.value = 0;
-    card.revalued = true;
+  if (step.requestId) {
+    const slot = Object.keys(g.slots).find((key) => g.slots[Number(key)] === cardId);
+    const snapshot = slot && publicCard(g, Number(slot));
+    if (snapshot) (step.cards ??= []).push(snapshot);
   }
-  if (step.mode === "enhance") card.enhanced = true;
+  if (step.defer) (state.deferredCards ??= []).push(cardId);
+  if (step.mode === "zero") {
+    applyCardContribution(g, step.sourceId, cardId, { value: 0, revalued: true }, "base");
+  }
+  if (step.mode === "enhance") applyCardContribution(g, step.sourceId, cardId, { enhanced: true }, "base");
   step.seen.push(cardId);
   if (step.seen.length < step.need) return step.defer;
+  if (step.mode === "collect") {
+    finishWatch(g, step, catalog, rng);
+    return false;
+  }
   if (step.mode === "discard" || step.mode === "discardOrKeep") {
+    if (step.mode === "discard" && step.seen.length < 2) {
+      finishWatch(g, step, catalog, rng);
+      return true;
+    }
     openWatchPrompt(g, step);
     return true;
   }
   const first = step.seen[0];
-  const firstCard = first ? g.cards[first] : undefined;
-  if (step.mode === "zero" && step.enhanceKept && firstCard) firstCard.enhanced = true;
-  if (step.alsoRandomEnhance) enhanceRandomOther(g, step.seen, catalog, rng);
+  cardEffects(g, step.sourceId).baseTargets = [...step.seen];
+  if (step.mode === "zero" && step.enhanceKept && first) {
+    applyCardContribution(g, step.sourceId, first, { enhanced: true }, "enhanced");
+    (state.pendingResolutions ??= []).push({ cardId: first, reconcileOnly: true });
+  }
+  if (step.alsoRandomEnhance) enhanceRandomOther(g, [step.sourceId, ...step.seen], catalog, rng);
   const defer = step.defer;
   finishWatch(g, step, catalog, rng);
   return defer;
@@ -190,8 +203,9 @@ function enhanceRandomOther(g: GameState, skip: string[], catalog: CatalogCard[]
   const id = pool[Math.floor(rng() * pool.length)];
   const chosen = id ? g.cards[id] : undefined;
   if (!id || !chosen) return;
-  chosen.enhanced = true;
-  syncQueued(g, id, catalog);
+  applyCardContribution(g, skip[0]!, id, { enhanced: true });
+  if (g.play.sequence || g.play.prompt) (g.play.pendingResolutions ??= []).push({ cardId: id, reconcileOnly: true });
+  else reconcileCardEffects(g, id, catalog, rng);
 }
 
 export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[], rng: Rng): boolean {
@@ -199,15 +213,22 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
   const step = state.sequence;
   if (!step || step.kind !== "watch") return false;
   const chosen = answer.split("\n").map((part) => part.trim()).filter(Boolean);
+  const targets = new Set(chosen);
+  if (step.mode === "discardOrKeep" && !["discard", "keep"].includes(chosen[0] ?? "")) return false;
+  if (step.mode === "discard" && (targets.size !== state.prompt?.selectCount ||
+      [...targets].some((id) => !step.seen.some((seen) => publicId(g, seen) === id || seen === id)))) return false;
   state.prompt = null;
+  const kept: string[] = [];
+  const base = autoOf(catalog, g.cards[step.sourceId]?.index ?? -1)?.baseImmediate ?? "";
+  const enhancementVersion = !step.continuation && /enhance the card they keep/i.test(base) ? "base" : "enhanced";
   if (step.mode === "discardOrKeep") {
     const id = step.seen[0];
     if (chosen[0] === "discard" && id) discardCard(g, id, rng);
     else if (id && g.cards[id]) {
-      if (step.enhanceKept) g.cards[id].enhanced = true;
+      kept.push(id);
+      if (step.enhanceKept) applyCardContribution(g, step.sourceId, id, { enhanced: true }, enhancementVersion);
       if (step.revalueKept != null) {
-        g.cards[id].value = step.revalueKept;
-        g.cards[id].revalued = true;
+        applyCardContribution(g, step.sourceId, id, { value: step.revalueKept, revalued: true }, "enhanced");
       }
     }
   } else {
@@ -219,13 +240,16 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
         continue;
       }
       if (!g.cards[id]) continue;
-      if (step.enhanceKept) g.cards[id].enhanced = true;
+      kept.push(id);
+      if (step.enhanceKept) applyCardContribution(g, step.sourceId, id, { enhanced: true }, enhancementVersion);
       if (step.revalueKept != null) {
-        g.cards[id].value = step.revalueKept;
-        g.cards[id].revalued = true;
+        applyCardContribution(g, step.sourceId, id, { value: step.revalueKept, revalued: true }, "enhanced");
       }
     }
   }
+  const entry = cardEffects(g, step.sourceId);
+  if (step.continuation) entry.enhancedTargets = kept;
+  else entry.baseTargets = kept;
   finishWatch(g, step, catalog, rng);
   return true;
 }
@@ -234,19 +258,7 @@ function startWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: R
   const card = g.cards[cardId];
   const planned = planWatch(base, enhanced, Boolean(card?.enhanced));
   if (!planned || !card) return false;
-  const slot = slotOf(g, cardId);
-  if (/Slot #11 or Slot #12/i.test(base) && slot != null && slot >= 11) {
-    confirmEnd(g);
-    return true;
-  }
-  const state = play(g);
-  state.locks.endGame = true;
-  const faces = faceUpIds(g).length;
-  for (const deal of planned.deals) {
-    if (deal.faces === faces) dealInto(g, deal.slots, rng);
-  }
-  if (g.ended) return true;
-  state.sequence = { kind: "watch", sourceId: cardId, seen: [], ...planned.step };
+  requireFlips(g, { kind: "watch", sourceId: cardId, seen: [], ...planned }, rng);
   return true;
 }
 
@@ -275,11 +287,6 @@ function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: str
 }
 
 function startBoard(g: GameState, cardId: string, base: string, helpers: string[]): boolean {
-  const slot = slotOf(g, cardId);
-  if (/Slot #11 or Slot #12/i.test(base) && slot != null && slot >= 11) {
-    confirmEnd(g);
-    return true;
-  }
   const state = play(g);
   state.locks.endGame = /End Game/i.test(base);
   state.locks.flip = /Player Can Flip Cards/i.test(base);
@@ -287,7 +294,6 @@ function startBoard(g: GameState, cardId: string, base: string, helpers: string[
     kind: "board",
     sourceId: cardId,
     phase: helpers.includes("resolveAgain") ? "again" : "negate",
-    endIfTen: /ten or more/i.test(base),
     enhanceChosen: helpers.includes("enhanceCard"),
     extraRandom: helpers.includes("selectRandom"),
     chosenId: null,
@@ -295,6 +301,10 @@ function startBoard(g: GameState, cardId: string, base: string, helpers: string[
   state.sequence = step;
   if (step.phase === "again") {
     const ids = faceUpIds(g).filter((id) => id !== cardId);
+    if (!ids.length) {
+      releaseBoard(g);
+      return true;
+    }
     openBoardPrompt(g, step, ids, "Choose a card. Its effect is resolved again.");
     return true;
   }
@@ -314,48 +324,53 @@ export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[]
   if (step.phase === "again") {
     if (id) {
       step.chosenId = id;
-      resumeDeferred(g, id, catalog, rng);
+      releaseBoard(g);
+      cardEffects(g, step.sourceId).baseTargets = [id];
+      if (step.enhanceChosen && g.cards[id] && g.cards[step.sourceId]?.enhanced) {
+        applyCardContribution(g, step.sourceId, id, { enhanced: true }, "enhanced");
+      }
+      const held = beginInstant(g, id, catalog, rng);
+      if (!held) registerQueued(g, id, catalog);
       const again = g.play.queue.find((item) => item.id === publicId(g, id));
       if (again) g.play.queue.push({ ...again, styles: [...again.styles, "duplicateEffect"] });
-      if (step.enhanceChosen && g.cards[id]) g.cards[id].enhanced = true;
-    }
-    releaseBoard(g, step);
+    } else releaseBoard(g);
     return true;
   }
   if (step.phase === "negate") {
     if (id && g.cards[id]) {
-      g.cards[id].negated = true;
-      for (const item of state.queue) {
-        if (item.id === publicId(g, id)) {
-          item.broadcastMsg = "";
-          item.effectData = undefined;
-          if (!item.styles.includes("negated")) item.styles.push("negated");
-        }
-      }
+      if (id === step.sourceId) g.cards[id].negated = true;
+      else applyCardContribution(g, step.sourceId, id, { negated: true }, "base");
+      reconcileCardEffects(g, id, catalog, rng);
     }
     if (id === step.sourceId) {
-      releaseBoard(g, step);
+      releaseBoard(g);
       return true;
     }
     const source = g.cards[step.sourceId];
-    const floor = source?.value ?? 0;
-    const zeros = faceUpIds(g).filter((cardId) => (g.cards[cardId]?.value ?? 0) >= floor);
+    const floor = source ? currentCardValue(g, source) : 0;
+    const zeros = faceUpIds(g).filter((cardId) => {
+      const card = g.cards[cardId];
+      return card && currentCardValue(g, card) >= floor;
+    });
     if (helpersOf(g, step.sourceId, catalog).includes("revalueCard") && zeros.length) {
       step.phase = "zero";
       openBoardPrompt(g, step, zeros, "Choose a card. Its value becomes zero.");
       return true;
     }
     if (step.extraRandom) enhanceRandomOther(g, [step.sourceId], catalog, rng);
-    releaseBoard(g, step);
+    releaseBoard(g);
     return true;
   }
   if (id && g.cards[id]) {
-    g.cards[id].value = 0;
-    g.cards[id].revalued = true;
+    applyCardContribution(g, step.sourceId, id, { value: 0, revalued: true }, "base");
     step.chosenId = id;
-    if (step.enhanceChosen) g.cards[id].enhanced = true;
+    cardEffects(g, step.sourceId).baseTargets = [id];
+    if (step.enhanceChosen && g.cards[step.sourceId]?.enhanced) {
+      applyCardContribution(g, step.sourceId, id, { enhanced: true }, "enhanced");
+      (state.pendingResolutions ??= []).push({ cardId: id, reconcileOnly: true });
+    }
   }
-  releaseBoard(g, step);
+  if (state.sequence === step) releaseBoard(g);
   return true;
 }
 
@@ -363,53 +378,13 @@ function helpersOf(g: GameState, id: string, catalog: CatalogCard[]): string[] {
   return autoOf(catalog, g.cards[id]?.index ?? -1)?.helpers || [];
 }
 
-function releaseBoard(g: GameState, step: BoardStep) {
+function releaseBoard(g: GameState) {
   const state = play(g);
   state.locks.endGame = false;
   state.locks.flip = false;
   state.sequence = null;
   state.spotlight = [];
   state.prompt = null;
-  if (step.endIfTen) endIfTen(g);
-}
-
-function applyRepeatMistakes(g: GameState, cardId: string, rng: Rng, enhanced: boolean) {
-  play(g).suspendCategories = true;
-  for (const card of Object.values(g.cards)) {
-    if (card.zone === "discard" && card.category) {
-      card.zone = "deck";
-      card.up = false;
-    }
-  }
-  for (let i = 1; i <= 14; i++) {
-    const id = g.slots[i];
-    if (id && id !== cardId && g.cards[id] && !g.cards[id].up) move(g, id, "deck");
-  }
-  redeal(g, rng);
-  if (!enhanced) return;
-  const seen = new Set<string>();
-  for (let i = 1; i <= 14; i++) {
-    const id = g.slots[i];
-    const card = id ? g.cards[id] : undefined;
-    if (!card?.category) continue;
-    if (seen.has(card.category)) {
-      card.value = 0;
-      card.revalued = true;
-    } else seen.add(card.category);
-  }
-}
-
-export function releaseCategoryRule(g: GameState, index: number, catalog: CatalogCard[], rng: Rng) {
-  const helpers = autoOf(catalog, index)?.helpers || [];
-  if (!helpers.includes("setCategoryRule")) return;
-  const state = play(g);
-  state.suspendCategories = false;
-  const categories: Record<string, boolean> = {};
-  for (const id of faceUpIds(g)) {
-    const category = g.cards[id]?.category;
-    if (category) categories[category] = true;
-  }
-  restrictCategory(g, categories, rng);
 }
 
 function applyRockyStart(g: GameState, cardId: string, rng: Rng) {
@@ -420,30 +395,64 @@ function applyRockyStart(g: GameState, cardId: string, rng: Rng) {
     return;
   }
   if (card.enhanced) {
-    card.value = -4;
-    card.revalued = true;
+    applyCardContribution(g, cardId, cardId, { value: -4, revalued: true }, "enhanced");
   }
 }
 
-function applyTunnelVision(g: GameState, cardId: string, rng: Rng) {
+function applyTunnelVision(g: GameState, cardId: string, rng: Rng, reroll = false) {
   const ups = faceUpIds(g);
   if (!ups.length) return;
-  const first = ups[Math.floor(rng() * ups.length)];
-  const firstCard = first ? g.cards[first] : undefined;
-  if (firstCard && firstCard.value !== 0) {
-    firstCard.value = 0;
-    firstCard.revalued = true;
+  const enhanced = g.cards[cardId]?.enhanced;
+  const effect = cardEffects(g, cardId);
+  const key = enhanced ? "enhancedTargets" : "baseTargets";
+  const value = (id: string) => g.cards[id] ? currentCardValue(g, g.cards[id]!) : 0;
+  const highest = Math.max(...ups.map(value));
+  const pool = enhanced ? ups.filter((id) => value(id) === highest) : ups;
+  const id = (!reroll && effect[key]?.[0]) || pool[Math.floor(rng() * pool.length)];
+  if (!id || g.cards[id]?.zone !== "slot") return;
+  effect[key] = [id];
+  if (g.cards[id]?.value !== 0) applyCardContribution(g, cardId, id, { value: 0, revalued: true });
+}
+
+export function applyEffectVersion(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
+  const card = g.cards[cardId];
+  if (!card) return false;
+  const auto = autoOf(catalog, card.index);
+  if (!auto?.isImmediate) return false;
+  const helpers = auto.helpers;
+  const effect = cardEffects(g, cardId);
+  if (helpers.includes("capMargin") && card.enhanced && /immediately end/i.test(auto.enhancedImmediate)) {
+    checkAutoEnd(g, true);
+    return true;
   }
-  const source = g.cards[cardId];
-  if (!source?.enhanced) return;
-  const highest = Math.max(...ups.map((id) => g.cards[id]?.value ?? 0));
-  const pool = ups.filter((id) => (g.cards[id]?.value ?? 0) === highest);
-  const second = pool[Math.floor(rng() * pool.length)];
-  const secondCard = second ? g.cards[second] : undefined;
-  if (secondCard) {
-    secondCard.value = 0;
-    secondCard.revalued = true;
+  if (helpers.includes("selectRandom") && helpers.includes("revalueCard") && !helpers.includes("promptFaceUp")) {
+    applyTunnelVision(g, cardId, rng);
+    return true;
   }
+  if (card.enhanced && hasEnhancedWatch(g, cardId, catalog) && !effect.enhancedTargets) {
+    (play(g).pendingResolutions ??= []).push({ cardId, enhancedWatch: true });
+  }
+  if (card.enhanced && !effect.contributions?.some((change) => change.version === "enhanced")) {
+    if (helpers.includes("discardCard") && !helpers.includes("promptOnFlip") && !helpers.includes("lock")) {
+      applyCardContribution(g, cardId, cardId, { value: -4, revalued: true }, "enhanced");
+    }
+    for (const target of effect.baseTargets ?? []) {
+      const other = g.cards[target];
+      if (!other || other.zone !== "slot") continue;
+      if (/value of the kept card to 0/i.test(auto.enhancedImmediate)) {
+        applyCardContribution(g, cardId, target, { value: 0, revalued: true }, "enhanced");
+      }
+      if (/enhance (it|the first|the chosen|the card whose)/i.test(auto.enhancedImmediate)) {
+        applyCardContribution(g, cardId, target, { enhanced: true }, "enhanced");
+        reconcileCardEffects(g, target, catalog, rng);
+        if (/enhance the first/i.test(auto.enhancedImmediate)) break;
+      }
+    }
+    if (/randomly select another face-up, unenhanced/i.test(auto.enhancedImmediate)) {
+      enhanceRandomOther(g, [cardId], catalog, rng);
+    }
+  }
+  return helpers.includes("lock") || helpers.includes("promptFaceUp") || helpers.includes("discardCard");
 }
 
 /**
@@ -457,20 +466,16 @@ export function beginInstant(g: GameState, cardId: string, catalog: CatalogCard[
   const base = auto.baseImmediate || "";
   const enhanced = auto.enhancedImmediate || "";
   const helpers = auto.helpers;
-  if (helpers.includes("capMargin")) {
-    play(g).marginCap = 0;
-    if (card.enhanced && /immediately end/i.test(enhanced)) confirmEnd(g);
+  if (helpers.includes("capMargin") && card.enhanced && /immediately end/i.test(enhanced)) {
+    checkAutoEnd(g, true);
+    return true;
   }
-  if (helpers.includes("onEachFlip")) {
-    play(g).flipWatch = { cardId, amount: 1, cap: card.enhanced ? 0 : null };
-  }
-  if (helpers.includes("setCategoryRule")) applyRepeatMistakes(g, cardId, rng, card.enhanced);
   if (helpers.includes("discardCard") && !helpers.includes("promptOnFlip") && !helpers.includes("lock")) {
     applyRockyStart(g, cardId, rng);
     return true;
   }
   if (helpers.includes("selectRandom") && helpers.includes("revalueCard") && !helpers.includes("promptFaceUp")) {
-    applyTunnelVision(g, cardId, rng);
+    applyTunnelVision(g, cardId, rng, true);
     return true;
   }
   if (helpers.includes("promptFaceUp")) {

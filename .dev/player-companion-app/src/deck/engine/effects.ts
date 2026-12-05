@@ -1,20 +1,24 @@
 import type {
   CardAutomation,
+  CardEffects,
   CatalogCard,
   GameState,
   PlayState,
   ProjectSnap,
   QueuedEffect,
   QueuedStyle,
+  EffectContribution,
 } from "./types";
-import { answerInstant, beginInstant, noteInstantFlip, releaseCategoryRule } from "./instant";
+import { answerInstant, applyEffectVersion, beginInstant, noteInstantFlip, requireFlips, startEnhancedWatch } from "./instant";
 import { EMPTY_SHEET, statusDecision } from "./sheet";
 import { bindAnswers, fill, prepareScript, type ScriptContext } from "./script";
 import {
-  confirmEnd,
+  checkAutoEnd,
+  checkCategories,
   discardCard,
   draw,
   move,
+  isDeferred,
   redeal,
   setCardValue,
   type Rng,
@@ -39,6 +43,26 @@ export function emptyPlay(): PlayState {
   };
 }
 
+/** A room saved before effect tracking can keep its existing queue and answers. */
+export function restoreDeckEffects(g: GameState) {
+  const state = play(g);
+  if (g.ended || state.cardEffects) return false;
+  const deferred = state.sequence?.kind === "watch" && state.sequence.defer ? state.sequence.seen : [];
+  state.deferredCards = [...deferred];
+  state.cardEffects = {};
+  for (const card of Object.values(g.cards)) {
+    if (!card.up || card.zone !== "slot" || deferred.includes(card.id)) continue;
+    const effect = cardEffects(g, card.id);
+    effect.version = card.negated ? null : card.enhanced ? "enhanced" : "base";
+    effect.began = true;
+    effect.completed = true;
+    const queued = state.queue.find((item) => item.id === card.publicId && item.effectData?.choice);
+    if (queued) effect.legacyQueue = structuredClone(queued);
+  }
+  state.queue = state.queue.filter((item) => !item.styles.includes("negated"));
+  return true;
+}
+
 function play(g: GameState): PlayState {
   if (!g.play) g.play = emptyPlay();
   return g.play;
@@ -50,6 +74,80 @@ function defFor(catalog: CatalogCard[], index: number): CatalogCard | undefined 
 
 function automation(catalog: CatalogCard[], index: number): CardAutomation | undefined {
   return defFor(catalog, index)?.automation;
+}
+
+export function cardEffects(g: GameState, id: string): CardEffects {
+  const state = play(g);
+  state.cardEffects ??= {};
+  return state.cardEffects[id] ??= { version: null };
+}
+
+export function refreshCategoryValues(g: GameState) {
+  const state = play(g);
+  const catalog = g.catalog ?? [];
+  const cards = Object.keys(g.slots).sort((a, b) => Number(a) - Number(b))
+    .flatMap((slot) => {
+      const id = g.slots[Number(slot)];
+      return id && g.cards[id] ? [g.cards[id]] : [];
+    });
+  const enhancedRule = cards.some((card) => card.up && card.enhanced && !card.negated &&
+    !isDeferred(g, card.id) && automation(catalog, card.index)?.helpers.includes("setCategoryRule"));
+  const seen = new Set<string>();
+  state.zeroedCategories = enhancedRule ? cards.flatMap((card) => {
+    if (!card.category || isDeferred(g, card.id)) return [];
+    if (seen.has(card.category)) return [card.id];
+    seen.add(card.category);
+    return [];
+  }) : [];
+}
+
+type CardChanges = EffectContribution["changes"];
+
+export function applyCardContribution(
+  g: GameState,
+  sourceId: string,
+  cardId: string,
+  changes: CardChanges,
+  version: EffectContribution["version"] = g.cards[sourceId]?.enhanced ? "enhanced" : "base",
+) {
+  const card = g.cards[cardId];
+  if (!card || g.ended) return;
+  const state = play(g);
+  const order = (state.effectOrder ?? 0) + 1;
+  state.effectOrder = order;
+  const effect = cardEffects(g, sourceId);
+  const before: CardChanges = {};
+  for (const field of Object.keys(changes) as (keyof CardChanges)[]) {
+    Object.assign(before, { [field]: card[field] });
+  }
+  (effect.contributions ??= []).push({ cardId, changes, before, version, order });
+  Object.assign(card, changes);
+}
+
+function reverseContributions(g: GameState, effect: CardEffects, retainedVersion?: "base") {
+  const changes = effect.contributions ?? [];
+  const affected = new Set<string>();
+  for (const change of [...changes].reverse()) {
+    if (change.version === retainedVersion) continue;
+    const card = g.cards[change.cardId];
+    if (card) {
+      for (const field of Object.keys(change.changes) as (keyof CardChanges)[]) {
+        const later = Object.values(play(g).cardEffects ?? {})
+          .flatMap((other) => other.contributions ?? [])
+          .filter((other) => other.cardId === change.cardId && other.order > change.order && field in other.changes)
+          .sort((a, b) => a.order - b.order)[0];
+        if (later) {
+          if (later.before[field] === change.changes[field]) Object.assign(later.before, { [field]: change.before[field] });
+        } else if (card[field] === change.changes[field]) {
+          Object.assign(card, { [field]: change.before[field] });
+          if (field === "enhanced" || field === "negated") affected.add(card.id);
+        }
+      }
+    }
+    changes.splice(changes.indexOf(change), 1);
+    (effect.reversed ??= []).unshift(change);
+  }
+  return affected;
 }
 
 function parsedInstruction(helper: string, text: string): Record<string, unknown> {
@@ -115,13 +213,25 @@ function queuedOf(auto: CardAutomation | undefined, enhanced: boolean): string {
 
 export function registerQueued(g: GameState, cardId: string, catalog: CatalogCard[]) {
   const card = g.cards[cardId];
-  if (!card) return;
+  if (!card || g.ended || card.negated || isDeferred(g, cardId)) return;
   const auto = automation(catalog, card.index);
+  const version = card.enhanced ? "enhanced" : "base";
+  const effect = cardEffects(g, cardId);
+  if (effect.legacyQueue?.styles.includes(version)) {
+    setQueued(g, structuredClone(effect.legacyQueue));
+    return;
+  }
   const text = queuedOf(auto, card.enhanced);
-  if (!text.trim() && !auto?.helpers.some((name) => name.startsWith("queue"))) return;
+  if (!text.trim() && !auto?.helpers.some((name) => name.startsWith("queue"))) {
+    dropQueued(g, card.publicId);
+    return;
+  }
   const ctx = scriptContext(g);
   const prepared = prepareScript(text, ctx);
-  if (prepared.skip) return;
+  if (prepared.skip) {
+    dropQueued(g, card.publicId);
+    return;
+  }
   const spoken = prepareScript(broadcastOf(auto, card.enhanced), ctx);
   const styles: QueuedStyle[] = [card.enhanced ? "enhanced" : "base"];
   if (card.category === "Benefit") styles.push("benefit");
@@ -142,7 +252,10 @@ export function registerQueued(g: GameState, cardId: string, catalog: CatalogCar
       ...parsedInstruction(primaryHelper(auto), prepared.instruction),
     },
   };
-  if (prepared.prompt?.who === "player" && !play(g).prompt) {
+  const saved = effect.answers?.[version];
+  if (prepared.prompt?.who === "player" && saved) {
+    fillQueuedAnswer(g, entry, prepared.prompt.tokens, saved);
+  } else if (prepared.prompt?.who === "player" && !play(g).prompt) {
     play(g).prompt = {
       cardId: card.publicId,
       text: prepared.prompt.text,
@@ -162,8 +275,12 @@ export function registerQueued(g: GameState, cardId: string, catalog: CatalogCar
       source: prepared.prompt.source,
     });
   }
+  setQueued(g, entry);
+}
+
+function setQueued(g: GameState, entry: QueuedEffect) {
   const state = play(g);
-  const at = state.queue.findIndex((item) => item.id === card.publicId && !item.styles.includes("duplicateEffect"));
+  const at = state.queue.findIndex((item) => item.id === entry.id && !item.styles.includes("duplicateEffect"));
   if (at >= 0) state.queue[at] = entry;
   else state.queue.push(entry);
 }
@@ -172,13 +289,8 @@ export function syncQueued(g: GameState, cardId: string, catalog: CatalogCard[])
   const card = g.cards[cardId];
   if (!card) return;
   const state = play(g);
-  if (card.negated) {
-    for (const item of state.queue) {
-      if (item.id !== card.publicId) continue;
-      item.broadcastMsg = "";
-      item.effectData = undefined;
-      if (!item.styles.includes("negated")) item.styles.push("negated");
-    }
+  if (card.negated || isDeferred(g, cardId)) {
+    dropQueued(g, card.publicId);
     return;
   }
   registerQueued(g, cardId, catalog);
@@ -187,6 +299,7 @@ export function syncQueued(g: GameState, cardId: string, catalog: CatalogCard[])
 export function dropQueued(g: GameState, publicId: string) {
   const state = play(g);
   state.queue = state.queue.filter((item) => item.id !== publicId);
+  state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== publicId);
 }
 
 function slotOf(g: GameState, id: string): number | null {
@@ -199,7 +312,7 @@ function slotOf(g: GameState, id: string): number | null {
 function faceUpCategories(g: GameState): Set<string> {
   const cats = new Set<string>();
   for (const card of Object.values(g.cards)) {
-    if (card.zone === "slot" && card.up && card.category) cats.add(card.category);
+    if (card.zone === "slot" && card.up && card.category && !isDeferred(g, card.id)) cats.add(card.category);
   }
   return cats;
 }
@@ -217,13 +330,14 @@ export function addRareCopies(
   copies: number,
   rollType: string,
 ) {
+  const ids: string[] = [];
   const showing = faceUpCategories(g);
   for (const def of catalog) {
     if (def.rarity !== "Rare") continue;
     if (!def.rollTypes[rollType as keyof typeof def.rollTypes]) continue;
     for (let i = 0; i < copies; i++) {
       const id = nextDoomId(g, def.index);
-      const matching = def.category !== "" && showing.has(def.category);
+      const matching = g.autoDiscard && !g.play.suspendCategories && def.category !== "" && showing.has(def.category);
       g.cards[id] = {
         id,
         publicId: id,
@@ -240,9 +354,12 @@ export function addRareCopies(
         enhanced: false,
         negated: false,
         revalued: false,
+        categoryRemoved: matching,
       };
+      ids.push(id);
     }
   }
+  return ids;
 }
 
 /**
@@ -260,72 +377,202 @@ export function applyImpendingDoom(
   const state = play(g);
   const already = state.doomCopies[cardId] || 0;
   const target = card.enhanced ? 4 : 2;
-  const add = target - already;
-  if (add <= 0) return;
-  addRareCopies(g, catalog, add, g.target.rollType);
-  state.doomCopies[cardId] = already + add;
+  if (target === already) return;
+  const effect = cardEffects(g, cardId);
+  if (target > already) {
+    (effect.rareCopies ??= []).push(...addRareCopies(g, catalog, target - already, g.target.rollType));
+  } else {
+    removeRareCopies(g, effect, already - target, catalog);
+  }
+  state.doomCopies[cardId] = target;
   redeal(g, rng);
 }
 
-function runHelpers(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
-  const card = g.cards[cardId];
-  if (!card) return;
-  const auto = automation(catalog, card.index);
-  if (!auto) return;
-  const state = play(g);
-  if (auto.helpers.includes("capMargin")) state.marginCap = 0;
-  if (auto.helpers.includes("setCategoryRule")) state.suspendCategories = true;
-  if (auto.helpers.includes("onEachFlip")) {
-    state.flipWatch = { cardId, amount: 1, cap: card.enhanced ? 0 : null };
+function removeRareCopies(g: GameState, effect: CardEffects, count: number, catalog: CatalogCard[]) {
+  const ids = effect.rareCopies ?? [];
+  const copiesPerSet = catalog.filter((def) => def.rarity === "Rare" && def.rollTypes[g.target.rollType]).length;
+  const removed = ids.splice(Math.max(0, ids.length - count * copiesPerSet));
+  for (const id of removed) {
+    const copy = g.cards[id];
+    if (!copy || copy.up || (copy.zone === "discard" && !copy.categoryRemoved)) continue;
+    move(g, id, "discard");
+    delete g.cards[id];
   }
-  if (auto.helpers.includes("invalidateCard")) {
+}
+
+function reconcileRules(g: GameState, catalog: CatalogCard[]) {
+  const state = play(g);
+  const active = Object.values(g.cards).filter((card) =>
+    card.zone === "slot" && card.up && !card.negated && !isDeferred(g, card.id));
+  const hasHelper = (name: string) => active.some((card) => automation(catalog, card.index)?.helpers.includes(name));
+  state.marginCap = hasHelper("capMargin") ? 0 : null;
+  state.suspendCategories = hasHelper("setCategoryRule");
+  const watcher = active.find((card) => automation(catalog, card.index)?.helpers.includes("onEachFlip"));
+  state.flipWatch = watcher ? { cardId: watcher.id, amount: 1, cap: watcher.enhanced ? 0 : null } : null;
+}
+
+export function reconcileCardEffects(
+  g: GameState,
+  cardId: string,
+  catalog: CatalogCard[] = g.catalog ?? [],
+  rng: Rng = Math.random,
+) {
+  const card = g.cards[cardId];
+  if (g.ended || !card) return;
+  const state = play(g);
+  const effect = cardEffects(g, cardId);
+  const auto = automation(catalog, card.index);
+  const version = card.zone === "slot" && card.up && !card.negated && !isDeferred(g, cardId)
+    ? card.enhanced ? "enhanced" : "base"
+    : null;
+  if (effect.version === version && effect.completed) return;
+  const prior = effect.version;
+  effect.version = version;
+  effect.completed = true;
+  const affected = new Set<string>();
+  if (version !== prior) {
+    const additive = auto?.enhancedImmediate.includes("In Addition to Base Effect");
+    for (const id of reverseContributions(g, effect, version && prior && additive ? "base" : undefined)) {
+      affected.add(id);
+    }
+    if (version) {
+      const canReplay = (change: EffectContribution) => change.version === version ||
+        (version === "enhanced" && additive && change.version === "base");
+      const replay = effect.reversed?.filter(canReplay) ?? [];
+      effect.reversed = effect.reversed?.filter((change) => !canReplay(change));
+      for (const change of replay) {
+        if (g.cards[change.cardId]?.zone !== "slot") continue;
+        applyCardContribution(g, cardId, change.cardId, change.changes, change.version);
+        if ("enhanced" in change.changes || "negated" in change.changes) affected.add(change.cardId);
+      }
+    }
+  }
+  const previousCategoryRule = state.suspendCategories;
+  reconcileRules(g, catalog);
+  if (!version) {
+    dropQueued(g, card.publicId);
+    const copies = state.doomCopies[cardId] ?? 0;
+    if (copies) {
+      removeRareCopies(g, effect, copies, catalog);
+      delete state.doomCopies[cardId];
+    }
+    checkCategories(g, rng);
+    for (const id of affected) if (id !== cardId) reconcileCardEffects(g, id, catalog, rng);
+    return;
+  }
+  if (auto?.helpers.includes("cloneRares")) applyImpendingDoom(g, cardId, catalog, rng);
+  if (state.suspendCategories && !previousCategoryRule) {
+    checkCategories(g, rng);
+    redeal(g, rng);
+  } else {
+    checkCategories(g, rng);
+  }
+  if (auto?.helpers.includes("invalidateCard")) {
     discardCard(g, cardId, rng);
     return;
   }
-  if (auto.helpers.includes("cloneRares")) applyImpendingDoom(g, cardId, catalog, rng);
+  const held = !g.ended && (effect.began
+    ? applyEffectVersion(g, cardId, catalog, rng)
+    : beginInstant(g, cardId, catalog, rng));
+  effect.began = true;
+  if (!g.ended && !held && card.zone === "slot") {
+    state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== card.publicId);
+    registerQueued(g, cardId, catalog);
+  }
+  for (const id of affected) if (id !== cardId) reconcileCardEffects(g, id, catalog, rng);
+}
+
+function resolveFlip(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
+  const state = play(g);
+  if (state.flipWatch && state.flipWatch.cardId !== cardId) {
+    const watch = g.cards[state.flipWatch.cardId];
+    if (watch && !watch.negated) {
+      applyCardContribution(g, watch.id, watch.id, { value: watch.value + state.flipWatch.amount, revalued: true }, "base");
+    }
+  }
+  reconcileCardEffects(g, cardId, catalog, rng);
 }
 
 export function resumeDeferred(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
-  if (g.cards[cardId]?.zone !== "slot") return;
-  const held = beginInstant(g, cardId, catalog, rng);
-  if (!held && g.cards[cardId]?.zone === "slot") registerQueued(g, cardId, catalog);
+  if (g.cards[cardId]?.zone !== "slot" || g.ended) return;
+  resolveFlip(g, cardId, catalog, rng);
+}
+
+export function settleCardResolutions(g: GameState, catalog: CatalogCard[], rng: Rng) {
+  const state = play(g);
+  while (!g.ended && !state.prompt && !state.sequence) {
+    const pending = state.pendingResolutions?.shift();
+    if (!pending) {
+      const suspended = state.suspendedSequences?.pop();
+      if (!suspended) break;
+      state.pendingResolutions = suspended.pending;
+      requireFlips(g, suspended.sequence, rng);
+      continue;
+    }
+    const id = pending.cardId;
+    if (pending.enhancedWatch) {
+      startEnhancedWatch(g, id, rng);
+      continue;
+    }
+    if (pending.reconcileOnly) {
+      reconcileCardEffects(g, id, catalog, rng);
+      continue;
+    }
+    state.deferredCards = state.deferredCards?.filter((deferred) => deferred !== id);
+    resumeDeferred(g, id, catalog, rng);
+  }
+  checkAutoEnd(g);
 }
 
 export function afterReveal(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
   const state = play(g);
-  const card = g.cards[cardId];
-  if (!card) return;
-  if (state.flipWatch && state.flipWatch.cardId !== cardId) {
-    const watch = g.cards[state.flipWatch.cardId];
-    if (watch && !watch.negated && state.flipWatch.cap !== 0) {
-      watch.value += state.flipWatch.amount;
-      watch.revalued = true;
-    }
+  const parent = state.sequence;
+  if (state.deferActive) {
+    (state.deferredCards ??= []).push(cardId);
+    noteInstantFlip(g, cardId, catalog, rng);
+    return;
   }
-  if (noteInstantFlip(g, cardId, catalog, rng)) return;
-  runHelpers(g, cardId, catalog, rng);
-  const held = beginInstant(g, cardId, catalog, rng);
-  if (!held && g.cards[cardId]?.zone === "slot") registerQueued(g, cardId, catalog);
+  if (noteInstantFlip(g, cardId, catalog, rng)) {
+    settleCardResolutions(g, catalog, rng);
+    return;
+  }
+  if (parent?.kind === "watch" && state.sequence === parent) {
+    (state.suspendedSequences ??= []).push({ sequence: parent, pending: state.pendingResolutions ?? [] });
+    state.pendingResolutions = [];
+    state.sequence = null;
+  }
+  resolveFlip(g, cardId, catalog, rng);
+  settleCardResolutions(g, catalog, rng);
+}
+
+export function defer(g: GameState) {
+  if (!g.ended) play(g).deferActive = true;
+}
+
+export function undefer(g: GameState, catalog = g.catalog ?? [], rng: Rng = Math.random) {
+  const state = play(g);
+  if (!state.deferActive || g.ended) return;
+  state.deferActive = false;
+  (state.pendingResolutions ??= []).unshift(...(state.deferredCards ?? []).map((cardId) => ({ cardId })));
+  settleCardResolutions(g, catalog, rng);
 }
 
 export function afterEnhance(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
-  const auto = automation(catalog, g.cards[cardId]?.index ?? -1);
-  if (auto?.helpers.includes("cloneRares")) applyImpendingDoom(g, cardId, catalog, rng);
-  syncQueued(g, cardId, catalog);
+  reconcileCardEffects(g, cardId, catalog, rng);
 }
 
-export function afterNegate(g: GameState, cardId: string, catalog: CatalogCard[]) {
-  syncQueued(g, cardId, catalog);
-  const card = g.cards[cardId];
-  if (card) releaseCategoryRule(g, card.index, catalog, Math.random);
+export function afterNegate(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
+  reconcileCardEffects(g, cardId, catalog, rng);
 }
 
-export function afterDiscard(g: GameState, cardId: string) {
-  const card = g.cards[cardId];
-  if (card) {
-    dropQueued(g, card.publicId);
-    releaseCategoryRule(g, card.index, g.catalog || [], Math.random);
+export function afterDiscard(g: GameState, cardId: string, rng: Rng) {
+  const state = play(g);
+  state.deferredCards = state.deferredCards?.filter((id) => id !== cardId);
+  if (state.cardEffects?.[cardId]?.version === null && state.cardEffects[cardId].completed) {
+    checkCategories(g, rng);
+    return;
   }
+  reconcileCardEffects(g, cardId, g.catalog ?? [], rng);
 }
 
 /** Write the player's answer into that card's queue line and broadcast. */
@@ -336,30 +583,34 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
   const answer = text.trim();
   if (!answer) return false;
   if (prompt.purpose === "watch" || prompt.purpose === "board") {
-    return answerInstant(g, answer, g.catalog || [], rng);
+    const applied = answerInstant(g, answer, g.catalog || [], rng);
+    if (applied) settleCardResolutions(g, g.catalog ?? [], rng);
+    return applied;
   }
   const answers = answer.split("\n").map((part) => part.trim()).filter(Boolean);
   const item = state.queue.find((row) => row.id === prompt.cardId);
-  const vars = bindAnswers(prompt.tokens, answers, [item?.listDisplay || "", item?.broadcastMsg || ""]);
-  const ctx = scriptContext(g, vars);
+  const card = Object.values(g.cards).find((candidate) => candidate.publicId === prompt.cardId);
+  if (card) {
+    const effect = cardEffects(g, card.id);
+    (effect.answers ??= {})[card.enhanced ? "enhanced" : "base"] = answers;
+  }
   if (item) {
-    item.listDisplay = fillLine(item.listDisplay, ctx);
-    if (item.broadcastMsg) item.broadcastMsg = fillLine(item.broadcastMsg, ctx);
-    const data: Record<string, unknown> = {
-      ...(item.effectData || {}),
-      choice: answers.join(", "),
-      ...vars,
-    };
-    if (typeof data.mechanics === "string") data.mechanics = fill(data.mechanics, ctx);
-    item.effectData = data;
+    fillQueuedAnswer(g, item, prompt.tokens, answers);
   }
   state.prompt = null;
   state.locks.flip = false;
+  settleCardResolutions(g, g.catalog ?? [], rng);
   return true;
 }
 
-function fillLine(text: string, ctx: ScriptContext): string {
-  return fill(text, ctx);
+function fillQueuedAnswer(g: GameState, item: QueuedEffect, tokens: string[], answers: string[]) {
+  const vars = bindAnswers(tokens, answers, [item.listDisplay, item.broadcastMsg || ""]);
+  const ctx = scriptContext(g, vars);
+  item.listDisplay = fill(item.listDisplay, ctx);
+  if (item.broadcastMsg) item.broadcastMsg = fill(item.broadcastMsg, ctx);
+  const data: Record<string, unknown> = { ...item.effectData, choice: answers.join(", "), ...vars };
+  if (typeof data.mechanics === "string") data.mechanics = fill(data.mechanics, ctx);
+  item.effectData = data;
 }
 
 function stepUnit(unit: string): string {
