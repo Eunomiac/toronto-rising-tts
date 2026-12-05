@@ -13,6 +13,7 @@ import {
   tableRock,
 } from "../motion";
 import { playSfx } from "../audio/sfx";
+import { connectCardSpotlights } from "../CCLib";
 import { CardSlot } from "./CardSlot";
 
 gsap.registerPlugin(useGSAP);
@@ -33,10 +34,16 @@ export function Board({
   onIntent?: (intent: GameIntent) => void;
 }) {
   const spotlight = new Set(view.spotlight || []);
+  const mainSpotlightSlots = view.slots
+    .flatMap((slot) => slot && spotlight.has(slot.id) ? [slot.slot] : [])
+    .join(",");
+  const hasTemporarySpotlight = (view.tempSlots || []).some((slot) => slot && spotlight.has(slot.id));
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const spotlightOverlayRef = useRef<HTMLDivElement>(null);
+  const cardSpotlights = useRef<ReturnType<typeof connectCardSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
   const rockRef = useRef<gsap.core.Timeline | null>(null);
   const prevSlots = useRef<(string | null)[]>([]);
@@ -44,6 +51,21 @@ export function Board({
   const lastHighlight = useRef<string | null>(null);
   const dealTlRef = useRef<gsap.core.Timeline | null>(null);
   const settleTimerRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!gridRef.current || !spotlightOverlayRef.current) return;
+    const board = connectCardSpotlights(gridRef.current, spotlightOverlayRef.current);
+    cardSpotlights.current = board;
+    return () => {
+      board.disconnect();
+      cardSpotlights.current = null;
+    };
+  }, [view.id]);
+
+  useEffect(() => {
+    const slots = mainSpotlightSlots ? mainSpotlightSlots.split(",").map(Number) : [];
+    void cardSpotlights.current?.setSlots(slots, hasTemporarySpotlight);
+  }, [view.id, mainSpotlightSlots, hasTemporarySpotlight]);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -201,7 +223,7 @@ export function Board({
   return (
     <div className="playmat-wrap" ref={rootRef}>
       <div
-        className={`table-stage${spotlight.size ? " stage-spotlight" : ""}${(view.tempSlots || []).some(Boolean) ? " stage-wide" : ""}`}
+        className={`table-stage${(view.tempSlots || []).some(Boolean) ? " stage-wide" : ""}`}
         ref={stageRef}
       >
         <div className="board-stack" ref={tableRef}>
@@ -214,7 +236,6 @@ export function Board({
                   slot={slot}
                   selected={false}
                   highlighted={!!slot && slot.id === view.highlightId}
-                  spotlighted={!!slot && spotlight.has(slot.id)}
                   canFlip={!!slot && !slot.up && canFlip}
                   storyteller={false}
                   playerChrome={playerChrome}
@@ -240,8 +261,9 @@ export function Board({
                 />
               ))}
             </div>
+            <div className="card-spotlight-overlay" ref={spotlightOverlayRef} aria-hidden />
             {(view.tempSlots || []).some(Boolean) && (
-              <div className="temp-slots">
+              <div className={`temp-slots${spotlight.size ? " has-spotlight" : ""}`}>
                 {(view.tempSlots || []).map((slot, index) => (
                   <CardSlot
                     key={slot?.id ?? `temp-${index}`}

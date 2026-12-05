@@ -73,23 +73,14 @@
     width: 7%;
     min-width: 2.4rem;
   }
-}
 
-.table-stage.stage-spotlight {
-  filter: brightness(0.35);
-
-  .card-slot.is-spotlight {
-    filter: brightness(2.4);
-    animation: spotlight-flicker 0.35s steps(2) infinite;
+  &.has-spotlight .card-slot:not(.is-spotlight) {
+    filter: brightness(0.65);
   }
 }
 
 @keyframes temp-bob {
   50% { transform: translateY(-6px); }
-}
-
-@keyframes spotlight-flicker {
-  50% { opacity: 0.45; }
 }
 
 .playmat-wrap {
@@ -196,6 +187,17 @@
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(5, 1fr);
   }
+}
+
+.card-spotlight-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: black;
+  opacity: 0;
+  mask-composite: intersect;
+  mask-repeat: no-repeat;
 }
 
 .slot-grid.is-dealing {
