@@ -1,5 +1,6 @@
 export const CCLib: {
   SpotlightCards: (cardSlots?: number | number[]) => Promise<void>;
+  SelectRandomCard: (cardSlots?: number | number[]) => Promise<number | null>;
 };
 
 export function connectCardSpotlights(

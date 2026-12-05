@@ -6,8 +6,25 @@ const RADIUS_PER_CARD = 0.72;
 const OPEN_DURATION = 0.4;
 const CLOSE_DURATION = 0.25;
 const OPEN_STAGGER = 0.04;
+const FLICKER_STAGGER = 0.12;
+const WINNER_HOLD = 0.5;
+const UNLIT = { strength: 0, glow: 0, radius: 1 };
+const LIT = { strength: 1, glow: 1, radius: 1 };
 
 let activeBoard;
+
+function slotNumbers(cardSlots) {
+  const requested = Array.isArray(cardSlots) ? cardSlots : [cardSlots];
+  return [...new Set(requested.filter((slot) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT))];
+}
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
 
 /**
  * Replace the current set of spotlights. The promise settles when the transition
@@ -15,40 +32,62 @@ let activeBoard;
  * @param {number | number[]} [cardSlots] Slots 1–10, numbered across each row.
  */
 async function SpotlightCards(cardSlots) {
-  const requested = Array.isArray(cardSlots) ? cardSlots : [cardSlots];
-  const slots = requested.filter((slot) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT);
-  await activeBoard?.setSlots(slots);
+  await activeBoard?.setSlots(slotNumbers(cardSlots));
 }
 
-export const CCLib = { SpotlightCards };
+/**
+ * Restore the board lights before returning the winning slot. An empty or
+ * interrupted selection returns null.
+ * @param {number | number[]} [cardSlots] Defaults to the face-up cards in slots 1–10.
+ * @returns {Promise<number | null>}
+ */
+async function SelectRandomCard(cardSlots) {
+  const board = activeBoard;
+  const slots = board?.candidateSlots(cardSlots);
+  if (!slots?.length) return null;
+
+  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards(slots)))) return null;
+  const winner = slots.length === 1 ? slots[0] : slots[Math.floor(Math.random() * slots.length)];
+  const losers = slots.filter((slot) => slot !== winner);
+  if (!(await board.finishedCurrentTransition(board.flickerOutAndHold(losers)))) return null;
+  if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards()))) return null;
+  return winner;
+}
+
+export const CCLib = { SpotlightCards, SelectRandomCard };
 
 if (typeof window !== "undefined") window.CCLib = CCLib;
 
 /** Connect the mounted board to CCLib and to spotlights requested by game prompts. */
 export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
-  const lights = Array.from({ length: SLOT_COUNT }, () => ({ strength: 0 }));
+  const lights = Array.from({ length: SLOT_COUNT }, () => ({ ...UNLIT }));
   const darkness = { opacity: 0 };
   let geometry = [];
   let darkOrigin;
   let brightOrigin;
   let transition;
+  let transitionVersion = 0;
 
   function render() {
     const darkMask = [];
     const brightMask = [];
-    lights.forEach(({ strength }, index) => {
-      if (!strength || !geometry[index]) return;
+    lights.forEach(({ strength, glow, radius }, index) => {
+      if ((!strength && !glow) || !geometry[index]) return;
       const { x, y, rx, ry } = geometry[index];
-      const bloom = 0.65 + 0.35 * strength;
+      const bloom = (0.65 + 0.35 * strength) * radius;
       const ellipse = `ellipse ${rx * bloom}px ${ry * bloom}px`;
-      const darkCenter = `${x - darkOrigin.x}px ${y - darkOrigin.y}px`;
-      const brightCenter = `${x - brightOrigin.x}px ${y - brightOrigin.y}px`;
-      darkMask.push(`radial-gradient(${ellipse} at ${darkCenter}, rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`);
-      brightMask.push(`radial-gradient(${ellipse} at ${brightCenter}, rgba(0, 0, 0, ${strength}) 55%, transparent 100%)`);
+      if (strength) {
+        const center = `${x - darkOrigin.x}px ${y - darkOrigin.y}px`;
+        darkMask.push(`radial-gradient(${ellipse} at ${center}, rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`);
+      }
+      if (glow) {
+        const center = `${x - brightOrigin.x}px ${y - brightOrigin.y}px`;
+        brightMask.push(`radial-gradient(${ellipse} at ${center}, rgba(0, 0, 0, ${glow}) 55%, transparent 100%)`);
+      }
     });
     overlay.style.maskImage = darkMask.join(", ") || "none";
     overlay.style.opacity = String(darkness.opacity);
-    // Adding the inverted gradients gives the complement of the intersected dark mask.
+    // Pool edges combine in the same way as the openings when both layers are fully lit.
     brightnessOverlay.style.maskImage = brightMask.join(", ");
     brightnessOverlay.style.visibility = brightMask.length ? "visible" : "";
   }
@@ -68,16 +107,29 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
     if (darkness.opacity) render();
   }
 
-  function setSlots(slots, hasTemporarySpotlight = false) {
+  function replaceTransition() {
+    transitionVersion++;
     transition?.kill();
+    transition = undefined;
+  }
+
+  function animate(build) {
+    return new Promise((resolve) => {
+      transition = gsap.timeline({ onUpdate: render, onComplete: resolve, onInterrupt: resolve });
+      build(transition);
+    });
+  }
+
+  function setSlots(slots, hasTemporarySpotlight = false) {
+    replaceTransition();
     const selected = new Set(slots);
     const opacity = selected.size || hasTemporarySpotlight ? 1 : 0;
-    const opening = lights.filter((light, index) => selected.has(index + 1) && light.strength < 1);
-    const closing = lights.filter((light, index) => !selected.has(index + 1) && light.strength > 0);
+    const opening = lights.filter((light, index) => selected.has(index + 1) && (light.strength < 1 || light.glow < 1));
+    const closing = lights.filter((light, index) => !selected.has(index + 1) && (light.strength > 0 || light.glow > 0));
 
     if (prefersReducedMotion()) {
       lights.forEach((light, index) => {
-        light.strength = Number(selected.has(index + 1));
+        Object.assign(light, selected.has(index + 1) ? LIT : UNLIT);
       });
       darkness.opacity = opacity;
       render();
@@ -86,17 +138,50 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
 
     if (!opening.length && !closing.length && darkness.opacity === opacity) return Promise.resolve();
 
-    return new Promise((resolve) => {
-      transition = gsap.timeline({ onUpdate: render, onComplete: resolve, onInterrupt: resolve });
+    return animate((timeline) => {
       if (darkness.opacity !== opacity) {
-        transition.to(darkness, { opacity, duration: opacity ? OPEN_DURATION : CLOSE_DURATION }, 0);
+        timeline.to(darkness, { opacity, duration: opacity ? OPEN_DURATION : CLOSE_DURATION }, 0);
       }
       if (closing.length) {
-        transition.to(closing, { strength: 0, duration: CLOSE_DURATION, ease: "sine.inOut" }, 0);
+        timeline.to(closing, { strength: 0, glow: 0, duration: CLOSE_DURATION, ease: "sine.inOut" }, 0);
+        timeline.set(closing, { radius: 1 }, ">");
       }
-      gsap.utils.shuffle(opening).forEach((light, index) => {
-        transition.to(light, { strength: 1, duration: OPEN_DURATION, ease: "sine.inOut" }, index * OPEN_STAGGER);
+      shuffle(opening).forEach((light, index) => {
+        timeline.to(light, { ...LIT, duration: OPEN_DURATION, ease: "sine.inOut" }, index * OPEN_STAGGER);
       });
+    });
+  }
+
+  function flickerOutAndHold(slots) {
+    replaceTransition();
+    const extinguishing = slots.map((slot) => lights[slot - 1]);
+    const reducedMotion = prefersReducedMotion();
+    if (reducedMotion) {
+      extinguishing.forEach((light) => Object.assign(light, UNLIT));
+      render();
+    }
+
+    return animate((timeline) => {
+      if (!reducedMotion) {
+        shuffle(extinguishing).forEach((light, index) => {
+          const start = index * FLICKER_STAGGER;
+          // Let the glow sputter independently while the opening closes continuously.
+          timeline.to(light, {
+            keyframes: [
+              { glow: 0.18, duration: 0.045 },
+              { glow: 0.85, duration: 0.055 },
+              { glow: 0.08, duration: 0.045 },
+              { glow: 0.38, duration: 0.06 },
+              { glow: 0, duration: 0.125 },
+            ],
+            ease: "none",
+          }, start);
+          timeline.to(light, { strength: 0, radius: 0, duration: 0.38, ease: "power1.in" }, start + 0.04);
+          timeline.set(light, { radius: 1 }, ">");
+        });
+      }
+      // Keep the last light visible before restoring the board.
+      timeline.to({}, { duration: WINNER_HOLD });
     });
   }
 
@@ -105,10 +190,22 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
   resize.observe(grid);
 
   const board = {
+    candidateSlots(cardSlots) {
+      if (cardSlots === undefined) {
+        return Array.from(grid.children).flatMap((slot, index) => slot.matches(".face-up") ? [index + 1] : []);
+      }
+      return slotNumbers(cardSlots).filter((slot) => grid.children[slot - 1]?.matches(".card-slot:not(.empty)"));
+    },
     setSlots,
+    flickerOutAndHold,
+    async finishedCurrentTransition(animation) {
+      const version = transitionVersion;
+      await animation;
+      return activeBoard === board && version === transitionVersion;
+    },
     disconnect() {
       resize.disconnect();
-      transition?.kill();
+      replaceTransition();
       overlay.style.removeProperty("mask-image");
       overlay.style.removeProperty("opacity");
       brightnessOverlay.style.removeProperty("mask-image");
