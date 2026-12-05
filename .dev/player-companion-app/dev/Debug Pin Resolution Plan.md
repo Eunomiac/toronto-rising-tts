@@ -52,6 +52,7 @@ The current deck routes away as soon as it receives `ended`, and the dashboard i
 
 - Treat an ordinary face-up tap as inspection and an eligible tap during `PromptSelectCard` as selection. Return a slot number or `null`, consistent with `SelectRandomCard`. The first implementation can use the same main-board slots 1–10. Confirm whether temporary slots and explicitly supplied face-down cards should also be eligible.
 - Let CCLib hold temporary input locks while it animates or waits for a choice. Enforce actual game-rule locks in the game room. Release only the locks a helper acquired, even when its animation is interrupted. `EndGame` controls the unsealed button and its Space shortcut. **Continue** and **Confirm** belong to the sealed results flow.
+- Share lock and cleanup handling between `SelectRandomCard` and `PromptSelectCard`. The random sequence pulses the winner before clearing the lights. The prompt sequence uses the mounted playmat banner and waits for an eligible activation.
 - Treat **End Game** click-to-fill as one activation that starts the fill, and **Confirm** as acknowledgement of a result the room has already sealed. Review those assumptions together with pins 48 and 49.
 - Keep the general `Defer` and `Undefer` queue as a game-room change. Decide whether the tenth-card auto-end waits for queued deferred effects before applying that helper to live game rules.
 
