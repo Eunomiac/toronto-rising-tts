@@ -199,9 +199,11 @@
 }
 
 .card-spotlight-overlay {
-  background: black;
+  inset: -3px;
+  background: rgb(0 0 0 / 75%);
   opacity: 0;
   mask-composite: intersect;
+  backdrop-filter: saturate(0.1) blur(0.2rem);
 }
 
 .card-spotlight-brightness {

@@ -2,7 +2,6 @@ import gsap from "gsap";
 import { prefersReducedMotion } from "./motion";
 
 const SLOT_COUNT = 10;
-const OVERLAY_OPACITY = 0.35;
 const RADIUS_PER_CARD = 0.72;
 const OPEN_DURATION = 0.4;
 const CLOSE_DURATION = 0.25;
@@ -30,6 +29,8 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
   const lights = Array.from({ length: SLOT_COUNT }, () => ({ strength: 0 }));
   const darkness = { opacity: 0 };
   let geometry = [];
+  let darkOrigin;
+  let brightOrigin;
   let transition;
 
   function render() {
@@ -39,9 +40,11 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
       if (!strength || !geometry[index]) return;
       const { x, y, rx, ry } = geometry[index];
       const bloom = 0.65 + 0.35 * strength;
-      const ellipse = `ellipse ${rx * bloom}px ${ry * bloom}px at ${x}px ${y}px`;
-      darkMask.push(`radial-gradient(${ellipse}, rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`);
-      brightMask.push(`radial-gradient(${ellipse}, rgba(0, 0, 0, ${strength}) 55%, transparent 100%)`);
+      const ellipse = `ellipse ${rx * bloom}px ${ry * bloom}px`;
+      const darkCenter = `${x - darkOrigin.x}px ${y - darkOrigin.y}px`;
+      const brightCenter = `${x - brightOrigin.x}px ${y - brightOrigin.y}px`;
+      darkMask.push(`radial-gradient(${ellipse} at ${darkCenter}, rgba(0, 0, 0, ${1 - strength}) 55%, black 100%)`);
+      brightMask.push(`radial-gradient(${ellipse} at ${brightCenter}, rgba(0, 0, 0, ${strength}) 55%, transparent 100%)`);
     });
     overlay.style.maskImage = darkMask.join(", ") || "none";
     overlay.style.opacity = String(darkness.opacity);
@@ -51,10 +54,14 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
   }
 
   function measure() {
-    // The grid and overlay share the playmat's layout coordinates, before its 3D tilt.
+    // Measure in the playmat's layout coordinates, before tilt. Each mask has its own origin.
+    darkOrigin = { x: overlay.offsetLeft, y: overlay.offsetTop };
+    brightOrigin = { x: brightnessOverlay.offsetLeft, y: brightnessOverlay.offsetTop };
+    const gridX = grid.offsetLeft;
+    const gridY = grid.offsetTop;
     geometry = Array.from(grid.children, (slot) => ({
-      x: grid.offsetLeft - overlay.offsetLeft + slot.offsetLeft + slot.offsetWidth / 2,
-      y: grid.offsetTop - overlay.offsetTop + slot.offsetTop + slot.offsetHeight / 2,
+      x: gridX + slot.offsetLeft + slot.offsetWidth / 2,
+      y: gridY + slot.offsetTop + slot.offsetHeight / 2,
       rx: slot.offsetWidth * RADIUS_PER_CARD,
       ry: slot.offsetHeight * RADIUS_PER_CARD,
     }));
@@ -64,7 +71,7 @@ export function connectCardSpotlights(grid, overlay, brightnessOverlay) {
   function setSlots(slots, hasTemporarySpotlight = false) {
     transition?.kill();
     const selected = new Set(slots);
-    const opacity = selected.size || hasTemporarySpotlight ? OVERLAY_OPACITY : 0;
+    const opacity = selected.size || hasTemporarySpotlight ? 1 : 0;
     const opening = lights.filter((light, index) => selected.has(index + 1) && light.strength < 1);
     const closing = lights.filter((light, index) => !selected.has(index + 1) && light.strength > 0);
 
