@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAutoEnd, checkCategories, confirmEnd, createGame, discardCard, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
+import { checkAutoEnd, checkCategories, confirmEnd, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
 import { answerPlayerPrompt, applyProjectEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
 
@@ -247,6 +247,101 @@ function putInSlot(g: ReturnType<typeof createGame>, index: number, slot: number
   next.zone = "slot";
   return next;
 }
+
+describe("revised immediate card rules", () => {
+  const tunnel = card({ index: 63, name: "Tunnel Vision", rarity: "Rare" });
+  const low = card({ index: 200, name: "Low value", value: 2, rarity: "Very Common" });
+  const high = card({ index: 201, name: "High value", value: 5, rarity: "Very Common" });
+
+  it("applies Tunnel Vision to both targets and reverses only the Enhanced revalue", () => {
+    const g = createGame(target, [tunnel, low, high], () => 0);
+    const random = putInSlot(g, low.index, 1);
+    const highest = putInSlot(g, high.index, 2);
+    const source = putInSlot(g, tunnel.index, 3);
+    reveal(g, random.publicId, g.catalog!);
+    reveal(g, highest.publicId, g.catalog!);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, g.catalog!, () => 0);
+    expect([random.value, highest.value]).toEqual([0, 0]);
+    toggleEnhance(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 5]);
+    toggleNegate(g, source.id);
+    expect([random.value, highest.value]).toEqual([2, 5]);
+    toggleNegate(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 5]);
+    toggleEnhance(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 0]);
+  });
+
+  it.each([false, true])("discards Reverie on resolution with enhanced = %s", (enhanced) => {
+    const reverie = card({ index: 46, name: "Reverie", rarity: "Rare" });
+    const g = createGame(target, [reverie, low, high, { ...low, index: 202 }], () => 0);
+    const source = putInSlot(g, reverie.index, 1);
+    g.enhanceNext = enhanced;
+    reveal(g, source.publicId, g.catalog!);
+    expect(source.zone).toBe("discard");
+    expect(g.slots[1]).not.toBe(source.id);
+    expect(g.play.queue).toEqual([]);
+  });
+});
+
+describe("revised queued effects", () => {
+  const plain = card({ index: 200, name: "Plain card", rarity: "Very Common" });
+
+  it("queues the Enhanced Willpower damage privately", () => {
+    const catalog = [plain, { ...pride, automation: undefined }];
+    const g = createGame(target, catalog, () => 0);
+    const source = place(g, pride.index);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, catalog);
+    expect(g.play.queue[0]).toMatchObject({
+      helper: "queueTracker",
+      effectData: { tracker: "willpower", amount: 2, damageType: "aggravated" },
+    });
+    expect(publicView(g).queue[0]).not.toHaveProperty("effectData");
+  });
+
+  it("reuses Crisis Management's chosen Project across enhancement and negation", () => {
+    const crisis = card({ index: 14, name: "Crisis Management", rarity: "Rare" });
+    const catalog = [plain, crisis];
+    const g = createGame(target, catalog, () => 0);
+    g.projects = ["first", "second"].map((id) => ({
+      id, title: id, owner: "Rashid", die: 5, dieMod: 0, incrementNum: 1, incrementUnit: "Days",
+    }));
+    const source = place(g, crisis.index);
+    reveal(g, source.publicId, catalog);
+    expect(answerPlayerPrompt(g, "second")).toBe(true);
+    expect(g.play.queue[0]?.postGame).toMatchObject({
+      project: { id: "second", op: "halveDie" },
+      notice: expect.stringContaining("'second'"),
+    });
+    toggleEnhance(g, source.id);
+    expect(g.play.queue[0]?.postGame?.project).toBeUndefined();
+    expect(g.play.queue[0]?.postGame?.notice).toContain("'second'");
+    toggleNegate(g, source.id);
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, source.id);
+    expect(g.play.prompt).toBeNull();
+    expect(g.play.queue[0]?.postGame?.notice).toContain("'second'");
+  });
+
+  it("reverses a repeated effect independently from the original after a save and reload", () => {
+    const unfinished = card({ index: 65, name: "Unfinished Business", rarity: "Rare" });
+    const catalog = [plain, { ...pride, automation: undefined }, unfinished];
+    let g = createGame(target, catalog, () => 0.4);
+    const original = place(g, pride.index);
+    const repeat = putInSlot(g, unfinished.index, 2);
+    reveal(g, original.publicId, catalog);
+    reveal(g, repeat.publicId, catalog);
+    expect(answerPlayerPrompt(g, original.publicId)).toBe(true);
+    expect(g.play.queue.map((entry) => entry.effectData?.amount)).toEqual([1, 1]);
+    g = JSON.parse(JSON.stringify(g)) as typeof g;
+    toggleNegate(g, repeat.id);
+    expect(g.play.queue.map((entry) => entry.id)).toEqual([original.publicId]);
+    toggleNegate(g, repeat.id);
+    expect(g.play.queue.map((entry) => entry.effectData?.amount)).toEqual([1, 1]);
+  });
+});
 
 describe("board refresh and automatic sealing", () => {
   const plainCards = [10, 11, 12, 13].map((index) => card({ index, name: "Plain card", rarity: "Very Common" }));

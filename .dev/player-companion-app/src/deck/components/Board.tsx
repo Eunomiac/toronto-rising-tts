@@ -14,6 +14,12 @@ import {
 } from "../motion";
 import { playSfx } from "../audio/sfx";
 import { CCLib } from "../CCLib";
+
+export function isCardSelection(view: PublicGameView) {
+  const prompt = view.prompt;
+  return !view.ended && (prompt?.purpose === "board" || prompt?.purpose === "watch") &&
+    prompt.input === "select" && !prompt.error && prompt.options.length > 0;
+}
 import { CardSlot } from "./CardSlot";
 
 gsap.registerPlugin(useGSAP);
@@ -48,6 +54,8 @@ export function Board({
     .join(",");
   const hasTemporarySpotlight = (view.tempSlots || []).some((slot) => slot && spotlight.has(slot.id));
   const choiceKey = choiceIds?.join(",");
+  const [chosen, setChosen] = useState<{ key: string; ids: string[] } | null>(null);
+  const previousChoices = chosen?.key === choiceKey ? chosen?.ids ?? [] : [];
   const [readyChoice, setReadyChoice] = useState<string>();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -66,6 +74,7 @@ export function Board({
   const prevSlots = useRef<(string | null)[]>([]);
   const leapDismiss = useRef<(() => void) | null>(null);
   const lastHighlight = useRef<string | null>(null);
+  const playedSelections = useRef<{ gameId: string; sequence: number } | null>(null);
   const dealTlRef = useRef<gsap.core.Timeline | null>(null);
   const settleTimerRef = useRef<number>(0);
 
@@ -81,19 +90,53 @@ export function Board({
 
   useEffect(() => {
     const slots = !view.ended && spotlightSlots ? spotlightSlots.split(",").map(Number) : [];
+    const remaining = slots.filter((slot) => !previousChoices.includes(cardsRef.current.find((card) => card?.slot === slot)?.id ?? ""));
     CCLib.CancelCardPrompt();
     setReadyChoice(undefined);
-    const lighting = cardSpotlights.current?.setSlots(slots, !view.ended && hasTemporarySpotlight);
+    const lighting = cardSpotlights.current?.setSlots(remaining, !view.ended && hasTemporarySpotlight);
     if (!choiceKey || !lighting) return;
     let cancelled = false;
     void lighting.then(() => {
       if (cancelled) return;
-      CCLib.SetBanner("Select one of the spotlit cards.");
+      const count = (view.prompt?.selectCount ?? 1) - previousChoices.length;
+      CCLib.SetBanner(count > 1 ? `Select ${count} of the spotlit cards.` : "Select one of the spotlit cards.");
       void CCLib.ShowBanner();
       setReadyChoice(choiceKey);
     });
     return () => { cancelled = true; void CCLib.HideBanner(); };
-  }, [view.id, view.ended, spotlightSlots, hasTemporarySpotlight, choiceKey]);
+  }, [view.id, view.ended, spotlightSlots, hasTemporarySpotlight, choiceKey, chosen, view.prompt?.selectCount]);
+
+  useEffect(() => {
+    setChosen(null);
+  }, [view.id, choiceKey]);
+
+  useEffect(() => {
+    const events = view.randomSelections ?? [];
+    const latest = events.at(-1)?.sequence ?? 0;
+    const previous = playedSelections.current;
+    playedSelections.current = { gameId: view.id, sequence: latest };
+    if (previous?.gameId !== view.id || view.prompt || view.ended) return;
+    const pending = events.filter((event) => event.sequence > previous.sequence);
+    if (!pending.length) return;
+    let cancelled = false;
+    void (async () => {
+      for (const event of pending) {
+        if (cancelled) return;
+        const winner = cardsRef.current.find((card) => card?.up && card.id === event.chosen);
+        if (!winner) continue;
+        const slots = cardsRef.current.flatMap((card) => card?.up && event.candidates.includes(card.id) ? [card.slot] : []);
+        await CCLib.AnimateRandomCard(slots, winner.slot);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [view.id, view.randomSelections, view.prompt, view.ended]);
+
+  useEffect(() => {
+    if (!view.requiredFlips || view.prompt || view.ended) return;
+    CCLib.SetBanner(view.requiredFlips === 1 ? "Flip one card." : `Flip ${view.requiredFlips} cards.`);
+    void CCLib.ShowBanner();
+    return () => { void CCLib.HideBanner(); };
+  }, [view.id, view.requiredFlips, view.prompt, view.ended]);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -272,7 +315,10 @@ export function Board({
   const playerChrome = role === "player";
   const activateCard = (slot: NonNullable<PublicGameView["slots"][number]>, element: HTMLButtonElement) => {
     if (choiceIds) {
-      if (readyChoice === choiceKey && choiceIds.includes(slot.id)) onChoose?.(slot.id);
+      if (!choiceKey || readyChoice !== choiceKey || !choiceIds.includes(slot.id) || previousChoices.includes(slot.id)) return;
+      const ids = [...previousChoices, slot.id];
+      if (ids.length === view.prompt?.selectCount) onChoose?.(ids.join("\n"));
+      else setChosen({ key: choiceKey, ids });
       return;
     }
     if (CCLib.ChooseSpotlitSlot(slot.slot) || leapDismiss.current) return;

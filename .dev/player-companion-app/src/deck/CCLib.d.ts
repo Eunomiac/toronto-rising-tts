@@ -21,6 +21,7 @@ export const CCLib: {
   DiscardCard: (slot: number) => Promise<void>;
   SpotlightCards: (cardSlots?: number | number[]) => Promise<void>;
   SelectRandomCard: (cardSlots?: number | number[]) => Promise<PublicCard | null>;
+  AnimateRandomCard: (cardSlots: number[], winner: number) => Promise<PublicCard | null>;
   SetupSpotlights: typeof SetupSpotlights;
   GetLocks: () => { endGame: boolean; flip: boolean };
   SubscribeLocks: (listener: () => void) => () => void;

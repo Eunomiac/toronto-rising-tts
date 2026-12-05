@@ -12,10 +12,12 @@ import type {
 import { answerInstant, applyEffectVersion, beginInstant, noteInstantFlip, requireFlips, startEnhancedWatch } from "./instant";
 import { EMPTY_SHEET, statusDecision } from "./sheet";
 import { bindAnswers, fill, prepareScript, type ScriptContext } from "./script";
+import { immediateRule } from "./cardRules";
+import { queueFace } from "./queueRules";
+import { prepareQueuedResolution } from "./queuedResolution";
 import {
   checkAutoEnd,
   checkCategories,
-  discardCard,
   draw,
   move,
   isDeferred,
@@ -76,22 +78,68 @@ function automation(catalog: CatalogCard[], index: number): CardAutomation | und
   return defFor(catalog, index)?.automation;
 }
 
+const replayScopes = new WeakMap<GameState, string>();
+
+export function currentReplay(g: GameState) {
+  return replayScopes.get(g);
+}
+
+export function withReplay<T>(g: GameState, replayId: string | undefined, act: () => T): T {
+  const previous = currentReplay(g);
+  if (replayId) replayScopes.set(g, replayId);
+  else replayScopes.delete(g);
+  try {
+    return act();
+  } finally {
+    if (previous) replayScopes.set(g, previous);
+    else replayScopes.delete(g);
+  }
+}
+
+export function replayAncestors(g: GameState, sourceId: string): string[] {
+  const ancestors = [sourceId];
+  for (let id = currentReplay(g); id;) {
+    const replay = g.play.replays?.[id];
+    if (!replay) break;
+    ancestors.push(replay.sourceId);
+    id = replay.parentId;
+  }
+  return ancestors;
+}
+
+export function repeatResolution(g: GameState, sourceId: string, targetId: string, catalog: CatalogCard[], rng: Rng) {
+  const target = g.cards[targetId];
+  if (!target || target.negated || target.zone !== "slot" || isDeferred(g, targetId) ||
+      replayAncestors(g, sourceId).includes(targetId)) return;
+  const parentId = currentReplay(g);
+  const id = `${parentId ?? g.cards[sourceId]?.publicId}:replay:${target.publicId}`;
+  (g.play.replays ??= {})[id] = {
+    sourceId, targetId, parentId, active: true,
+    effect: { version: target.enhanced ? "enhanced" : "base", began: true, completed: true },
+  };
+  withReplay(g, id, () => {
+    if (!beginInstant(g, targetId, catalog, rng)) registerQueued(g, targetId, catalog, rng);
+  });
+}
+
 export function cardEffects(g: GameState, id: string): CardEffects {
   const state = play(g);
+  const replayId = currentReplay(g);
+  const replay = replayId && state.replays?.[replayId];
+  if (replay && replay.targetId === id) return replay.effect;
   state.cardEffects ??= {};
   return state.cardEffects[id] ??= { version: null };
 }
 
 export function refreshCategoryValues(g: GameState) {
   const state = play(g);
-  const catalog = g.catalog ?? [];
   const cards = Object.keys(g.slots).sort((a, b) => Number(a) - Number(b))
     .flatMap((slot) => {
       const id = g.slots[Number(slot)];
       return id && g.cards[id] ? [g.cards[id]] : [];
     });
   const enhancedRule = cards.some((card) => card.up && card.enhanced && !card.negated &&
-    !isDeferred(g, card.id) && automation(catalog, card.index)?.helpers.includes("setCategoryRule"));
+    !isDeferred(g, card.id) && immediateRule(card)?.kind === "categoryRule");
   const seen = new Set<string>();
   state.zeroedCategories = enhancedRule ? cards.flatMap((card) => {
     if (!card.category || isDeferred(g, card.id)) return [];
@@ -132,7 +180,8 @@ function reverseContributions(g: GameState, effect: CardEffects, retainedVersion
     const card = g.cards[change.cardId];
     if (card) {
       for (const field of Object.keys(change.changes) as (keyof CardChanges)[]) {
-        const later = Object.values(play(g).cardEffects ?? {})
+        const state = play(g);
+        const later = [...Object.values(state.cardEffects ?? {}), ...Object.values(state.replays ?? {}).map((replay) => replay.effect)]
           .flatMap((other) => other.contributions ?? [])
           .filter((other) => other.cardId === change.cardId && other.order > change.order && field in other.changes)
           .sort((a, b) => a.order - b.order)[0];
@@ -148,6 +197,49 @@ function reverseContributions(g: GameState, effect: CardEffects, retainedVersion
     (effect.reversed ??= []).unshift(change);
   }
   return affected;
+}
+
+function reconcileReplays(
+  g: GameState,
+  sourceId: string,
+  enabled: boolean,
+  affected: Set<string>,
+  catalog: CatalogCard[],
+  rng: Rng,
+) {
+  const parentId = currentReplay(g);
+  for (const [id, replay] of Object.entries(play(g).replays ?? {})) {
+    if (replay.sourceId !== sourceId || replay.parentId !== parentId) continue;
+    const card = g.cards[replay.targetId];
+    const active = enabled && card !== undefined && card.up && card.zone === "slot" &&
+      !card.negated && !isDeferred(g, card.id);
+    const face = active ? card.enhanced ? "enhanced" : "base" : null;
+    const previous = replay.effect.version;
+    if (previous === face && replay.active === active) continue;
+    const rule = immediateRule(card);
+    replay.active = active;
+    replay.effect.version = face;
+    for (const target of reverseContributions(g, replay.effect, face && previous && rule ? "base" : undefined)) {
+      affected.add(target);
+    }
+    withReplay(g, id, () => {
+      if (face) {
+        const keep = (change: EffectContribution) => change.version === face ||
+          (face === "enhanced" && Boolean(rule) && change.version === "base");
+        const changes = replay.effect.reversed?.filter(keep) ?? [];
+        replay.effect.reversed = replay.effect.reversed?.filter((change) => !keep(change));
+        for (const change of changes) {
+          if (g.cards[change.cardId]?.zone !== "slot") continue;
+          applyCardContribution(g, replay.targetId, change.cardId, change.changes, change.version);
+          if ("enhanced" in change.changes || "negated" in change.changes) affected.add(change.cardId);
+        }
+        if (!rule) registerQueued(g, replay.targetId, catalog, rng);
+      } else {
+        dropQueued(g, id);
+      }
+      reconcileReplays(g, replay.targetId, active, affected, catalog, rng);
+    });
+  }
 }
 
 function parsedInstruction(helper: string, text: string): Record<string, unknown> {
@@ -211,14 +303,40 @@ function queuedOf(auto: CardAutomation | undefined, enhanced: boolean): string {
   return enhanced ? auto.enhancedQueued : auto.baseQueued;
 }
 
-export function registerQueued(g: GameState, cardId: string, catalog: CatalogCard[]) {
+export function registerQueued(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng = Math.random) {
   const card = g.cards[cardId];
   if (!card || g.ended || card.negated || isDeferred(g, cardId)) return;
   const auto = automation(catalog, card.index);
   const version = card.enhanced ? "enhanced" : "base";
   const effect = cardEffects(g, cardId);
+  const replayId = currentReplay(g);
   if (effect.legacyQueue?.styles.includes(version)) {
     setQueued(g, structuredClone(effect.legacyQueue));
+    return;
+  }
+  // Saved rooms carry their original catalog. New catalogs contain only card
+  // metadata, and resolve the revised, typed rules below.
+  if (!auto || replayId) {
+    const base = queueFace(card.name, "base");
+    const enhanced = queueFace(card.name, "enhanced");
+    const other = version === "base" ? "enhanced" : "base";
+    const shared = base?.choice === enhanced?.choice;
+    const saved = effect.answers?.[version] ?? (shared ? effect.answers?.[other] : undefined);
+    const { entry, prompt, answers } = prepareQueuedResolution(g, card, saved, rng);
+    if (answers) (effect.answers ??= {})[version] = answers;
+    if (prompt) {
+      const state = play(g);
+      if (state.prompt) {
+        (state.pendingResolutions ??= []).push({ cardId, queueOnly: true, replayId });
+        return;
+      }
+      state.prompt = { ...prompt, replayId };
+      state.locks.flip = true;
+    }
+    if (entry && replayId) setQueued(g, { ...entry, id: replayId, replayId, styles: [...entry.styles, "duplicateEffect"] });
+    else if (entry) setQueued(g, entry);
+    else if (replayId) dropQueued(g, replayId);
+    else dropQueued(g, card.publicId);
     return;
   }
   const text = queuedOf(auto, card.enhanced);
@@ -280,7 +398,8 @@ export function registerQueued(g: GameState, cardId: string, catalog: CatalogCar
 
 function setQueued(g: GameState, entry: QueuedEffect) {
   const state = play(g);
-  const at = state.queue.findIndex((item) => item.id === entry.id && !item.styles.includes("duplicateEffect"));
+  const at = state.queue.findIndex((item) => item.id === entry.id &&
+    (entry.replayId || !item.styles.includes("duplicateEffect")));
   if (at >= 0) state.queue[at] = entry;
   else state.queue.push(entry);
 }
@@ -400,15 +519,12 @@ function removeRareCopies(g: GameState, effect: CardEffects, count: number, cata
   }
 }
 
-function reconcileRules(g: GameState, catalog: CatalogCard[]) {
+function reconcileRules(g: GameState) {
   const state = play(g);
   const active = Object.values(g.cards).filter((card) =>
     card.zone === "slot" && card.up && !card.negated && !isDeferred(g, card.id));
-  const hasHelper = (name: string) => active.some((card) => automation(catalog, card.index)?.helpers.includes(name));
-  state.marginCap = hasHelper("capMargin") ? 0 : null;
-  state.suspendCategories = hasHelper("setCategoryRule");
-  const watcher = active.find((card) => automation(catalog, card.index)?.helpers.includes("onEachFlip"));
-  state.flipWatch = watcher ? { cardId: watcher.id, amount: 1, cap: watcher.enhanced ? 0 : null } : null;
+  state.marginCap = active.some((card) => immediateRule(card)?.kind === "marginCap") ? 0 : null;
+  state.suspendCategories = active.some((card) => immediateRule(card)?.kind === "categoryRule");
 }
 
 export function reconcileCardEffects(
@@ -421,7 +537,7 @@ export function reconcileCardEffects(
   if (g.ended || !card) return;
   const state = play(g);
   const effect = cardEffects(g, cardId);
-  const auto = automation(catalog, card.index);
+  const rule = immediateRule(card);
   const version = card.zone === "slot" && card.up && !card.negated && !isDeferred(g, cardId)
     ? card.enhanced ? "enhanced" : "base"
     : null;
@@ -431,7 +547,7 @@ export function reconcileCardEffects(
   effect.completed = true;
   const affected = new Set<string>();
   if (version !== prior) {
-    const additive = auto?.enhancedImmediate.includes("In Addition to Base Effect");
+    const additive = Boolean(rule);
     for (const id of reverseContributions(g, effect, version && prior && additive ? "base" : undefined)) {
       affected.add(id);
     }
@@ -448,7 +564,10 @@ export function reconcileCardEffects(
     }
   }
   const previousCategoryRule = state.suspendCategories;
-  reconcileRules(g, catalog);
+  reconcileRules(g);
+  if (rule?.kind === "board" && rule.action === "replay") {
+    reconcileReplays(g, cardId, Boolean(version), affected, catalog, rng);
+  }
   if (!version) {
     dropQueued(g, card.publicId);
     const copies = state.doomCopies[cardId] ?? 0;
@@ -460,16 +579,12 @@ export function reconcileCardEffects(
     for (const id of affected) if (id !== cardId) reconcileCardEffects(g, id, catalog, rng);
     return;
   }
-  if (auto?.helpers.includes("cloneRares")) applyImpendingDoom(g, cardId, catalog, rng);
+  if (rule?.kind === "rareCopies") applyImpendingDoom(g, cardId, catalog, rng);
   if (state.suspendCategories && !previousCategoryRule) {
     checkCategories(g, rng);
     redeal(g, rng);
   } else {
     checkCategories(g, rng);
-  }
-  if (auto?.helpers.includes("invalidateCard")) {
-    discardCard(g, cardId, rng);
-    return;
   }
   const held = !g.ended && (effect.began
     ? applyEffectVersion(g, cardId, catalog, rng)
@@ -477,18 +592,17 @@ export function reconcileCardEffects(
   effect.began = true;
   if (!g.ended && !held && card.zone === "slot") {
     state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== card.publicId);
-    registerQueued(g, cardId, catalog);
+    registerQueued(g, cardId, catalog, rng);
   }
   for (const id of affected) if (id !== cardId) reconcileCardEffects(g, id, catalog, rng);
 }
 
 function resolveFlip(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
-  const state = play(g);
-  if (state.flipWatch && state.flipWatch.cardId !== cardId) {
-    const watch = g.cards[state.flipWatch.cardId];
-    if (watch && !watch.negated) {
-      applyCardContribution(g, watch.id, watch.id, { value: watch.value + state.flipWatch.amount, revalued: true }, "base");
-    }
+  for (const id of Object.values(g.slots)) {
+    const watch = id && g.cards[id];
+    if (!watch || id === cardId || !watch.up || watch.negated || isDeferred(g, watch.id) ||
+        immediateRule(watch)?.kind !== "flipValue") continue;
+    applyCardContribution(g, watch.id, watch.id, { value: watch.value + 1, revalued: true }, "base");
   }
   reconcileCardEffects(g, cardId, catalog, rng);
 }
@@ -510,8 +624,41 @@ export function settleCardResolutions(g: GameState, catalog: CatalogCard[], rng:
       continue;
     }
     const id = pending.cardId;
+    if (pending.revalueTargets) {
+      const source = g.cards[id];
+      if (!source?.up || source.negated || (pending.replayId && !state.replays?.[pending.replayId]?.active)) continue;
+      withReplay(g, pending.replayId, () => {
+        const enhance = pending.enhanceTarget && g.cards[pending.enhanceTarget];
+        if (enhance && enhance.zone === "slot" && enhance.up) {
+          applyCardContribution(g, id, enhance.id, { enhanced: true }, "enhanced");
+          (state.pendingResolutions ??= []).unshift({ ...pending, enhanceTarget: undefined });
+          reconcileCardEffects(g, enhance.id, catalog, rng);
+          return;
+        }
+        for (const target of pending.revalueTargets ?? []) {
+          if (g.cards[target]?.up && g.cards[target]?.zone === "slot") {
+            applyCardContribution(g, id, target, { value: 0, revalued: true }, "base");
+          }
+        }
+      });
+      continue;
+    }
+    if (pending.replayTargetId) {
+      if (!pending.replayId || state.replays?.[pending.replayId]?.active) {
+        withReplay(g, pending.replayId, () => repeatResolution(g, id, pending.replayTargetId!, catalog, rng));
+      }
+      continue;
+    }
+    if (pending.queueOnly) {
+      if (!pending.replayId || state.replays?.[pending.replayId]?.active) {
+        withReplay(g, pending.replayId, () => registerQueued(g, id, catalog, rng));
+      }
+      continue;
+    }
     if (pending.enhancedWatch) {
-      startEnhancedWatch(g, id, rng);
+      if (!pending.replayId || state.replays?.[pending.replayId]?.active) {
+        withReplay(g, pending.replayId, () => startEnhancedWatch(g, id, rng));
+      }
       continue;
     }
     if (pending.reconcileOnly) {
@@ -599,18 +746,23 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
     if (applied) settleCardResolutions(g, g.catalog ?? [], rng);
     return applied;
   }
-  const item = state.queue.find((row) => row.id === prompt.cardId);
+  const item = state.queue.find((row) => row.id === (prompt.replayId ?? prompt.cardId));
   const card = Object.values(g.cards).find((candidate) => candidate.publicId === prompt.cardId);
-  if (card) {
-    const effect = cardEffects(g, card.id);
-    (effect.answers ??= {})[card.enhanced ? "enhanced" : "base"] = answers;
-  }
-  if (item) {
-    fillQueuedAnswer(g, item, prompt.tokens, answers);
-  }
+  const catalog = g.catalog ?? [];
   state.prompt = null;
   state.locks.flip = false;
-  settleCardResolutions(g, g.catalog ?? [], rng);
+  withReplay(g, prompt.replayId, () => {
+    if (card) {
+      const effect = cardEffects(g, card.id);
+      (effect.answers ??= {})[card.enhanced ? "enhanced" : "base"] = answers;
+    }
+    if (card && (!automation(catalog, card.index) || prompt.replayId)) {
+      registerQueued(g, card.id, catalog, rng);
+    } else if (item) {
+      fillQueuedAnswer(g, item, prompt.tokens, answers);
+    }
+  });
+  settleCardResolutions(g, catalog, rng);
   return true;
 }
 

@@ -19,6 +19,8 @@ export interface DeckSheet {
   convictions: string[];
   tenets: string[];
   disciplines: DeckDiscipline[];
+  conditions?: { id: string; title: string }[];
+  domainBenefits?: { id: string; label: string }[];
 }
 
 const DISCIPLINE_LABELS: Record<string, string> = {
@@ -88,6 +90,15 @@ export function sheetFromChronicle(doc: unknown, charKey: string): DeckSheet {
   }
   const pcs = isRecord(doc.pcs) ? doc.pcs[charKey] : undefined;
   const pc = isRecord(pcs) ? pcs : {};
+  const conditions = Array.isArray(pc.beastDebilitation) ? pc.beastDebilitation.flatMap((row) => {
+    if (!isRecord(row) || typeof row.id !== "string" || typeof row.title !== "string" ||
+        !["theBeast", "debilitation"].includes(String(row.displayType))) return [];
+    return [{ id: row.id, title: row.title }];
+  }) : undefined;
+  const domainBenefits = Array.isArray(pc.domainControl) ? pc.domainControl.flatMap((row) => {
+    if (!isRecord(row) || typeof row.district !== "string" || row.isSuspended) return [];
+    return [{ id: row.district, label: row.district }];
+  }) : undefined;
   const convictions = Array.isArray(pc.convictions)
     ? pc.convictions.filter((line): line is string => typeof line === "string" && line !== "")
     : [];
@@ -113,5 +124,5 @@ export function sheetFromChronicle(doc: unknown, charKey: string): DeckSheet {
     })
     .sort((a, b) => DISCIPLINE_ORDER.indexOf(a.key) - DISCIPLINE_ORDER.indexOf(b.key))
     .map(({ name, powers }) => ({ name, powers }));
-  return { status, convictions, tenets, disciplines };
+  return { status, convictions, tenets, disciplines, conditions, domainBenefits };
 }

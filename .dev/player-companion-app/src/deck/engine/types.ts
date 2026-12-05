@@ -1,5 +1,6 @@
 import type { DeckSheet } from "./sheet";
 import type { publicCard } from "./game";
+import type { ProjectEffect } from "./queueRules";
 
 export type PublicCard = NonNullable<ReturnType<typeof publicCard>>;
 
@@ -59,6 +60,8 @@ export interface QueuedEffect {
   broadcastMsg?: string;
   helper: string;
   effectData?: Record<string, unknown>;
+  postGame?: { notice?: string; project?: Omit<ProjectEffect, "target"> & { id: string } };
+  replayId?: string;
 }
 
 export interface PromptOption {
@@ -77,6 +80,7 @@ export interface DeckPrompt {
   purpose: "fill" | "watch" | "board" | "helper";
   tokens: string[];
   error?: string;
+  replayId?: string;
 }
 
 export interface WatchStep {
@@ -93,6 +97,7 @@ export interface WatchStep {
   continuation?: boolean;
   requestId?: string;
   cards?: PublicCard[];
+  replayId?: string;
 }
 
 export interface BoardStep {
@@ -102,6 +107,7 @@ export interface BoardStep {
   enhanceChosen: boolean;
   extraRandom: boolean;
   chosenId: string | null;
+  replayId?: string;
 }
 
 export type InstantSequence = WatchStep | BoardStep;
@@ -113,6 +119,9 @@ export interface ProjectSnap {
   dieMod: number;
   incrementNum: number;
   incrementUnit: string;
+  owner?: string;
+  scope?: number | null;
+  current?: boolean;
 }
 
 export interface PlayState {
@@ -138,12 +147,28 @@ export interface PlayState {
   completedFlipRequest?: { id: string; cards: PublicCard[] };
   helperPrompt?: { id: string; answer?: string };
   zeroedCategories?: string[];
+  firstFlipId?: string;
+  randomSelections?: { sequence: number; candidates: string[]; chosen: string }[];
+  replays?: Record<string, CardReplay>;
 }
 
 export interface PendingResolution {
   cardId: string;
   enhancedWatch?: boolean;
   reconcileOnly?: boolean;
+  queueOnly?: boolean;
+  replayId?: string;
+  replayTargetId?: string;
+  revalueTargets?: string[];
+  enhanceTarget?: string;
+}
+
+export interface CardReplay {
+  sourceId: string;
+  targetId: string;
+  parentId?: string;
+  active: boolean;
+  effect: CardEffects;
 }
 
 export interface CardEffects {

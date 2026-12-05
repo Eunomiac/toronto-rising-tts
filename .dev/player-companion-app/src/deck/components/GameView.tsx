@@ -5,7 +5,7 @@ import { CCLib } from "../CCLib";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
-import { Board } from "./Board";
+import { Board, isCardSelection } from "./Board";
 import { FloatingHud } from "./FloatingHud";
 import { PromptModal } from "./PromptModal";
 import { QueuePanel, QueuedEffects } from "./QueuePanel";
@@ -89,9 +89,8 @@ export function GameView({
   const prompt = view.prompt;
   const promptCard = prompt && [...view.slots, ...(view.tempSlots ?? [])]
     .find((slot) => slot?.id === prompt.cardId);
-  const onBoard = !view.ended && prompt?.purpose === "board" && prompt.input === "select" &&
-    prompt.selectCount === 1 && !prompt.error && prompt.options.length > 0;
-  const choiceIds = onBoard && role === "player" ? prompt.options.map((option) => option.id) : undefined;
+  const onBoard = isCardSelection(view);
+  const choiceIds = onBoard && role === "player" ? prompt?.options.map((option) => option.id) : undefined;
   const resultAvailable = view.ended && role === "player";
   const confirm = () => {
     if (confirming.current || !exitFade.current) return;

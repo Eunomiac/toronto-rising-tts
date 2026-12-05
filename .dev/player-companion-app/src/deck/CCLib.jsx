@@ -442,16 +442,20 @@ CCLib.PromptSelectCard = async function(cardSlots) {
  * Animate the selection of a random card from a provided subset of card slots.
  * @param {number | number[]} [cardSlots] Defaults to all face-up cards.
  */
-CCLib.SelectRandomCard = async function(cardSlots) {
+CCLib.SelectRandomCard = (cardSlots) => animateSelection(cardSlots);
+CCLib.AnimateRandomCard = (cardSlots, winner) => animateSelection(cardSlots, winner);
+
+async function animateSelection(cardSlots, selectedSlot) {
   const board = activeBoard;
-  const slots = board?.candidateSlots(cardSlots);
+  const slots = board?.candidateSlots(cardSlots).filter((slot) => board.card(slot)?.up);
   if (!slots?.length) return null;
+  if (selectedSlot !== undefined && !slots.includes(selectedSlot)) return null;
   const cards = new Map(slots.map((slot) => [slot, board.card(slot)]));
 
   const release = holdActions();
   try {
     if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards(slots)))) return null;
-    const winner = slots.length === 1 ? slots[0] : slots[Math.floor(Math.random() * slots.length)];
+    const winner = selectedSlot ?? slots[Math.floor(Math.random() * slots.length)];
     const losers = slots.filter((slot) => slot !== winner);
     if (!(await board.finishedCurrentTransition(board.flickerOutAndHold(losers, winner)))) return null;
     if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards()))) return null;

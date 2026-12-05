@@ -1,0 +1,144 @@
+import { queueFace, tableEffect, type QueueChoice } from "./queueRules";
+import { otherPcs } from "./script";
+import { EMPTY_SHEET, statusDecision } from "./sheet";
+import type { CardInstance, DeckPrompt, GameState, QueuedEffect } from "./types";
+import type { Rng } from "./game";
+
+type Option = { id: string; label: string; vars?: Record<string, string> };
+
+const questions: Record<QueueChoice, string> = {
+  condition: "Choose a Beast or Debilitation effect to clear.",
+  randomProject: "Choose an active PC Project.",
+  project: "Choose an active PC Project.",
+  npc: "Name an NPC with conflicting interests.",
+  status: "Choose which highest-rated Status to reduce.",
+  pc: "Choose a coterie-mate.",
+  twoPcs: "Choose two coterie-mates.",
+  conviction: "Choose one of your Convictions to replace.",
+  tenet: "Choose one Chronicle Tenet to replace.",
+  knownProject: "Choose a known NPC Project to Hijack or Loot.",
+  power: "Choose a Discipline Power you cannot use.",
+  discipline: "Choose a Discipline you cannot use.",
+  domainBenefit: "Choose a Domain Control benefit to reduce.",
+};
+
+function options(g: GameState, choice: QueueChoice): Option[] {
+  const sheet = g.sheet ?? EMPTY_SHEET;
+  const names = (values: string[], token: string) => [...new Set(values)].map((name) => ({
+    id: name, label: name, vars: { [token]: name },
+  }));
+  switch (choice) {
+    case "condition":
+      return (sheet.conditions ?? []).map(({ id, title }) => ({ id, label: title, vars: { "CHOSEN_CONDITION.name": title } }));
+    case "domainBenefit":
+      return (sheet.domainBenefits ?? []).map(({ id, label }) => ({ id, label, vars: { "CHOSEN_BENEFIT.districtName": label } }));
+    case "randomProject":
+    case "project": {
+      const active = g.projects.filter((project) => !project.current);
+      const pool = choice === "randomProject" && !active.length ? g.projects : active;
+      return pool.map((project) => ({
+        id: project.id,
+        label: project.owner ? `${project.title} (${project.owner})` : project.title,
+        vars: {
+          "CHOSEN_PROJECT.owner.fullName": project.owner ?? "",
+          "CHOSEN_PROJECT.title": project.title,
+        },
+      }));
+    }
+    case "status": {
+      const best = statusDecision(sheet.status);
+      if (best.kind === "none") return [];
+      return names(best.kind === "tied" ? best.rows.map((row) => row.focus) : [best.focus], "CHOSEN_ADVANTAGE.focus");
+    }
+    case "pc":
+    case "twoPcs":
+      return names(otherPcs(g.target.playerLabel), "CHOSEN_PC.fullName");
+    case "conviction":
+      return names(sheet.convictions, "CHOSEN_CONVICTION.name");
+    case "tenet":
+      return names(sheet.tenets, "CHOSEN_TENET.title");
+    case "power":
+      return names(sheet.disciplines.flatMap(({ powers }) => powers), "CHOSEN_POWER.name");
+    case "discipline":
+      return names(sheet.disciplines.map(({ name }) => name), "CHOSEN_DISCIPLINE.name");
+    default:
+      return [];
+  }
+}
+
+export function prepareQueuedResolution(
+  g: GameState,
+  card: CardInstance,
+  saved: string[] | undefined,
+  rng: Rng,
+): { entry?: QueuedEffect; prompt?: DeckPrompt; answers?: string[] } {
+  const version = card.enhanced ? "enhanced" : "base";
+  const face = queueFace(card.name, version);
+  if (!face) return {};
+  const project = g.projects.find((row) => row.current);
+  const vars: Record<string, string> = {
+    PC: g.target.playerLabel,
+    "PC.fullName": g.target.playerLabel,
+    "PROJECT.title": project?.title || "this Project",
+  };
+  const render = (text: string) => text.replace(/<([^>]+)>/g, (_, key: string) => vars[key] ?? "");
+  const choice = face.choice;
+  let answers = saved;
+  let prompt: DeckPrompt | undefined;
+  let pendingManualChoice = false;
+  if (choice) {
+    const pool = options(g, choice);
+    const count = choice === "twoPcs" ? 2 : 1;
+    const text = choice === "npc";
+    if (!text && pool.length < count) {
+      if (choice === "project" || choice === "randomProject" || choice === "status" ||
+          (choice === "condition" && sheetHasConditions(g))) return {};
+      if (choice !== "condition" && choice !== "knownProject" && choice !== "domainBenefit") return {};
+      pendingManualChoice = true;
+    }
+    if (!answers && !pendingManualChoice) {
+      const automatic = choice === "randomProject" ? pool[Math.floor(rng() * pool.length)] : pool.length === 1 ? pool[0] : undefined;
+      if (automatic) answers = [automatic.id];
+    }
+    if (answers) {
+      answers.forEach((answer, i) => Object.assign(vars, pool.find((option) => option.id === answer)?.vars,
+        choice === "twoPcs" ? { [`CHOSEN_PCS[${i}].fullName`]: answer } : {}));
+      if (text) vars["CHOSEN_NPC.fullName"] = answers[0] ?? "";
+    } else if (!pendingManualChoice) {
+      prompt = {
+        cardId: card.publicId,
+        text: questions[choice],
+        options: pool.map(({ id, label }) => ({ id, label })),
+        selectCount: count,
+        input: text ? "text" : "select",
+        purpose: "fill",
+        tokens: [],
+      };
+    }
+  }
+
+  const projectEffect = face.project;
+  const projectId = projectEffect?.target === "chosen" ? answers?.[0] : project?.id;
+  const notice = pendingManualChoice
+    ? questions[choice!]
+    : face.notice && render(face.notice);
+  const entry: QueuedEffect = {
+    id: card.publicId,
+    isProjectEffect: Boolean(projectEffect),
+    styles: card.category === "Benefit" ? [version, "benefit"] : [version],
+    listDisplay: prompt || pendingManualChoice ? card.name : render(face.display),
+    broadcastMsg: prompt || pendingManualChoice || !face.broadcast ? "" : render(face.broadcast),
+    ...(prompt || pendingManualChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers)),
+    ...(!prompt && (notice || projectId && projectEffect) ? {
+      postGame: {
+        notice: notice || undefined,
+        project: projectEffect && projectId ? { id: projectId, op: projectEffect.op, amount: projectEffect.amount } : undefined,
+      },
+    } : {}),
+  };
+  return { entry, prompt, answers };
+}
+
+function sheetHasConditions(g: GameState) {
+  return g.sheet?.conditions !== undefined;
+}

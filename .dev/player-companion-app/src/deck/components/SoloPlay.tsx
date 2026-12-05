@@ -11,8 +11,10 @@ import {
 import type { CatalogCard, ClientRole, GameState } from "../engine/types";
 import type { GameIntent } from "../protocol";
 import { playSfx, unlockAudio } from "../audio/sfx";
-import { Board } from "./Board";
+import { Board, isCardSelection } from "./Board";
 import { FloatingHud } from "./FloatingHud";
+import { PromptModal } from "./PromptModal";
+import { answerPlayerPrompt } from "../engine/effects";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
 
@@ -59,6 +61,9 @@ export function SoloPlay() {
         case "confirmEnd":
           confirmEnd(g);
           break;
+        case "answer":
+          answerPlayerPrompt(g, intent.text);
+          break;
         default:
           break;
       }
@@ -74,6 +79,9 @@ export function SoloPlay() {
     );
   }
 
+  const prompt = role === "player" ? view.prompt : null;
+  const onBoard = isCardSelection(view);
+  const choiceIds = onBoard ? prompt?.options.map((option) => option.id) : undefined;
   return (
     <div className={`page game immersive solo role-${role}`}>
       {/* Solo practice only — hidden from real player sessions */}
@@ -108,9 +116,14 @@ export function SoloPlay() {
       </div>
 
       <FloatingHud role={role} view={view} onIntent={apply} />
+      {!onBoard && prompt && !view.ended && (
+        <PromptModal prompt={prompt} connected onAnswer={(text) => apply({ op: "answer", text })} />
+      )}
       <Board
         view={view}
         role={role}
+        choiceIds={choiceIds}
+        onChoose={(text) => apply({ op: "answer", text })}
         onFlip={(cardId) => {
           void unlockAudio().then(() => {
             playSfx("burn");

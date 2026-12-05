@@ -10,6 +10,7 @@ import {
   refreshCategoryValues,
 } from "./effects";
 import { buildDeckInstances } from "./rarity";
+import { immediateRule } from "./cardRules";
 import type {
   CatalogCard,
   CardInstance,
@@ -266,6 +267,7 @@ export function reveal(
   const c = g.cards[id];
   if (!c || c.zone !== "slot" || c.up) return { ok: false, pause: false };
   const pause = catalogPause(catalog, c.index);
+  g.play.firstFlipId ??= g.last ?? id;
   c.up = true;
   g.last = id;
   if (g.enhanceNext) {
@@ -327,7 +329,9 @@ export function faceDownCount(g: GameState) {
 export function currentCardValue(g: GameState, card: CardInstance) {
   const value = Number.isFinite(card.value) ? card.value : 0;
   if (g.play?.zeroedCategories?.includes(card.id)) return 0;
-  if (g.play?.flipWatch?.cardId === card.id && g.play.flipWatch.cap === 0) return Math.min(value, 0);
+  if (card.enhanced && !card.negated && !isDeferred(g, card.id) && immediateRule(card)?.kind === "flipValue") {
+    return Math.min(value, 0);
+  }
   return value;
 }
 
@@ -708,10 +712,12 @@ export function publicView(g: GameState) {
     ended: g.ended,
     finalTotal: g.finalTotal,
     totals: t,
-    queue: (g.play?.queue ?? []).map(({ effectData: _private, ...entry }) => entry),
+    queue: (g.play?.queue ?? []).map(({ effectData: _private, postGame: _postGame, ...entry }) => entry),
     prompt: g.play?.prompt || null,
     locks: g.play?.locks || { endGame: false, flip: false },
     spotlight: g.play?.spotlight || [],
+    randomSelections: g.play?.randomSelections ?? [],
+    requiredFlips: !g.ended ? requiredFlipCount(g) : 0,
     deckCount: deckIds(g).length,
     discardCount: Object.values(g.cards).filter((c) => c.zone === "discard")
       .length,
