@@ -448,6 +448,7 @@ export function LaunchRollOverlay({
       <div
         ref={rootRef}
         className={`launch-roll launch-roll--${phase}`}
+        data-note-surface="project-modal-launch-roll"
         role="dialog"
         aria-modal="true"
         aria-labelledby="launch-roll-title"

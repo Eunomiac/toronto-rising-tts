@@ -38,7 +38,13 @@ test('pins map and interface feedback, persists it, and displays agent replies',
   test.setTimeout(60_000);
   const browserExceptions: string[] = [];
   page.on('pageerror', (error) => browserExceptions.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') browserExceptions.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    // Missing optional map sprites / tiles are noisy and unrelated to debug notes.
+    if (/Failed to load resource|404 \(Not Found\)/i.test(text)) return;
+    browserExceptions.push(text);
+  });
   await page.goto('/?district=Rosedale&user=aishe');
   await expect(page.locator('.map-surface__status')).toContainText('Street map ready', { timeout: 30_000 });
   await openNotes(page);
@@ -88,4 +94,93 @@ test('pins map and interface feedback, persists it, and displays agent replies',
   await page.getByRole('button', { name: String(mapNoteId), exact: true }).click();
   await expect(page.getByText(/The agent reply is visible after refresh/)).toBeVisible();
   expect(browserExceptions).toEqual([]);
+});
+
+test('pins Project Dashboard board and modal surfaces, then hides modal pins when closed', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await page.goto('/projects?user=aishe');
+  await expect(page.locator('[data-note-surface="project-dashboard"]')).toBeVisible({ timeout: 30_000 });
+  await openNotes(page);
+
+  await page.getByRole('button', { name: 'Add note' }).click();
+  const board = page.locator('[data-note-surface="project-dashboard"]');
+  const boardBox = await board.boundingBox();
+  expect(boardBox).not.toBeNull();
+  await page.mouse.click(boardBox!.x + boardBox!.width * 0.5, boardBox!.y + boardBox!.height * 0.4);
+  await page.getByPlaceholder(/What should change here/).fill('Dashboard board note.');
+  await page.getByPlaceholder(/What should change here/).press('Enter');
+
+  await expect.poll(async () => {
+    const response = await request.get('/api/debug-notes');
+    return response.json();
+  }).toMatchObject({
+    notes: [
+      { anchor: { kind: 'interface', surface: 'project-dashboard' }, text: 'Dashboard board note.' },
+    ],
+  });
+
+  // New Project prompt is local UI — good modal surface without the worker.
+  await page.getByRole('button', { name: /Adding: click anywhere/ }).click();
+  await page.locator('.project-card.card-type-new').click();
+  await expect(page.locator('[data-note-surface="project-modal-prompt"]')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add note' }).click();
+  const modal = page.locator('[data-note-surface="project-modal-prompt"]');
+  const modalBox = await modal.boundingBox();
+  expect(modalBox).not.toBeNull();
+  await page.mouse.click(modalBox!.x + modalBox!.width * 0.5, modalBox!.y + modalBox!.height * 0.55);
+  await page.getByPlaceholder(/What should change here/).fill('New project prompt note.');
+  await page.getByPlaceholder(/What should change here/).press('Enter');
+
+  await expect.poll(async () => {
+    const response = await request.get('/api/debug-notes');
+    return response.json();
+  }).toMatchObject({
+    notes: expect.arrayContaining([
+      expect.objectContaining({
+        anchor: expect.objectContaining({ kind: 'interface', surface: 'project-modal-prompt' }),
+        text: 'New project prompt note.',
+      }),
+    ]),
+  });
+
+  const afterModal = await (await request.get('/api/debug-notes')).json() as {
+    notes: Array<{ id: number; anchor: { surface?: string } }>;
+  };
+  const modalNoteId = afterModal.notes.find((note) => note.anchor.surface === 'project-modal-prompt')?.id;
+  expect(modalNoteId).toEqual(expect.any(Number));
+  await expect(page.getByRole('button', { name: String(modalNoteId), exact: true })).toBeVisible();
+
+  // Leave add-mode so the close button is not swallowed by the note capture layer.
+  await page.getByRole('button', { name: /Adding: click anywhere/ }).click();
+  await page.locator('[data-note-surface="project-modal-prompt"] .project-modal__close').click();
+  await expect(page.locator('[data-note-surface="project-modal-prompt"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: String(modalNoteId), exact: true })).toHaveCount(0);
+});
+
+test('pins the Deck of Complications board surface', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  await page.goto('/g/debug-notes-deck?role=player&token=test-token&user=aishe');
+  await expect(page.locator('[data-note-surface="deck-board"]')).toBeVisible({ timeout: 30_000 });
+  await openNotes(page);
+
+  await page.getByRole('button', { name: 'Add note' }).click();
+  const board = page.locator('[data-note-surface="deck-board"]');
+  const boardBox = await board.boundingBox();
+  expect(boardBox).not.toBeNull();
+  await page.mouse.click(boardBox!.x + boardBox!.width * 0.5, boardBox!.y + boardBox!.height * 0.45);
+  await page.getByPlaceholder(/What should change here/).fill('Deck board note.');
+  await page.getByPlaceholder(/What should change here/).press('Enter');
+
+  await expect.poll(async () => {
+    const response = await request.get('/api/debug-notes');
+    return response.json();
+  }).toMatchObject({
+    notes: [
+      { anchor: { kind: 'interface', surface: 'deck-board' }, text: 'Deck board note.' },
+    ],
+  });
+
+  await expect(page.getByRole('button', { name: /Adding: click anywhere|Add note/ })).toBeVisible();
+  await expect(page.locator('.debug-notes__zoom')).toHaveCount(0);
 });

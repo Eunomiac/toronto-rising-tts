@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interfaceAnchor, pointForAnchor } from './positioning';
+import { interfaceAnchor, pointForAnchor, viewportAnchorMatchesRoute } from './positioning';
 
 describe('debug note positioning', () => {
   it('stores interface coordinates as normalized positions inside a stable surface', () => {
@@ -16,5 +16,11 @@ describe('debug note positioning', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1000 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
     expect(pointForAnchor({ kind: 'interface', surface: 'viewport', x: 0.25, y: 0.75 }, null)).toEqual({ x: 250, y: 600 });
+  });
+
+  it('keeps viewport pins on the route where they were created', () => {
+    expect(viewportAnchorMatchesRoute('/projects?user=aishe', '/projects')).toBe(true);
+    expect(viewportAnchorMatchesRoute('/?user=aishe', '/projects')).toBe(false);
+    expect(viewportAnchorMatchesRoute('/g/room-1?role=player', '/g/room-1')).toBe(true);
   });
 });

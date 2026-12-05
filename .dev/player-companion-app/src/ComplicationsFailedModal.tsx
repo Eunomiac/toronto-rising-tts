@@ -35,6 +35,7 @@ export function ComplicationsFailedModal({
     <div className="launch-roll-backdrop" role="presentation">
       <div
         className="launch-roll launch-roll--done"
+        data-note-surface="project-modal-complications-failed"
         role="dialog"
         aria-modal="true"
         aria-labelledby="complications-failed-title"

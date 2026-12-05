@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Map } from 'maplibre-gl';
 import { addDebugNote, deleteDebugNote, listDebugNotes, patchDebugNote } from './debugNotesApi';
 import {
   contextSnapshot,
@@ -7,6 +6,7 @@ import {
   MAP_SURFACE,
   pointForAnchor,
   VIEWPORT_SURFACE,
+  viewportAnchorMatchesRoute,
   type ScreenPoint,
 } from './positioning';
 import type { DebugNote, DebugNoteAnchor, DebugNoteFile } from './types';
@@ -35,10 +35,17 @@ function ConfirmDelete({ onConfirm }: { readonly onConfirm: () => void }) {
   return <button type="button" className={armed ? 'is-danger' : ''} onClick={() => armed ? onConfirm() : setArmed(true)}>{armed ? 'Click again' : 'Delete'}</button>;
 }
 
+function noteScreenPoint(note: DebugNote, map: DebugNotesSlotProps['map']): ScreenPoint | null {
+  if (note.anchor.kind === 'interface' && note.anchor.surface === VIEWPORT_SURFACE) {
+    if (!viewportAnchorMatchesRoute(note.context.url)) return null;
+  }
+  return pointForAnchor(note.anchor, map ?? null);
+}
+
 export function DebugNotesSlot({
-  map,
-  districts,
-  selectedDistrict,
+  map = null,
+  districts = null,
+  selectedDistrict = null,
   layoutMode = 'auto',
   onLayoutModeChange,
 }: DebugNotesSlotProps) {
@@ -51,6 +58,7 @@ export function DebugNotesSlot({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [positionRevision, refreshPositions] = useState(0);
+  const hasMap = Boolean(map);
 
   const run = useCallback((task: Promise<DebugNoteFile>) => {
     task.then((next) => { setFile(next); setError(null); }).catch((reason: unknown) => {
@@ -65,12 +73,41 @@ export function DebugNotesSlot({
     window.addEventListener('resize', refresh);
     map?.on('move', refresh);
     const app = document.querySelector('.app');
-    const observer = app ? new ResizeObserver(refresh) : null;
-    if (app) observer?.observe(app);
+    const resizeObserver = app ? new ResizeObserver(refresh) : null;
+    if (app) resizeObserver?.observe(app);
+
+    // Modal / route surfaces mount and unmount without a window resize — keep pins in sync.
+    const mutationObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'data-note-surface') {
+          refresh();
+          return;
+        }
+        if (mutation.type === 'childList') {
+          const touched = [...mutation.addedNodes, ...mutation.removedNodes];
+          if (touched.some((node) => (
+            node instanceof Element
+            && (node.hasAttribute('data-note-surface')
+              || node.querySelector?.('[data-note-surface]'))
+          ))) {
+            refresh();
+            return;
+          }
+        }
+      }
+    });
+    mutationObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-note-surface'],
+    });
+
     return () => {
       window.removeEventListener('resize', refresh);
       map?.off('move', refresh);
-      observer?.disconnect();
+      resizeObserver?.disconnect();
+      mutationObserver.disconnect();
     };
   }, [map]);
 
@@ -120,14 +157,18 @@ export function DebugNotesSlot({
   }, []);
 
   const positionedNotes = useMemo(() => file.notes.flatMap((note) => {
-    const point = pointForAnchor(note.anchor, map);
+    const point = noteScreenPoint(note, map);
     return point ? [{ note, point }] : [];
   }), [file.notes, map, positionRevision]);
 
   const saveDraft = () => {
     if (!draft || draft.text.trim() === '') return;
     if (draft.id === undefined) {
-      run(addDebugNote({ anchor: draft.anchor, text: draft.text, context: contextSnapshot(map, selectedDistrict) }));
+      run(addDebugNote({
+        anchor: draft.anchor,
+        text: draft.text,
+        context: contextSnapshot(map, selectedDistrict ?? null),
+      }));
     } else {
       run(patchDebugNote(draft.id, { text: draft.text }));
     }
@@ -135,7 +176,7 @@ export function DebugNotesSlot({
   };
 
   const openNote = file.notes.find((note) => note.id === openId) ?? null;
-  const openPoint = openNote ? pointForAnchor(openNote.anchor, map) : null;
+  const openPoint = openNote ? noteScreenPoint(openNote, map) : null;
   const openCount = file.notes.filter((note) => note.status === 'open').length;
   const zoomLabel = map && positionRevision >= 0 ? map.getZoom().toFixed(2) : null;
 
@@ -148,7 +189,7 @@ export function DebugNotesSlot({
 
   return (
     <>
-    {shapes ? <GsapSandboxOverlay map={map} districts={districts} /> : null}
+    {hasMap && shapes ? <GsapSandboxOverlay map={map} districts={districts ?? null} /> : null}
     <div className="debug-notes" onPointerDown={stop}>
       <div className={`debug-notes__controls${enabled ? ' is-open' : ''}`}>
         <button type="button" className="debug-notes__master" aria-expanded={enabled} onClick={() => {
@@ -171,15 +212,17 @@ export function DebugNotesSlot({
             }}>
               {visible ? 'Hide notes' : 'Show notes'}
             </button>
-            <label className="debug-notes__toggle">
-              <input
-                type="checkbox"
-                checked={shapes}
-                onChange={(event) => setShapes(event.target.checked)}
-              />
-              GSAP shapes
-            </label>
-            {onLayoutModeChange ? (
+            {hasMap ? (
+              <label className="debug-notes__toggle">
+                <input
+                  type="checkbox"
+                  checked={shapes}
+                  onChange={(event) => setShapes(event.target.checked)}
+                />
+                GSAP shapes
+              </label>
+            ) : null}
+            {hasMap && onLayoutModeChange ? (
               <label className="debug-notes__layout">
                 Layout
                 <select
@@ -193,12 +236,14 @@ export function DebugNotesSlot({
                 </select>
               </label>
             ) : null}
-            <span
-              className="debug-notes__zoom"
-              title="The map's zoom. A higher number is closer. 1 is the widest view and 18 is the closest. Quote this number in a note when something should appear or disappear."
-            >
-              Zoom {zoomLabel ?? '—'}
-            </span>
+            {hasMap ? (
+              <span
+                className="debug-notes__zoom"
+                title="The map's zoom. A higher number is closer. 1 is the widest view and 18 is the closest. Quote this number in a note when something should appear or disappear."
+              >
+                Zoom {zoomLabel ?? '—'}
+              </span>
+            ) : null}
           </div>
         )}
       </div>

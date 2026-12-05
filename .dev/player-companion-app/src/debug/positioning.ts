@@ -12,6 +12,15 @@ export function interfaceAnchor(surface: string, rect: DOMRect, clientX: number,
   return { kind: 'interface', surface, x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
 }
 
+/** Viewport pins only belong on the route where they were created. */
+export function viewportAnchorMatchesRoute(contextUrl: string, currentPathname = window.location.pathname): boolean {
+  try {
+    return new URL(contextUrl, window.location.origin).pathname === currentPathname;
+  } catch {
+    return false;
+  }
+}
+
 export function pointForAnchor(anchor: DebugNoteAnchor, map: Map | null): ScreenPoint | null {
   if (anchor.kind === 'map') {
     if (!map) return null;

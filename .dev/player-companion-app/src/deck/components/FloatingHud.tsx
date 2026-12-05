@@ -81,7 +81,7 @@ export function FloatingHud({
   const { originalMargin, adjustedMargin, complicationsTotal } = view.totals;
 
   return (
-    <div className={`floating-hud role-${role}`} ref={root}>
+    <div className={`floating-hud role-${role}`} data-note-surface="deck-hud" ref={root}>
       <div className="float-score-cluster" aria-hidden={false}>
         <div
           className={scoreClass("original", originalMargin, originalMargin, adjustedMargin)}

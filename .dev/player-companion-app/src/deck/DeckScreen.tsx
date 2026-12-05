@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { DebugNotesSlot } from "#debug-notes";
 import { readIdentity } from "../identity";
 import { hubHref } from "../sessions";
 import type { ClientRole } from "./engine/types";
@@ -44,7 +45,7 @@ export function DeckScreen({
   );
 
   return (
-    <>
+    <div className="deck-screen" data-note-surface="deck-board">
       <button
         type="button"
         className="companion-back companion-back--deck-close"
@@ -54,6 +55,7 @@ export function DeckScreen({
         X
       </button>
       <GameView roomId={roomId} role={role} token={token} onEnded={onEnded} />
-    </>
+      <DebugNotesSlot />
+    </div>
   );
 }

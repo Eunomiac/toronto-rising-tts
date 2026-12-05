@@ -86,10 +86,11 @@ visible polygon or map tile. While the map moves, district labels are
 throttled to a valid point in the largest visible part of their district and
 finalized when movement stops; the generated point remains the fallback.
 
-The local development server also shows a **Debug notes** control. It lets the
-author pin numbered feedback directly to a map location or interface surface.
-Notes persist in `agent/debug-notes.json` for the next agent session. The
-controls, comments, JSON data, and API do not exist in production builds. See
+The local development server also shows a **Debug notes** control on the map,
+Project Dashboard, and Deck of Complications. It lets the author pin numbered
+feedback to a map location, board, modal, or other interface surface. Notes
+persist in `agent/debug-notes.json` for the next agent session. The controls,
+comments, JSON data, and API do not exist in production builds. See
 [`agent/Debug Notes.md`](agent/Debug%20Notes.md) for the shared workflow.
 
 The left **icon rail** opens Map Layers, Domains, and Sites. Map Layers lists

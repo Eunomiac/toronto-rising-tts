@@ -32,8 +32,9 @@ describe('DebugNotesSlot development controls', () => {
     await userEvent.click(screen.getByRole('button', { name: /Debug notes/ }));
     expect(screen.getByRole('button', { name: 'Add note' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Hide notes' })).toBeVisible();
-    expect(screen.getByRole('checkbox', { name: 'GSAP shapes' })).not.toBeChecked();
-    expect(screen.getByText('Zoom —')).toBeVisible();
+    // Map-only chrome stays off when there is no map (Projects / Deck mounts).
+    expect(screen.queryByRole('checkbox', { name: 'GSAP shapes' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Zoom/)).not.toBeInTheDocument();
     expect(document.querySelector('.gsap-sandbox')).toBeNull();
     expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('title', 'Check this position.');
   });

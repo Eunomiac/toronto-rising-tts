@@ -50,6 +50,7 @@ import {
   type ChroniclePresentDay,
   type ChronicleSnapshot,
 } from "./chronicleSnapshot";
+import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import type { LaunchRollOutcome } from "./launchRoll";
@@ -1285,6 +1286,7 @@ export function ProjectDashboard({
       className={`companion-library project-dashboard${storyteller ? " has-st-strip" : ""}${
         overview ? " project-dashboard--overview" : ""
       }`}
+      data-note-surface="project-dashboard"
     >
       {storyteller && (
         <div className="project-dashboard-st-strip" role="tablist" aria-label="Character boards">
@@ -1454,6 +1456,7 @@ export function ProjectDashboard({
         <div className="project-modal-backdrop" role="presentation">
           <div
             className="project-modal project-modal--prompt"
+            data-note-surface="project-modal-prompt"
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-project-title"
@@ -1725,6 +1728,7 @@ export function ProjectDashboard({
         <div className="project-modal-backdrop" role="presentation">
           <div
             className="project-modal project-modal--compact"
+            data-note-surface="project-modal-ongoing"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ongoing-project-title"
@@ -1782,6 +1786,8 @@ export function ProjectDashboard({
           onOpenDeck={(href) => onOpen(href)}
         />
       )}
+
+      <DebugNotesSlot />
     </main>
   );
 }
@@ -1957,6 +1963,7 @@ function ProjectStakeModal({
     <div className="project-modal-backdrop" role="presentation">
       <div
         className="project-modal project-modal--roomy project-modal--stake"
+        data-note-surface="project-modal-stake"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stake-project-title"
@@ -2537,6 +2544,7 @@ function ProjectModal({
         ]
           .filter(Boolean)
           .join(" ")}
+        data-note-surface={`project-modal-${mode}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
