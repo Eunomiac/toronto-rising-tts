@@ -1,4 +1,26 @@
 {
-  "nextId": 51,
-  "notes": []
+  "nextId": 52,
+  "notes": [
+    {
+      "id": 51,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-modal-launch-roll",
+        "x": 0.9409722222222222,
+        "y": 0.05630802620473454
+      },
+      "text": "The Storyteller should always have an X-to-close button on every modal, with the modal automatically saving itself as if \"Save\" were pressed.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller&role=storyteller&token=91d3955080959d4bd5ae85f575165d5d",
+        "viewport": {
+          "width": 1920,
+          "height": 1031
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-05T20:26:46.609Z",
+      "updatedAt": "2026-12-05T20:26:46.609Z"
+    }
+  ]
 }
