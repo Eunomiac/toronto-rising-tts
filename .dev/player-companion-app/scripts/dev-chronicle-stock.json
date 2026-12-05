@@ -1,0 +1,539 @@
+{
+  "advantages": {
+    "aishe": [
+      {
+        "name": "Status",
+        "focus": "Camarilla",
+        "label": "Status (Camarilla)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Status",
+        "focus": "Clan Malkavian",
+        "label": "Status (Clan Malkavian)",
+        "free": 5,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Influence",
+        "focus": "City Hall",
+        "label": "Influence (City Hall)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Stunning",
+        "focus": "",
+        "label": "Stunning",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Bloodhound",
+        "focus": "",
+        "label": "Bloodhound",
+        "free": 1,
+        "category": "backgrounds"
+      }
+    ],
+    "blackCaesar": [
+      {
+        "name": "Status",
+        "focus": "Camarilla",
+        "label": "Status (Camarilla)",
+        "free": 3,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Status",
+        "focus": "Clan Tremere",
+        "label": "Status (Clan Tremere)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Herd",
+        "focus": "Court Prisoners",
+        "label": "Herd (Court Prisoners)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Mawla",
+        "focus": "Baron's Bleak Bokor",
+        "label": "Mawla (Baron's Bleak Bokor)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Contact",
+        "focus": "Christopher Giovanni Jr.",
+        "label": "Contact (Christopher Giovanni Jr.)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Retainer",
+        "focus": "Jean Ducheski-Francois III",
+        "label": "Retainer (Jean Ducheski-Francois III)",
+        "free": 3,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Crise de Lwa",
+        "focus": "",
+        "label": "Crise de Lwa",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Bloodhound",
+        "focus": "",
+        "label": "Bloodhound",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Linguistics",
+        "focus": "French",
+        "label": "Linguistics (French)",
+        "free": 1,
+        "category": "backgrounds"
+      }
+    ],
+    "fomorach": [
+      {
+        "name": "Status",
+        "focus": "Camarilla",
+        "label": "Status (Camarilla)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Status",
+        "focus": "Clan Nosferatu",
+        "label": "Status (Clan Nosferatu)",
+        "free": 5,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Contact",
+        "focus": "UwU_byte_me",
+        "label": "Contact (UwU_byte_me)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Herd",
+        "focus": "Indebted Homeless",
+        "label": "Herd (Indebted Homeless)",
+        "free": 0,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Chasse",
+        "focus": "P.A.T.H.",
+        "label": "Chasse (P.A.T.H.)",
+        "free": 0,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Influence",
+        "focus": "Criminal",
+        "label": "Influence (Criminal)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Ally",
+        "focus": "Legbreaker",
+        "label": "Ally (Legbreaker)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Side Hustler",
+        "focus": "",
+        "label": "Side Hustler",
+        "free": 2,
+        "category": "backgrounds"
+      }
+    ],
+    "lordLucien": [
+      {
+        "name": "Status",
+        "focus": "Camarilla",
+        "label": "Status (Camarilla)",
+        "free": 5,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Status",
+        "focus": "Clan Toreador",
+        "label": "Status (Clan Toreador)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Mawla",
+        "focus": "Damien Abanda",
+        "label": "Mawla (Damien Abanda)",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Mawla",
+        "focus": "Evanescent Blue",
+        "label": "Mawla (Evanescent Blue)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Mawla",
+        "focus": "Merrick Singh",
+        "label": "Mawla (Merrick Singh)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Resources",
+        "focus": "",
+        "label": "Resources",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Luck of the Devil",
+        "focus": "",
+        "label": "Luck of the Devil",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Beautiful",
+        "focus": "",
+        "label": "Beautiful",
+        "free": 2,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Linguistics",
+        "focus": "Spanish, Greek",
+        "label": "Linguistics (Spanish, Greek)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Ingénue",
+        "focus": "",
+        "label": "Ingénue",
+        "free": 1,
+        "category": "backgrounds"
+      }
+    ],
+    "rashid": [
+      {
+        "name": "Status",
+        "focus": "Camarilla",
+        "label": "Status (Camarilla)",
+        "free": 4,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Status",
+        "focus": "Banu Haqim",
+        "label": "Status (Banu Haqim)",
+        "free": 3,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Fame",
+        "focus": "Muslim Community",
+        "label": "Fame (Muslim Community)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Contact",
+        "focus": "Ahmad al-Masri",
+        "label": "Contact (Ahmad al-Masri)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Influence",
+        "focus": "Finance",
+        "label": "Influence (Finance)",
+        "free": 1,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Ally",
+        "focus": "Anast",
+        "label": "Ally (Anast)",
+        "free": 6,
+        "category": "backgrounds"
+      },
+      {
+        "name": "Object of Power",
+        "focus": "Ur-Shulgi's Promise",
+        "label": "Object of Power (Ur-Shulgi's Promise)",
+        "free": 1,
+        "category": "backgrounds"
+      }
+    ]
+  },
+  "convictions": {
+    "fomorach": [
+      "Clan Over Sect",
+      "Survival at any Cost",
+      "The British Must Be Destroyed (Anachronistic Conviction)"
+    ],
+    "rashid": [
+      "The City Must Not Burn",
+      "Diplomacy Over Coercion",
+      "The Court Must Be Protected"
+    ],
+    "lordLucien": [
+      "Drama Over Caution",
+      "Results Sanctify the Method",
+      "You Must Take Care of Your Friends First"
+    ],
+    "aishe": [
+      "You Must Take Care Of Yourself First",
+      "Keep Every Door Open",
+      "Keep Everyone Guessing"
+    ],
+    "blackCaesar": [
+      "My Soldiers Must Be Able To Handle Anything",
+      "The Captain Always Saves Himself First",
+      "Reward Success, Excoriate Failure"
+    ]
+  },
+  "disciplines": {
+    "fomorach": [
+      {
+        "key": "animalism",
+        "base": 2,
+        "powers": [
+          "Bond Famulus",
+          "Feral Whispers"
+        ]
+      },
+      {
+        "key": "auspex",
+        "base": 1,
+        "powers": [
+          "Sense the Unseen"
+        ]
+      },
+      {
+        "key": "obfuscate",
+        "base": 2,
+        "powers": [
+          "Cloak of Shadow",
+          "Unseen Passage"
+        ]
+      },
+      {
+        "key": "potence",
+        "base": 2,
+        "powers": [
+          "Lethal Body",
+          "Prowess"
+        ]
+      },
+      {
+        "key": "protean",
+        "base": 3,
+        "powers": [
+          "Eyes of the Beast",
+          "Squirm",
+          "Shapeshift",
+          "Rats in the Walls"
+        ]
+      }
+    ],
+    "rashid": [
+      {
+        "key": "bloodSorcery",
+        "base": 4,
+        "powers": [
+          "Corrosive Vitae",
+          "Scour Secrets",
+          "Ripples of the Heart",
+          "Fulminating Vitae",
+          "Compel Aapilu"
+        ]
+      },
+      {
+        "key": "celerity",
+        "base": 1,
+        "powers": [
+          "Fluent Swiftness"
+        ]
+      },
+      {
+        "key": "dominate",
+        "base": 2,
+        "powers": [
+          "Compel",
+          "Mesmerize"
+        ]
+      },
+      {
+        "key": "obfuscate",
+        "base": 3,
+        "powers": [
+          "Silence of Death",
+          "Unseen Passage",
+          "Ghost in the Machine"
+        ]
+      },
+      {
+        "key": "presence",
+        "base": 1,
+        "powers": [
+          "Awe"
+        ]
+      }
+    ],
+    "lordLucien": [
+      {
+        "key": "animalism",
+        "base": 1,
+        "powers": [
+          "Bond Famulus"
+        ]
+      },
+      {
+        "key": "auspex",
+        "base": 2,
+        "powers": [
+          "Heightened Senses",
+          "Premonition",
+          "Serendipitous Speech"
+        ]
+      },
+      {
+        "key": "celerity",
+        "base": 1,
+        "powers": [
+          "Rapid Reflexes"
+        ]
+      },
+      {
+        "key": "presence",
+        "base": 3,
+        "powers": [
+          "Awe",
+          "Chimerstry",
+          "Passion Leech",
+          "Fata Morgana"
+        ]
+      }
+    ],
+    "aishe": [
+      {
+        "key": "auspex",
+        "base": 3,
+        "powers": [
+          "Heightened Senses",
+          "Premonition",
+          "Scry the Soul",
+          "Doomsaying"
+        ]
+      },
+      {
+        "key": "dominate",
+        "base": 3,
+        "powers": [
+          "Cloud Memory",
+          "Dementation",
+          "The Forgetful Mind"
+        ]
+      },
+      {
+        "key": "fortitude",
+        "base": 1,
+        "powers": [
+          "Unswayable Mind"
+        ]
+      },
+      {
+        "key": "obfuscate",
+        "base": 2,
+        "powers": [
+          "Cloak of Shadows",
+          "Unseen Passage"
+        ]
+      }
+    ],
+    "blackCaesar": [
+      {
+        "key": "auspex",
+        "base": 2,
+        "powers": [
+          "Sense the Unseen",
+          "Dream Domineer"
+        ]
+      },
+      {
+        "key": "bloodSorcery",
+        "base": 2,
+        "powers": [
+          "A Taste for Blood",
+          "Scour Secrets"
+        ]
+      },
+      {
+        "key": "celerity",
+        "base": 2,
+        "powers": [
+          "Rapid Reflexes",
+          "Fleetness"
+        ]
+      },
+      {
+        "key": "dominate",
+        "base": 2,
+        "powers": [
+          "Compel",
+          "Mesmerize"
+        ]
+      },
+      {
+        "key": "oblivion",
+        "base": 3,
+        "powers": [
+          "Shroud Sight",
+          "Unliving Anchor",
+          "Ligare Mortuous",
+          "Liens du Vévé"
+        ]
+      },
+      {
+        "key": "potence",
+        "base": 1,
+        "powers": [
+          "Soaring Leap"
+        ]
+      }
+    ]
+  },
+  "chronicleTenets": {
+    "respectThePrince": {
+      "title": "The Prince Must Be Respected",
+      "description": "You cannot countenance the prince becoming a laughingstock or a figurehead for other Kindred: You are the Prince's Court, and your right to hold Praxis over Toronto should not only be recognized, but given all the respec"
+    },
+    "theTraditions": {
+      "title": "The Traditions Must Be Upheld",
+      "description": "Recognizing the need for the Masquerade during the Burning Times of the First Inquisition was the main reason the Camarilla was founded, and remains its most important pillar. Masquerade violations are among the most ser"
+    },
+    "torontoMustRise": {
+      "title": "Toronto Must Rise",
+      "description": "Beyond the politicking, beyond the ambition, beyond the power, for whatever reason, Toronto is the city you have chosen. Its fate and future will reflect on you: If it withers, it will be your indictment; if it thrives, "
+    }
+  }
+}

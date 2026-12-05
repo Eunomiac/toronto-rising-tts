@@ -8,6 +8,7 @@ import type {
   QueuedStyle,
 } from "./types";
 import { answerInstant, beginInstant, noteInstantFlip, releaseCategoryRule } from "./instant";
+import { EMPTY_SHEET, statusDecision } from "./sheet";
 import { bindAnswers, fill, prepareScript, type ScriptContext } from "./script";
 import {
   confirmEnd,
@@ -90,7 +91,16 @@ function primaryHelper(auto: CardAutomation | undefined): string {
 }
 
 function scriptContext(g: GameState, vars: Record<string, string> = {}): ScriptContext {
-  return { pc: g.target.playerLabel || "", projects: g.projects || [], vars };
+  const sheet = g.sheet || EMPTY_SHEET;
+  const decided = statusDecision(sheet.status);
+  const resolved = { ...vars };
+  if (decided.kind === "highest" && !resolved.STATUSFOCUS) resolved.STATUSFOCUS = decided.focus;
+  return {
+    pc: g.target.playerLabel || "",
+    projects: g.projects || [],
+    sheet,
+    vars: resolved,
+  };
 }
 
 function broadcastOf(auto: CardAutomation | undefined, enhanced: boolean): string {
@@ -124,7 +134,10 @@ export function registerQueued(g: GameState, cardId: string, catalog: CatalogCar
     helper: primaryHelper(auto),
     effectData: {
       helper: primaryHelper(auto),
-      mechanics: card.enhanced ? auto?.enhancedMechanics || "" : auto?.baseMechanics || "",
+      mechanics: fill(
+        card.enhanced ? auto?.enhancedMechanics || "" : auto?.baseMechanics || "",
+        ctx,
+      ),
       instruction: prepared.instruction,
       ...parsedInstruction(primaryHelper(auto), prepared.instruction),
     },
@@ -332,7 +345,13 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
   if (item) {
     item.listDisplay = fillLine(item.listDisplay, ctx);
     if (item.broadcastMsg) item.broadcastMsg = fillLine(item.broadcastMsg, ctx);
-    item.effectData = { ...(item.effectData || {}), choice: answers.join(", "), ...vars };
+    const data: Record<string, unknown> = {
+      ...(item.effectData || {}),
+      choice: answers.join(", "),
+      ...vars,
+    };
+    if (typeof data.mechanics === "string") data.mechanics = fill(data.mechanics, ctx);
+    item.effectData = data;
   }
   state.prompt = null;
   state.locks.flip = false;

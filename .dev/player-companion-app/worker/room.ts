@@ -12,6 +12,7 @@ import {
   type PublicGameView,
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
+import { loadDeckSheet } from "./deckSheet";
 import type { ClientMessage, GameIntent, ServerMessage } from "../src/deck/protocol";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
@@ -22,6 +23,7 @@ export type RoomEnv = {
   ASSETS: Fetcher;
   HOST_SECRET: string;
   PUBLIC_ORIGIN: string;
+  SESSION_PINS?: KVNamespace;
 };
 
 type RoomMeta = {
@@ -49,6 +51,14 @@ export class GameRoom extends Server<RoomEnv> {
       if (this.game && !this.game.play) this.game.play = emptyPlay();
       if (this.game?.play && this.game.play.sequence === undefined) this.game.play.sequence = null;
       if (this.game && !this.game.projects) this.game.projects = [];
+      if (this.game && !this.game.sheet) {
+        this.game.sheet = await loadDeckSheet(
+          this.env,
+          "",
+          this.game.target.playerLabel,
+        );
+        await this.persist();
+      }
       if (this.game && ensureCardPublicIds(this.game)) {
         await this.persist();
       }
@@ -107,12 +117,14 @@ export class GameRoom extends Server<RoomEnv> {
     }
     const body = (await request.json()) as {
       target: TargetRoll;
+      charKey?: string;
       stToken: string;
       playerToken: string;
       observerToken: string;
       sessionId: string;
     };
     this.game = createGame(body.target, catalog, Math.random, this.name);
+    this.game.sheet = await loadDeckSheet(this.env, body.charKey || "", body.target.playerLabel);
     this.meta = {
       stToken: body.stToken,
       playerToken: body.playerToken,

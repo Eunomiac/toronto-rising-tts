@@ -1,7 +1,12 @@
 /**
  * Offline chronicle fixture for local Vite when no Dashboard push has landed yet.
  * Lets Project Launch UI exercise present-day, skills, and advantages without wrangler.
+ * Convictions, tenets, disciplines, and advantages are copied from the live table
+ * snapshot so deck prompts can be tried before a Dashboard push lands locally.
+ * Source file: scripts/dev-chronicle-stock.json
  */
+
+import stock from "./dev-chronicle-stock.json";
 
 const CHAR_KEYS = ["fomorach", "rashid", "lordLucien", "aishe", "blackCaesar"] as const;
 
@@ -53,31 +58,7 @@ type Adv = {
   category: "backgrounds" | "merits";
 };
 
-const ADVANTAGES: Record<CharKey, Adv[]> = {
-  fomorach: [
-    { name: "Haven", focus: "", label: "Haven", free: 2, category: "backgrounds" },
-    { name: "Herd", focus: "", label: "Herd", free: 1, category: "backgrounds" },
-  ],
-  rashid: [
-    { name: "Contacts", focus: "Street", label: "Contacts (Street)", free: 2, category: "backgrounds" },
-    { name: "Resources", focus: "", label: "Resources", free: 1, category: "backgrounds" },
-  ],
-  lordLucien: [
-    { name: "Status", focus: "Camarilla", label: "Status (Camarilla)", free: 3, category: "backgrounds" },
-    { name: "Resources", focus: "", label: "Resources", free: 3, category: "backgrounds" },
-    { name: "Retainers", focus: "", label: "Retainers", free: 2, category: "backgrounds" },
-  ],
-  aishe: [
-    { name: "Status", focus: "", label: "Status", free: 2, category: "backgrounds" },
-    { name: "Allies", focus: "Pack", label: "Allies (Pack)", free: 2, category: "backgrounds" },
-    { name: "Haven", focus: "", label: "Haven", free: 1, category: "backgrounds" },
-    { name: "Influence", focus: "City Hall", label: "Influence (City Hall)", free: 4, category: "backgrounds" },
-  ],
-  blackCaesar: [
-    { name: "Influence", focus: "Docks", label: "Influence (Docks)", free: 2, category: "backgrounds" },
-    { name: "Resources", focus: "", label: "Resources", free: 2, category: "backgrounds" },
-  ],
-};
+const ADVANTAGES = stock.advantages as Record<CharKey, Adv[]>;
 
 const SPECIALTIES: Record<CharKey, { skill: string; name: string; type: string }[]> = {
   fomorach: [{ skill: "survival", name: "Urban", type: "standard" }],
@@ -93,8 +74,14 @@ function pcSlice(key: CharKey) {
     skills: { ...SKILL_DEFAULTS },
     specialties: SPECIALTIES[key],
     clan: meta.clan,
-    convictions: [] as string[],
-    disciplines: [] as unknown[],
+    convictions: stock.convictions[key] ?? [],
+    disciplines: (stock.disciplines[key] ?? []).map((row) => ({
+      key: row.key,
+      base: row.base,
+      powers: row.powers,
+      rituals: [] as string[],
+      ceremonies: [] as string[],
+    })),
     beastDebilitation: [] as unknown[],
     touchstones: [] as unknown[],
     domainControl: [] as unknown[],
@@ -123,6 +110,6 @@ export function devChronicleFixture(sessionCode: string) {
     advantages,
     projects: [] as unknown[],
     compulsions: { clans: {}, names: [] as string[] },
-    chronicleTenets: {},
+    chronicleTenets: stock.chronicleTenets,
   };
 }

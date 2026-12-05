@@ -1,3 +1,5 @@
+import type { DeckSheet } from "./sheet";
+
 export type RollType =
   | "launch"
   | "goal"
@@ -183,6 +185,8 @@ export interface GameState {
   play: PlayState;
   /** Projects this deck may change when it ends. Not written to Tabletop Simulator. */
   projects: ProjectSnap[];
+  /** Character lists the phone can ask about. Missing on games started before this field existed. */
+  sheet?: DeckSheet;
   catalog?: CatalogCard[];
   createdAt: number;
   updatedAt: number;

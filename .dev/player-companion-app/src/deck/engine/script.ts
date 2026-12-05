@@ -1,3 +1,4 @@
+import { statusDecision, type DeckSheet } from "./sheet";
 import type { PromptOption, ProjectSnap } from "./types";
 
 /** The five player characters. A coterie-mate prompt is this list without the one who is playing. */
@@ -9,6 +10,7 @@ const CONTROL =
 export interface ScriptContext {
   pc: string;
   projects: ProjectSnap[];
+  sheet: DeckSheet;
   vars: Record<string, string>;
 }
 
@@ -117,6 +119,12 @@ function pickBranch(branches: Branch[], ctx: ScriptContext): Branch | null {
 function matches(condition: string, ctx: ScriptContext): boolean | null {
   const text = condition.toLowerCase();
   if (text.includes("no active pc project")) return ctx.projects.length === 0;
+  if (text.includes("status advantage")) {
+    const decided = statusDecision(ctx.sheet.status);
+    if (text.includes("no status")) return decided.kind === "none";
+    if (text.includes("strictly highest")) return decided.kind === "highest";
+    if (text.includes("tied")) return decided.kind === "tied";
+  }
   return null;
 }
 
@@ -141,16 +149,16 @@ function parsePrompt(instruction: string, ctx: ScriptContext): ParsedPrompt | nu
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  const control = instruction.match(/<(BUTTON-ROW|DROPDOWN|INPUT FIELD|NPC INPUT FIELD)([^>]*)>/i);
+  const control = readControl(instruction);
   const quoted = instruction.match(/"([^"]*)"/);
   const question = (quoted?.[1] || "")
     .replace(/<[^>]+>/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  const selectInControl = control?.[2]?.match(/select\s+(\d+)/i);
+  const selectInControl = control?.source.match(/select\s+(\d+)/i);
   const selectCount = selectInControl ? Number(selectInControl[1]) : Math.max(1, tokens.length > 1 ? tokens.length : 1);
-  const source = (control?.[2] || "").replace(/^:/, "").replace(/,?\s*select\s+\d+/i, "").trim();
-  const input = !control || /INPUT FIELD/i.test(control[1] || "") ? "text" : "select";
+  const source = (control?.source || "").replace(/,?\s*select\s+\d+/i, "").trim();
+  const input = !control || /INPUT FIELD/i.test(control.kind) ? "text" : "select";
   if (who === "storyteller" || input === "text") {
     return { who, text: question, tokens, input: "text", selectCount, options: [], source };
   }
@@ -163,8 +171,38 @@ function parsePrompt(instruction: string, ctx: ScriptContext): ParsedPrompt | nu
     selectCount,
     options: options || [],
     source,
-    error: options ? undefined : "That list is not on this phone.",
+    error: options == null
+      ? "That list is not on this phone."
+      : options.length === 0
+        ? "There is nothing to choose."
+        : undefined,
   };
+}
+
+/** A control tag may contain another `<PC>` token, so the closing `>` is not the first one. */
+function readControl(instruction: string): { kind: string; source: string } | null {
+  const open = instruction.match(/<(BUTTON-ROW|DROPDOWN|INPUT FIELD|NPC INPUT FIELD)\b/i);
+  if (!open || open.index == null || !open[1]) return null;
+  let depth = 1;
+  let source = "";
+  for (let i = open.index + open[0].length; i < instruction.length; i++) {
+    const ch = instruction[i] || "";
+    if (ch === "<") {
+      depth += 1;
+      source += ch;
+    } else if (ch === ">") {
+      depth -= 1;
+      if (depth === 0) break;
+      source += ch;
+    } else {
+      source += ch;
+    }
+  }
+  return { kind: open[1], source: source.replace(/^:/, "").trim() };
+}
+
+function named(rows: readonly string[]): PromptOption[] {
+  return rows.filter(Boolean).map((name) => ({ id: name, label: name }));
 }
 
 function optionsFor(source: string, ctx: ScriptContext): PromptOption[] | null {
@@ -173,5 +211,16 @@ function optionsFor(source: string, ctx: ScriptContext): PromptOption[] | null {
   if (text.includes("project")) {
     return ctx.projects.map((project) => ({ id: project.id, label: project.title || project.id }));
   }
+  if (text.includes("status")) {
+    const decided = statusDecision(ctx.sheet.status);
+    const rows = text.includes("tied") && decided.kind === "tied" ? decided.rows : ctx.sheet.status;
+    return rows.map((row) => ({ id: row.focus, label: row.focus }));
+  }
+  if (text.includes("conviction")) return named(ctx.sheet.convictions);
+  if (text.includes("tenet")) return named(ctx.sheet.tenets);
+  if (text.includes("discipline power") || text.includes("powers")) {
+    return named(ctx.sheet.disciplines.flatMap((row) => row.powers));
+  }
+  if (text.includes("discipline")) return named(ctx.sheet.disciplines.map((row) => row.name));
   return null;
 }

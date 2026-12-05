@@ -302,8 +302,9 @@ async function createSession(request: Request, env: Env, origin: string): Promis
         "Content-Type": "application/json",
         "x-host-secret": env.HOST_SECRET,
       },
-      body: JSON.stringify({
+        body: JSON.stringify({
         target,
+        charKey: body.charKey,
         stToken,
         playerToken,
         observerToken,
@@ -491,6 +492,7 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
         },
         body: JSON.stringify({
           target,
+          charKey: complications.charKey,
           stToken,
           playerToken: roomPlayerToken,
           observerToken: roomObserverToken,
@@ -1005,6 +1007,7 @@ async function projectAction(
         },
         body: JSON.stringify({
           target,
+          charKey: session.charKey,
           stToken,
           playerToken,
           observerToken,

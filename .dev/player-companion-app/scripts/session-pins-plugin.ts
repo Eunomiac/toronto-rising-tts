@@ -73,31 +73,45 @@ export function sessionPinsPlugin(): Plugin {
               } else if (workerResponse.ok) {
                 const stored = await workerResponse.json() as {
                   presentDay?: unknown;
-                  pcs?: Record<string, unknown>;
+                  pcs?: Record<string, { convictions?: unknown; disciplines?: unknown }>;
                   advantages?: Record<string, unknown>;
+                  chronicleTenets?: Record<string, unknown>;
                   source?: string;
                   updatedAt?: string;
                 };
                 const pcsEmpty = !stored.pcs || Object.keys(stored.pcs).length === 0;
                 const advEmpty = !stored.advantages || Object.keys(stored.advantages).length === 0;
-                if (pcsEmpty || advEmpty) {
-                  workerResponse = new Response(JSON.stringify({
-                    ...fixture,
-                    presentDay: stored.presentDay ?? fixture.presentDay,
-                    source: stored.source === 'live' ? 'live' : 'offline',
-                    updatedAt: stored.updatedAt || fixture.updatedAt,
-                    pcs: pcsEmpty ? fixture.pcs : stored.pcs,
-                    advantages: advEmpty ? fixture.advantages : stored.advantages,
-                  }), {
-                    status: 200,
-                    headers: { 'content-type': 'application/json; charset=utf-8' },
-                  });
-                } else {
-                  workerResponse = new Response(JSON.stringify(stored), {
-                    status: 200,
-                    headers: { 'content-type': 'application/json; charset=utf-8' },
-                  });
+                const tenetsEmpty = !stored.chronicleTenets || Object.keys(stored.chronicleTenets).length === 0;
+                const pcs = { ...(pcsEmpty ? fixture.pcs : stored.pcs) };
+                if (!pcsEmpty) {
+                  for (const [key, stockPc] of Object.entries(fixture.pcs)) {
+                    const live = pcs[key];
+                    if (!live) {
+                      pcs[key] = stockPc;
+                      continue;
+                    }
+                    const convictions = Array.isArray(live.convictions) && live.convictions.length > 0
+                      ? live.convictions
+                      : stockPc.convictions;
+                    const disciplines = Array.isArray(live.disciplines) && live.disciplines.length > 0
+                      ? live.disciplines
+                      : stockPc.disciplines;
+                    pcs[key] = { ...live, convictions, disciplines };
+                  }
                 }
+                workerResponse = new Response(JSON.stringify({
+                  ...fixture,
+                  ...stored,
+                  presentDay: stored.presentDay ?? fixture.presentDay,
+                  source: stored.source === 'live' ? 'live' : 'offline',
+                  updatedAt: stored.updatedAt || fixture.updatedAt,
+                  pcs,
+                  advantages: advEmpty ? fixture.advantages : stored.advantages,
+                  chronicleTenets: tenetsEmpty ? fixture.chronicleTenets : stored.chronicleTenets,
+                }), {
+                  status: 200,
+                  headers: { 'content-type': 'application/json; charset=utf-8' },
+                });
               }
             }
           } else {

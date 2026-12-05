@@ -3,16 +3,16 @@ import { prefersReducedMotion } from "./motion";
 
 const SLOT_COUNT = 10;
 const RADIUS_PER_CARD = 0.72;
-const OPEN_DURATION = 0.4;
-const CLOSE_DURATION = 0.25;
+const OPEN_DURATION = 1.5;
+const CLOSE_DURATION = 1.5;
 const CLOSE_START = 1.25; // How long after flicker animation begins should the closing animation start
-const OPEN_STAGGER = 0.04;
+const OPEN_STAGGER = 0.4;
 const CLOSE_EASE = "power2.in"; // GSAP: none, linear, power0–power4, quad, cubic, quart, quint, strong, sine, circ, expo, back, bounce, elastic (optional .in/.out/.inOut), steps(n), or an ease function.
 const CLOSE_EASE_INTENSITY = 0.8; // 0 = linear, 1 = the selected ease, above 1 = stronger.
-const FLICKER_STAGGER = 0.12;
+const FLICKER_STAGGER = 0.85;
 const FLICKER_DURATION = 1.75;
-const FLICKER_COUNT = 6;
-const WINNER_HOLD = 0.5;
+const FLICKER_COUNT = 16;
+const WINNER_HOLD = 2.5;
 const UNLIT = { strength: 0, glow: 0, radius: 1 };
 const LIT = { strength: 1, glow: 1, radius: 1 };
 

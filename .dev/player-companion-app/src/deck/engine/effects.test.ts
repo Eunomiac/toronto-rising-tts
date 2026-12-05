@@ -352,3 +352,155 @@ describe("queue text", () => {
     expect(g.play.prompt).toBeNull();
   });
 });
+
+const guilt = card({
+  index: 27,
+  name: "Guilt By Association",
+  rarity: "Uncommon",
+  automation: {
+    helpers: ["getStatusAdvantages", "promptPlayer", "queueConditions"],
+    isImmediate: false,
+    baseImmediate: "",
+    enhancedImmediate: "",
+    baseQueued: `**IF <PC> has no Status Advantages**
+(Queue nothing.)
+
+**IF one Status Advantage is strictly highest**
+"Guilt By Association: −1 Status" | Apply Base CONDITION to that Status Advantage.
+
+**IF several Status Advantages are tied for highest**
+"Guilt By Association: −1 Status" | <PLAYER PROMPT:STATUSFOCUS> "Which Status Advantage is reduced?" <BUTTON-ROW: <PC>'s tied Status Advantages> <THEN> Apply Base CONDITION to the chosen Advantage.`,
+    baseBroadcast: `**IF <PC> has no Status Advantages**
+(Broadcast nothing.)
+
+**ELSE**
+"Guilt By Association: <PC>'s Status (<STATUSFOCUS>) is reduced by one until the end of Session <SESSION NUM>."`,
+    enhancedQueued: "",
+    enhancedBroadcast: "",
+    baseMechanics: "StatMod:Status:<STATUSFOCUS>:-1",
+    enhancedMechanics: "StatMod:Status:<STATUSFOCUS>:-2",
+  },
+});
+
+const clay = card({
+  index: 32,
+  name: "Immortal Clay",
+  rarity: "Rare",
+  automation: {
+    helpers: ["getConvictions", "getChronicleTenets", "promptPlayer"],
+    isImmediate: false,
+    baseImmediate: "",
+    enhancedImmediate: "",
+    baseQueued: `"Immortal Clay: Discard a Conviction" | <PLAYER PROMPT> "Choose a Conviction to discard:" <DROPDOWN: <PC>'s Convictions>`,
+    baseBroadcast: `"Immortal Clay: <PC> discards the Conviction <CONVICTION>."`,
+    enhancedQueued: `"Immortal Clay (Enhanced): Discard a Tenet" | <PLAYER PROMPT> "Choose a Chronicle Tenet to discard:" <DROPDOWN: Chronicle Tenets>`,
+    enhancedBroadcast: `"Immortal Clay (Enhanced): The Chronicle Tenet <TENET> is discarded."`,
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+const block = card({
+  index: 36,
+  name: "Mental Block",
+  rarity: "Uncommon",
+  automation: {
+    helpers: ["getDisciplines", "promptPlayer"],
+    isImmediate: false,
+    baseImmediate: "",
+    enhancedImmediate: "",
+    baseQueued: `"Mental Block: Blocked Power" | <PLAYER PROMPT> "Choose a Discipline Power you cannot use:" <BUTTON-ROW: <PC>'s Discipline Powers>`,
+    baseBroadcast: "",
+    enhancedQueued: `"Mental Block (Enhanced): Blocked Discipline" | <PLAYER PROMPT> "Choose a Discipline you cannot use:" <BUTTON-ROW: <PC>'s Disciplines>`,
+    enhancedBroadcast: "",
+    baseMechanics: "",
+    enhancedMechanics: "",
+  },
+});
+
+describe("character lists", () => {
+  it("applies the strictly highest Status focus without asking", () => {
+    const g = createGame(target, [filler, guilt], () => 0);
+    g.sheet = {
+      status: [
+        { focus: "Camarilla", label: "Status (Camarilla)", dots: 4 },
+        { focus: "Clan Malkavian", label: "Status (Clan Malkavian)", dots: 5 },
+      ],
+      convictions: [],
+      tenets: [],
+      disciplines: [],
+    };
+    const opened = place(g, 27);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.prompt).toBeNull();
+    expect(g.play.queue[0]?.listDisplay).toBe("Guilt By Association: −1 Status");
+    expect(g.play.queue[0]?.broadcastMsg).toBe(
+      "Guilt By Association: Lord Lucien's Status (Clan Malkavian) is reduced by one until the end of Session <SESSION NUM>.",
+    );
+    expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Malkavian:-1");
+  });
+
+  it("asks which tied Status focus to reduce", () => {
+    const g = createGame(target, [filler, guilt], () => 0);
+    g.sheet = {
+      status: [
+        { focus: "Camarilla", label: "Status (Camarilla)", dots: 3 },
+        { focus: "Clan Tremere", label: "Status (Clan Tremere)", dots: 3 },
+      ],
+      convictions: [],
+      tenets: [],
+      disciplines: [],
+    };
+    const opened = place(g, 27);
+    reveal(g, opened.publicId, g.catalog || []);
+    expect(g.play.prompt?.options.map((option) => option.label)).toEqual(["Camarilla", "Clan Tremere"]);
+    answerPlayerPrompt(g, "Clan Tremere");
+    expect(g.play.queue[0]?.broadcastMsg).toContain("Status (Clan Tremere)");
+    expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Tremere:-1");
+  });
+
+  it("offers the character's convictions, tenets, and disciplines", () => {
+    const g = createGame(target, [filler, clay, block], () => 0);
+    g.sheet = {
+      status: [],
+      convictions: ["Keep Every Door Open", "Keep Everyone Guessing"],
+      tenets: ["Toronto Must Rise", "The Prince Must Be Respected"],
+      disciplines: [
+        { name: "Auspex", powers: ["Heightened Senses", "Premonition"] },
+        { name: "Dominate", powers: ["Cloud Memory"] },
+      ],
+    };
+    const conviction = place(g, 32);
+    reveal(g, conviction.publicId, g.catalog || []);
+    expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
+      "Keep Every Door Open",
+      "Keep Everyone Guessing",
+    ]);
+    answerPlayerPrompt(g, "Keep Every Door Open");
+
+    const power = place(g, 36);
+    reveal(g, power.publicId, g.catalog || []);
+    expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
+      "Heightened Senses",
+      "Premonition",
+      "Cloud Memory",
+    ]);
+
+    const tenets = createGame(target, [filler, clay], () => 0);
+    tenets.sheet = g.sheet;
+    tenets.enhanceNext = true;
+    const tenet = place(tenets, 32);
+    reveal(tenets, tenet.publicId, tenets.catalog || []);
+    expect(tenets.play.prompt?.options.map((option) => option.label)).toEqual([
+      "Toronto Must Rise",
+      "The Prince Must Be Respected",
+    ]);
+
+    const enhanced = createGame(target, [filler, block], () => 0);
+    enhanced.sheet = g.sheet;
+    enhanced.enhanceNext = true;
+    const discipline = place(enhanced, 36);
+    reveal(enhanced, discipline.publicId, enhanced.catalog || []);
+    expect(enhanced.play.prompt?.options.map((option) => option.label)).toEqual(["Auspex", "Dominate"]);
+  });
+});
