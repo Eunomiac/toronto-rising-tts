@@ -87,6 +87,8 @@ export function GameView({
   }
 
   const prompt = view.prompt;
+  const promptCard = prompt && [...view.slots, ...(view.tempSlots ?? [])]
+    .find((slot) => slot?.id === prompt.cardId);
   const onBoard = !view.ended && prompt?.purpose === "board" && prompt.input === "select" &&
     prompt.selectCount === 1 && !prompt.error && prompt.options.length > 0;
   const choiceIds = onBoard && role === "player" ? prompt.options.map((option) => option.id) : undefined;
@@ -118,7 +120,11 @@ export function GameView({
       )}
       {!connected && <p className="reconnect-pill">Reconnecting…</p>}
       <QueuePanel view={view} />
-      {!onBoard && !view.ended && <PromptModal view={view} onIntent={sendIntent} />}
+      {!onBoard && !view.ended && role === "player" && prompt && (
+        <PromptModal key={prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.selectCount, prompt.options])}
+          prompt={prompt} card={promptCard} connected={connected} error={error}
+          onAnswer={(text) => sendIntent({ op: "answer", text })} />
+      )}
       <FloatingHud role={role} view={view} onIntent={sendIntent} connected={connected} error={error}
         onContinue={resultAvailable && reviewingBoard && !leaving ? () => setReviewingBoard(false) : undefined} />
       <Board

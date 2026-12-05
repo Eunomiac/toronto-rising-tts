@@ -1,4 +1,5 @@
 import { replaceProjectSessions } from "./projectDebugFixtures";
+import { createStorytellerNotice, type NoticeDraft } from "./storytellerNotices";
 import {
   addSession,
   applyComplicationsFinish,
@@ -74,8 +75,10 @@ export class SessionRegistryV2 implements DurableObject {
     if (request.method === "POST" && url.pathname === "/finish") {
       const body = (await request.json()) as {
         sessionId?: string;
+        roomId?: string;
         finalTotal?: number | null;
         adjustedMargin?: number | null;
+        notices?: NoticeDraft[];
       };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
       const before = await this.read();
@@ -84,14 +87,23 @@ export class SessionRegistryV2 implements DurableObject {
 
       // Project-embedded decks resolve into Stake / Ongoing / Failure — they are not
       // "finished table-roll" sessions for the Dashboard apply queue.
-      if (
-        existing.kind === "project-launch" &&
-        normalizeProjectStage(existing.stage) === "complications"
-      ) {
+      if (existing.kind === "project-launch") {
+        if (normalizeProjectStage(existing.stage) !== "complications" ||
+            (body.roomId && existing.deckRoomId && body.roomId !== existing.deckRoomId)) {
+          return Response.json({ ok: true, session: existing });
+        }
         const resolved = applyComplicationsFinish(existing, {
           complicationsTotal: body.finalTotal ?? null,
           adjustedMargin: body.adjustedMargin ?? null,
         });
+        if (body.notices?.length) {
+          const createdAt = Date.now();
+          const notices = body.notices.flatMap((draft) => {
+            const notice = createStorytellerNotice(existing, draft, before, createdAt);
+            return notice ? [notice] : [];
+          });
+          resolved.storytellerNotices = [...(existing.storytellerNotices ?? []), ...notices];
+        }
         const list = updateSession(before, body.sessionId, resolved);
         await this.ctx.storage.put("sessions", list);
         return Response.json({ ok: true, session: resolved });
@@ -104,6 +116,29 @@ export class SessionRegistryV2 implements DurableObject {
         const notice = finishedSessions(list).find((session) => session.sessionId === body.sessionId);
         if (notice) this.broadcast(notice);
       }
+      return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/add-storyteller-notice") {
+      const body = await request.json() as { id: string; player: string; project: string; notice: string };
+      const before = await this.read();
+      const session = before.find((row) => row.id === body.project && row.kind === "project-launch");
+      if (!session || session.charKey !== body.player) return Response.json({ error: "This notice needs the deck's project and player." }, { status: 404 });
+      const notices = session.storytellerNotices ?? [];
+      if (notices.some((notice) => notice.id === body.id)) return Response.json({ ok: true });
+      const notice = createStorytellerNotice(session, { id: body.id, text: body.notice, literal: true }, before);
+      if (!notice) return Response.json({ error: "Missing notice text." }, { status: 400 });
+      await this.ctx.storage.put("sessions", updateSession(before, session.id, { storytellerNotices: [...notices, notice] }));
+      return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/delete-storyteller-notice") {
+      const body = await request.json() as { project: string; noticeId: string };
+      const before = await this.read();
+      const session = before.find((row) => row.id === body.project && row.kind === "project-launch");
+      if (!session) return Response.json({ error: "Unknown project" }, { status: 404 });
+      const notices = (session.storytellerNotices ?? []).filter((notice) => notice.id !== body.noticeId);
+      await this.ctx.storage.put("sessions", updateSession(before, session.id, { storytellerNotices: notices }));
       return Response.json({ ok: true });
     }
 

@@ -20,6 +20,7 @@ import {
   compareProjectDates,
   createProject,
   deckHref,
+  deleteStorytellerNotice,
   emptyProjectDraft,
   endDateFrom,
   fetchLibrary,
@@ -42,6 +43,7 @@ import {
   type LibrarySession,
   type ProjectDraft,
   type ProjectStakeRow,
+  type StorytellerNotice,
 } from "./sessions";
 import {
   fetchChronicleSnapshot,
@@ -757,6 +759,8 @@ function HoldButton({
   const [holding, setHolding] = useState(false);
   const [nudge, setNudge] = useState(false);
   const completedRef = useRef(false);
+  const complete = useRef(onComplete);
+  complete.current = onComplete;
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -766,10 +770,10 @@ function HoldButton({
       completedRef.current = true;
       setHolding(false);
       setNudge(false);
-      onComplete();
+      complete.current();
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [holding, onComplete]);
+  }, [holding]);
 
   const releaseEarly = () => {
     if (!holding || completedRef.current) {
@@ -787,6 +791,13 @@ function HoldButton({
       ? "project-modal__btn project-modal__btn--hold-gold hold-btn hold-btn--gold"
       : "project-modal__btn project-modal__btn--danger hold-btn";
 
+  const start = () => {
+    const width = buttonRef.current?.offsetWidth;
+    if (width) buttonRef.current?.style.setProperty("--hold-btn-width", `${width}px`);
+    setNudge(false);
+    setHolding(true);
+  };
+
   return (
     <button
       ref={buttonRef}
@@ -796,18 +807,25 @@ function HoldButton({
         .join(" ")}
       disabled={disabled}
       onPointerDown={(event) => {
-        if (disabled) return;
-        const width = buttonRef.current?.offsetWidth;
-        if (width) {
-          buttonRef.current?.style.setProperty("--hold-btn-width", `${width}px`);
-        }
+        if (disabled || !event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        setNudge(false);
-        setHolding(true);
+        start();
       }}
       onPointerUp={releaseEarly}
       onPointerCancel={releaseEarly}
       onPointerLeave={releaseEarly}
+      onLostPointerCapture={releaseEarly}
+      onBlur={releaseEarly}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (!disabled && !event.repeat) start();
+      }}
+      onKeyUp={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        releaseEarly();
+      }}
     >
       <span className="hold-btn__label">{label}</span>
       <span
@@ -820,6 +838,65 @@ function HoldButton({
         <span className="hold-btn__fill-text">{label}</span>
       </span>
     </button>
+  );
+}
+
+function noticePlayerName(player: CharacterKey) {
+  return ST_STRIP_CHARACTERS.find((character) => character.key === player)?.label ?? characterLabel(player);
+}
+
+function StorytellerNoticeModal({ notice, row, token, openProject, close, deleted }: {
+  notice: StorytellerNotice;
+  row: LibrarySession;
+  token: string;
+  openProject: () => void;
+  close: () => void;
+  deleted: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => { element?.close(); };
+  }, []);
+
+  async function remove() {
+    if (deleting) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteStorytellerNotice(notice.project, token, notice.id);
+      deleted();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not delete the notice.");
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className="project-modal project-notice-dialog" aria-labelledby="storyteller-notice-player"
+      onCancel={(event) => { event.preventDefault(); if (!deleting) close(); }}>
+      <header className="project-modal__header">
+        <h2 id="storyteller-notice-player">{noticePlayerName(notice.player)}</h2>
+        <button type="button" className="project-modal__close" aria-label="Close" autoFocus
+          disabled={deleting} onClick={close}>×</button>
+      </header>
+      <div className="project-modal__body">
+        <p className="project-notice-dialog__text">{notice.notice}</p>
+        <a href={hubHref(STORYTELLER_KEY, { focus: row.id, char: row.charKey })}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!deleting) openProject();
+          }}>{projectLabel(row)}</a>
+        {error && <p className="banner error" role="alert">{error}</p>}
+        <div className="project-modal__actions">
+          <HoldButton label="Delete" onComplete={() => void remove()} disabled={deleting} />
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -972,12 +1049,15 @@ export function ProjectDashboard({
   const [titlePrompt, setTitlePrompt] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
+  const [noticeId, setNoticeId] = useState<string | null>(null);
+  const reloadVersion = useRef(0);
 
   const listAs: CompanionUser = storyteller ? "storyteller" : user;
 
   const reload = useCallback(async () => {
+    const version = ++reloadVersion.current;
     const list = await fetchLibrary(listAs);
-    setRows(list);
+    if (reloadVersion.current === version) setRows(list);
     return list;
   }, [listAs]);
 
@@ -1057,6 +1137,19 @@ export function ProjectDashboard({
       alive = false;
     };
   }, [reload, focusId, deckResultId, storyteller, user]);
+
+  useEffect(() => {
+    if (!storyteller) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void reload().catch(() => {});
+    };
+    const timer = window.setInterval(refresh, 8000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [storyteller, reload]);
 
   useEffect(() => {
     let alive = true;
@@ -1296,6 +1389,10 @@ export function ProjectDashboard({
   const showSubmittedSection = !overview && (submittedBand.length > 0 || (!storyteller && ownDecks.length > 0));
   const showProgressSection = !overview && inProgress.length > 0;
   const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
+  const notices = storyteller ? (rows ?? []).flatMap((row) =>
+    (row.storytellerNotices ?? []).map((notice) => ({ row, notice })))
+    .sort((a, b) => b.notice.createdAt - a.notice.createdAt) : [];
+  const openNotice = notices.find(({ notice }) => notice.id === noticeId);
 
   return (
     <main
@@ -1304,6 +1401,36 @@ export function ProjectDashboard({
       }`}
       data-note-surface="project-dashboard"
     >
+      {notices.length > 0 && (
+        <aside className="project-notices" aria-label="Storyteller notices" data-note-surface="project-storyteller-notices">
+          {notices.map(({ notice }) => (
+            <button key={notice.id} type="button" className="project-notice-toast"
+              aria-label={`Notice for ${noticePlayerName(notice.player)}: ${notice.notice}`}
+              onClick={() => setNoticeId(notice.id)}>
+              <span className="project-notice-toast__mark" aria-hidden="true">!</span>
+              <span className="project-notice-toast__text">{notice.notice}</span>
+            </button>
+          ))}
+        </aside>
+      )}
+      {openNotice && (
+        <StorytellerNoticeModal key={openNotice.notice.id}
+          notice={openNotice.notice} row={openNotice.row} token={openNotice.row.join.token}
+          close={() => setNoticeId(null)}
+          openProject={() => {
+            setNoticeId(null);
+            setBoardChar(openNotice.row.charKey);
+            openProject(openNotice.row);
+          }}
+          deleted={() => {
+            ++reloadVersion.current;
+            setRows((current) => current?.map((row) => row.id === openNotice.row.id
+              ? { ...row, storytellerNotices: row.storytellerNotices?.filter((notice) => notice.id !== openNotice.notice.id) }
+              : row) ?? null);
+            setNoticeId(null);
+          }}
+        />
+      )}
       {storyteller && (
         <div className="project-dashboard-st-strip" role="tablist" aria-label="Character boards">
           <button

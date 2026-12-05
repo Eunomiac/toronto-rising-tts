@@ -13,6 +13,8 @@ export const CCLib: {
   RefreshBoard: (reshuffle?: boolean, minFaceDown?: number) => Promise<boolean>;
   CheckAutoEnd: (isForcing?: boolean) => Promise<boolean>;
   CheckCategories: () => Promise<void>;
+  PromptPlayerModal: (prompt: string, inputType: "text" | "buttons", selectOptions?: string[], selectCount?: number) => Promise<string>;
+  CreateStorytellerNotice: (player: string, project: string, notice: string) => Promise<void>;
   RevalueCard: (slot: number, value: number | null) => Promise<void>;
   EnhanceCard: (slot: number, isReversing?: boolean) => Promise<void>;
   NegateCard: (slot: number, isReversing?: boolean) => Promise<void>;

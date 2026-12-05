@@ -418,3 +418,63 @@
 .inspect-overlay {
   display: none;
 }
+.deck-player-prompt {
+  display: grid;
+  width: min(34rem, calc(100vw - 1.5rem));
+  overflow: auto;
+  margin: auto;
+
+  &::backdrop {
+    background: rgb(4 1 2 / 72%);
+    backdrop-filter: blur(10px) saturate(0.75);
+  }
+
+  &--with-card {
+    width: min(48rem, calc(100vw - 1.5rem));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  &__card {
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-height: min(65dvh, 25rem);
+    object-fit: contain;
+    padding: 0.85rem;
+    box-sizing: border-box;
+  }
+
+  &__body {
+    align-self: center;
+    min-width: 0;
+  }
+
+  h2 {
+    color: white;
+    font-family: Caudex, Georgia, serif;
+    font-weight: 700;
+    text-align: left;
+    margin: 0;
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+
+    button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    button[aria-pressed="true"] {
+      color: #160e07;
+      background: #f0dfa0;
+      text-shadow: none;
+    }
+  }
+
+  @media (orientation: portrait) and (max-width: 700px) {
+    &--with-card { grid-template-columns: minmax(0, 1fr); }
+    &__card {
+      order: 1;
+      max-height: min(27dvh, 13rem);
+    }
+  }
+}

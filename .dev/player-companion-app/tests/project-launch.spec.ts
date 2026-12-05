@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { emptyProjectDraft, type ProjectDraft, type SessionStage } from "../worker/sessions";
+import { emptyProjectDraft, type ProjectDraft, type SessionStage, type StorytellerNotice } from "../worker/sessions";
 import { createGame, publicView } from "../src/deck/engine/game";
 import type { CatalogCard } from "../src/deck/engine/types";
 const catalog: { cards: CatalogCard[] } = JSON.parse(readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"));
@@ -39,6 +39,7 @@ type Store = {
   draft: ProjectDraft;
   stage: SessionStage;
   status: "open" | "finished" | "abandoned";
+  notices?: StorytellerNotice[];
 };
 
 function publicRow(store: Store, asKey: string) {
@@ -60,6 +61,7 @@ function publicRow(store: Store, asKey: string) {
     status: store.status,
     finalTotal: null,
     join: { role: joinRole, token },
+    ...(asKey === "storyteller" ? { storytellerNotices: store.notices } : {}),
   };
 }
 
@@ -130,6 +132,13 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
     const url = new URL(request.url());
     const path = url.pathname;
 
+    if (path.includes("/notices/") && request.method() === "DELETE") {
+      expect(request.headers()["x-project-token"]).toBe("st-token");
+      const id = path.split("/").at(-1);
+      store.notices = store.notices?.filter((notice) => notice.id !== id);
+      await route.fulfill({ json: { ok: true } });
+      return;
+    }
     if (path.endsWith("/submit") && request.method() === "POST") {
       store.stage = "submitted";
       await route.fulfill({
@@ -215,6 +224,71 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
 }
 
 test.describe("Project Dashboard hub", () => {
+  test("the Storyteller can open a notice's project and hold to delete the notice", async ({ page }) => {
+    const notice = {
+      id: "follow-up", player: "aishe" as const, project: "proj-1", createdAt: 1,
+      notice: "Create or reveal an NPC Project to Aishe.",
+    };
+    await mockProjectApis(page, { stage: "ongoing", notices: [notice] });
+    await page.goto("/projects?user=storyteller");
+    const toast = page.getByRole("button", { name: /Notice for Aishe Tache/ });
+    await toast.click();
+    const details = page.getByRole("dialog", { name: "Aishe Tache" });
+    await expect(details.getByText(notice.notice)).toBeVisible();
+    await details.getByRole("link", { name: "Haven Watch" }).click();
+    await expect(page.getByRole("heading", { name: "Haven Watch", level: 2, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await toast.click();
+    const remove = details.getByRole("button", { name: "Delete", exact: true });
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toBeVisible();
+    await page.keyboard.down("Enter");
+    await expect(toast).toHaveCount(0);
+    await page.keyboard.up("Enter");
+    await page.reload();
+    await expect(toast).toHaveCount(0);
+  });
+
+  test("deck prompts show the source card and confirm exactly the requested choices", async ({ page }) => {
+    const game = createGame({ rollId: "ui-prompt", rollType: "launch", color: "Pink", margin: -1, playerLabel: "Aishe" }, catalog.cards);
+    const source = game.cards[game.slots[1]!]!;
+    source.up = true;
+    source.enhanced = true;
+    const view = publicView(game);
+    const answers: string[] = [];
+    await page.routeWebSocket(/\/parties\//, (socket) => {
+      const send = (text: string, input: "text" | "select", selectCount: number) => socket.send(JSON.stringify({
+        type: "state", role: "player", view: { ...view, prompt: {
+          cardId: source.publicId, purpose: "fill", text, input, selectCount, tokens: [],
+          options: input === "text" ? [] : ["First", "Second", "Third"].map((value) => ({ id: value, label: value })),
+        } },
+      }));
+      send("Name the contact.", "text", 1);
+      socket.onMessage((data) => {
+        const answer = JSON.parse(String(data)).intent?.text;
+        if (typeof answer !== "string") return;
+        answers.push(answer);
+        if (answers.length === 1) send("Choose two leads.", "select", 2);
+        else socket.send(JSON.stringify({ type: "state", role: "player", view }));
+      });
+    });
+    await page.goto("/g/prompt-test?role=player&token=fixture&user=aishe");
+    const textPrompt = page.getByRole("dialog", { name: "Name the contact." });
+    await expect(textPrompt.getByRole("img")).toHaveAttribute("src", /_enhanced\.webp$/);
+    await expect(textPrompt.getByRole("button", { name: "OK" })).toBeDisabled();
+    await textPrompt.getByRole("textbox").fill("Alex");
+    await textPrompt.getByRole("button", { name: "OK" }).click();
+    const choices = page.getByRole("dialog", { name: "Choose two leads." });
+    await choices.getByRole("button", { name: "Third" }).click();
+    await expect(choices.getByRole("button", { name: "OK" })).toBeDisabled();
+    await choices.getByRole("button", { name: "First" }).click();
+    await expect(choices.getByRole("button", { name: "Second" })).toBeDisabled();
+    await choices.getByRole("button", { name: "OK" }).click();
+    await expect(choices).toHaveCount(0);
+    expect(answers).toEqual(["Alex", "Third\nFirst"]);
+  });
+
   test("Stake keeps each selected Advantage available only once", async ({ page }) => {
     const draft = { ...emptyProjectDraft("Haven Watch", "aishe"), scope: 2, goal: "Watch the haven", otherContributors: ["Contact"] };
     const store = await mockProjectApis(page, { draft, stage: "stake" });

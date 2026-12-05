@@ -708,11 +708,10 @@ export function publicView(g: GameState) {
     ended: g.ended,
     finalTotal: g.finalTotal,
     totals: t,
-    queue: g.play?.queue || [],
+    queue: (g.play?.queue ?? []).map(({ effectData: _private, ...entry }) => entry),
     prompt: g.play?.prompt || null,
     locks: g.play?.locks || { endGame: false, flip: false },
     spotlight: g.play?.spotlight || [],
-    storytellerPrompts: g.play?.storytellerPrompts || [],
     deckCount: deckIds(g).length,
     discardCount: Object.values(g.cards).filter((c) => c.zone === "discard")
       .length,

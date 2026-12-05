@@ -21,6 +21,7 @@ import {
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
 import { loadDeckSheet } from "./deckSheet";
+import { deckNoticeDrafts } from "./storytellerNotices";
 import type { ClientMessage, DeckHelper, DeckHelperResult, GameIntent, ServerMessage } from "../src/deck/protocol";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
@@ -38,7 +39,7 @@ export type RoomEnv = {
 type RoomConnection = {
   role?: ClientRole;
   token?: string;
-  helper?: { id: string; requiredFlips?: number; result?: DeckHelperResult };
+  helper?: { id: string; requiredFlips?: number; waitsForPrompt?: boolean; result?: DeckHelperResult };
 };
 
 type RoomMeta = {
@@ -47,6 +48,7 @@ type RoomMeta = {
   observerToken: string;
   sessionId: string;
   createdAt: number;
+  finishPending?: boolean;
 };
 
 export class GameRoom extends Server<RoomEnv> {
@@ -86,7 +88,14 @@ export class GameRoom extends Server<RoomEnv> {
   }
 
   async onAlarm() {
-    // Open games stay until the dashboard applies them or discards them.
+    if (this.meta?.finishPending) {
+      try {
+        await this.notifyFinished();
+        this.broadcastState();
+      } catch (error) {
+        console.error("Could not finish the deck's project.", error);
+      }
+    }
   }
 
   async onRequest(request: Request): Promise<Response> {
@@ -174,8 +183,8 @@ export class GameRoom extends Server<RoomEnv> {
     const id = this.env.SessionRegistry.idFromName("registry-v3");
     const stub = this.env.SessionRegistry.get(id);
     const t = totals(this.game);
-    await stub.fetch(
-      new Request("https://registry/finish", {
+    try {
+      const response = await stub.fetch(new Request("https://registry/finish", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -183,13 +192,20 @@ export class GameRoom extends Server<RoomEnv> {
         },
         body: JSON.stringify({
           sessionId: this.meta.sessionId,
+          roomId: this.name,
           finalTotal: this.game.finalTotal,
           adjustedMargin: t.adjustedMargin,
           queue: this.game.play?.queue || [],
-          storytellerPrompts: this.game.play?.storytellerPrompts || [],
+          notices: deckNoticeDrafts(this.game),
         }),
-      }),
-    );
+      }));
+      if (!response.ok && response.status !== 404) throw new Error(`Project finish returned ${response.status}.`);
+      this.meta.finishPending = false;
+      await this.persist();
+    } catch (error) {
+      await this.ctx.storage.setAlarm(Date.now() + 5000);
+      throw error;
+    }
   }
 
   authorize(role: ClientRole, token: string): boolean {
@@ -225,6 +241,15 @@ export class GameRoom extends Server<RoomEnv> {
     if (!helper) return;
     const game = this.game;
     const completed = game.play.completedFlipRequest;
+    if (helper.waitsForPrompt) {
+      const answer = game.play.helperPrompt?.id === helper.id ? game.play.helperPrompt.answer : undefined;
+      if (answer === undefined && !game.ended) return;
+      conn.setState({ role, token: state.token });
+      this.send(conn, answer === undefined
+        ? { type: "deck-helper-result", id: helper.id, error: "The game ended before the prompt was answered." }
+        : { type: "deck-helper-result", id: helper.id, result: answer });
+      return;
+    }
     if (helper.requiredFlips !== undefined && completed?.id !== helper.id && !game.ended) return;
     if (helper.requiredFlips === undefined && !game.ended && (game.play.prompt || game.play.sequence)) return;
     conn.setState({ role, token: state.token });
@@ -261,14 +286,17 @@ export class GameRoom extends Server<RoomEnv> {
         if (this.env.DECK_HELPERS !== "true" || state.role !== "player") throw new Error("Deck helpers are available on the local player room.");
         if (typeof parsed.id !== "string" || parsed.id.length > 80 || !parsed.helper) throw new Error("Invalid deck helper request.");
         if (state.helper) throw new Error("A deck helper is already in progress.");
-        const result = this.applyDeckHelper(parsed.id, parsed.helper);
+        const result = await this.applyDeckHelper(parsed.id, parsed.helper);
         const requiredFlips = parsed.helper.name === "RequireFlips" ? parsed.helper.count : undefined;
-        conn.setState({ ...state, helper: { id: parsed.id, requiredFlips, result } });
+        conn.setState({ ...state, helper: {
+          id: parsed.id, requiredFlips, waitsForPrompt: parsed.helper.name === "PromptPlayerModal", result,
+        } });
       } else this.applyIntent(state.role, parsed.intent);
+      if (this.game.ended && !wasEnded) this.meta.finishPending = true;
       await this.persist();
       // Resolve the project (or finish the table-roll) before clients see `ended`,
       // so a Stop → dashboard handoff loads the updated stage on first fetch.
-      if (this.game?.ended && !wasEnded) await this.notifyFinished();
+      if (this.meta.finishPending) await this.notifyFinished();
       this.broadcastState();
     } catch (err) {
       if (parsed.type === "deck-helper") {
@@ -282,8 +310,25 @@ export class GameRoom extends Server<RoomEnv> {
     }
   }
 
-  applyDeckHelper(id: string, helper: DeckHelper): DeckHelperResult | undefined {
+  async applyDeckHelper(id: string, helper: DeckHelper): Promise<DeckHelperResult | undefined> {
     const g = this.game!;
+    if (helper.name === "CreateStorytellerNotice") {
+      if (!this.meta || helper.project !== this.meta.sessionId ||
+          typeof helper.player !== "string" || typeof helper.notice !== "string" ||
+          !helper.notice.trim() || helper.notice.length > 4000) {
+        throw new Error("Provide the player, the current game's project ID, and notice text.");
+      }
+      const registry = this.env.SessionRegistry.get(this.env.SessionRegistry.idFromName("registry-v3"));
+      const response = await registry.fetch("https://registry/add-storyteller-notice", {
+        method: "POST",
+        body: JSON.stringify({ id: `${g.id}:helper:${id}`, player: helper.player, project: helper.project, notice: helper.notice }),
+      });
+      if (!response.ok) {
+        const body = await response.json() as { error?: string };
+        throw new Error(body.error || "Could not register the Storyteller notice.");
+      }
+      return;
+    }
     if (helper.name === "CheckAutoEnd") return checkAutoEnd(g, helper.isForcing === true);
     if (g.ended) {
       if (helper.name === "RequireFlips") return null;
@@ -291,6 +336,28 @@ export class GameRoom extends Server<RoomEnv> {
       throw new Error("This game has already ended.");
     }
     if (g.play.sequence || g.play.prompt) throw new Error("Finish the active card resolution first.");
+    if (helper.name === "PromptPlayerModal") {
+      const { prompt, inputType, selectOptions, selectCount = 1 } = helper;
+      if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000 ||
+          (inputType !== "text" && inputType !== "buttons")) {
+        throw new Error("Provide a prompt and either text or buttons as its input type.");
+      }
+      const buttons = inputType === "buttons";
+      if (buttons && (!Array.isArray(selectOptions) || !Number.isInteger(selectCount) ||
+          selectCount < 1 || selectCount > selectOptions.length ||
+          selectOptions.some((option) => typeof option !== "string" || !option.trim() || /[\r\n]/.test(option) || option !== option.trim()) ||
+          new Set(selectOptions).size !== selectOptions.length)) {
+        throw new Error("Provide distinct nonempty options and a selection count that fits the list.");
+      }
+      g.play.helperPrompt = { id };
+      g.play.prompt = {
+        id, cardId: g.last ? g.cards[g.last]?.publicId || "" : "",
+        text: prompt, input: buttons ? "select" : "text", selectCount: buttons ? selectCount : 1,
+        options: buttons ? (selectOptions ?? []).map((value) => ({ id: value, label: value })) : [],
+        purpose: "helper", tokens: [],
+      };
+      return;
+    }
     if (helper.name === "Defer") {
       defer(g);
       return;

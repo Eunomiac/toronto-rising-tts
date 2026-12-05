@@ -2,6 +2,9 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from "vitest";
+import { createStorytellerNotice, deckNoticeDrafts } from "./storytellerNotices";
+import { SessionRegistryV2 } from "./registry";
+import { createGame } from "../src/deck/engine/game";
 import {
   addSession,
   addsDuplicateStakeAdvantage,
@@ -62,6 +65,55 @@ function session(id: string, charKey: SessionRecord["charKey"], status: SessionR
 }
 
 describe("session registry", () => {
+  it("persists the completed deck's notices once and keeps a deleted notice gone after a retried finish", async () => {
+    const project = { ...session("source", "aishe"), kind: "project-launch" as const };
+    const values = new Map<string, unknown>([["sessions", [project]]]);
+    const registry = new SessionRegistryV2({
+      storage: {
+        get: async (key: string) => values.get(key),
+        put: async (key: string, value: unknown) => { values.set(key, value); },
+      },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const post = (path: string, body: object) => registry.fetch(new Request(`https://registry/${path}`, {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    const game = createGame({ ...project.subject, rollType: "launch" }, [{
+      index: 16, name: "Espionage", imageStem: "16-espionage", value: 1, category: "", rarity: "Very Common",
+      requiresPause: false, rollTypes: { standard: false, discipline: false, willpowerRoll: false, launch: true, goal: false },
+    }], () => 0);
+    const card = game.cards[game.slots[1]!]!;
+    game.play.queue = [{ id: card.publicId, isProjectEffect: false, helper: "queueNote", listDisplay: "Espionage", styles: ["base"] }];
+    const notices = deckNoticeDrafts(game);
+    expect(notices).toHaveLength(1);
+    const finish = { sessionId: project.id, finalTotal: 2, adjustedMargin: 1, notices };
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect((await post("finish", finish)).ok).toBe(true);
+    const sessions = () => values.get("sessions") as SessionRecord[];
+    expect(sessions()[0]?.storytellerNotices).toMatchObject([{ notice: "Create or reveal an NPC Project to Aishe Tache." }]);
+    expect((await post("delete-storyteller-notice", { project: project.id, noticeId: notices[0]!.id })).ok).toBe(true);
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect(sessions()[0]?.storytellerNotices).toEqual([]);
+  });
+
+  it("renders the project named in a notice and lists the notice in Storyteller view", () => {
+    const original = { ...session("source", "aishe"), kind: "project-launch" as const };
+    const chosen = {
+      ...session("chosen", "rashid"), kind: "project-launch" as const,
+      draft: emptyProjectDraft("Hidden Haven", "rashid"),
+    };
+    const notice = createStorytellerNotice(original, {
+      id: "n1", chosenProject: chosen.id,
+      text: "<PC.fullName> may Rush <CHOSEN_PROJECT.owner.fullName>'s <CHOSEN_PROJECT.title>.",
+    }, [original, chosen], 0);
+    expect(notice).toMatchObject({
+      project: "source", player: "aishe", notice: "Aishe Tache may Rush Rashid's Hidden Haven.",
+    });
+    const list = [{ ...original, storytellerNotices: [notice!] }, chosen];
+    expect(publicSessions(list, "storyteller")[0]?.storytellerNotices).toEqual([notice]);
+    expect(publicSessions(list, "aishe")[0]?.storytellerNotices).toBeUndefined();
+    expect(publicSessions(list, "rashid").every((row) => !row.storytellerNotices)).toBe(true);
+  });
+
   it("keeps a second game beside the first", () => {
     const list = addSession(addSession([], session("a", "aishe")), session("b", "aishe"));
     expect(list.map((row) => row.id)).toEqual(["a", "b"]);

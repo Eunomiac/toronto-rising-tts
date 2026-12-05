@@ -157,6 +157,10 @@ CCLib.ReconcileCardEffects = (cardId) => animateRoomHelper({ name: "ReconcileCar
 CCLib.RefreshBoard = (reshuffle = false, minFaceDown) => animateRoomHelper({ name: "RefreshBoard", reshuffle, minFaceDown });
 CCLib.CheckAutoEnd = (isForcing = false) => roomHelper({ name: "CheckAutoEnd", isForcing });
 CCLib.CheckCategories = () => animateRoomHelper({ name: "CheckCategories" });
+CCLib.PromptPlayerModal = (prompt, inputType, selectOptions, selectCount = 1) =>
+  roomHelper({ name: "PromptPlayerModal", prompt, inputType, selectOptions, selectCount });
+CCLib.CreateStorytellerNotice = (player, project, notice) =>
+  roomHelper({ name: "CreateStorytellerNotice", player, project, notice });
 CCLib.RevalueCard = (slot, value) => animateRoomHelper({ name: "RevalueCard", slot, value });
 CCLib.EnhanceCard = (slot, isReversing = false) => animateRoomHelper({ name: "EnhanceCard", slot, isReversing });
 CCLib.NegateCard = (slot, isReversing = false) => animateRoomHelper({ name: "NegateCard", slot, isReversing });

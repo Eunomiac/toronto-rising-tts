@@ -145,6 +145,15 @@ export type SessionRecord = {
   status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
   createdAt: number;
+  storytellerNotices?: StorytellerNotice[];
+};
+
+export type StorytellerNotice = {
+  id: string;
+  player: CharacterKey;
+  project: string;
+  notice: string;
+  createdAt: number;
 };
 
 export type LibraryViewer = CharacterKey | "storyteller";
@@ -160,6 +169,7 @@ export type PublicSession = {
   status: SessionRecord["status"];
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
+  storytellerNotices?: StorytellerNotice[];
 };
 
 export const PROJECT_DASHBOARD_TITLES: Record<CharacterKey, string> = {
@@ -781,6 +791,9 @@ function toPublic(
     subject: normalized.subject,
     ...(normalized.deckRoomId ? { deckRoomId: normalized.deckRoomId } : {}),
     ...(normalized.draft ? { draft: normalized.draft } : {}),
+    ...(role === "storyteller" && normalized.storytellerNotices?.length
+      ? { storytellerNotices: normalized.storytellerNotices }
+      : {}),
     status: normalized.status,
     finalTotal: normalized.finalTotal,
     join: { role, token },

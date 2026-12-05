@@ -67,13 +67,14 @@ export interface PromptOption {
 }
 
 export interface DeckPrompt {
+  id?: string;
   cardId: string;
   text: string;
   options: PromptOption[];
   selectCount: number;
   input: "text" | "select" | "choice";
   /** fill writes the answer into the queue line. watch / board continue an instant card. */
-  purpose: "fill" | "watch" | "board";
+  purpose: "fill" | "watch" | "board" | "helper";
   tokens: string[];
   error?: string;
 }
@@ -135,6 +136,7 @@ export interface PlayState {
   effectOrder?: number;
   deferActive?: boolean;
   completedFlipRequest?: { id: string; cards: PublicCard[] };
+  helperPrompt?: { id: string; answer?: string };
   zeroedCategories?: string[];
 }
 

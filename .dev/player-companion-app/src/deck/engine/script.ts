@@ -151,7 +151,9 @@ function parsePrompt(instruction: string, ctx: ScriptContext): ParsedPrompt | nu
     .filter(Boolean);
   const control = readControl(instruction);
   const quoted = instruction.match(/"([^"]*)"/);
-  const question = (quoted?.[1] || "")
+  const question = (who === "storyteller"
+    ? (quoted?.[1] || "").replace(/<PC(?:\.fullName)?>/gi, ctx.pc)
+    : fill(quoted?.[1] || "", ctx))
     .replace(/<[^>]+>/g, "")
     .replace(/\s+/g, " ")
     .trim();

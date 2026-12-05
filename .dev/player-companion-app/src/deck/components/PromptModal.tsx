@@ -1,96 +1,100 @@
-import { useState } from "react";
-import type { PublicGameView } from "../engine/game";
-import type { GameIntent } from "../protocol";
+import { useEffect, useId, useRef, useState } from "react";
+import type { PublicCard, DeckPrompt } from "../engine/types";
 
-export function PromptModal({
-  view,
-  onIntent,
-}: {
-  view: PublicGameView;
-  onIntent: (intent: GameIntent) => void;
+export function PromptModal({ prompt, card, connected, error, onAnswer }: {
+  prompt: DeckPrompt;
+  card?: PublicCard | null;
+  connected: boolean;
+  error?: string | null;
+  onAnswer: (answer: string) => void;
 }) {
-  const prompt = view.prompt;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const promptId = useId();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
-  if (!prompt) return null;
+  const [sending, setSending] = useState(false);
+  const isText = prompt.input === "text";
+  const isMulti = !isText && prompt.selectCount > 1;
+  const hasArt = Boolean(card?.up && card.imageStem);
+  const disabled = sending || !connected || Boolean(prompt.error);
 
-  const send = (answer: string) => {
-    if (!answer.trim()) return;
-    onIntent({ op: "answer", text: answer });
-    setText("");
-    setPicked([]);
-  };
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => { element?.close(); };
+  }, []);
+
+  useEffect(() => {
+    if (error || !connected) setSending(false);
+  }, [error, connected]);
+
+  function send(answer: string) {
+    if (disabled || !answer.trim()) return;
+    setSending(true);
+    onAnswer(answer.trim());
+  }
+
+  function choose(value: string) {
+    if (!isMulti) {
+      send(value);
+      return;
+    }
+    setPicked((current) => current.includes(value)
+      ? current.filter((id) => id !== value)
+      : current.length < prompt.selectCount ? [...current, value] : current);
+  }
 
   return (
-    <div className="project-modal-backdrop" role="presentation">
-      <div className="project-modal project-modal--prompt" role="dialog" aria-modal="true">
-        <header className="project-modal__header project-modal__header--solo">
-          <h2>{prompt.text}</h2>
-        </header>
-        <form
-          className="project-modal__body"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (prompt.input === "text") send(text);
-            else send(picked.join("\n"));
-          }}
-        >
-          {prompt.error && <p className="banner error">{prompt.error}</p>}
-          {prompt.input === "choice" && (
-            <footer className="project-modal__actions project-modal__actions--pair">
-              {prompt.options.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
+    <dialog
+      ref={dialog}
+      className={`project-modal deck-player-prompt${hasArt ? " deck-player-prompt--with-card" : ""}`}
+      aria-labelledby={promptId}
+      onCancel={(event) => event.preventDefault()}
+    >
+      {hasArt && card && (
+        <img className="deck-player-prompt__card"
+          src={`/assets/cards/${card.imageStem}${card.enhanced ? "_enhanced" : ""}.webp`}
+          alt={card.enhanced ? `${card.name} (enhanced)` : card.name} />
+      )}
+      <form
+        className="project-modal__body deck-player-prompt__body"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isText) send(text);
+          else if (isMulti && picked.length === prompt.selectCount) send(picked.join("\n"));
+        }}
+      >
+        <h2 id={promptId}>{prompt.text}</h2>
+        {(prompt.error || error || !connected) && (
+          <p className="banner error" role="status">{prompt.error || error || "Reconnecting…"}</p>
+        )}
+        {isText ? (
+          <label className="project-modal__field">
+            <input aria-labelledby={promptId} value={text} onChange={(event) => setText(event.target.value)}
+              disabled={disabled} autoFocus />
+          </label>
+        ) : (
+          <div className="deck-player-prompt__choices" role="group" aria-labelledby={promptId}>
+            {prompt.options.map((option) => {
+              const selected = picked.includes(option.id);
+              return (
+                <button key={option.id} type="button"
                   className="project-modal__btn project-modal__btn--gold"
-                  onClick={() => send(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </footer>
-          )}
-          {prompt.input === "select" && (
-            <label className="project-modal__field">
-              <select
-                multiple={prompt.selectCount > 1}
-                size={prompt.selectCount > 1 ? Math.min(6, prompt.options.length) : undefined}
-                value={prompt.selectCount > 1 ? picked : picked[0] || ""}
-                onChange={(event) => {
-                  const values = [...event.target.selectedOptions].map((option) => option.value);
-                  setPicked(values.slice(0, prompt.selectCount));
-                }}
-              >
-                {prompt.selectCount === 1 && <option value="" />}
-                {prompt.options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {prompt.input === "text" && (
-            <label className="project-modal__field">
-              <input value={text} onChange={(event) => setText(event.target.value)} autoFocus />
-            </label>
-          )}
-          {prompt.input !== "choice" && (
-            <footer className="project-modal__actions">
-              <button
-                type="submit"
-                className="project-modal__btn project-modal__btn--gold"
-                disabled={
-                  Boolean(prompt.error) ||
-                  (prompt.input === "text" ? !text.trim() : picked.length !== prompt.selectCount)
-                }
-              >
-                Confirm
-              </button>
-            </footer>
-          )}
-        </form>
-      </div>
-    </div>
+                  aria-pressed={isMulti ? selected : undefined}
+                  disabled={disabled || (isMulti && !selected && picked.length >= prompt.selectCount)}
+                  onClick={() => choose(option.id)}
+                >{option.label}</button>
+              );
+            })}
+          </div>
+        )}
+        {(isText || isMulti) && (
+          <div className="project-modal__actions">
+            <button type="submit" className="project-modal__btn project-modal__btn--gold"
+              disabled={disabled || (isText ? !text.trim() : picked.length !== prompt.selectCount)}>OK</button>
+          </div>
+        )}
+      </form>
+    </dialog>
   );
 }

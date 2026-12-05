@@ -397,7 +397,8 @@ describe("instant cards", () => {
   });
 
   it("discards Rocky Start when it is not the first card", () => {
-    const g = createGame(target, [filler, rocky], () => 0);
+    const spares = [90, 91].map((index) => ({ ...filler, index }));
+    const g = createGame(target, [filler, rocky, ...spares], () => 0);
     const first = place(g, 40);
     reveal(g, first.publicId, g.catalog || []);
     const second = Object.values(g.cards).find((c) => c.index === 48 && c.zone !== "discard");
@@ -405,8 +406,8 @@ describe("instant cards", () => {
     g.slots[2] = second!.id;
     second!.zone = "slot";
     second!.up = false;
-    reveal(g, second!.publicId, g.catalog || []);
-    expect(second!.zone).not.toBe("slot");
+    reveal(g, second!.publicId, g.catalog || [], () => 0);
+    expect(second!.zone).toBe("discard");
   });
 });
 

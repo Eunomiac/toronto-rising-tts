@@ -1098,7 +1098,69 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   -webkit-backdrop-filter: blur(10px) saturate(0.75);
 }
 
-.project-modal--deck-result::backdrop { background: rgb(0 0 0 / 62%); }
+.project-modal--deck-result::backdrop,
+.project-notice-dialog::backdrop { background: rgb(0 0 0 / 62%); }
+
+.project-notices {
+  position: fixed;
+  z-index: 45;
+  top: max(7rem, 22dvh);
+  left: max(0.35rem, env(safe-area-inset-left));
+  display: grid;
+  align-items: start;
+  gap: 0.45rem;
+  max-height: 62dvh;
+  width: min(22rem, calc(100vw - 1.25rem));
+  overflow-y: auto;
+  pointer-events: none;
+  scrollbar-width: thin;
+}
+
+.project-notice-toast {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-items: center;
+  width: 2.35rem;
+  min-height: 2.35rem;
+  border: 1px solid #dbc772;
+  border-left: 3px solid #dbc772;
+  background: #181013;
+  color: #fff;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: width 240ms ease;
+
+  &__mark { position: absolute; inset-inline-start: 0.65rem; color: #f0dfa0; font-weight: 800; }
+  &__text {
+    width: min(20rem, calc(100vw - 3.25rem));
+    padding: 0.55rem 0.65rem;
+    box-sizing: border-box;
+    text-align: left;
+    font-family: Caudex, Georgia, serif;
+    overflow-wrap: anywhere;
+    visibility: hidden;
+    max-height: 0;
+    overflow: hidden;
+  }
+
+  &:is(:hover, :focus-visible) {
+    width: 100%;
+    .project-notice-toast__mark { visibility: hidden; }
+    .project-notice-toast__text { visibility: visible; max-height: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+.project-modal.project-notice-dialog {
+  width: min(34rem, calc(100vw - 1.5rem));
+  margin: auto;
+
+  .project-notice-dialog__text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  a { align-self: flex-start; color: var(--modal-gold-bright); }
+}
 
 .project-modal {
   --modal-gold: #dbc772;

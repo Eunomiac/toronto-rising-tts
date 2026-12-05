@@ -10,6 +10,8 @@ export type ClientMessage =
 /** Developer-console calls, accepted only by a Worker with local deck helpers enabled. */
 export type DeckHelper =
   | { name: "Defer" | "Undefer" | "CheckCategories" }
+  | { name: "PromptPlayerModal"; prompt: string; inputType: "text" | "buttons"; selectOptions?: string[]; selectCount?: number }
+  | { name: "CreateStorytellerNotice"; player: string; project: string; notice: string }
   | { name: "RequireFlips"; count: number }
   | { name: "ReconcileCardEffects"; cardId: string }
   | { name: "RefreshBoard"; reshuffle: boolean; minFaceDown?: number }
@@ -18,7 +20,7 @@ export type DeckHelper =
   | { name: "EnhanceCard" | "NegateCard"; slot: number; isReversing: boolean }
   | { name: "DiscardCard"; slot: number };
 
-export type DeckHelperResult = boolean | PublicCard[] | null;
+export type DeckHelperResult = boolean | string | PublicCard[] | null;
 
 export type GameIntent =
   | { op: "flip"; cardId: string }

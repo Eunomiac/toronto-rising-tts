@@ -582,12 +582,23 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
   if (!prompt) return false;
   const answer = text.trim();
   if (!answer) return false;
+  const answers = answer.split("\n").map((part) => part.trim()).filter(Boolean);
+  if (prompt.input !== "text" && (
+    answers.length !== prompt.selectCount || new Set(answers).size !== answers.length ||
+    answers.some((value) => !prompt.options.some((option) => option.id === value))
+  )) return false;
+  if (prompt.purpose === "helper") {
+    if (!state.helperPrompt || (prompt.input === "text" && /[\r\n]/.test(answer))) return false;
+    state.helperPrompt.answer = answer;
+    state.prompt = null;
+    settleCardResolutions(g, g.catalog ?? [], rng);
+    return true;
+  }
   if (prompt.purpose === "watch" || prompt.purpose === "board") {
     const applied = answerInstant(g, answer, g.catalog || [], rng);
     if (applied) settleCardResolutions(g, g.catalog ?? [], rng);
     return applied;
   }
-  const answers = answer.split("\n").map((part) => part.trim()).filter(Boolean);
   const item = state.queue.find((row) => row.id === prompt.cardId);
   const card = Object.values(g.cards).find((candidate) => candidate.publicId === prompt.cardId);
   if (card) {

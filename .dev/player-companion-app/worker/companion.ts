@@ -60,7 +60,7 @@ function json(body: unknown, status = 200): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers":
         "Content-Type, Authorization, x-host-secret, x-project-token, x-project-role",
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     },
   });
 }
@@ -98,6 +98,21 @@ export default {
 
     if (url.pathname === "/api/projects/debug-seed" && request.method === "POST") {
       return seedDebugProjects(request, env, url.origin);
+    }
+
+    const noticeMatch = url.pathname.match(/^\/api\/projects\/([^/]+)\/notices\/([^/]+)$/);
+    if (noticeMatch && request.method === "DELETE") {
+      const project = decodeURIComponent(noticeMatch[1] ?? "");
+      const noticeId = decodeURIComponent(noticeMatch[2] ?? "");
+      const session = await readRegistrySession(env, project);
+      if (!session || session.kind !== "project-launch") return json({ error: "Unknown project" }, 404);
+      const role = authorizeProject(request, session, env);
+      if (role !== "storyteller" && role !== "host") return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch("https://registry/delete-storyteller-notice", {
+        method: "POST",
+        body: JSON.stringify({ project, noticeId }),
+      });
+      return json(await response.json(), response.status);
     }
 
     const projectMatch = url.pathname.match(
