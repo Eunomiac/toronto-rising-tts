@@ -124,11 +124,19 @@ local function rolesForColor(index, color)
     return rows
 end
 
+local function npcSheetGuid(color)
+    local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_NPC_" .. string.upper(color)] or nil
+    if type(guid) ~= "string" or guid == "" then
+        return nil
+    end
+    return guid
+end
+
 --- @param color string
 --- @return Object|nil
 local function npcSheet(color)
-    local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_NPC_" .. string.upper(color)] or nil
-    if type(guid) ~= "string" or guid == "" then
+    local guid = npcSheetGuid(color)
+    if guid == nil then
         return nil
     end
     return getObjectFromGUID(guid)
@@ -226,18 +234,25 @@ local function assignColor(color, npcKey, elements, index)
     elseif page2Pos ~= nil then
         sheetPos, sheetRot = page2Pos, page2Rot
     end
-    local sheet = npcSheet(color)
-    if sheet ~= nil and sheetPos ~= nil then
-        O.restoreObject(sheet, {
+    local guid = npcSheetGuid(color)
+    if guid ~= nil and sheetPos ~= nil then
+        -- The NPC sheet tile waits in hidden storage. Restoring a bagged object does not
+        -- take it out, so this show is what puts the sheet in front of the player.
+        O.showGuid(guid, {
             position = sheetPos,
             rotation = sheetRot,
             locked = true,
             interactable = true,
-        })
-    elseif sheet == nil then
+        }, function(obj)
+            if obj ~= nil then
+                paintSheet(color, elements)
+            else
+                print("[PcAsNpc] NPC sheet for " .. tostring(color) .. " stayed in storage.")
+            end
+        end)
+    elseif guid == nil then
         print("[PcAsNpc] Missing CSHEET_NPC for " .. tostring(color))
     end
-    paintSheet(color, elements)
 
     local pose, rot = figurePos, figureRot
     if pose == nil then

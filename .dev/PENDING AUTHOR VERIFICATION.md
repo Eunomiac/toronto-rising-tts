@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Assigning an NPC puts their sheet in front of the player
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number.
+
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. Assign an NPC to a connected player. The "could not be filled" notice should stay away, and that seat's NPC sheet should appear in front of them with the character's name on it. Put them back to themselves and the NPC sheet should leave.
+
 #### 🟡 Disconnected player's objects stay in the storage bag
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-811 (objects stored in the hidden-storage bag).
