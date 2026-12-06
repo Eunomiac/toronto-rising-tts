@@ -2735,7 +2735,8 @@ end
 --- The RSL layout fingerprint ignores stage / Scatter occupants, so the commit forces
 --- `RSL.SyncTable` itself — but only when seat-bound inputs changed (TOR-210 / TOR-668).
 --- Narrative presence is part of that key: a present NPC's workshop seat lights stay in
---- storage until layout places them, and the mode pass cannot turn on a light that is still bagged.
+--- storage until layout places them. Step Four also takes those two lights out of the bag
+--- at the figurine, because a mode change cannot turn on a light that is still stored.
 --- When skipped, the layout's light/overlay tail still runs so PC presence lights stay state-derived.
 --- NPC light modes stay on Step Four, because this layout's own light tail skips NPC seats
 --- while the orchestrator is running.
@@ -2863,6 +2864,11 @@ local function reconcileSeatNarrativePresenceFromIntent(intent)
                         end
                     end
                 end
+            end
+            -- The workshop lights stay in the storage bag until something takes them out.
+            -- Turning the mode on does nothing while they are still inside it.
+            if visible and info.physicalSeatAllowed == true then
+                require("lib.figurine_seat_layout").bringOutNpcSeatLights(seatKey)
             end
             L.reconcileForPlayer(seatKey)
         end

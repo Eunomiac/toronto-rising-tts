@@ -49,7 +49,7 @@ You need to see the flame. The remembered position is not something the dashboar
 
 An agent can read `DEBUG.npcSeatLights()` if you paste it. You still need to see the beams beside the chair.
 
-**How to verify:** Save & Play. Seat an NPC at the current table and mark them present. Both of that seat's lights should come out beside the chair and turn on. Mark them out of the scene and the seat should go dark. In the host console, `lua DEBUG.npcSeatLights()` should show those lights as in the world and not contained while the NPC is present.
+**How to verify:** Save & Play. Seat an NPC at the current table and mark them present. Both of that seat's lights should leave the storage bag, appear beside the chair, and turn on. Mark them out of the scene and the seat should go dark. In the host console, `lua DEBUG.npcSeatLights()` should show those lights as in the world and not contained while the NPC is present.
 
 #### 🟡 TOR-833 — Player Standard rolls can be thrown before a difficulty
 
