@@ -1,3 +1,5 @@
+import type { QueuedEffect } from "../src/deck/engine/types";
+
 /**
  * Hard-coded chronicle pin + snapshot bucket for the live Toronto Rising table.
  * Companion and Dashboard always use this; `?session=` is not part of the product URL.
@@ -110,7 +112,7 @@ export type ProjectDraft = {
   incrementUnit: IncrementUnit | "";
   incrementNum: number;
   startDate: ProjectDate | null;
-  projectDie: number;
+  readonly projectDie: number;
   projectDieModifier: number;
   scope: number | null;
   difficulty: number | null;
@@ -170,6 +172,7 @@ export type SessionRecord = {
   createdAt: number;
   storytellerNotices?: StorytellerNotice[];
   awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
+  finalizedDeckQueue?: { roomId?: string; queue: QueuedEffect[] };
 };
 
 export type StorytellerNotice = {
@@ -749,20 +752,23 @@ export function countElapsedIncrements(
   return elapsed;
 }
 
-/**
- * How many of the ten ongoing banner slots should be filled (0–10), from present day.
- * Mirrors TTS `deriveDieAndEnd` elapsed vs duration.
- */
+type ProjectTiming = Pick<ProjectDraft, "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier">;
+
+export function effectiveProjectDie(draft: Pick<ProjectTiming, "projectDie" | "projectDieModifier">): number {
+  return draft.projectDie + (draft.projectDieModifier ?? 0);
+}
+
+export function remainingProjectDie(draft: ProjectTiming, present?: ProjectDate | null): number {
+  return Math.max(0, effectiveProjectDie(draft) - (present ? countElapsedIncrements(draft, present) : 0));
+}
+
+/** A lower remaining Project Die fills more of the ten ongoing banner slots. */
 export function ongoingProgressFilled(
-  draft: Pick<
-    ProjectDraft,
-    "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
-  >,
+  draft: ProjectTiming,
   present: ProjectDate | null | undefined,
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
-  const elapsed = countElapsedIncrements(draft, present);
-  return Math.max(0, Math.min(10, elapsed));
+  return Math.max(0, 10 - remainingProjectDie(draft, present));
 }
 
 /** True when the derived end date is on or before the present-day clock. */
@@ -784,7 +790,7 @@ export function endDateFrom(draft: Pick<
   "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
 >): ProjectDate | null {
   if (!draft.startDate || !draft.incrementUnit) return null;
-  const blocks = draft.projectDie + draft.projectDieModifier;
+  const blocks = effectiveProjectDie(draft);
   if (!Number.isFinite(blocks)) return null;
   let date = { ...draft.startDate };
   const steps = blocks;
@@ -1016,9 +1022,6 @@ export function mergeProjectDraft(
   }
   if (patch.startDate === null) next.startDate = null;
   else if (patch.startDate !== undefined) next.startDate = parseDate(patch.startDate);
-  if (typeof patch.projectDie === "number" && Number.isFinite(patch.projectDie)) {
-    next.projectDie = Math.floor(patch.projectDie);
-  }
   if (typeof patch.projectDieModifier === "number" && Number.isFinite(patch.projectDieModifier)) {
     next.projectDieModifier = Math.floor(patch.projectDieModifier);
   }

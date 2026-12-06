@@ -1,8 +1,51 @@
 import {
   addsDuplicateStakeAdvantage, CHARACTER_LABEL, coerceStakeRows, isCharacterKey,
-  isProjectContributor, lockedProjectPc, stakeAdvantageKey,
+  isProjectContributor, lockedProjectPc, projectCommittedStake, projectContributorStake,
+  requiredStake, sourceStakeQty, stakeAdvantageKey,
   type CharacterKey, type ProjectDraft, type ProjectStakeRow,
 } from "./sessions";
+import { matchLaunchAdvantage, parseAdvantageOptionValue } from "../src/launchRoll";
+import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
+
+/** Commit the rolled Advantage once when an ordinary Win enters the Stake phase. */
+export function withAutomaticLaunchStake(
+  draft: ProjectDraft,
+  owner: CharacterKey,
+  margin: number,
+  advantages?: ChronicleSnapshot["advantages"],
+): ProjectDraft {
+  const selected = parseAdvantageOptionValue(draft.launchAdvantage);
+  if (!selected.name) return draft;
+  const source = selected.source === "coterie" ? "coterie" : owner;
+  const availableAdvantages = advantages?.[source];
+  const recordedFree = (draft.launchOutcome ?? draft.reviewLaunchOutcome)?.pool?.advDots;
+  const matchingAdvantage = availableAdvantages && matchLaunchAdvantage(selected, availableAdvantages);
+  const free = availableAdvantages ? matchingAdvantage?.free : recordedFree;
+  if (free === undefined) return draft;
+
+  const row = { source, name: selected.name, focus: selected.focus, qty: 0 };
+  const key = stakeAdvantageKey(row);
+  const index = draft.stakeRows.findIndex((candidate) => stakeAdvantageKey(candidate) === key);
+  if (draft.stakeRows[index]?.extra) return draft;
+
+  // Leave room for the particular dots the owner and other contributors still have to supply.
+  const standardRows = draft.stakeRows.filter((candidate) => !candidate.extra);
+  const ownerExtra = draft.requiredStakeMods?.[owner] ?? 0;
+  let reserved = Math.max(0, ownerExtra - sourceStakeQty(draft.stakeRows.filter((candidate) => candidate.extra), owner));
+  for (const [contributor, required] of projectContributorStake(draft)) {
+    if (contributor === source) continue;
+    const standard = contributor === owner ? required - ownerExtra : required;
+    reserved += Math.max(0, standard - sourceStakeQty(standardRows, contributor));
+  }
+
+  const existing = draft.stakeRows[index]?.qty ?? 0;
+  const shortfall = Math.max(0, requiredStake(draft, margin) - projectCommittedStake(draft, owner) - reserved);
+  row.qty = existing + Math.min(Math.max(0, Math.floor(free) - existing), shortfall);
+  const stakeRows = [...draft.stakeRows];
+  if (index < 0) stakeRows.push(row);
+  else stakeRows[index] = row;
+  return { ...draft, stakeRows };
+}
 
 function sameStake(a: ProjectStakeRow | undefined, b: ProjectStakeRow | undefined): boolean {
   return a?.qty === b?.qty && a?.extra === b?.extra && a?.customLabel === b?.customLabel;

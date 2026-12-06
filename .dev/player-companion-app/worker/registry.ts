@@ -1,12 +1,18 @@
 import { replaceProjectSessions } from "./projectDebugFixtures";
-import { patchProjectStake } from "./projectStake";
+import { patchProjectStake, withAutomaticLaunchStake } from "./projectStake";
 import { createStorytellerNotice, type NoticeDraft } from "./storytellerNotices";
 import type { QueuedEffect } from "../src/deck/engine/types";
+import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
+import { resolveBroadcastSession } from "../src/deck/engine/broadcastText";
+import { changeProjectDetails, projectTimingBroadcast } from "./projectEffectTiming";
+import { readChronicle } from "./chronicleStore.js";
 import {
   addSession,
   applyComplicationsFinish,
   CHARACTER_KEYS,
+  CHARACTER_LABEL,
   coerceStakeMods,
+  DEFAULT_SESSION_CODE,
   finishedSessions,
   finishSession,
   normalizeProjectStage,
@@ -15,54 +21,68 @@ import {
   stakeRequirementsMet,
   updateSession,
   type SessionRecord,
+  type ProjectDate,
   type TableRollSubject,
 } from "./sessions";
 
 type FinishNotice = ReturnType<typeof finishedSessions>[number];
 
-const INCREMENT_UNITS = ["days", "weeks", "fortnights", "months", "seasons", "years", "decades"] as const;
-
-function applyQueuedProjectEffects(sessions: SessionRecord[], queue: QueuedEffect[]): SessionRecord[] {
+function applyQueuedProjectEffects(
+  sessions: SessionRecord[],
+  queue: QueuedEffect[],
+  actor: string,
+  sourceId: string,
+  presentDay?: ProjectDate | null,
+  sessionNum?: number,
+) {
   const changed = new Map<string, SessionRecord>();
-  for (const entry of queue) {
-    const effect = entry.postGame?.project;
-    if (!effect) continue;
-    const session = changed.get(effect.id) ?? sessions.find((row) => row.id === effect.id);
-    if (!session?.draft || session.status !== "open") continue;
-    const draft = { ...session.draft };
-    switch (effect.op) {
-      case "addStake": {
-        if (normalizeProjectStage(session.stage) !== "complications") break;
-        const additions = coerceStakeMods(effect.additions);
-        draft.requiredStakeMods = coerceStakeMods(draft.requiredStakeMods);
-        for (const key of CHARACTER_KEYS) {
-          if (additions[key]) draft.requiredStakeMods[key] = (draft.requiredStakeMods[key] ?? 0) + additions[key];
-        }
-        if (draft.lateContributors) draft.lateContributors = {
-          ...draft.lateContributors,
-          pcContributors: draft.lateContributors.pcContributors.filter((key) => !draft.requiredStakeMods[key]),
-        };
-        break;
-      }
-      case "addDie": draft.projectDie += effect.amount ?? 0; break;
-      case "halveDie": draft.projectDie = Math.floor(draft.projectDie / 2); break;
-      case "stepUnit": {
-        const position = draft.incrementUnit ? INCREMENT_UNITS.indexOf(draft.incrementUnit) : -1;
-        if (position > 0) draft.incrementUnit = INCREMENT_UNITS[position - 1]!;
-        break;
-      }
-      case "multiplyIncrement": draft.incrementNum *= effect.amount ?? 1; break;
-      case "reduceScope":
-      case "halveScope": {
-        if (draft.scope == null) break;
-        const next = effect.op === "reduceScope" ? draft.scope - 1 : Math.floor(draft.scope / 2);
-        if (next >= 1) draft.scope = next;
-        break;
-      }
+  const finalQueue = queue.map((entry) => {
+    let finalized = sessionNum !== undefined && entry.broadcastMsg
+      ? { ...entry, broadcastMsg: resolveBroadcastSession(entry.broadcastMsg, sessionNum) } : entry;
+    const data = entry.effectData;
+    if (sessionNum !== undefined && entry.helper === "queueConditions" && data &&
+        data.endsAtSession === undefined && typeof data.durationOffset === "number") {
+      finalized = { ...finalized, effectData: {
+        ...data,
+        endsAtSession: sessionNum + data.durationOffset,
+        description: typeof data.description === "string" ? resolveBroadcastSession(data.description, sessionNum) : data.description,
+      } };
     }
+    const effect = entry.postGame?.project;
+    if (!effect) return finalized;
+    const session = changed.get(effect.id) ?? sessions.find((row) => row.id === effect.id);
+    if (!session?.draft || session.status !== "open") return { ...finalized, broadcastMsg: undefined };
+    if (effect.op !== "addStake") {
+      const draft = changeProjectDetails(session.draft, effect, presentDay);
+      if (draft !== session.draft) {
+        changed.set(session.id, { ...session, draft });
+      } else if (effect.op === "stepUnit" && draft.incrementUnit === "days") {
+        const notice = createStorytellerNotice(session, {
+          id: `${sourceId}:${entry.id}:minimum-increment`,
+          literal: true,
+          text: `Breakthrough cannot reduce the Increment of '${draft.title}' below Days. Decide how to resolve ${actor}'s Complication.`,
+        }, sessions);
+        if (notice) changed.set(session.id, { ...session, storytellerNotices: [...(session.storytellerNotices ?? []), notice] });
+      }
+      return {
+        ...finalized,
+        broadcastMsg: projectTimingBroadcast(session.draft, draft, effect, actor, CHARACTER_LABEL[session.charKey], finalized.broadcastMsg),
+      };
+    }
+    if (normalizeProjectStage(session.stage) !== "complications") return { ...finalized, broadcastMsg: undefined };
+    const draft = { ...session.draft, requiredStakeMods: coerceStakeMods(session.draft.requiredStakeMods) };
+    const additions = coerceStakeMods(effect.additions);
+    for (const key of CHARACTER_KEYS) {
+      if (additions[key]) draft.requiredStakeMods[key] = (draft.requiredStakeMods[key] ?? 0) + additions[key];
+    }
+    if (draft.lateContributors) draft.lateContributors = {
+      ...draft.lateContributors,
+      pcContributors: draft.lateContributors.pcContributors.filter((key) => !draft.requiredStakeMods[key]),
+    };
     changed.set(session.id, { ...session, draft });
-  }
-  return sessions.map((session) => changed.get(session.id) ?? session);
+    return finalized;
+  });
+  return { sessions: sessions.map((session) => changed.get(session.id) ?? session), queue: finalQueue };
 }
 
 /**
@@ -71,7 +91,7 @@ function applyQueuedProjectEffects(sessions: SessionRecord[], queue: QueuedEffec
  * warm by the dashboard host socket under an older class body.
  */
 export class SessionRegistryV2 implements DurableObject {
-  constructor(private readonly ctx: DurableObjectState) {}
+  constructor(private readonly ctx: DurableObjectState, private readonly env: { SESSION_PINS?: KVNamespace } = {}) {}
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -162,11 +182,23 @@ export class SessionRegistryV2 implements DurableObject {
         notices?: NoticeDraft[];
         queue?: QueuedEffect[];
         target?: TableRollSubject;
+        sessionNum?: number;
+        presentDay?: ProjectDate;
       };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
+      const chronicle = (body.target?.rollType === "launch" || body.queue?.length) && this.env.SESSION_PINS
+        ? await readChronicle(this.env, DEFAULT_SESSION_CODE).catch((error: unknown) => {
+          console.warn("Could not read the current chronicle for Deck effects.", error);
+          return null;
+        }) as ChronicleSnapshot | null
+        : null;
       const before = await this.read();
       const existing = before.find((session) => session.id === body.sessionId);
       if (!existing) return Response.json({ error: "Unknown session" }, { status: 404 });
+      const storedQueue = existing.finalizedDeckQueue;
+      if (storedQueue && storedQueue.roomId === body.roomId) {
+        return Response.json({ ok: true, session: existing, queue: storedQueue.queue });
+      }
 
       // Project-embedded decks resolve into Stake / Ongoing / Failure — they are not
       // "finished table-roll" sessions for the Dashboard apply queue.
@@ -175,13 +207,19 @@ export class SessionRegistryV2 implements DurableObject {
             (body.roomId && existing.deckRoomId && body.roomId !== existing.deckRoomId)) {
           return Response.json({ ok: true, session: existing });
         }
-        const updated = applyQueuedProjectEffects(before, body.queue ?? []);
+        const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
+          CHARACTER_LABEL[existing.charKey], body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
+          body.sessionNum ?? chronicle?.sessionNum);
         const current = updated.find((session) => session.id === existing.id) ?? existing;
         const resolved = applyComplicationsFinish(current, {
           complicationsTotal: body.finalTotal ?? null,
           adjustedMargin: body.adjustedMargin ?? null,
         });
-        if (body.target && body.roomId && body.queue?.some((entry) => entry.effectData)) {
+        resolved.finalizedDeckQueue = { roomId: body.roomId, queue };
+        if (resolved.draft && resolved.stage === "stake" && resolved.subject.result === "Win") {
+          resolved.draft = withAutomaticLaunchStake(resolved.draft, resolved.charKey, resolved.subject.margin, chronicle?.advantages);
+        }
+        if (body.target && body.roomId && queue.some((entry) => entry.effectData || entry.broadcastMsg)) {
           resolved.awaitingDeckEffects = [...(existing.awaitingDeckEffects ?? []), {
             roomId: body.roomId, finalTotal: body.finalTotal ?? null, subject: body.target,
           }];
@@ -192,22 +230,27 @@ export class SessionRegistryV2 implements DurableObject {
             const notice = createStorytellerNotice(existing, draft, before, createdAt);
             return notice ? [notice] : [];
           });
-          resolved.storytellerNotices = [...(existing.storytellerNotices ?? []), ...notices];
+          resolved.storytellerNotices = [...(resolved.storytellerNotices ?? []), ...notices];
         }
         const list = updateSession(updated, body.sessionId, resolved);
         await this.ctx.storage.put("sessions", list);
         const finished = finishedSessions(list).find((session) => session.roomId === body.roomId);
         if (finished) this.broadcast(finished);
-        return Response.json({ ok: true, session: resolved });
+        return Response.json({ ok: true, session: resolved, queue });
       }
 
       const already = existing.status === "finished";
       if (already) return Response.json({ ok: true });
-      const list = finishSession(applyQueuedProjectEffects(before, body.queue ?? []), body.sessionId, body.finalTotal ?? null);
+      const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
+        CHARACTER_LABEL[existing.charKey], body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
+        body.sessionNum ?? chronicle?.sessionNum);
+      const list = updateSession(finishSession(updated, body.sessionId, body.finalTotal ?? null), body.sessionId, {
+        finalizedDeckQueue: { roomId: body.roomId, queue },
+      });
       await this.ctx.storage.put("sessions", list);
       const notice = finishedSessions(list).find((session) => session.sessionId === body.sessionId);
       if (notice) this.broadcast(notice);
-      return Response.json({ ok: true });
+      return Response.json({ ok: true, queue });
     }
 
     if (request.method === "POST" && url.pathname === "/add-storyteller-notice") {

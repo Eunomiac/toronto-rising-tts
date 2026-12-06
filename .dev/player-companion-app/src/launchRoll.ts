@@ -1,5 +1,8 @@
 /** Project Launch roll math (R21). Normal dice only — no hunger. */
 
+import type { ProjectDraft, ProjectLaunchPool } from "../worker/sessions";
+import type { ChronicleAdvantage, ChroniclePcSlice, ChronicleSnapshot } from "./chronicleSnapshot";
+
 export type LaunchDieFace = "blank" | "success" | "crit";
 
 export type LaunchDieResult = {
@@ -39,6 +42,65 @@ export type LaunchPoolSummaryInput = {
   launchModifier: number;
   difficulty: number;
 };
+
+export function formatSkillLabel(skill: string): string {
+  return skill
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/^./, (char) => char.toUpperCase());
+}
+
+export function titleCaseWords(value: string): string {
+  return value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .split(/[\s_|-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+export function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
+  const base = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
+  return coterie ? `coterie|${base}` : base;
+}
+
+export function parseAdvantageOptionValue(value: string): {
+  source: "pc" | "coterie";
+  name: string;
+  focus: string;
+} {
+  const coterie = value.startsWith("coterie|");
+  const [name = "", focus = ""] = (coterie ? value.slice("coterie|".length) : value).split("|");
+  return { source: coterie ? "coterie" : "pc", name, focus };
+}
+
+export function matchLaunchAdvantage(
+  selected: Pick<ChronicleAdvantage, "name" | "focus">,
+  advantages: readonly ChronicleAdvantage[],
+): ChronicleAdvantage | undefined {
+  return advantages.find(({ name, focus }) => name === selected.name && focus.trim() === selected.focus.trim());
+}
+
+export function projectLaunchPool(
+  draft: Pick<ProjectDraft, "launchSkill" | "launchAdvantage" | "specialty" | "launchModifier">,
+  owner: string,
+  snapshot: Pick<ChronicleSnapshot, "advantages"> & {
+    pcs: Readonly<Record<string, Pick<ChroniclePcSlice, "skills">>>;
+  } | null,
+): ProjectLaunchPool {
+  const selected = parseAdvantageOptionValue(draft.launchAdvantage);
+  const coterie = selected.source === "coterie";
+  const advantage = matchLaunchAdvantage(selected, snapshot?.advantages[coterie ? "coterie" : owner] ?? []);
+  const focus = selected.focus.trim();
+  const name = titleCaseWords(selected.name || "Advantage");
+  return {
+    skillName: formatSkillLabel(draft.launchSkill || "etiquette"),
+    skillDots: snapshot?.pcs[owner]?.skills[draft.launchSkill] ?? 0,
+    advLabel: `${coterie ? "Coterie " : ""}${name}${focus ? `: ${titleCaseWords(focus)}` : ""}`,
+    advDots: advantage?.free ?? 0,
+    specialty: draft.specialty,
+    launchModifier: draft.launchModifier,
+  };
+}
 
 /** Shared normal-die body + face glyphs (stacked in the UI). */
 export const STANDARD_DIE_BODY_SRC = "/assets/icons/dice/standard/standard-die-body.svg";

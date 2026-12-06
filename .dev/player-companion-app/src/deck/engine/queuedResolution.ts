@@ -1,6 +1,7 @@
 import { queueFace, tableEffect, type QueueChoice, type QueuedProjectChange } from "./queueRules";
 import { CHARACTER_KEYS, CHARACTER_LABEL, isCharacterKey, type ProjectStakeMods } from "../../../worker/sessions";
 import { EMPTY_SHEET, statusDecision } from "./sheet";
+import { resolveBroadcastSession } from "./broadcastText";
 import type { CardInstance, DeckPrompt, GameState, QueuedEffect } from "./types";
 import type { Rng } from "./game";
 
@@ -25,6 +26,21 @@ const questions: Record<QueueChoice, string> = {
   domainBenefit: "Choose a Domain Control benefit to reduce.",
 };
 
+const choiceGuidance: Readonly<Partial<Record<string, string | readonly [string, string]>>> = {
+  Absolution: "The chosen Beast or Debilitation effect will be cleared once this game ends.",
+  Breakthrough: ["The chosen Project’s time Increment will drop one step.", "The chosen Project’s Die will be halved, rounded down."],
+  Cathexis: "You must confront this NPC before <PROJECT.title> resolves, or the Project fails.",
+  "Crisis Management": ["Halve that Project’s Die, rounded down, then Rush it.", "The Storyteller will prepare a Rush attempt for you against the chosen Project."],
+  "Guilt By Association": ["Choose among the highest tied Status Advantages. The chosen Status drops by one dot until the end of the Session after next.", "Choose among the highest tied Status Advantages. The chosen Status drops by two dots until the end of the Session after next."],
+  "Heavy Lies the Crown": "Whoever you choose must also spend Willpower whenever you spend it to reroll, until the end of the next Session.",
+  "Immortal Clay": ["Discard the chosen Conviction and design its replacement.", "Work with the Storyteller to replace the chosen Chronicle Tenet."],
+  "In A Bind": ["The chosen coterie-mate must stake one Advantage dot on <PROJECT.title> or the Project fails.", "One coterie-mate can stake both required dots, or two can stake one each. <PROJECT.title> fails if they cannot cover both dots."],
+  "Irresistible Opportunity": ["You receive +4 on the rolls for your attempt to Hijack or Loot that Project.", "The Storyteller will prepare your attempt to Hijack or Loot the chosen Project."],
+  "Mental Block": ["You cannot use the chosen Power until the end of the Session after next.", "You cannot use any Powers from the chosen Discipline until the end of the Session after next."],
+  "Prolonged Absence": "The chosen benefit drops one tier until the end of the Session after next. A Minor benefit is suspended entirely.",
+  "Under the Bus": ["Their player draws and resolves a Complication with Value zero.", "Their player draws, enhances, and resolves a Complication with Value zero."],
+};
+
 function playerKey(g: GameState) {
   const owner = g.projects.find((project) => project.current)?.ownerKey;
   const label = g.target.playerLabel.toLowerCase();
@@ -42,8 +58,15 @@ function options(g: GameState, choice: QueueChoice): Option[] {
   switch (choice) {
     case "condition":
       return (sheet.conditions ?? []).map(({ id, title }) => ({ id, label: title, vars: { "CHOSEN_CONDITION.name": title } }));
-    case "domainBenefit":
-      return (sheet.domainBenefits ?? []).map(({ id, label }) => ({ id, label, vars: { "CHOSEN_BENEFIT.districtName": label } }));
+    case "domainBenefit": {
+      const consequences = { minor: "suppressed", major: "reduced from Major to Minor", full: "reduced from Full to Major" };
+      return (sheet.domainBenefits ?? []).map(({ id, label, tier }) => ({
+        id, label: tier ? `${label} (${tier[0]?.toUpperCase()}${tier.slice(1)})` : label, vars: {
+          "CHOSEN_BENEFIT.districtName": label,
+          "CHOSEN_BENEFIT.consequence": tier ? consequences[tier] : "reduced by one tier",
+        },
+      }));
+    }
     case "randomProject":
     case "project": {
       const active = g.projects.filter((project) => !project.current);
@@ -106,7 +129,10 @@ export function prepareQueuedResolution(
     "PC.fullName": g.target.playerLabel,
     "PROJECT.title": project?.title || "this Project",
   };
-  const render = (text: string) => text.replace(/<([^>]+)>/g, (_, key: string) => vars[key] ?? "");
+  const sessionNum = g.sheet?.sessionNum;
+  const render = (text: string) => resolveBroadcastSession(
+    text.replace(/<([^>]+)>/g, (_, key: string) => vars[key] ?? ""), sessionNum,
+  );
   const choice = face.choice === "stakeTwo" && !project ? undefined : face.choice;
   let answers = saved;
   let prompt: DeckPrompt | undefined;
@@ -117,6 +143,7 @@ export function prepareQueuedResolution(
     const text = choice === "npc";
     if (!text && pool.length < count) {
       if (choice === "project" || choice === "randomProject" || choice === "status" ||
+          (choice === "domainBenefit" && g.sheet?.domainBenefits !== undefined) ||
           (choice === "condition" && sheetHasConditions(g))) return {};
       if (choice !== "condition" && choice !== "knownProject" && choice !== "domainBenefit") return {};
       pendingManualChoice = true;
@@ -136,9 +163,12 @@ export function prepareQueuedResolution(
       });
       if (text) vars["CHOSEN_NPC.fullName"] = answers[0] ?? "";
     } else if (!pendingManualChoice) {
+      const guidance = choiceGuidance[card.name];
+      const detail = typeof guidance === "string" ? guidance : guidance?.[version === "enhanced" ? 1 : 0];
       prompt = {
         cardId: card.publicId,
         text: questions[choice],
+        ...(detail && { subtext: render(detail) }),
         options: pool.map(({ id, label }) => ({ id, label })),
         selectCount: count,
         input: text ? "text" : "select",
@@ -162,7 +192,7 @@ export function prepareQueuedResolution(
         projectChange = { id: projectId, op: "addStake", additions };
       }
     } else {
-      projectChange = { id: projectId, op: projectEffect.op, amount: projectEffect.amount };
+      projectChange = { id: projectId, op: projectEffect.op, amount: projectEffect.amount, followUp: projectEffect.followUp };
     }
   }
   const notice = projectChange?.op === "addStake" ? undefined : pendingManualChoice
@@ -176,7 +206,7 @@ export function prepareQueuedResolution(
     styles: card.category === "Benefit" ? [version, "benefit"] : [version],
     listDisplay: prompt || pendingManualChoice ? card.name : render(face.display),
     broadcastMsg: prompt || pendingManualChoice || !face.broadcast ? "" : render(face.broadcast),
-    ...(prompt || pendingManualChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers)),
+    ...(prompt || pendingManualChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers, sessionNum)),
     ...(!prompt && (notice || projectChange) ? {
       postGame: {
         notice: notice || undefined,

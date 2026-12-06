@@ -235,6 +235,7 @@ function P.seatView(pid)
         triggerLabel = PC.triggerLabel(card.removalTrigger),
         duration = card.duration or "",
         mechanic = cardMechanic(card),
+        domainControl = card.domainControl,
       }
     end
   end
@@ -458,6 +459,14 @@ function P.addCard(color, fields)
   else
     duration = text(duration, 240)
   end
+  local domainControl = nil
+  if type(fields.domainControl) == "table" then
+    if fields.domainControl.all == true then
+      domainControl = { all = true }
+    elseif type(fields.domainControl.district) == "string" and fields.domainControl.district ~= "" then
+      domainControl = { district = text(fields.domainControl.district, 160) }
+    end
+  end
   list[#list + 1] = {
     id = id,
     seq = seq,
@@ -473,6 +482,7 @@ function P.addCard(color, fields)
     mechanic = mechanicId,
     ownsMechanic = owns,
     durationRule = durationRule,
+    domainControl = domainControl,
   }
   recheckSavedTriggers(list)
   writeList(pid, list)

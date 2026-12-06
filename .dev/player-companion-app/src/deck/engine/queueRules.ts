@@ -8,6 +8,7 @@ export type QueueChoice =
 type ProjectChange = {
   op: "addDie" | "halveDie" | "stepUnit" | "multiplyIncrement" | "reduceScope" | "halveScope";
   amount?: number;
+  followUp?: "rush";
 };
 
 export type ProjectEffect = (ProjectChange & { target: "current" | "chosen" }) |
@@ -18,7 +19,7 @@ export type QueuedProjectChange = (ProjectChange | { op: "addStake"; additions: 
 type TableEffect =
   | { kind: "tracker"; tracker: "health" | "willpower" | "humanity" | "hunger"; amount: number | "all"; damageType?: "aggravated" | "superficial" }
   | { kind: "xp"; amount: number }
-  | { kind: "condition"; durationOffset: number; description: string; mechanics?: string }
+  | { kind: "condition"; durationOffset: number; description: string; mechanics?: string; domainControl?: "chosen" | "all" }
   | { kind: "clearConditions" | "clanCompulsion" };
 
 export type QueueFace = {
@@ -72,20 +73,24 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "A Moment of Inspiration": {
     base: {
       display: "Heal Willpower",
+      broadcast: "<PC> heals all Superficial Willpower damage.",
       tts: { kind: "tracker", tracker: "willpower", amount: "all", damageType: "superficial" },
     },
     enhanced: {
       display: "Heal Willpower",
+      broadcast: "<PC> heals one point of Superficial Willpower damage.",
       tts: { kind: "tracker", tracker: "willpower", amount: -1, damageType: "superficial" },
     },
   },
   "Absolution": {
     base: {
       display: "Clear \"Beast\" & \"Debilitation\" Complications",
+      broadcast: "<PC> clears all active Beast and Debilitation effects.",
       tts: { kind: "clearConditions" },
     },
     enhanced: {
       display: "Clear <CHOSEN_CONDITION.name>",
+      broadcast: "<PC> clears the <CHOSEN_CONDITION.name> Condition.",
       choice: "condition",
       tts: { kind: "clearConditions" },
     },
@@ -133,9 +138,9 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "Cathexis": {
     base: {
       display: "Confront <CHOSEN_NPC.fullName> Before the Project Resolves",
-      broadcast: "<PC> must confront <CHOSEN_NPC.fullName> before <PROJECT.title> resolves, or the Project fails.",
+      broadcast: "<PC> must confront the chosen NPC before <PROJECT.title> resolves, or the Project fails.",
       choice: "npc",
-      notice: "Record the confrontation requirement before the Project resolves.",
+      notice: "Record that <PC.fullName> must confront <CHOSEN_NPC.fullName> before '<PROJECT.title>' resolves or the Project fails.",
     },
     enhanced: {
       display: "Storyteller Chooses an NPC to Confront",
@@ -185,7 +190,7 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       broadcast: "<PC> halves the Project Die of <CHOSEN_PROJECT.owner.fullName>'s '<CHOSEN_PROJECT.title>' Project and prepares to Rush it.",
       choice: "project",
       notice: "Prepare a Rush attempt by <PC.fullName> against <CHOSEN_PROJECT.owner.fullName>'s '<CHOSEN_PROJECT.title>' Project.",
-      project: { op: "halveDie", target: "chosen" },
+      project: { op: "halveDie", target: "chosen", followUp: "rush" },
     },
     enhanced: {
       display: "Rush <CHOSEN_PROJECT.owner.fullName>'s \"<CHOSEN_PROJECT.title>\" Project",
@@ -269,11 +274,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "Favors": {
     base: {
       display: "Resolve a Minor Boon",
-      notice: "Resolve a Minor Boon.",
+      broadcast: "<PC> will cash in a Minor Boon or owe one to a random NPC if they have none.",
+      notice: "Help <PC.fullName> cash in a Minor Boon. If they have none, randomly choose an NPC they now owe a Minor Boon.",
     },
     enhanced: {
       display: "Resolve a Major Boon",
-      notice: "Resolve a Major Boon.",
+      broadcast: "<PC> will cash in a Major Boon or owe one to a random NPC if they have none.",
+      notice: "Help <PC.fullName> cash in a Major Boon. If they have none, randomly choose an NPC they now owe a Major Boon.",
     },
   },
   "Field Work": {
@@ -333,7 +340,7 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "Change a Conviction",
       broadcast: "<PC> will replace the Conviction '<CHOSEN_CONVICTION.name>'.",
       choice: "conviction",
-      notice: "Work with the player to replace the selected Conviction.",
+      notice: "Work with <PC.fullName> to replace the Conviction '<CHOSEN_CONVICTION.name>'.",
     },
     enhanced: {
       display: "Change a Chronicle Tenet",
@@ -475,14 +482,14 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "Prolonged Absence": {
     base: {
       display: "Reduce <CHOSEN_BENEFIT.districtName>'s Domain Control Benefit",
-      broadcast: "<PC>'s Domain Control benefit in <CHOSEN_BENEFIT.districtName> is reduced one tier until the end of the Session after next.",
+      broadcast: "<PC>'s Domain Control benefit in <CHOSEN_BENEFIT.districtName> is <CHOSEN_BENEFIT.consequence> until the end of the Session after next.",
       choice: "domainBenefit",
-      notice: "Reduce Domain Control in <CHOSEN_BENEFIT.districtName> by one tier.",
+      tts: { kind: "condition", durationOffset: 2, domainControl: "chosen", description: "Reduce the chosen Domain Control benefit by one tier. Suppress a Minor benefit." },
     },
     enhanced: {
       display: "Lose All Domain Control Benefits",
-      broadcast: "All Domain Control benefits of <PC>'s domain are suppressed until the end of the Session after next.",
-      notice: "Suppress all Domain Control benefits for the Condition’s duration.",
+      broadcast: "All of <PC>'s Domain Control benefits are suppressed until the end of the Session after next.",
+      tts: { kind: "condition", durationOffset: 2, domainControl: "all", description: "Suppress all Domain Control benefits." },
     },
   },
   "Pyrrhic Victory": {
@@ -550,11 +557,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "The Beast Despotic": {
     base: {
       display: "Suffer the Prey Exclusion Flaw",
-      notice: "Choose the class of prey barred by <PC.fullName>'s Prey Exclusion flaw. Save the choice for Tabletop Simulator.",
+      broadcast: "<PC> cannot feed on one class of prey chosen by the Storyteller until the end of the Session after next.",
+      notice: "Choose the class of prey <PC.fullName> cannot feed on until the end of the Session after next. Record it as Prey Exclusion.",
     },
     enhanced: {
       display: "Suffer the Prey Exclusion Flaw",
-      notice: "Choose the only class of prey <PC.fullName> can feed on with Prey Exclusion active. Save the choice for Tabletop Simulator.",
+      broadcast: "<PC> can feed only on the class of prey chosen by the Storyteller until the end of the Session after next.",
+      notice: "Choose the only class of prey <PC.fullName> can feed on until the end of the Session after next. Record it as Prey Exclusion.",
     },
   },
   "The Beast Insatiable": {
@@ -646,13 +655,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "<CHOSEN_PC.fullName> Must Draw a Complication",
       broadcast: "<CHOSEN_PC.fullName> will draw and resolve a zero-value Complication in Tabletop Simulator.",
       choice: "pc",
-      notice: "Have the selected coterie-mate draw and resolve a zero-value Base Complication.",
+      notice: "Have <CHOSEN_PC.fullName> draw and resolve a zero-value Base Complication in Tabletop Simulator.",
     },
     enhanced: {
       display: "<CHOSEN_PC.fullName> Must Draw an Enhanced Complication",
       broadcast: "<CHOSEN_PC.fullName> will draw and resolve a zero-value Enhanced Complication in Tabletop Simulator.",
       choice: "pc",
-      notice: "Have the selected coterie-mate draw and resolve a zero-value Enhanced Complication.",
+      notice: "Have <CHOSEN_PC.fullName> draw and resolve a zero-value Enhanced Complication in Tabletop Simulator.",
     },
   },
   "Weight of the World": {
@@ -679,23 +688,28 @@ export function tableEffect(
   version: "base" | "enhanced",
   render: (template: string) => string,
   answers?: string[],
+  sessionNum?: number,
 ): Pick<QueuedEffect, "helper" | "effectData"> {
   const effect = face.tts;
   if (!effect) return { helper: "queueNote" };
   const title = version === "enhanced" ? `${name} (Enhanced)` : name;
   switch (effect.kind) {
     case "tracker":
-      return { helper: "queueTracker", effectData: { tracker: effect.tracker, amount: effect.amount, damageType: effect.damageType } };
+      return { helper: "queueTracker", effectData: { tracker: effect.tracker, amount: effect.amount, damageType: effect.damageType,
+        ...(effect.amount === "all" || effect.amount < 0 ? { actor: render("<PC>") } : {}) } };
     case "xp":
       return { helper: "queueXP", effectData: { amount: effect.amount, note: title } };
     case "condition":
       return { helper: "queueConditions", effectData: {
         title, durationOffset: effect.durationOffset, description: render(face.broadcast || effect.description),
+        ...(sessionNum === undefined ? {} : { endsAtSession: sessionNum + effect.durationOffset }),
         mechanics: effect.mechanics ? render(effect.mechanics) : "",
+        ...(effect.domainControl === "all" ? { domainControl: { all: true } } : {}),
+        ...(effect.domainControl === "chosen" && answers?.[0] ? { domainControl: { district: answers[0] } } : {}),
         style: name.startsWith("The Beast") ? "theBeast" : "debilitation",
       } };
     case "clearConditions":
-      return { helper: "clearConditions", effectData: { conditionId: answers?.[0] } };
+      return { helper: "clearConditions", effectData: { conditionId: answers?.[0], actor: render("<PC>") } };
     case "clanCompulsion":
       return { helper: "clanCompulsion", effectData: {} };
   }

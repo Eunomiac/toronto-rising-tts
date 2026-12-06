@@ -37,6 +37,8 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 **How to verify:** Once the updated Companion is running, restart the Storyteller Dashboard and use Save & Play. Finish a game with **A Matter of Pride** in the queue. Click **Apply** for that game on the Dashboard. Confirm the roll margin changes and the PC's sheet shows one point of Aggravated Willpower damage for Base or two for Enhanced. Check the Tabletop Simulator console for the matching broadcast. For **Ennui**, check that the Humanity track shrinks for the duration of the Condition.
 
+After updating the Companion and restarting the Storyteller Dashboard, use Save & Play. Finish a web Deck of Complications game with Prolonged Absence targeting a Minor benefit. Apply it from the Dashboard. Confirm that the Condition gives the numbered expiry Session and that the benefit is unavailable while the Condition is active. Remove the Condition or reach its expiry and confirm that the benefit returns. Apply a game that delays or advances a PC Project and check that the Tabletop Simulator broadcast gives both end dates.
+
 #### 🔴 TOR-831 — Chronicle snapshot sends Background/Merit category and skill specialties
 
 **How to verify:** Save & Play so the projects snapshot includes advantage `category`. Restart or refresh the Storyteller Dashboard so it can push a live chronicle snapshot. On the companion Project Dashboard, open a Submitted project as Storyteller. In the Skill dropdown, a skill that has specialties should list them after the rating (for example Investigation (2) (Dead-Reckoning)). In the Advantage dropdown, Backgrounds should sort above Merits, and Merits should look italic and a bit dimmer.

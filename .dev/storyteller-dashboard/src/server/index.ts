@@ -31,6 +31,7 @@ import type { OfflineOp } from "../shared/ttsOffline.js";
 import { playerMapPinConfigFromEnv, startPlayerMapPinRelay } from "./playerMapPins.js";
 import {
   chroniclePushConfigFromEnv,
+  worldSessionNum,
   maybePushChronicleFromStore,
 } from "./chronicleSnapshotPush.js";
 import { parseGenerateImageRequest, parseGenerateNpcRequest, parseRerollFieldRequest } from "../shared/npc.js";
@@ -121,6 +122,7 @@ const npcStats = dashboardBackupDir.then((backupDir) => createDataFileStore<NpcS
 const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
 const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
 const chroniclePushConfig = chroniclePushConfigFromEnv();
+let lastWorldSessionNum: number | undefined;
 const publicDir = path.join(distDir, "public");
 const isDev = process.argv.includes("--dev");
 
@@ -567,7 +569,12 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       sendJson(response, 400, { error: "Request must include a world payload." });
       return;
     }
+    const sessionNum = worldSessionNum(world);
     await ttsOffline.writeWorld(world, bridgeMode !== undefined ? { bridgeMode } : {});
+    if (sessionNum !== undefined && sessionNum !== lastWorldSessionNum) {
+      lastWorldSessionNum = sessionNum;
+      void maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, "live");
+    }
     sendJson(response, 200, { ok: true });
     return;
   }

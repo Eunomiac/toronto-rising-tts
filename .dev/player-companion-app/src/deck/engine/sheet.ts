@@ -15,12 +15,14 @@ export interface DeckDiscipline {
 }
 
 export interface DeckSheet {
+  sessionNum?: number;
+  presentDay?: { year: number; month: number; day: number };
   status: DeckStatus[];
   convictions: string[];
   tenets: string[];
   disciplines: DeckDiscipline[];
   conditions?: { id: string; title: string }[];
-  domainBenefits?: { id: string; label: string }[];
+  domainBenefits?: { id: string; label: string; tier?: "minor" | "major" | "full" }[];
 }
 
 const DISCIPLINE_LABELS: Record<string, string> = {
@@ -95,9 +97,11 @@ export function sheetFromChronicle(doc: unknown, charKey: string): DeckSheet {
         !["theBeast", "debilitation"].includes(String(row.displayType))) return [];
     return [{ id: row.id, title: row.title }];
   }) : undefined;
-  const domainBenefits = Array.isArray(pc.domainControl) ? pc.domainControl.flatMap((row) => {
+  const domainBenefits: DeckSheet["domainBenefits"] = Array.isArray(pc.domainControl) ? pc.domainControl.flatMap((row) => {
     if (!isRecord(row) || typeof row.district !== "string" || row.isSuspended) return [];
-    return [{ id: row.district, label: row.district }];
+    const tier = row.tier;
+    if (tier !== "minor" && tier !== "major" && tier !== "full") return [];
+    return [{ id: row.district, label: row.district, tier }];
   }) : undefined;
   const convictions = Array.isArray(pc.convictions)
     ? pc.convictions.filter((line): line is string => typeof line === "string" && line !== "")
@@ -124,5 +128,9 @@ export function sheetFromChronicle(doc: unknown, charKey: string): DeckSheet {
     })
     .sort((a, b) => DISCIPLINE_ORDER.indexOf(a.key) - DISCIPLINE_ORDER.indexOf(b.key))
     .map(({ name, powers }) => ({ name, powers }));
-  return { status, convictions, tenets, disciplines, conditions, domainBenefits };
+  const sessionNum = typeof doc.sessionNum === "number" && Number.isSafeInteger(doc.sessionNum) ? doc.sessionNum : undefined;
+  const day = doc.presentDay;
+  const presentDay = isRecord(day) && typeof day.year === "number" && typeof day.month === "number" && typeof day.day === "number"
+    ? { year: day.year, month: day.month, day: day.day } : undefined;
+  return { status, convictions, tenets, disciplines, conditions, domainBenefits, sessionNum, presentDay };
 }

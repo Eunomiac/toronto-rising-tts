@@ -37,9 +37,11 @@ local function applyTracker(color, data)
         if not pid then return err end
         local superficial = tonumber(S.getStateVal("playerData", pid, "stats", which, "superficial")) or 0
         local healing = data.amount == "all" and superficial or math.min(superficial, -amount)
-        if healing <= 0 then return nil end
+        if healing <= 0 then return nil, false end
         require("lib.pc_stats").applyDamageOrHeal(color, which, -healing, 0)
-        return nil, tostring(healing) .. " point(s) of Superficial " .. which .. " damage healed."
+        local actor = type(data.actor) == "string" and data.actor or "The player"
+        return nil, actor .. " heals " .. tostring(healing) .. (healing == 1 and " point" or " points")
+            .. " of Superficial " .. which .. " damage."
     end
     local superficial = data.damageType == "aggravated" and 0 or amount
     local aggravated = data.damageType == "aggravated" and amount or 0
@@ -65,18 +67,23 @@ local function applyCondition(color, data, source)
     end
     local session = math.floor(tonumber(S.getStateVal("sessionNum")) or 1)
     local offset = math.floor(tonumber(data.durationOffset) or 1)
+    local deckExpiry = tonumber(data.endsAtSession)
+    if data.durationKind ~= "Manual" and deckExpiry ~= nil and session > deckExpiry then
+        return nil, false
+    end
     local PC = require("core.personal_conditions")
     local fields = {
         title = title,
         description = type(data.description) == "string" and data.description or "",
         displayType = type(data.style) == "string" and data.style or "general",
         displayOnSheet = true,
+        domainControl = data.domainControl,
     }
     if data.durationKind == "Manual" then
         fields.kind = "Manual"
     else
         fields.kind = "EndOfSession"
-        fields.session = session + math.max(0, offset)
+        fields.session = deckExpiry ~= nil and math.floor(deckExpiry) or session + math.max(0, offset)
     end
     local mechanics = {}
     for id in mechanic:gmatch("[^,]+") do
@@ -106,8 +113,9 @@ local function clearConditions(color, data)
             removed[#removed + 1] = condition.title
         end
     end
-    if #removed > 0 then return nil, "Absolution clears " .. table.concat(removed, ", ") .. "." end
-    return nil
+    if #removed == 0 then return nil, false end
+    local actor = type(data.actor) == "string" and data.actor or "The player"
+    return nil, actor .. " clears " .. table.concat(removed, ", ") .. "."
 end
 
 local function applyOne(color, item, source)

@@ -125,8 +125,9 @@ function validatePcSlice(value, where) {
 
 export function validateChronicleSnapshot(body, sessionCode) {
   if (!isRecord(body)) return 'Body must be an object';
-  const topErr = expectKeys('snapshot', body, TOP_KEYS);
+  const topErr = expectKeys('snapshot', body, Object.hasOwn(body, 'sessionNum') ? [...TOP_KEYS, 'sessionNum'] : TOP_KEYS);
   if (topErr) return topErr;
+  if (body.sessionNum !== undefined && !Number.isSafeInteger(body.sessionNum)) return 'sessionNum must be an integer';
   if (body.schemaVersion !== 1) return 'schemaVersion must be 1';
   if (body.sessionCode !== sessionCode) return 'sessionCode mismatch';
   if (typeof body.updatedAt !== 'string' || !body.updatedAt) return 'updatedAt is required';

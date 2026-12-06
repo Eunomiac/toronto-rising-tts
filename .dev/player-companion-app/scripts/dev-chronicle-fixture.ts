@@ -1,53 +1,24 @@
 /**
  * Offline chronicle fixture for local Vite when no Dashboard push has landed yet.
  * Lets Project Launch UI exercise present-day, skills, and advantages without wrangler.
- * Convictions, tenets, disciplines, and advantages are copied from the live table
- * snapshot so deck prompts can be tried before a Dashboard push lands locally.
- * Source file: scripts/dev-chronicle-stock.json
+ * Launch skills and specialties come from the repository PC sheet export.
+ * Other traits are copied from the live table snapshot for local deck prompts.
+ * Sources: lib/json/PCS.json and scripts/dev-chronicle-stock.json.
  */
 
 import stock from "./dev-chronicle-stock.json";
+import pcExport from "../../../lib/json/PCS.json";
 
 const CHAR_KEYS = ["fomorach", "rashid", "lordLucien", "aishe", "blackCaesar"] as const;
 
 type CharKey = (typeof CHAR_KEYS)[number];
 
-const LABELS: Record<CharKey, { label: string; color: string; clan: string }> = {
-  fomorach: { label: "Fomórach", color: "Purple", clan: "Gangrel" },
-  rashid: { label: "Rashid", color: "Blue", clan: "Banu Haqim" },
-  lordLucien: { label: "Lord Lucien", color: "Orange", clan: "Ventrue" },
-  aishe: { label: "Aishe", color: "Pink", clan: "Ravnos" },
-  blackCaesar: { label: "Black Caesar", color: "Teal", clan: "Ministry" },
-};
-
-const SKILL_DEFAULTS: Record<string, number> = {
-  athletics: 1,
-  brawl: 1,
-  craft: 0,
-  drive: 1,
-  firearms: 1,
-  larceny: 1,
-  melee: 1,
-  stealth: 2,
-  survival: 1,
-  animalKen: 0,
-  etiquette: 1,
-  insight: 2,
-  intimidation: 1,
-  leadership: 1,
-  performance: 0,
-  persuasion: 2,
-  streetwise: 2,
-  subterfuge: 2,
-  academics: 1,
-  awareness: 3,
-  finance: 0,
-  investigation: 2,
-  medicine: 0,
-  occult: 2,
-  politics: 1,
-  science: 0,
-  technology: 1,
+const LABELS: Record<CharKey, { label: string; color: string }> = {
+  fomorach: { label: "Fomórach", color: "Purple" },
+  rashid: { label: "Rashid", color: "Blue" },
+  lordLucien: { label: "Lord Lucien", color: "Orange" },
+  aishe: { label: "Aishe", color: "Pink" },
+  blackCaesar: { label: "Black Caesar", color: "Teal" },
 };
 
 type Adv = {
@@ -60,20 +31,17 @@ type Adv = {
 
 const ADVANTAGES = stock.advantages as Record<CharKey, Adv[]>;
 
-const SPECIALTIES: Record<CharKey, { skill: string; name: string; type: string }[]> = {
-  fomorach: [{ skill: "survival", name: "Urban", type: "standard" }],
-  rashid: [{ skill: "investigation", name: "Dead-Reckoning", type: "standard" }],
-  lordLucien: [{ skill: "etiquette", name: "Camarilla Court", type: "standard" }],
-  aishe: [{ skill: "animalKen", name: "Pack", type: "standard" }],
-  blackCaesar: [{ skill: "streetwise", name: "Docks", type: "standard" }],
-};
+type Rating = { base?: number; temp?: number; disabled?: number; committed?: number };
 
 function pcSlice(key: CharKey) {
-  const meta = LABELS[key];
+  const sheet = pcExport.PCs[key];
+  const skills = Object.fromEntries(Object.entries<Rating>(sheet.skills).map(([skill, rating]) => [
+    skill, Math.max(0, (rating.base ?? 0) + (rating.temp ?? 0) - (rating.disabled ?? 0) - (rating.committed ?? 0)),
+  ]));
   return {
-    skills: { ...SKILL_DEFAULTS },
-    specialties: SPECIALTIES[key],
-    clan: meta.clan,
+    skills,
+    specialties: sheet.specialties,
+    clan: sheet.clan,
     convictions: stock.convictions[key] ?? [],
     disciplines: (stock.disciplines[key] ?? []).map((row) => ({
       key: row.key,

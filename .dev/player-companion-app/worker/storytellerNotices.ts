@@ -1,5 +1,5 @@
 import type { GameState } from "../src/deck/engine/types";
-import { CHARACTER_LABEL, type CharacterKey, type SessionRecord, type StorytellerNotice } from "./sessions";
+import { CHARACTER_LABEL, isCharacterKey, type CharacterKey, type SessionRecord, type StorytellerNotice } from "./sessions";
 
 export type NoticeDraft = { id: string; text: string; chosenProject?: string; literal?: boolean };
 
@@ -19,11 +19,20 @@ const baseNotices: Readonly<Partial<Record<number, string>>> = {
 export function deckNoticeDrafts(game: GameState): NoticeDraft[] {
   const cards = new Map(Object.values(game.cards).map((card) => [card.publicId, card]));
   return game.play.queue.flatMap<NoticeDraft>((effect, index) => {
+    const replay = effect.replayId ? game.play.replays?.[effect.replayId] : undefined;
+    const card = replay ? game.cards[replay.targetId] : cards.get(effect.id);
     if (effect.postGame) {
-      const text = effect.postGame.notice;
+      let text = effect.postGame.notice;
+      // Existing rooms can carry the older literal notice even after the choice was saved.
+      if (card?.name === "Under the Bus" && text?.includes("the selected coterie-mate")) {
+        const version = effect.styles.includes("enhanced") ? "enhanced" : "base";
+        const saved = (replay?.effect ?? game.play.cardEffects?.[card.id])?.answers?.[version]?.[0];
+        const chosen = saved && isCharacterKey(saved) ? CHARACTER_LABEL[saved]
+          : effect.listDisplay.match(/^(.+?) Must Draw (?:a|an Enhanced) Complication$/i)?.[1];
+        if (chosen) text = text.replace("the selected coterie-mate", () => chosen);
+      }
       return text ? [{ id: `${game.id}:${effect.id}:${index}`, text, literal: true }] : [];
     }
-    const card = cards.get(effect.id);
     if (!card || card.negated || effect.styles.includes("negated")) return [];
     const instruction = effect.effectData?.instruction;
     const prompt = game.play.storytellerPrompts.find((entry) => entry.cardId === effect.id);

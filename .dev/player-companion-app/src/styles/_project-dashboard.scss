@@ -2989,6 +2989,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
 .project-modal--stake .project-modal__actions { block-size: 2.75rem; }
 
+.project-modal--stake .project-stake-contributors-heading.is-empty {
+  opacity: 0.65;
+
+  .project-ready-rewards-label { color: #b4aeaa; }
+  &::before,
+  &::after { background: #b4aeaa; }
+}
+
 .project-modal.project-modal--review {
   width: min(40rem, 100%);
 

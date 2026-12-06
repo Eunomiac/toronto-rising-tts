@@ -178,7 +178,8 @@ describe("session registry", () => {
     const project: SessionRecord = {
       ...session("project", "aishe"), kind: "project-launch", deckRoomId: "deck",
       draft: {
-        ...emptyProjectDraft("Watch", "aishe"), projectDie: 5,
+        ...emptyProjectDraft("Watch", "aishe"), projectDie: 5, projectDieModifier: 2,
+        startDate: { year: 2026, month: 9, day: 1 }, incrementUnit: "days", scope: 1,
         lateContributors: { pcContributors: ["rashid"], otherContributors: [] },
       },
     };
@@ -195,16 +196,30 @@ describe("session registry", () => {
     }));
     const finish = {
       sessionId: "project", roomId: "deck", finalTotal: 2, adjustedMargin: 1, target: project.subject,
+      presentDay: { year: 2026, month: 9, day: 4 }, sessionNum: 5,
       queue: [
+        { postGame: { project: { id: "project", op: "addDie", amount: 2 } } },
         { postGame: { project: { id: "project", op: "halveDie" } } },
+        { id: "breakthrough", broadcastMsg: "The Increment was reduced.",
+          postGame: { project: { id: "project", op: "stepUnit" } } },
+        { id: "pyrrhic", broadcastMsg: "The Scope was reduced.",
+          postGame: { project: { id: "project", op: "reduceScope" } } },
         { postGame: { project: { id: "project", op: "addStake", additions: { aishe: 2, rashid: 1 } } } },
         { postGame: { project: { id: "project", op: "addStake", additions: { rashid: 1 } } } },
         { helper: "queueTracker", effectData: { tracker: "willpower", amount: 2 } },
+        { helper: "queueConditions", broadcastMsg: "The Condition lasts until the end of the Session after next.",
+          effectData: { durationOffset: 2 } },
       ],
     };
-    expect((await post("finish", finish)).ok).toBe(true);
-    expect((await post("finish", finish)).ok).toBe(true);
-    expect(stored[0]?.draft?.projectDie).toBe(2);
+    const first = await (await post("finish", finish)).json() as { queue: { broadcastMsg?: string }[] };
+    const retry = await (await post("finish", finish)).json() as { queue: typeof first.queue };
+    expect(retry.queue).toEqual(first.queue);
+    expect(first.queue[0]?.broadcastMsg).toBe("Aishe delayed their 'Watch' Project from Sep. 8, 2026 to Sep. 10, 2026.");
+    expect(first.queue[1]?.broadcastMsg).toBe("Aishe advanced their 'Watch' Project from Sep. 10, 2026 to Sep. 7, 2026.");
+    expect(first.queue.slice(2, 4).map((entry) => entry.broadcastMsg)).toEqual([undefined, undefined]);
+    expect(stored[0]?.storytellerNotices?.[0]?.notice).toContain("cannot reduce the Increment");
+    expect(first.queue.at(-1)).toMatchObject({ broadcastMsg: "The Condition lasts until the end of Session Seven.", effectData: { endsAtSession: 7 } });
+    expect(stored[0]?.draft).toMatchObject({ projectDie: 5, projectDieModifier: 1, scope: 1 });
     expect(stored[0]?.draft?.requiredStakeMods).toEqual({ aishe: 2, rashid: 2 });
     expect(stored[0]?.draft?.lateContributors.pcContributors).toEqual([]);
     expect(finishedSessions(stored)).toMatchObject([{ roomId: "deck", finalTotal: 2, kind: "project-launch" }]);

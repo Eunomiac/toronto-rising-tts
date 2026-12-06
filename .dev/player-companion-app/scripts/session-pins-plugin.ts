@@ -66,6 +66,18 @@ export function sessionPinsPlugin(): Plugin {
               const sessionCode = decodeURIComponent(url.pathname.split('/')[3] ?? 'tts-tr');
               const fixture = devChronicleFixture(sessionCode);
               if (workerResponse.status === 404) {
+                // Dashboard pushes usually target Wrangler, while the browser loads this Vite route.
+                // Keep the local fixture as the fallback when only Vite is running.
+                try {
+                  const upstream = await fetch(`http://127.0.0.1:8789${url.pathname}`, {
+                    signal: AbortSignal.timeout(1000),
+                  });
+                  if (upstream.ok) workerResponse = upstream;
+                } catch {
+                  // Wrangler is optional for map and chronicle-only development.
+                }
+              }
+              if (workerResponse.status === 404) {
                 workerResponse = new Response(JSON.stringify(fixture), {
                   status: 200,
                   headers: { 'content-type': 'application/json; charset=utf-8' },

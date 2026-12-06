@@ -7,6 +7,7 @@ import { immediateRule } from "./cardRules";
 import { queueFace } from "./queueRules";
 import { prepareQueuedResolution } from "./queuedResolution";
 import { recordDeckMove } from "./motionSteps";
+import { deckNoticeDrafts } from "../../../worker/storytellerNotices";
 
 it("defines explicit resolution rules for every card in the Companion catalog", () => {
   const missing = catalogFile.cards.filter((definition) => !immediateRule(definition) &&
@@ -235,10 +236,78 @@ describe("revised immediate card rules", () => {
     expect(g.slots[1]).not.toBe(source.id);
     expect(g.play.queue).toEqual([]);
   });
+
+  it.each([false, true])("uses the negated card’s Value to filter Triage with enhanced = %s", (enhanced) => {
+    const triage = card({ index: 62, name: "Triage", rarity: "Rare" });
+    const catalog = [triage, low, high];
+    const g = createGame(target, catalog, () => 0);
+    const tooLow = putInSlot(g, low.index, 1);
+    const negated = putInSlot(g, high.index, 2);
+    const same = putInSlot(g, high.index, 3);
+    const eligible = putInSlot(g, high.index, 4);
+    const source = putInSlot(g, triage.index, 5);
+    reveal(g, tooLow.publicId, catalog);
+    reveal(g, negated.publicId, catalog);
+    reveal(g, same.publicId, catalog);
+    reveal(g, eligible.publicId, catalog);
+    expect(revalueCard(g, negated.id, 4)).toBe(true);
+    expect(revalueCard(g, same.id, 4)).toBe(true);
+    g.enhanceNext = enhanced;
+    reveal(g, source.publicId, catalog);
+    expect(g.play.prompt?.subtext).toBe("to negate its effects.");
+    expect(answerPlayerPrompt(g, negated.publicId)).toBe(true);
+    expect(g.play.prompt?.options.map(({ id }) => id)).toEqual([negated.publicId, same.publicId, eligible.publicId]);
+    expect(g.play.prompt?.subtext).toContain("Value must be at least 4");
+    expect(answerPlayerPrompt(g, tooLow.publicId)).toBe(false);
+    expect(answerPlayerPrompt(g, eligible.publicId)).toBe(true);
+    expect(eligible.value).toBe(0);
+    expect(eligible.enhanced).toBe(enhanced);
+  });
+
+  it("adds the Enhanced effect to a saved Tunnel Vision replay without replaying it again", () => {
+    const unfinished = card({ index: 65, name: "Unfinished Business", rarity: "Rare" });
+    const catalog = [tunnel, low, high, unfinished];
+    const g = createGame(target, catalog, () => 0);
+    const random = putInSlot(g, low.index, 1);
+    const highest = putInSlot(g, high.index, 2);
+    const original = putInSlot(g, tunnel.index, 3);
+    const source = putInSlot(g, unfinished.index, 4);
+    for (const played of [random, highest, original, source]) {
+      expect(reveal(g, played.publicId, catalog, () => 0).ok).toBe(true);
+    }
+    expect(answerPlayerPrompt(g, original.publicId, () => 0)).toBe(true);
+    const replay = Object.values(g.play.replays ?? {})[0]!;
+    expect(replay.effect.version).toBe("base");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base"]);
+
+    const upgrade = recordDeckMove(g, () => toggleEnhance(g, source.id));
+    expect(Object.values(g.play.replays ?? {})).toEqual([replay]);
+    expect(upgrade.steps.some((step) => step.kind === "flash")).toBe(false);
+    expect(replay.effect.version).toBe("enhanced");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base", "enhanced"]);
+
+    toggleEnhance(g, source.id);
+    expect(replay.effect.version).toBe("base");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base"]);
+    expect(highest.value).toBe(5);
+  });
 });
 
 describe("revised queued effects", () => {
   const plain = card({ index: 200, name: "Plain card", rarity: "Very Common" });
+
+  it("queues a timed suppression when Prolonged Absence chooses a Minor benefit", () => {
+    const source = card({ index: 42, name: "Prolonged Absence", rarity: "Rare" });
+    const g = createGame(target, [plain, source], () => 0);
+    g.sheet = { status: [], convictions: [], tenets: [], disciplines: [], sessionNum: 5,
+      domainBenefits: [{ id: "Parkdale", label: "Parkdale", tier: "minor" }] };
+    reveal(g, place(g, source.index).publicId, g.catalog!);
+    expect(g.play.queue[0]).toMatchObject({
+      helper: "queueConditions",
+      broadcastMsg: "Lord Lucien's Domain Control benefit in Parkdale is suppressed until the end of Session Seven.",
+      effectData: { endsAtSession: 7, domainControl: { district: "Parkdale" } },
+    });
+  });
 
   it("queues the Enhanced Willpower damage privately", () => {
     const catalog = [plain, pride];
@@ -504,6 +573,7 @@ describe("queue text", () => {
     reveal(g, opened.publicId, g.catalog || []);
     expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus");
     expect(g.play.prompt?.input).toBe("select");
+    expect(g.play.prompt?.subtext).toBe("Their player draws and resolves a Complication with Value zero.");
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
       "Rashid",
       "Aishe",
@@ -512,7 +582,12 @@ describe("queue text", () => {
     ]);
     answerPlayerPrompt(g, "rashid");
     expect(g.play.queue[0]?.broadcastMsg).toBe("Rashid will draw and resolve a zero-value Complication in Tabletop Simulator.");
+    expect(deckNoticeDrafts(g)[0]?.text).toBe("Have Rashid draw and resolve a zero-value Base Complication in Tabletop Simulator.");
     expect(g.play.prompt).toBeNull();
+
+    const oldEntry = g.play.queue[0]!;
+    oldEntry.postGame = { notice: "Have the selected coterie-mate draw and resolve a zero-value Base Complication." };
+    expect(deckNoticeDrafts(g)[0]?.text).toBe("Have Rashid draw and resolve a zero-value Base Complication.");
   });
 });
 

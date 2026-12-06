@@ -1,17 +1,20 @@
 import { routePartykitRequest } from "partyserver";
 import pinWorker from "./index.js";
-import { handleChronicleRequest } from "./chronicleStore.js";
+import { handleChronicleRequest, readChronicle } from "./chronicleStore.js";
+import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
   buildDebugProjectFixtures,
   DEBUG_COMPLICATIONS_TITLE,
 } from "./projectDebugFixtures";
+import { withAutomaticLaunchStake } from "./projectStake";
 import {
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
   coerceLaunchOutcome,
+  DEFAULT_SESSION_CODE,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
@@ -489,12 +492,13 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
   }
 
   const stToken = randomToken();
+  const chronicle = await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null;
   const fixtures = buildDebugProjectFixtures({
     stToken,
     nextId: () => randomToken().slice(0, 12),
     nextPlayerToken: () => randomToken(),
     nextObserverToken: () => randomToken(),
-  });
+  }, chronicle);
 
   const complications = fixtures.find(
     (row) => row.stage === "complications" && row.draft?.title === DEBUG_COMPLICATIONS_TITLE,
@@ -935,18 +939,23 @@ async function projectAction(
       margin,
       result: resultLabel || session.subject.result,
     };
+    const confirmedDraft = {
+      ...draft,
+      reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome,
+      launchOutcome: null,
+    };
+    const chronicle = subject.result === "Win"
+      ? await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null
+      : null;
     // Critical Win skips Stake and goes straight to Ongoing; Win goes to Stake.
     return respond({
       stage: /critical/i.test(resultLabel) ? "ongoing" : "stake",
       status: "open",
       subject,
       finalTotal: margin,
-      draft: {
-        ...draft,
-        reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome,
-        launchOutcome: null,
-        stakeRows: draft.stakeRows ?? [],
-      },
+      draft: subject.result === "Win"
+        ? withAutomaticLaunchStake(confirmedDraft, session.charKey, margin, chronicle?.advantages)
+        : confirmedDraft,
     });
   }
 

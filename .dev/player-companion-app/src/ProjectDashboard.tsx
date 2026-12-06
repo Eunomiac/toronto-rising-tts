@@ -55,17 +55,14 @@ import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { HoldButton } from "./HoldButton";
-import { buildLaunchPoolSize, type LaunchRollOutcome } from "./launchRoll";
-import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
+import {
+  advantageOptionValue, buildLaunchPoolSize, formatSkillLabel, parseAdvantageOptionValue,
+  projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
+} from "./launchRoll";
+import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
-
-function formatSkillLabel(skill: string): string {
-  return skill
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/^./, (char) => char.toUpperCase());
-}
 
 const SHORT_MONTHS = [
   "Jan.",
@@ -235,15 +232,6 @@ function formatIncrementLabel(num: number, unit: string): string {
 function formatDots(value: number): string {
   const n = Math.max(0, Math.floor(value));
   return n > 0 ? "•".repeat(n) : "○";
-}
-
-function titleCaseWords(value: string): string {
-  return value
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .split(/[\s_|-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(" ");
 }
 
 function stakeRowDisplayLabel(row: ProjectStakeRow): string {
@@ -823,25 +811,6 @@ function projectModalMode(row: LibrarySession, storyteller: boolean): Exclude<Mo
   }
   if (section === "draft" || section === "submitted") return section;
   return "ready";
-}
-
-function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
-  const base = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-  return coterie ? `coterie|${base}` : base;
-}
-
-function parseAdvantageOptionValue(value: string): {
-  source: "pc" | "coterie";
-  name: string;
-  focus: string;
-} {
-  if (value.startsWith("coterie|")) {
-    const rest = value.slice("coterie|".length);
-    const [name = "", focus = ""] = rest.split("|");
-    return { source: "coterie", name, focus };
-  }
-  const [name = "", focus = ""] = value.split("|");
-  return { source: "pc", name, focus };
 }
 
 /** True when the Advantage select shows a real option (not a stale / unmatched draft string). */
@@ -2101,6 +2070,9 @@ function ProjectStakeModal({
       stakes: rows.filter((stake) => stake.source === source && (ownerSummary || Boolean(stake.extra) === extraEditor) && stake.qty >= 1),
     };
   });
+  const hasContributors = draft.pcContributors.some((key) => key !== ownerKey) ||
+    Object.keys(draft.requiredStakeMods ?? {}).length > 0 || draft.otherContributors.length > 0 ||
+    latePcs.length > 0 || draft.lateContributors.otherContributors.length > 0;
 
   return (
     <div className="project-modal-backdrop" role="presentation">
@@ -2143,23 +2115,26 @@ function ProjectStakeModal({
 
           <ProjectStakeTotals required={required} committed={paid} />
 
+          {viewerKey && stakeEditor()}
+
+          <div className={`project-ready-rewards-heading project-stake-contributors-heading${hasContributors ? "" : " is-empty"}`}>
+            <span className="project-ready-rewards-label">Contributors</span>
+          </div>
+
           {viewerKey && (
-            <>
-              <div className="project-stake-pcs" role="group" aria-label="Late PC contributors">
-                {CHARACTERS.filter(({ key }) => key !== viewerKey).map(({ key }) => {
-                  const locked = key === ownerKey || lockedProjectPc(draft, key);
-                  const selected = latePcs.includes(key);
-                  return (
-                    <button key={key} type="button" className="project-stake-pc" data-locked={locked}
-                      disabled={locked || busy} aria-pressed={locked || selected}
-                      onClick={() => void saveStake({ latePc: { key, enabled: !selected } })}>
-                      {characterLabel(key)}
-                    </button>
-                  );
-                })}
-              </div>
-              {stakeEditor()}
-            </>
+            <div className="project-stake-pcs" role="group" aria-label="Late PC contributors">
+              {CHARACTERS.filter(({ key }) => key !== viewerKey).map(({ key }) => {
+                const locked = key === ownerKey || lockedProjectPc(draft, key);
+                const selected = latePcs.includes(key);
+                return (
+                  <button key={key} type="button" className="project-stake-pc" data-locked={locked}
+                    disabled={locked || busy} aria-pressed={locked || selected}
+                    onClick={() => void saveStake({ latePc: { key, enabled: !selected } })}>
+                    {characterLabel(key)}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {storyteller && (
@@ -2205,9 +2180,6 @@ function ProjectStakeModal({
 
           {contributorEntries.length > 0 ? (
             <div className="project-stake-contributors">
-              <div className="project-ready-rewards-heading">
-                <span className="project-ready-rewards-label">Contributors</span>
-              </div>
               <ul className="project-stake-contributors__list">
                 {contributorEntries.map((entry) => (
                   <li key={entry.source} className="project-stake-contributors__item">
@@ -2311,32 +2283,10 @@ function ProjectLaunchRoll({
   const allowPlayerActions = isCharacterKey(user) && user === row.charKey;
   const storytellerControls =
     isStoryteller(user) && !allowPlayerActions && draft.launchOutcome != null;
-  const pcSkills = snapshot?.pcs?.[row.charKey]?.skills;
-  const skills = V5_SKILLS.map((skill) => {
-    const value = pcSkills?.[skill] ?? 0;
-    return { skill, value, label: formatSkillLabel(skill) };
-  });
-  const advantages = snapshot?.advantages?.[row.charKey] ?? [];
-  const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
-  const skillEntry = skills.find((entry) => entry.skill === draft.launchSkill);
-  const launchAdvParsed = parseAdvantageOptionValue(draft.launchAdvantage || "");
-  const advPool =
-    launchAdvParsed.source === "coterie" ? coterieAdvantages : advantages;
-  const adv = advPool.find((entry) => {
-    const value = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
-    return value === `${launchAdvParsed.name}${launchAdvParsed.focus ? `|${launchAdvParsed.focus}` : ""}`;
-  });
-  const skillDots = skillEntry?.value ?? 0;
-  const advantageDots = adv?.free ?? 0;
+  const pool = projectLaunchPool(draft, row.charKey, snapshot);
   const draftDifficulty = draft.difficulty ?? 0;
   const retryDifficultyBonus = draft.retryDifficultyBonus ?? 0;
   const difficulty = draftDifficulty + retryDifficultyBonus;
-  const skillName = skillEntry?.label || formatSkillLabel(draft.launchSkill || "etiquette");
-  const advName = titleCaseWords(adv?.name || launchAdvParsed.name || "Advantage");
-  const advFocus = (adv?.focus || launchAdvParsed.focus || "").trim();
-  const advLabel = advFocus
-    ? `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}: ${titleCaseWords(advFocus)}`
-    : `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}`;
 
   const runAction = async (
     action: "confirm" | "retry" | "abandon" | "complicate",
@@ -2370,10 +2320,7 @@ function ProjectLaunchRoll({
     onError(null);
     try {
       await projectAction(row.id, join.role, join.token, "record-roll", {
-        outcome: {
-          ...outcome,
-          pool: { skillName, skillDots, specialty: draft.specialty, advLabel, advDots: advantageDots, launchModifier: draft.launchModifier },
-        },
+        outcome: { ...outcome, pool },
       });
       await onRefresh();
     } catch (reason: unknown) {
@@ -2426,12 +2373,12 @@ function ProjectLaunchRoll({
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
-      skillName={skillName}
-      skillDots={skillDots}
-      specialty={draft.specialty}
-      advLabel={advLabel}
-      advantageDots={advantageDots}
-      launchModifier={draft.launchModifier || 0}
+      skillName={pool.skillName}
+      skillDots={pool.skillDots}
+      specialty={pool.specialty}
+      advLabel={pool.advLabel}
+      advantageDots={pool.advDots}
+      launchModifier={pool.launchModifier}
       difficulty={difficulty}
       draftDifficulty={draftDifficulty}
       retryDifficultyBonus={retryDifficultyBonus}
@@ -2984,12 +2931,7 @@ function ProjectModal({
                   </div>
                   <div className="project-modal__plain project-modal__plain--compact">
                     <span>Die</span>
-                    <p>
-                      {draft.projectDie}
-                      {draft.projectDieModifier
-                        ? ` ${draft.projectDieModifier >= 0 ? "+" : ""}${draft.projectDieModifier}`
-                        : ""}
-                    </p>
+                    <p>{effectiveProjectDie(draft)}</p>
                   </div>
                   <label className="project-modal__field project-modal__field--num">
                     <span>Mod</span>

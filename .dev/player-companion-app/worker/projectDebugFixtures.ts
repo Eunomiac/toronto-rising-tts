@@ -5,13 +5,21 @@
 import {
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
+  DEFAULT_SESSION_CODE,
   emptyProjectDraft,
+  projectCommittedStake,
+  requiredStake,
+  stakeAdvantageKey,
   type CharacterKey,
   type ProjectDraft,
   type ProjectLaunchOutcome,
   type SessionRecord,
   type SessionStage,
 } from "./sessions";
+import { devChronicleFixture } from "../scripts/dev-chronicle-fixture";
+import type { ChroniclePcSlice, ChronicleSnapshot } from "../src/chronicleSnapshot";
+import { advantageOptionValue, buildLaunchPoolSize, faceForValue, projectLaunchPool, scoreLaunchRoll } from "../src/launchRoll";
+import { withAutomaticLaunchStake } from "./projectStake";
 
 export type DebugSeedTokenFactory = {
   stToken: string;
@@ -34,9 +42,6 @@ export const DEBUG_PRESENT_DAY: NonNullable<ProjectDraft["startDate"]> = {
   day: 22,
 };
 
-/** Default start for configured fixtures (before present, never after). */
-const START: ProjectDraft["startDate"] = { year: 2026, month: 9, day: 1 };
-
 /** Rotate duration knobs so debug end-date banners are not all identical. */
 const DEBUG_DURATIONS: readonly Pick<ProjectDraft, "incrementUnit" | "incrementNum">[] = [
   { incrementUnit: "weeks", incrementNum: 1 },
@@ -57,26 +62,43 @@ function nextDebugDuration(): Pick<ProjectDraft, "incrementUnit" | "incrementNum
   return duration;
 }
 
-/**
- * First real Advantage option per owner — mirrors scripts/dev-chronicle-fixture ADVANTAGES
- * so the Storyteller Advantage select is not blank on Approve / Launch Roll.
- */
-export const DEBUG_OWNER_LAUNCH_ADVANTAGE: Record<CharacterKey, string> = {
-  fomorach: "Haven",
-  rashid: "Contacts|Street",
+const PREFERRED_ADVANTAGE: Record<CharacterKey, string> = {
+  fomorach: "Ally|Legbreaker",
+  rashid: "Status|Camarilla",
   lordLucien: "Status|Camarilla",
   aishe: "Influence|City Hall",
-  blackCaesar: "Influence|Docks",
+  blackCaesar: "Status|Camarilla",
+};
+
+const PREFERRED_SKILL: Record<CharacterKey, string> = {
+  fomorach: "intimidation",
+  rashid: "politics",
+  lordLucien: "etiquette",
+  aishe: "insight",
+  blackCaesar: "awareness",
+};
+
+type DebugProjectChronicle = Pick<ChronicleSnapshot, "presentDay" | "advantages"> & {
+  pcs: Readonly<Record<string, Pick<ChroniclePcSlice, "skills" | "specialties">>>;
 };
 
 /** Shared Approve-complete baseline so mid/late-stage modals are not empty shells. */
-export function configuredDraft(
+function configuredDraft(
+  chronicle: DebugProjectChronicle,
+  presentDay: NonNullable<ProjectDraft["startDate"]>,
   title: string,
   owner: CharacterKey,
   goal: string,
   extras: Partial<ProjectDraft> = {},
 ): ProjectDraft {
   const duration = nextDebugDuration();
+  const pc = chronicle.pcs[owner];
+  const highestRated = Object.entries(pc?.skills ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const preferred = PREFERRED_SKILL[owner];
+  const launchSkill = pc?.skills[preferred] ? preferred : highestRated || preferred;
+  const available = chronicle.advantages[owner] ?? [];
+  const advantage = available.find((entry) => advantageOptionValue(entry) === PREFERRED_ADVANTAGE[owner] && entry.free > 0)
+    ?? available.find((entry) => entry.free > 0) ?? available[0];
   return {
     ...emptyProjectDraft(title, owner),
     goal,
@@ -86,14 +108,14 @@ export function configuredDraft(
     launchNotes: "Debug fixture",
     incrementUnit: duration.incrementUnit,
     incrementNum: duration.incrementNum,
-    startDate: START,
+    startDate: { ...presentDay, day: 1 },
     projectDie: 10,
     projectDieModifier: 0,
     scope: 3,
     difficulty: 5,
-    launchSkill: "politics",
-    specialty: true,
-    launchAdvantage: DEBUG_OWNER_LAUNCH_ADVANTAGE[owner],
+    launchSkill,
+    specialty: pc?.specialties?.some((entry) => entry.skill === launchSkill) ?? false,
+    launchAdvantage: advantage ? advantageOptionValue(advantage) : "",
     launchModifier: 1,
     pcContributors: [owner],
     otherContributors: [],
@@ -119,117 +141,116 @@ function subjectFor(
 
 function session(
   tokens: DebugSeedTokenFactory,
+  chronicle: DebugProjectChronicle,
   opts: {
     charKey: CharacterKey;
     stage: SessionStage;
     status?: SessionRecord["status"];
     draft: ProjectDraft;
     finalTotal?: number | null;
-    subjectResult?: string;
+    subjectResult?: ProjectLaunchOutcome["label"];
+    clearedStake?: boolean;
     subjectMargin?: number;
     deckRoomId?: string;
     createdAtOffset?: number;
   },
 ): SessionRecord {
-  const margin = opts.subjectMargin ?? opts.finalTotal ?? 0;
+  let draft = opts.draft;
+  let margin = opts.subjectMargin ?? opts.finalTotal ?? 0;
+  const launched = opts.stage === "ongoing" || opts.stage === "collected-pending";
+  const available = chronicle.advantages[opts.charKey] ?? [];
+  let result = launched && !available.some((entry) => entry.free >= 1) ? "Critical Win" : opts.subjectResult;
+  if (result) {
+    const outcome = fixtureOutcome(chronicle, draft, opts.charKey, result, margin);
+    margin = outcome.margin;
+    result = outcome.label;
+    draft = {
+      ...draft,
+      launchModifier: outcome.pool?.launchModifier ?? draft.launchModifier,
+      difficulty: outcome.difficulty - draft.retryDifficultyBonus,
+      launchOutcome: opts.stage === "outcome" || opts.stage === "complications" ? outcome : null,
+      reviewLaunchOutcome: opts.stage === "outcome" || opts.stage === "complications" ? undefined : outcome,
+    };
+    if (result === "Win" && opts.stage !== "outcome" && !opts.clearedStake) {
+      draft = withAutomaticLaunchStake(draft, opts.charKey, margin, chronicle.advantages);
+      if (launched) {
+        let remaining = requiredStake(draft, margin) - projectCommittedStake(draft, opts.charKey);
+        const used = new Set(draft.stakeRows.map(stakeAdvantageKey));
+        for (const { name, focus, free } of available) {
+          if (remaining <= 0) break;
+          const stake = { source: opts.charKey, name, focus, qty: Math.min(remaining, Math.floor(free)) };
+          const key = stakeAdvantageKey(stake);
+          if (stake.qty <= 0 || used.has(key)) continue;
+          used.add(key);
+          draft.stakeRows.push(stake);
+          remaining -= stake.qty;
+        }
+        if (remaining > 0) {
+          draft.scope = Math.max(1, (draft.scope ?? 1) - remaining);
+        }
+      }
+    }
+  }
   return {
     id: tokens.nextId(),
     charKey: opts.charKey,
     kind: "project-launch",
     stage: opts.stage,
-    subject: subjectFor(opts.charKey, margin, opts.subjectResult),
+    subject: subjectFor(opts.charKey, margin, result),
     ...(opts.deckRoomId ? { deckRoomId: opts.deckRoomId } : {}),
-    draft: opts.draft,
+    draft,
     playerToken: tokens.nextPlayerToken(),
     observerToken: tokens.nextObserverToken(),
     stToken: tokens.stToken,
     status: opts.status ?? "open",
-    finalTotal: opts.finalTotal ?? null,
+    finalTotal: result ? margin : null,
     createdAt: (tokens.now ?? Date.now()) + (opts.createdAtOffset ?? 0),
   };
 }
 
-export function outcomeWin(): ProjectLaunchOutcome {
-  return {
-    dice: [
-      { value: 8, face: "success" },
-      { value: 7, face: "success" },
-      { value: 6, face: "success" },
-      { value: 9, face: "success" },
-      { value: 4, face: "blank" },
-    ],
-    pairedCrit: [false, false, false, false, false],
-    poolSize: 5,
-    difficulty: 3,
-    successes: 4,
-    tens: 0,
-    margin: 1,
-    label: "Win",
-    hasCriticalPair: false,
-  };
-}
-
-export function outcomeCrit(): ProjectLaunchOutcome {
-  return {
-    dice: [
-      { value: 10, face: "crit" },
-      { value: 10, face: "crit" },
-      { value: 8, face: "success" },
-      { value: 3, face: "blank" },
-    ],
-    pairedCrit: [true, true, false, false],
-    poolSize: 4,
-    difficulty: 3,
-    successes: 6,
-    tens: 2,
-    margin: 3,
-    label: "Critical Win",
-    hasCriticalPair: true,
-  };
-}
-
-export function outcomeFail(): ProjectLaunchOutcome {
-  return {
-    dice: [
-      { value: 8, face: "success" },
-      { value: 5, face: "blank" },
-      { value: 4, face: "blank" },
-      { value: 2, face: "blank" },
-    ],
-    pairedCrit: [false, false, false, false],
-    poolSize: 4,
-    difficulty: 5,
-    successes: 1,
-    tens: 0,
-    margin: -4,
-    label: "Failure",
-    hasCriticalPair: false,
-  };
-}
-
-export function outcomeTotalFail(): ProjectLaunchOutcome {
-  return {
-    dice: [
-      { value: 3, face: "blank" },
-      { value: 2, face: "blank" },
-      { value: 1, face: "blank" },
-    ],
-    pairedCrit: [false, false, false],
-    poolSize: 3,
-    difficulty: 5,
-    successes: 0,
-    tens: 0,
-    margin: -5,
-    label: "Total Failure",
-    hasCriticalPair: false,
-  };
+function fixtureOutcome(
+  chronicle: DebugProjectChronicle,
+  draft: ProjectDraft,
+  owner: CharacterKey,
+  label: ProjectLaunchOutcome["label"],
+  margin: number,
+): ProjectLaunchOutcome {
+  const pool = projectLaunchPool(draft, owner, chronicle);
+  const critical = label === "Critical Win";
+  const calculated = buildLaunchPoolSize({ ...pool, advantageDots: pool.advDots });
+  const diceCount = Math.max(critical ? 2 : 1, calculated);
+  pool.launchModifier += diceCount - calculated;
+  const difficultyTarget = (draft.difficulty ?? 0) + draft.retryDifficultyBonus;
+  const minimum = critical ? 4 : 1;
+  const maximum = diceCount + (critical ? 2 : 0);
+  const successes = label === "Total Failure" ? 0 : Math.min(maximum, Math.max(minimum, difficultyTarget + margin));
+  const values = critical ? [10, 10] : [];
+  for (let i = 0; i < successes - (critical ? 4 : 0); i += 1) {
+    values.push(6 + i % 4);
+  }
+  while (values.length < diceCount) values.push(1 + values.length % 5);
+  const dice = values.map((value) => ({ value, face: faceForValue(value) }));
+  const difficulty = Math.max(0, successes - margin);
+  return { ...scoreLaunchRoll(dice, difficulty), pool };
 }
 
 /**
  * Builds the full debug matrix. Complications fixture has no deckRoomId yet —
  * the seed endpoint fills it after GameRoom init (match by title "Complications").
  */
-export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): SessionRecord[] {
+export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory, live?: DebugProjectChronicle | null): SessionRecord[] {
+  const stock = devChronicleFixture(DEFAULT_SESSION_CODE);
+  const chronicle = {
+    presentDay: live?.presentDay ?? stock.presentDay,
+    pcs: { ...stock.pcs, ...live?.pcs },
+    advantages: live?.advantages && Object.keys(live.advantages).length ? live.advantages : stock.advantages,
+  };
+  const presentDay = chronicle.presentDay;
+  const earlierMonth = new Date(Date.UTC(presentDay.year, presentDay.month - 5, 1));
+  const earlier = { year: earlierMonth.getUTCFullYear(), month: earlierMonth.getUTCMonth() + 1, day: 1 };
+  const draftFor = (title: string, owner: CharacterKey, goal: string, extras?: Partial<ProjectDraft>) =>
+    configuredDraft(chronicle, presentDay, title, owner, goal, extras);
+  const fixture = (opts: Parameters<typeof session>[2]) => session(tokens, chronicle, opts);
   let offset = 0;
   const next = () => {
     offset += 1;
@@ -240,13 +261,13 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
   debugDurationCursor = 0;
 
   return [
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "draft",
       draft: emptyProjectDraft("Empty Draft", "aishe"),
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "draft",
       draft: {
@@ -259,7 +280,7 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "rashid",
       stage: "returned",
       draft: {
@@ -270,7 +291,7 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "fomorach",
       stage: "submitted",
       draft: {
@@ -282,21 +303,21 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "lordLucien",
       stage: "submitted",
-      draft: configuredDraft(
+      draft: draftFor(
         "Submitted OK",
         "lordLucien",
         "Fully configured Submitted project — Storyteller can Approve to Ready.",
       ),
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "blackCaesar",
       stage: "for-review",
       draft: {
-        ...configuredDraft(
+        ...draftFor(
           "For Review",
           "blackCaesar",
           "Player returned from Ready asking for changes — REVIEW attention for the Storyteller.",
@@ -305,11 +326,11 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "ready",
       draft: {
-        ...configuredDraft(
+        ...draftFor(
           "Ready Final",
           "aishe",
           "Ready with Final Decision — player cannot Return for review.",
@@ -318,11 +339,11 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "rashid",
       stage: "ready",
       draft: {
-        ...configuredDraft(
+        ...draftFor(
           "Ready +2",
           "rashid",
           "Ready after two Retries — card shows READY! +2 and Diff includes the bonus.",
@@ -331,158 +352,124 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       },
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "outcome",
-      draft: {
-        ...configuredDraft(
-          "Outcome Win",
-          "aishe",
-          "Launch rolled a Win — reopen theater; Confirm should move to Stake.",
-        ),
-        launchOutcome: outcomeWin(),
-      },
+      draft: draftFor(
+        "Outcome Win",
+        "aishe",
+        "Launch rolled a Win. Confirm it to move to Stake.",
+      ),
       finalTotal: 1,
       subjectMargin: 1,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "rashid",
       stage: "outcome",
-      draft: {
-        ...configuredDraft(
-          "Outcome Crit",
-          "rashid",
-          "Launch rolled a Critical Win — Confirm should skip Stake and go straight to Ongoing.",
-        ),
-        launchOutcome: outcomeCrit(),
-      },
+      draft: draftFor(
+        "Outcome Crit",
+        "rashid",
+        "Launch rolled a Critical Win. Confirm it to go straight to Ongoing.",
+      ),
       finalTotal: 3,
       subjectMargin: 3,
       subjectResult: "Critical Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "fomorach",
       stage: "outcome",
-      draft: {
-        ...configuredDraft(
-          "Outcome Fail",
-          "fomorach",
-          "Launch rolled a Failure — Retry +1, Abandon, or Complicate.",
-        ),
-        launchOutcome: outcomeFail(),
-      },
+      draft: draftFor(
+        "Outcome Fail",
+        "fomorach",
+        "Launch rolled a Failure. Retry at +1 Difficulty, Abandon, or Complicate.",
+      ),
       finalTotal: -4,
       subjectMargin: -4,
       subjectResult: "Failure",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "lordLucien",
       stage: "outcome",
-      draft: {
-        ...configuredDraft(
-          "Outcome Total",
-          "lordLucien",
-          "Launch rolled Total Failure — only Abandon is offered.",
-        ),
-        launchOutcome: outcomeTotalFail(),
-      },
+      draft: draftFor(
+        "Outcome Total",
+        "lordLucien",
+        "Launch rolled Total Failure. The available action is Abandon.",
+      ),
       finalTotal: -5,
       subjectMargin: -5,
       subjectResult: "Total Failure",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "stake",
-      draft: {
-        ...configuredDraft(
-          "Stake Solo",
-          "aishe",
-          "Stake phase, owner alone, nothing paid yet — Launch locked; owner attention.",
-        ),
-        stakeRows: [],
-      },
+      draft: draftFor(
+        "Stake Solo",
+        "aishe",
+        "The owner cleared the automatic stake and still needs to stake for Launch.",
+      ),
+      clearedStake: true,
       finalTotal: 1,
       subjectMargin: 1,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "stake",
-      draft: {
-        ...configuredDraft(
-          "Stake Multi",
-          "aishe",
-          "Two PC contributors; owner paid, Rashid unpaid — contributor glow on Rashid’s board.",
-          {
-            pcContributors: ["aishe", "rashid"],
-            stakeRows: [
-              { source: "aishe", name: "Allies", focus: "", qty: 3 },
-            ],
-          },
-        ),
-      },
+      draft: draftFor(
+        "Stake Multi",
+        "aishe",
+        "Aishe has staked, and Rashid still owes a dot.",
+        { pcContributors: ["aishe", "rashid"] },
+      ),
       finalTotal: 1,
       subjectMargin: 1,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "blackCaesar",
       stage: "stake",
-      draft: {
-        ...configuredDraft(
-          "Stake NPC",
-          "blackCaesar",
-          "Comma-delimited other contributor unpaid — Storyteller attention for NPC stake.",
-          {
-            otherContributors: ["Prince’s Harpy"],
-            stakeRows: [
-              { source: "blackCaesar", name: "Influence", focus: "City Hall", qty: 3 },
-            ],
-          },
-        ),
-      },
+      draft: draftFor(
+        "Stake NPC",
+        "blackCaesar",
+        "The Storyteller can supply the Harpy’s outstanding stake.",
+        { otherContributors: ["Prince’s Harpy"] },
+      ),
       finalTotal: 1,
       subjectMargin: 1,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "fomorach",
       stage: "stake",
-      draft: {
-        ...configuredDraft(
-          "Stake Met",
-          "fomorach",
-          "Stake requirements fully met — any viewer should see Launch → Ongoing.",
-          {
-            stakeRows: [
-              { source: "fomorach", name: "Herd", focus: "", qty: 4 },
-            ],
-          },
-        ),
-      },
+      draft: draftFor(
+        "Stake Met",
+        "fomorach",
+        "The owner’s launch Advantage meets the stake requirement. The Project is ready to launch.",
+        { scope: 1 },
+      ),
       finalTotal: 1,
       subjectMargin: 1,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "aishe",
       stage: "ongoing",
-      draft: configuredDraft(
+      draft: draftFor(
         "Ongoing",
         "aishe",
-        "Post-stake Ongoing card — end-date banner and progress chrome only (no further mechanics yet).",
+        "Launched Project with a recorded roll and stake.",
         {
           // Start on/before present; end stays in the future so this stays In Progress.
-          startDate: { year: 2026, month: 9, day: 1 },
+          startDate: { ...presentDay, day: 1 },
           incrementUnit: "months",
           incrementNum: 1,
           projectDie: 10,
@@ -494,19 +481,18 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "rashid",
       stage: "ongoing",
-      draft: configuredDraft(
+      draft: draftFor(
         "Backdated",
         "rashid",
         "Ongoing with an end date already past the chronicle present day — shows under Resolved as Complete.",
         {
-          startDate: { year: 2026, month: 6, day: 1 },
+          startDate: earlier,
           incrementUnit: "months",
           incrementNum: 1,
-          projectDie: 3,
-          projectDieModifier: 0,
+          projectDieModifier: -7,
         },
       ),
       finalTotal: 1,
@@ -514,19 +500,18 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "fomorach",
       stage: "ongoing",
-      draft: configuredDraft(
+      draft: draftFor(
         "Zero Duration",
         "fomorach",
         "Zero project-die duration; start equals present day — end is today, so Complete immediately.",
         {
-          startDate: { ...DEBUG_PRESENT_DAY },
+          startDate: presentDay,
           incrementUnit: "months",
           incrementNum: 1,
-          projectDie: 0,
-          projectDieModifier: 0,
+          projectDieModifier: -10,
         },
       ),
       finalTotal: 1,
@@ -534,10 +519,10 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "rashid",
       stage: "complications",
-      draft: configuredDraft(
+      draft: draftFor(
         "Complications",
         "rashid",
         "Failed Launch went to Deck of Complications — seed attaches a real room so the card opens playable.",
@@ -547,29 +532,32 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory): Sessio
       subjectResult: "Failure",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "lordLucien",
       stage: "collected-pending",
       status: "finished",
-      draft: configuredDraft(
+      draft: draftFor(
         "Complete",
         "lordLucien",
-        "Finished sample for the Resolved COMPLETE band (not from Critical Win — those go Ongoing).",
+        "Completed Project with its original Launch roll and stake.",
+        { startDate: earlier, incrementUnit: "months", incrementNum: 1, projectDieModifier: -7 },
       ),
       finalTotal: 3,
       subjectMargin: 3,
       subjectResult: "Win",
       createdAtOffset: next(),
     }),
-    session(tokens, {
+    fixture({
       charKey: "blackCaesar",
       stage: "abandoned",
       status: "abandoned",
-      draft: configuredDraft(
+      draft: draftFor(
         "Abandoned",
         "blackCaesar",
-        "Abandoned mid-flow — appears under Resolved as ABANDONED.",
+        "Abandoned after a failed Launch roll.",
       ),
+      subjectMargin: -2,
+      subjectResult: "Failure",
       createdAtOffset: next(),
     }),
   ];

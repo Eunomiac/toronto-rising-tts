@@ -43,6 +43,12 @@ function worldPresentDay(world: unknown): unknown {
   return (clock as { presentDay?: unknown }).presentDay;
 }
 
+export function worldSessionNum(world: unknown): number | undefined {
+  const phase = (world as { phase?: { sessionNum?: unknown } } | null)?.phase;
+  const value = phase?.sessionNum;
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : undefined;
+}
+
 /** Single live companion chronicle/pin bucket — not configurable per table. */
 export const CHRONICLE_SESSION_CODE = "tts-tr";
 
@@ -68,6 +74,7 @@ export async function buildChronicleFromOfflineStore(
     pcs: bundle.pcs,
     compulsions,
     worldPresentDay: worldPresentDay(bundle.world),
+    worldSessionNum: worldSessionNum(bundle.world),
   });
 }
 

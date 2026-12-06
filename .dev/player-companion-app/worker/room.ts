@@ -20,7 +20,7 @@ import {
   totals,
   type PublicGameView,
 } from "../src/deck/engine/game";
-import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
+import type { CatalogCard, ClientRole, GameState, QueuedEffect, TargetRoll } from "../src/deck/engine/types";
 import { loadDeckSheet } from "./deckSheet";
 import { deckNoticeDrafts } from "./storytellerNotices";
 import { CHARACTER_LABEL, normalizeProjectStage, type SessionRecord } from "./sessions";
@@ -58,6 +58,7 @@ export class GameRoom extends Server<RoomEnv> {
 
   game: GameState | null = null;
   meta: RoomMeta | null = null;
+  private finishPromise?: Promise<void>;
 
   async onStart() {
     const stored = await this.ctx.storage.get<{
@@ -117,6 +118,7 @@ export class GameRoom extends Server<RoomEnv> {
       }
       if (!this.game) return Response.json({ error: "Room not found" }, { status: 404 });
       if (!this.game.ended) return Response.json({ error: "Game is still in progress" }, { status: 409 });
+      if (this.meta?.finishPending) await this.notifyFinished();
       return Response.json({
         target: this.game.target,
         finalTotal: this.game.finalTotal,
@@ -222,7 +224,12 @@ export class GameRoom extends Server<RoomEnv> {
     this.pushState(conn);
   }
 
-  async notifyFinished() {
+  notifyFinished(): Promise<void> {
+    if (!this.meta?.finishPending) return Promise.resolve();
+    return this.finishPromise ??= this.finalizeResults().finally(() => { this.finishPromise = undefined; });
+  }
+
+  private async finalizeResults() {
     if (!this.game?.ended || !this.meta?.sessionId || !this.env.SessionRegistry || !this.env.HOST_SECRET) return;
     const id = this.env.SessionRegistry.idFromName("registry-v3");
     const stub = this.env.SessionRegistry.get(id);
@@ -240,11 +247,17 @@ export class GameRoom extends Server<RoomEnv> {
           finalTotal: this.game.finalTotal,
           target: this.game.target,
           adjustedMargin: t.adjustedMargin,
+          sessionNum: this.game.sheet?.sessionNum,
+          presentDay: this.game.sheet?.presentDay,
           queue: this.game.play?.queue || [],
           notices: deckNoticeDrafts(this.game),
         }),
       }));
       if (!response.ok && response.status !== 404) throw new Error(`Project finish returned ${response.status}.`);
+      if (response.ok) {
+        const { queue } = await response.json() as { queue?: QueuedEffect[] };
+        if (queue) this.game.play.queue = queue;
+      }
       this.meta.finishPending = false;
       await this.persist();
     } catch (error) {
