@@ -190,10 +190,11 @@ export function leapToRead(opts: {
   if (!informational) source.classList.add("leap-source");
 
   const clone = document.createElement("div");
+  let backdrop: HTMLDivElement | undefined;
   clone.className = "leap-clone";
   for (const img of images) clone.appendChild(img.cloneNode());
-  document.body.appendChild(clone);
   if (informational) {
+    document.body.appendChild(clone);
     clone.classList.add("leap-clone--prompt");
   } else {
     clone.setAttribute("role", "dialog");
@@ -203,8 +204,15 @@ export function leapToRead(opts: {
     close.className = "leap-clone__close";
     close.textContent = "×";
     close.setAttribute("aria-label", "Close card inspection");
-    if (opts.onDismiss) close.addEventListener("click", opts.onDismiss);
+    backdrop = document.createElement("div");
+    backdrop.className = "leap-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    if (opts.onDismiss) {
+      backdrop.addEventListener("click", opts.onDismiss);
+      close.addEventListener("click", opts.onDismiss);
+    }
     clone.appendChild(close);
+    document.body.append(backdrop, clone);
     close.focus({ preventScroll: true });
   }
 
@@ -328,6 +336,7 @@ export function leapToRead(opts: {
     const homeW = Math.max(home.width, 1);
     const homeH = homeW * CARD_ASPECT;
     const finish = () => {
+      backdrop?.remove();
       clone.remove();
       gsap.set(source, { clearProps: "opacity" });
       source.classList.remove("leap-source");
@@ -462,10 +471,10 @@ export function flashCard(el: HTMLElement | null) {
       el.style.removeProperty("filter");
       resolve();
     };
-    gsap.fromTo(el, { filter: "brightness(1)" }, {
-      filter: "brightness(1.65)",
-      duration: 0.11,
-      repeat: 3,
+    gsap.fromTo(el, { filter: "brightness(1) drop-shadow(0 0 1px rgba(255, 233, 176, 0))" }, {
+      filter: "brightness(2.45) drop-shadow(0 0 10px rgba(255, 233, 176, 0.65))",
+      duration: 0.14,
+      repeat: 5,
       yoyo: true,
       ease: "sine.inOut",
       overwrite: "auto",

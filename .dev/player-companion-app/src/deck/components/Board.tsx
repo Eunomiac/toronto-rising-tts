@@ -55,6 +55,8 @@ export function Board({
   const wide = (view.tempSlots ?? []).some(Boolean);
   const choiceKey = choiceIds && view.prompt ? promptKey(view.prompt) : undefined;
   const choiceCount = view.prompt?.selectCount ?? 1;
+  const choiceSubtext = choiceKey ? view.prompt?.subtext : undefined;
+  const choicePunctuation = choiceSubtext ? "" : ".";
   const choiceSourceSlot = choiceKey ? cards.find((card) => card?.up && card.id === view.prompt?.cardId)?.slot : undefined;
   const [chosen, setChosen] = useState<{ key: string; ids: string[] } | null>(null);
   const previousChoices = chosen?.key === choiceKey ? chosen?.ids ?? [] : [];
@@ -111,10 +113,11 @@ export function Board({
     CCLib.CancelCardPrompt();
     void cardSpotlights.current?.setSlots(slots);
     if (!choiceKey || !connected) return;
-    CCLib.SetBanner(choiceCount > 1 ? `Select ${choiceCount} of the spotlit cards.` : "Select one of the spotlit cards.", choiceSourceSlot);
+    const count = choiceCount > 1 ? choiceCount : "one";
+    CCLib.SetBanner(`Select ${count} of the spotlit cards${choicePunctuation}`, choiceSubtext, choiceSourceSlot);
     void CCLib.ShowBanner(undefined, choiceSourceSlot);
     return () => { void CCLib.HideBanner(); };
-  }, [view.id, view.ended, spotlightSlots, choiceKey, choiceSourceSlot, choiceCount, connected, flipError]);
+  }, [view.id, view.ended, spotlightSlots, choiceKey, choiceSourceSlot, choiceCount, choiceSubtext, choicePunctuation, connected, flipError]);
 
   const flipSourceSlot = cards.find((card) => card?.up && card.id === view.flipSource)?.slot;
   useEffect(() => {
@@ -320,7 +323,7 @@ export function Board({
       const flash = CCLib.FlashCard(slot.slot);
       const remaining = choiceCount - ids.length;
       if (remaining > 0) {
-        CCLib.SetBanner(`Select ${remaining} more ${remaining === 1 ? "card" : "cards"}.`, choiceSourceSlot);
+        CCLib.SetBanner(`Select ${remaining} more ${remaining === 1 ? "card" : "cards"}${choicePunctuation}`, choiceSubtext, choiceSourceSlot);
       } else {
         const completion = { key: choiceKey };
         completedChoice.current = completion;
@@ -380,7 +383,10 @@ export function Board({
           </div>
         </div>
       </div>
-      <div id="playmat-banner" className="playmat-banner" ref={bannerRef} role="status" />
+      <div id="playmat-banner" className="deck-banner playmat-banner" ref={bannerRef} role="status">
+        <span className="playmat-banner__text" hidden />
+        <span className="playmat-banner__subtext" hidden />
+      </div>
     </div>
   );
 }

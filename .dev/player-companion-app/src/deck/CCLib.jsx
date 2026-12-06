@@ -35,6 +35,9 @@ const FLICKER = {
   winnerHold: 2.5,
 };
 
+/** Time to read the instruction after the banner reaches its resting position. */
+const RANDOM_GUIDANCE_MS = 700;
+
 // #endregion
 
 // #region HELPER FUNCTIONS
@@ -221,15 +224,20 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
   let transitionVersion = 0;
   let bannerAnimation;
   let bannerShowing = false;
+  let bannerContentVersion = 0;
+  const bannerText = banner?.querySelector(".playmat-banner__text");
+  const bannerSubtext = banner?.querySelector(".playmat-banner__subtext");
   const cardElement = (slot) => grid.querySelector(`[data-card-slot="${slot}"]`);
   const latestCardSlot = () => getCards?.().find((card) => card?.up && card.id === getLastCardId?.())?.slot;
 
   function animateBanner(show, duration) {
     bannerAnimation?.kill();
     if (!banner) return Promise.resolve();
+    if (show && bannerText?.hidden && bannerSubtext?.hidden) show = false;
     bannerShowing = show;
     if (show) banner.setAttribute("data-banner-active", "");
-    const fade = prefersReducedMotion() ? 0 : 0.25;
+    const reducedMotion = prefersReducedMotion();
+    const fade = reducedMotion ? 0 : 0.22;
     return new Promise((resolve) => {
       bannerAnimation = gsap.timeline({
         onComplete: () => {
@@ -238,7 +246,14 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
         },
         onInterrupt: resolve,
       });
-      bannerAnimation.to(banner, { autoAlpha: Number(show), duration: fade });
+      if (show && !reducedMotion) {
+        const restingTop = (banner.offsetParent?.getBoundingClientRect().top ?? 0) + banner.offsetTop;
+        const centerY = (window.innerHeight - banner.offsetHeight) / 2 - restingTop;
+        bannerAnimation.fromTo(banner, { y: centerY, autoAlpha: 0 }, { autoAlpha: 1, duration: fade });
+        bannerAnimation.to(banner, { y: 0, duration: 0.56, ease: "power2.inOut" }, "+=0.16");
+      } else {
+        bannerAnimation.to(banner, { ...(show ? { y: 0 } : {}), autoAlpha: Number(show), duration: fade });
+      }
       if (show && Number.isFinite(duration) && duration >= 0) {
         bannerAnimation.to(banner, { autoAlpha: 0, duration: fade, onComplete: () => { bannerShowing = false; } }, `+=${duration}`);
       }
@@ -384,9 +399,18 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     },
     setSlots,
     flickerOutAndHold,
+    replaceTransition,
     animateBanner,
     bannerShowing: () => bannerShowing,
-    setBanner(text) { if (banner) banner.textContent = text; },
+    setBanner(text, subtext) {
+      const version = ++bannerContentVersion;
+      for (const [line, value] of [[bannerText, text], [bannerSubtext, subtext]]) {
+        if (!line) continue;
+        line.textContent = value ?? "";
+        line.hidden = !value;
+      }
+      return () => version === bannerContentVersion ? animateBanner(false) : Promise.resolve();
+    },
     async finishedCurrentTransition(animation) {
       const version = transitionVersion;
       await animation;
@@ -398,8 +422,9 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
       if (pendingChoice?.board === board) CCLib.CancelCardPrompt();
       bannerAnimation?.kill();
       if (banner) {
-        gsap.set(banner, { clearProps: "opacity,visibility" });
-        banner.textContent = "";
+        bannerShowing = false;
+        board.setBanner();
+        gsap.set(banner, { clearProps: "opacity,visibility,transform" });
         banner.removeAttribute("data-banner-active");
       }
       overlay.style.removeProperty("mask-image");
@@ -426,8 +451,12 @@ CCLib.SpotlightCards = async function(cardSlots) {
   await activeBoard?.setSlots(slotNumbers(cardSlots));
 }
 
-CCLib.SetBanner = (text, sourceSlot) => {
-  activeBoard?.setBanner(text);
+CCLib.SetBanner = (text, subtext, sourceSlot) => {
+  if (typeof subtext === "number") {
+    sourceSlot = subtext;
+    subtext = undefined;
+  }
+  activeBoard?.setBanner(text, subtext);
   if (activeBoard?.bannerShowing()) void CCLib.FlashCard(sourceSlot ?? activeBoard.latestCardSlot());
 };
 CCLib.ShowBanner = (duration, sourceSlot) => Promise.all([
@@ -460,7 +489,7 @@ CCLib.ShowPromptSource = (slot) => {
   }).dismiss;
 };
 
-CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
+CCLib.PromptSelectCard = async function(cardSlots, sourceSlot, subtext) {
   const board = activeBoard;
   const slots = board?.candidateSlots(cardSlots).filter((slot) => board.card(slot)?.up);
   if (!slots?.length) return null;
@@ -473,7 +502,7 @@ CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
     pendingChoice = choice;
   });
   try {
-    CCLib.SetBanner("Select one of the spotlit cards.", sourceSlot ?? board.latestCardSlot());
+    CCLib.SetBanner("Select one of the spotlit cards.", subtext, sourceSlot ?? board.latestCardSlot());
     if (!(await board.finishedCurrentTransition(board.setSlots(slots))) || pendingChoice !== choice) return null;
     choice.accepting = true;
     void CCLib.ShowBanner(undefined, sourceSlot ?? board.latestCardSlot());
@@ -493,17 +522,23 @@ CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
  * @param {number | number[]} [cardSlots] Defaults to all face-up cards.
  */
 CCLib.SelectRandomCard = (cardSlots) => animateSelection(cardSlots);
-CCLib.AnimateRandomCard = (cardSlots, winner) => animateSelection(cardSlots, winner);
+CCLib.AnimateRandomCard = (cardSlots, winner, subtext) => animateSelection(cardSlots, winner, subtext);
 
-async function animateSelection(cardSlots, selectedSlot) {
+async function animateSelection(cardSlots, selectedSlot, subtext) {
   const board = activeBoard;
   const slots = board?.candidateSlots(cardSlots).filter((slot) => board.card(slot)?.up);
   if (!slots?.length) return null;
   if (selectedSlot !== undefined && !slots.includes(selectedSlot)) return null;
   const cards = new Map(slots.map((slot) => [slot, board.card(slot)]));
 
+  CCLib.CancelCardPrompt();
+  board.replaceTransition();
   const release = holdActions();
+  const hideBanner = board.setBanner("Choosing a random card", subtext);
   try {
+    if (!(await board.finishedCurrentTransition(board.animateBanner(true)))) return null;
+    const readingTime = new Promise((resolve) => window.setTimeout(resolve, RANDOM_GUIDANCE_MS));
+    if (!(await board.finishedCurrentTransition(readingTime))) return null;
     if (!(await board.finishedCurrentTransition(CCLib.SpotlightCards(slots)))) return null;
     const winner = selectedSlot ?? slots[Math.floor(Math.random() * slots.length)];
     const losers = slots.filter((slot) => slot !== winner);
@@ -512,6 +547,7 @@ async function animateSelection(cardSlots, selectedSlot) {
     const selected = cards.get(winner);
     return selected?.id === board.card(winner)?.id ? selected ?? null : null;
   } finally {
+    await hideBanner();
     release();
   }
 }

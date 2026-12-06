@@ -60,7 +60,7 @@
     padding: 0.15rem 0;
   }
 
-  li, &__arrival {
+  li {
     margin: 0;
     padding: 0.28rem 0.75rem;
     overflow-wrap: anywhere;
@@ -72,53 +72,30 @@
 
   .negated { text-decoration: line-through; }
 
-  .enhanced {
+  li.enhanced {
     color: var(--neon-glow);
     animation: queue-neon 2s infinite alternate cubic-bezier(0.455, 0.03, 0.515, 0.955);
   }
 
   &__arrivals {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 0.75rem);
-    width: min(19rem, calc(100vw - 1.2rem));
+    position: fixed;
+    inset: 0;
     pointer-events: none;
   }
 
-  &__arrival, &__arrival.enhanced {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    max-width: 100%;
-    padding: 0.55rem 0.75rem;
-    background: #1a1409;
-    border: 1px solid var(--gold);
-    box-shadow: 0 0.3rem 0.9rem #000a;
-    animation: queue-arrival 1.45s ease-in-out var(--arrival-offset) both;
+  &__arrival {
+    top: clamp(7rem, 14vh, 9rem);
+    overflow-wrap: anywhere;
   }
 }
 
-@keyframes queue-arrival {
-  0% { opacity: 0; }
-  28%, 65% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(2.5rem); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  @keyframes queue-arrival {
-    0%, 100% { opacity: 0; }
-    28%, 65% { opacity: 1; }
-  }
-}
-
-.playmat-banner {
+.deck-banner {
   position: absolute;
-  z-index: 20;
-  top: 32px;
-  left: 50%;
-  transform: translate3d(-50%, 0, 20px);
+  isolation: isolate;
+  inset-inline: 0;
   width: max-content;
   max-width: 84%;
+  margin-inline: auto;
   font: clamp(1.65rem, 8vw, 3rem) "Penumbra Flare", serif;
   text-align: center;
   overflow: visible;
@@ -141,6 +118,17 @@
   }
 
   @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+.playmat-banner {
+  z-index: 20;
+  top: 32px;
+  display: grid;
+  gap: 0.04em;
+  line-height: 1.04;
+
+  &:not(:has(> :not([hidden]))) { display: none; }
+  &__subtext { font-size: 0.67em; }
 }
 
 @keyframes queue-neon {
@@ -448,6 +436,13 @@
     aspect-ratio: 1408 / 4547;
     width: min(88vw, calc(88vh * 1408 / 4547));
   }
+}
+
+.leap-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  cursor: pointer;
 }
 
 .leap-clone {

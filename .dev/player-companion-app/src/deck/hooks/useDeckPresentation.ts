@@ -79,7 +79,7 @@ export function useDeckPresentation() {
           if (!active()) return;
           previousAction = performance.now();
           if (step.kind === "random") {
-            await CCLib.AnimateRandomCard(step.slots, step.winner);
+            await CCLib.AnimateRandomCard(step.slots, step.winner, step.subtext);
             continue;
           }
           const target = step.kind === "change" ? step.card.slot : step.slot;

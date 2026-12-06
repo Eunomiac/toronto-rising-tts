@@ -60,6 +60,7 @@ export interface DeckPrompt {
   id?: string;
   cardId: string;
   text: string;
+  subtext?: string;
   options: PromptOption[];
   selectCount: number;
   input: "text" | "select" | "choice";

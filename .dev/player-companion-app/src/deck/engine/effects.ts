@@ -238,6 +238,7 @@ function reconcileReplays(
           if ("enhanced" in change.changes || "negated" in change.changes) affected.add(change.cardId);
         }
         if (!rule) registerQueued(g, replay.targetId, rng);
+        else if (rule.kind !== "rareCopies") applyEffectVersion(g, replay.targetId, catalog, rng);
       } else {
         dropQueued(g, id);
       }
@@ -454,10 +455,9 @@ export function reconcileCardEffects(
   }
   const previousCategoryRule = state.suspendCategories;
   reconcileRules(g);
-  if (rule?.kind === "board" && rule.action === "replay") {
-    reconcileReplays(g, cardId, Boolean(version), affected, catalog, rng);
-  }
+  const isReplayRule = rule?.kind === "board" && rule.action === "replay";
   if (!version) {
+    if (isReplayRule) reconcileReplays(g, cardId, false, affected, catalog, rng);
     dropQueued(g, card.publicId);
     const copies = state.doomCopies[cardId] ?? 0;
     if (copies) {
@@ -479,6 +479,8 @@ export function reconcileCardEffects(
     ? applyEffectVersion(g, cardId, catalog, rng)
     : beginInstant(g, cardId, catalog, rng));
   effect.began = true;
+  // An upgrade can enhance the saved target before its existing replay changes face.
+  if (isReplayRule && !g.ended) reconcileReplays(g, cardId, true, affected, catalog, rng);
   if (!g.ended && !held && card.zone === "slot") {
     state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== card.publicId);
     registerQueued(g, cardId, rng);

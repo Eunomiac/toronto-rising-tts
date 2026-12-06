@@ -3,7 +3,7 @@ import type { PublicCard, DeckPrompt } from "../engine/types";
 import { useDeckModal } from "../hooks/useDeckModal";
 
 export function promptKey(prompt: DeckPrompt) {
-  return prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.selectCount, prompt.options]);
+  return prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.subtext, prompt.selectCount, prompt.options]);
 }
 
 export function PromptModal({ prompt, card, connected, error, onAnswer }: {
@@ -15,6 +15,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
 }) {
   const dialog = useDeckModal(card?.slot);
   const promptId = useId();
+  const detailId = prompt.subtext ? `${promptId}-detail` : undefined;
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -50,6 +51,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
       className={`project-modal deck-modal deck-player-prompt${hasArt ? " deck-player-prompt--with-card" : ""}`}
       data-note-surface="deck-prompt"
       aria-labelledby={promptId}
+      aria-describedby={detailId}
       onCancel={(event) => event.preventDefault()}
     >
       {hasArt && card && (
@@ -66,6 +68,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
         }}
       >
         <h2 id={promptId}>{prompt.text}</h2>
+        {prompt.subtext && <p id={detailId} className="deck-player-prompt__detail">{prompt.subtext}</p>}
         {(prompt.error || error || !connected) && (
           <p className="banner error" role="status">{prompt.error || error || "Reconnecting…"}</p>
         )}

@@ -6,7 +6,7 @@ export type DeckMotionStep =
   | { kind: "change"; card: PublicCard; source?: number }
   | { kind: "discard" | "flash"; slot: number; source?: number }
   | { kind: "deal"; cards: PublicCard[] }
-  | { kind: "random"; slots: number[]; winner: number };
+  | { kind: "random"; slots: number[]; winner: number; subtext?: string };
 
 // A move records only public card data. The Worker still commits the full move
 // at once, and a newly joined or reconnected client gets the settled board.
@@ -54,10 +54,10 @@ export function recordDeal(g: GameState, slot: number) {
   else steps.push({ kind: "deal", cards: [card] });
 }
 
-export function recordRandomSelection(g: GameState, candidates: string[], chosen: string) {
+export function recordRandomSelection(g: GameState, candidates: string[], chosen: string, subtext: string) {
   const steps = recordings.get(g);
   if (!steps) return;
   const winner = visibleSlot(g, chosen);
   const slots = candidates.flatMap((id) => visibleSlot(g, id) ?? []);
-  if (winner) steps.push({ kind: "random", slots, winner });
+  if (winner) steps.push({ kind: "random", slots, winner, subtext });
 }

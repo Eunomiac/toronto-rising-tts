@@ -22,10 +22,10 @@ function publicId(g: GameState, id: string): string {
   return g.cards[id]?.publicId || id;
 }
 
-function selectRandomCard(g: GameState, pool: string[], rng: Rng): string | undefined {
+function selectRandomCard(g: GameState, pool: string[], rng: Rng, subtext: string): string | undefined {
   const chosen = pool[Math.floor(rng() * pool.length)];
   if (!chosen) return;
-  recordRandomSelection(g, pool, chosen);
+  recordRandomSelection(g, pool, chosen, subtext);
   return chosen;
 }
 
@@ -88,6 +88,7 @@ function openWatchPrompt(g: GameState, step: WatchStep) {
     state.prompt = {
       cardId: publicId(g, step.sourceId),
       text: `Discard ${card?.name || "this card"}?`,
+      subtext: step.enhanceKept ? "If you keep it, it will be enhanced before its effects resolve." : "If you keep it, its effects resolve.",
       options: [
         { id: "discard", label: "Discard" },
         { id: "keep", label: "Keep" },
@@ -101,9 +102,13 @@ function openWatchPrompt(g: GameState, step: WatchStep) {
   }
   const discard = step.mode === "discard";
   const selectCount = discard ? Math.min(step.discardCount, step.seen.length - 1) : 1;
+  const discardInstruction = selectCount > 1 ? "to discard them." : "to discard it.";
+  const keepInstruction = step.enhanceKept ? " The kept card will be enhanced."
+    : step.revalueKept === 0 ? " The kept card’s Value becomes zero." : "";
   state.prompt = {
     cardId: publicId(g, step.sourceId),
     text: discard ? "Choose which cards to discard." : "Choose a card.",
+    subtext: discard ? `${discardInstruction}${keepInstruction}` : undefined,
     options: step.seen.map((id) => ({ id: publicId(g, id), label: g.cards[id]?.name || id })),
     selectCount: Math.max(1, selectCount),
     input: "select",
@@ -162,7 +167,9 @@ function enhanceRandomCard(
   version: "base" | "enhanced" = "enhanced",
 ) {
   const pool = faceUpIds(g).filter((id) => !excluded.includes(id) && !g.cards[id]?.enhanced);
-  const id = selectRandomCard(g, pool, rng);
+  const sourceName = g.cards[sourceId]?.name;
+  const subtext = sourceName ? `${sourceName} will enhance the chosen card.` : "The chosen card will be enhanced.";
+  const id = selectRandomCard(g, pool, rng, subtext);
   if (!id) return;
   applyCardContribution(g, sourceId, id, { enhanced: true }, version);
   if (g.play.sequence || g.play.prompt) (g.play.pendingResolutions ??= []).push({ cardId: id, reconcileOnly: true });
@@ -217,13 +224,14 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
   return true;
 }
 
-function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: string) {
+function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: string, subtext: string) {
   const state = play(g);
   state.locks.flip = true;
   state.spotlight = ids.map((id) => publicId(g, id));
   state.prompt = {
     cardId: publicId(g, step.sourceId),
     text,
+    subtext,
     options: ids.map((id) => ({ id: publicId(g, id), label: g.cards[id]?.name || id })),
     selectCount: 1,
     input: "select",
@@ -250,10 +258,13 @@ function startBoard(g: GameState, cardId: string, action: Extract<ImmediateRule,
   if (step.phase === "again") {
     const excluded = new Set(replayAncestors(g, cardId));
     const targets = ids.filter((id) => !excluded.has(id) && !g.cards[id]?.negated);
-    if (targets.length) openBoardPrompt(g, step, targets, "Choose a card. Its effect is resolved again.");
+    if (targets.length) {
+      const subtext = g.cards[cardId]?.enhanced ? "to enhance it and resolve its effects again." : "to resolve its effects again.";
+      openBoardPrompt(g, step, targets, "Choose a card to resolve again.", subtext);
+    }
     else releaseBoard(g);
   } else {
-    openBoardPrompt(g, step, ids, "Choose a card to negate.");
+    openBoardPrompt(g, step, ids, "Choose a card to negate.", "to negate its effects.");
   }
 }
 
@@ -279,27 +290,31 @@ export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[]
     return true;
   }
   if (step.phase === "negate") {
-    if (id && g.cards[id]) {
+    const negated = id ? g.cards[id] : undefined;
+    if (negated) {
+      const floor = currentCardValue(g, negated);
       if (id === step.sourceId) {
-        g.cards[id].negated = true;
-        recordCardMotion(g, "change", id);
+        negated.negated = true;
+        recordCardMotion(g, "change", negated.id);
       }
-      else applyCardContribution(g, step.sourceId, id, { negated: true }, "base");
-      reconcileCardEffects(g, id, catalog, rng);
-    }
-    if (id === step.sourceId) {
+      else applyCardContribution(g, step.sourceId, negated.id, { negated: true }, "base");
+      reconcileCardEffects(g, negated.id, catalog, rng);
+      if (id === step.sourceId || g.ended || g.cards[step.sourceId]?.negated) {
+        if (state.sequence === step) releaseBoard(g);
+        return true;
+      }
+      if (state.sequence !== step) return true;
+      if (!step.extraRandom) {
+        const zeros = faceUpIds(g).filter((cardId) => currentCardValue(g, g.cards[cardId]!) >= floor);
+        if (zeros.length) {
+          const action = g.cards[step.sourceId]?.enhanced ? "enhance it and reduce" : "reduce";
+          step.phase = "zero";
+          openBoardPrompt(g, step, zeros, `Choose a card with a Value of at least ${floor}.`, `to ${action} its Value to zero. Its Value must be at least ${floor}.`);
+          return true;
+        }
+      }
+    } else {
       releaseBoard(g);
-      return true;
-    }
-    const source = g.cards[step.sourceId];
-    const floor = source ? currentCardValue(g, source) : 0;
-    const zeros = faceUpIds(g).filter((cardId) => {
-      const card = g.cards[cardId];
-      return card && currentCardValue(g, card) >= floor;
-    });
-    if (!step.extraRandom && zeros.length) {
-      step.phase = "zero";
-      openBoardPrompt(g, step, zeros, "Choose a card. Its value becomes zero.");
       return true;
     }
     if (step.extraRandom) {
@@ -351,7 +366,7 @@ function applyTunnelVision(g: GameState, cardId: string, rng: Rng) {
   const ups = faceUpIds(g);
   const effect = cardEffects(g, cardId);
   if (!effect.baseTargets) {
-    const id = selectRandomCard(g, ups, rng);
+    const id = selectRandomCard(g, ups, rng, "Tunnel Vision will reduce the chosen card’s Value to zero.");
     effect.baseTargets = id ? [id] : [];
     if (id) applyCardContribution(g, cardId, id, { value: 0, revalued: true }, "base");
   }
@@ -359,7 +374,7 @@ function applyTunnelVision(g: GameState, cardId: string, rng: Rng) {
   const value = (id: string) => currentCardValue(g, g.cards[id]!);
   const highest = Math.max(...ups.map(value));
   const pool = ups.filter((id) => value(id) === highest);
-  const id = selectRandomCard(g, pool, rng);
+  const id = selectRandomCard(g, pool, rng, "Tunnel Vision will reduce one of the highest-Value cards to zero.");
   effect.enhancedTargets = id ? [id] : [];
   if (id) applyCardContribution(g, cardId, id, { value: 0, revalued: true }, "enhanced");
 }
@@ -379,7 +394,7 @@ export function applyEffectVersion(g: GameState, cardId: string, catalog: Catalo
   }
   if (rule.kind === "flips") {
     if (rule.watch.enhancedFollowUp && !effect.enhancedTargets) {
-      (play(g).pendingResolutions ??= []).push({ cardId, enhancedWatch: true });
+      (play(g).pendingResolutions ??= []).push({ cardId, enhancedWatch: true, replayId: currentReplay(g) });
     }
     if (rule.watch.extraRandom && !effect.enhancedTargets && effect.baseTargets) {
       const extra = enhanceRandomCard(g, cardId, [cardId, ...effect.baseTargets], catalog, rng, "enhanced");
