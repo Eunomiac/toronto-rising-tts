@@ -17,8 +17,56 @@ const fixture = {
   chronicleTenets: {},
 };
 
+const pcSlice = (extra = {}) => ({
+  skills: { awareness: 3 },
+  clan: 'Gangrel',
+  convictions: [],
+  disciplines: [],
+  beastDebilitation: [],
+  touchstones: [],
+  domainControl: [],
+  ...extra,
+});
+
 test('validateChronicleSnapshot accepts a minimal empty document', () => {
   assert.equal(validateChronicleSnapshot(fixture, 'tts-tr1'), null);
+});
+
+test('validateChronicleSnapshot accepts specialties and advantage categories', () => {
+  const body = {
+    ...fixture,
+    pcs: {
+      fomorach: pcSlice({
+        specialties: [
+          { skill: 'awareness', name: 'Ambush', type: 'skill', decade: 1990 },
+        ],
+      }),
+    },
+    advantages: {
+      fomorach: [{ name: 'Allies', focus: '', label: 'Allies', free: 2, category: 'backgrounds' }],
+    },
+  };
+  assert.equal(validateChronicleSnapshot(body, 'tts-tr1'), null);
+  assert.equal(validateChronicleSnapshot({
+    ...body,
+    pcs: { fomorach: pcSlice() },
+    advantages: { fomorach: [{ name: 'Allies', focus: '', label: 'Allies', free: 2 }] },
+  }, 'tts-tr1'), null);
+});
+
+test('validateChronicleSnapshot rejects a bad specialty or advantage category', () => {
+  const specialties = {
+    ...fixture,
+    pcs: { fomorach: pcSlice({ specialties: [{ skill: 'awareness' }] }) },
+  };
+  assert.match(validateChronicleSnapshot(specialties, 'tts-tr1'), /specialties\[0\]\.name is required/);
+  const category = {
+    ...fixture,
+    advantages: {
+      fomorach: [{ name: 'Allies', focus: '', label: 'Allies', free: 2, category: 'loot' }],
+    },
+  };
+  assert.match(validateChronicleSnapshot(category, 'tts-tr1'), /category must be backgrounds\|merits/);
 });
 
 test('GET chronicle is 404 until POST; POST requires host secret', async () => {
