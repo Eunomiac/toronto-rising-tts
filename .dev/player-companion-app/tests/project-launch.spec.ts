@@ -316,10 +316,17 @@ test.describe("Project Dashboard hub", () => {
     await expect(select).toHaveCSS("min-height", "24px");
     await expect(modal.locator(".project-stake-meter__min-value")).toHaveText("3");
     await expect(modal.locator(".project-stake-meter__min-label")).toHaveText("Required:");
+    await expect(modal.locator(".project-stake-meter__min-label")).toHaveCSS("font-size", "16px");
+    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveCSS("top", "-2px");
+    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveCSS("color", "rgb(0, 0, 0)");
     await expect(modal.locator(".project-ready-rewards-heading")).toHaveText("Stake");
-    await expect(modal.locator(".project-stake-contributors__header")).toContainText("All contributors must stake at least once.");
+    await expect(modal.locator(".project-stake-warning")).toHaveText("All contributors must stake at least once.");
+    await expect(modal.locator(".project-stake-warning")).toHaveCSS("color", "rgb(255, 0, 0)");
+    await expect(modal.locator(".project-stake-contributors__list")).toHaveCSS("padding-left", "32px");
+    await expect(modal.locator("footer.project-modal__actions")).toHaveCSS("min-height", "44px");
     const meter = modal.locator(".project-stake-meter");
     const totals = meter.locator(".project-stake-meter__total");
+    await expect(totals.first()).toHaveCSS("background-color", "rgb(219, 199, 114)");
     await expect(totals.first()).toHaveCSS("border-right-color", "rgb(219, 199, 114)");
     await expect(totals.last()).toHaveCSS("border-left-color", "rgb(219, 199, 114)");
     const [required, divider, committed] = await meter.evaluate((element) => {
@@ -329,6 +336,7 @@ test.describe("Project Dashboard hub", () => {
       });
     });
     expect(required!.width).toBeCloseTo(committed!.width, 1);
+    expect(required!.width).toBeLessThanOrEqual(128);
     expect(required!.right).toBeCloseTo(divider!.left, 1);
     expect(divider!.right).toBeCloseTo(committed!.left, 1);
     await select.selectOption("Resources");

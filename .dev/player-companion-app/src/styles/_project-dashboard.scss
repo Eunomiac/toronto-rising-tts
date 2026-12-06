@@ -2314,6 +2314,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     // Transparent so end-of-body glow can bloom into the chrome without a hard bar.
     background: transparent;
 
+    &:is(footer) { min-height: 2.75rem; }
+
     &--pair {
       justify-content: center;
       border-top: none;
@@ -3032,7 +3034,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 }
 
 .project-stake-meter {
-  --stake-total-width: min(35%, 9rem);
+  --stake-total-width: min(35%, 8rem);
   display: grid;
   grid-template-columns: var(--stake-total-width) minmax(0, 1fr) var(--stake-total-width);
   align-items: center;
@@ -3051,16 +3053,20 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem;
-    padding: 0.15rem 0.4rem;
+    padding: 0 0.4rem;
     border: 1px solid var(--modal-gold);
+    background: var(--modal-gold);
+    color: #000;
   }
 
   &__min-label, &__committed-label {
-    color: var(--modal-gold);
     font-family: 'Bebas Neue', $sans;
+    font-size: 1rem;
   }
 
   &__min-value, &__committed-value {
+    position: relative;
+    top: -2px;
     display: inline-block;
     font: 2.5rem/0.8 '0Adsans', $sans;
   }
@@ -3248,12 +3254,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     text-shadow: var(--modal-gold-shadow, 0 1px 2px #000);
   }
 
-  &__list {
+  ul#{&}__list {
     display: flex;
     flex-direction: column;
     gap: var(--modal-row-gap);
     margin: 0;
-    padding: 0;
+    padding: 0 0 0 2rem;
     list-style: none;
   }
 
@@ -3323,7 +3329,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
 .project-stake-warning {
   margin: 0;
-  color: #e23b3b;
+  color: #f00;
   font-family: 'Bebas Neue', $sans;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
