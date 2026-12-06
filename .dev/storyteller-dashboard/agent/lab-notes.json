@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 11,
-      "sketch": "scenes",
-      "x": 1166,
-      "y": 912,
-      "text": "Assigning NPCs to PCs has no in-game effect. Their image on the seat panel in the Dashboard is updated with the character they are playing, but there is no change in game (i.e. their sheet is not replaced, their figurine remains untouched).  Additionally, I don't see a way to restore a PC to playing themselves after NPC assignment.",
-      "status": "open",
-      "createdAt": "2026-11-30T03:46:40.430Z",
-      "updatedAt": "2026-11-30T03:46:40.430Z"
-    }
-  ]
+  "notes": []
 }

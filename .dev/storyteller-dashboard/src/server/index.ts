@@ -49,6 +49,7 @@ import {
   startComplicationsFeed,
 } from "./complicationsFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
+import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
 loadEnvFile();
 const config = getConfig();
@@ -454,6 +455,18 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
 
   if (request.method === "GET" && pathname === "/api/chronicle-exports") {
     sendJson(response, 200, { districts: exportRecords("LOCATIONS_DISTRICTS"), sites: exportRecords("LOCATIONS_SITES"), weather: exportRecords("WEATHER") });
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/pc-as-npc/sheets") {
+    try {
+      const body = await readRequestJson(request) as { requests?: PlayAsFillRequest[] };
+      const requests = Array.isArray(body.requests) ? body.requests.filter((row) => row && typeof row.key === "string" && row.key !== "") : [];
+      sendJson(response, 200, { sheets: fillPlayAsSheets(requests) });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Could not fill the NPC sheet.";
+      sendJson(response, 500, { error: message });
+    }
     return;
   }
 

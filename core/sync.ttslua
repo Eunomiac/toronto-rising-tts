@@ -477,6 +477,9 @@ function Sync.full(opts)
         presentationSkipped = presentationSkippedThisPass,
     })
 
+    -- After seat layout, so a PC portraying an NPC stays swapped if layout just showed their pile.
+    require("core.pc_as_npc").reconcileFromState()
+
     require("lib.sync_trace").report("Sync.full", {
         reason = reason,
         force = tostring(force),

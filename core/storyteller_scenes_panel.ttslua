@@ -1721,6 +1721,7 @@ function StorytellerScenesPanel.applyActiveLibraryScene(player, clockModeOrId, c
             S.getStateVal("sessionScene", "seatSlots")
         )
         S.setStateVal(nil, "locationConditionState")
+        require("core.pc_as_npc").rememberPlayingColors()
         local wasInScene = {}
         for _, color in ipairs(C.PlayerColors or {}) do
             wasInScene[color] = NPCS.resolvePlayerSeatPresence(color) == true
@@ -1835,11 +1836,17 @@ function StorytellerScenesPanel.applyActiveLibraryScene(player, clockModeOrId, c
         -- transition fade window open; skip it here so the work-phase reconcile cannot slam weather to
         -- full volume via the immediate held-volume path (TOR-147 weather fade-in regression).
         mark("before sync")
+        local PcAsNpc = require("core.pc_as_npc")
+        if type(clockOpts) == "table" then
+            PcAsNpc.stageSheets(clockOpts.playAsSheets)
+        end
         syncAfterHostedReconcileAndRefreshSheets("StorytellerScenesPanel.sceneLibraryApply", {
             skipSoundscape = true,
             changedSeatColors = changedSeatColors,
         })
         mark("after sync")
+        PcAsNpc.reconcileFromState()
+        mark("play as npc")
         if GameStateOverlay and type(GameStateOverlay.stopTicker) == "function" then
             GameStateOverlay.stopTicker()
         end
@@ -1921,12 +1928,15 @@ function StorytellerScenesPanel.endSceneNarrative(player)
             end
         end,
         work = function()
+            local PcAsNpc = require("core.pc_as_npc")
+            PcAsNpc.rememberPlayingColors()
             Scenes.applyDefaultNoSceneEnvironment({
                 reason = "StorytellerScenesPanel.endScene",
                 skipTransitionBlindfold = true,
                 skipSoundscape = true,
                 sessionChairs = true,
             })
+            PcAsNpc.reconcileFromState()
             StorytellerScenesPanel.refresh()
             return true
         end,

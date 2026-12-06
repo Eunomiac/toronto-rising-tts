@@ -247,11 +247,11 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 **How to verify:** Save & Play. From End, advance into Intermission. The session number should go up and the session title field should be empty. On the empty stage you should see a reminder to enter a session title. The **Play ▸** button should stay greyed out until you type a title and commit it; after that, Play should advance normally.
 
-#### 🟡 TOR-95 — Play-as-NPC foundations (sheet inject, assign UI, seat state)
+#### 🟡 TOR-95 — Play as NPC swaps the figurine and sheet on the table
 
-> **Agent-assessment note:** Node fill/inject/registration tests pass. Dashboard Vitest covers assign commands and draft seat edits. Live confirm → TTS seat push, Unassign, and File → Load of injected `CSHEET_NPC_*` tiles still need your Save & Play / load pass. Selective hide of PC pile objects and Memoriam roster-drop assign are not finished yet.
+> **Agent-assessment note:** The fill engine and the keep/hide list check pass in Node. The live swap still needs Save & Play. Memoriam drag-onto-a-name and the map-pin last-seen stamp are not in this pass.
 
-**How to verify:** Restart the Storyteller Dashboard. With TTS closed, inject (or refresh) the double-wide sheets: `npm run tts-save:inject-csheet-npc -- --saveName 230 --replace`, then File → Load. Confirm each `CSHEET_NPC_*` sits at Y −200, is about as wide as that seat’s page 1 and page 2 together (not twice that span), and is centered between those pages. Save & Play for scripts. On Scenes, drag an NPC onto a seated PC — confirm opens with Roleplay Notes; Confirm / Unassign as before.
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled in with the NPC. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine and sheets back. The player's real character does not change. Ending the scene should put them back as well.
 
 #### 🟡 TOR-796 — Deck of Complications public web app
 

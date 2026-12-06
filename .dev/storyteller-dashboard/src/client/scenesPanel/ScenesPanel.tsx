@@ -38,7 +38,7 @@ import { useNpcStats, saveNpcStats } from "../npcStats";
 import { NpcTrackerPopup } from "./npcTrackers";
 import { PlayAsNpcModal } from "./playAsNpcModal";
 import { applyToDraft, draftGenerics, draftSeatRows, ensureDraftPcSlot } from "./library";
-import { playAsNpcCommand, type PlayAsNpcAsk } from "./playAsNpc";
+import { fetchPlayAsSheets, playAsNpcCommand, type PlayAsNpcAsk } from "./playAsNpc";
 import { statBlockFor } from "../../shared/npcStats";
 import { getDndSession } from "./dnd/session";
 import { activeCanvas } from "./sketch";
@@ -711,15 +711,30 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
                 setPlayAsDraftKey(null);
               }}
               onConfirm={(confirm) => {
-                const command = playAsNpcCommand(confirm);
-                if (playAsDraftKey) {
-                  const liveRows = seats?.seats ?? [];
-                  library.updateDraft(playAsDraftKey, (scene) => applyToDraft(ensureDraftPcSlot(scene, confirm.color, liveRows), command));
-                } else {
-                  send(command);
-                }
+                const draftKey = playAsDraftKey;
                 setPlayAsAsk(null);
                 setPlayAsDraftKey(null);
+                void (async () => {
+                  if (draftKey) {
+                    const liveRows = seats?.seats ?? [];
+                    library.updateDraft(draftKey, (scene) => applyToDraft(
+                      ensureDraftPcSlot(scene, confirm.color, liveRows),
+                      playAsNpcCommand(confirm)
+                    ));
+                    return;
+                  }
+                  let elements: Record<string, unknown> | undefined;
+                  try {
+                    const sheets = await fetchPlayAsSheets([{
+                      key: confirm.npcKey,
+                      roleplayNotes: confirm.roleplayNotes,
+                    }]);
+                    elements = sheets[confirm.npcKey];
+                  } catch (error) {
+                    setDndNotice(error instanceof Error ? error.message : "The NPC sheet could not be filled.");
+                  }
+                  send(playAsNpcCommand(confirm, elements));
+                })();
               }}
             />
           )}

@@ -1,0 +1,359 @@
+--[[
+    Play-as-NPC world swap (TOR-95).
+
+    gameState.seatSlots says who is portraying whom. This module is the only place that
+    parks the PC's figurine and sheets and brings out the NPC figurine and CSHEET_NPC tile.
+    Role lists must match `.tools/pc-as-npc/selective-hide.json` (keep wins over hide).
+
+    Called after a seat-layout sync, from assign, clear, scene play, and ending a scene.
+    One role index per call: this is a click or a scene change, not a timer.
+]]
+
+local PcAsNpc = {}
+
+local S = require("core.state")
+local U = require("lib.util")
+local C = require("lib.constants")
+local G = require("lib.guids")
+local O = require("core.objects")
+local SRI = require("lib.seat-role-identity")
+
+local KEEP_ROLE_PREFIXES = {
+    "SIGNAL_FIRE",
+    "SIGNAL_CANDLE",
+    "SEAT_CHAIR",
+    "DICEBAG_HUNGER",
+    "DICEBAG_NORMAL",
+    "DICEBAG_ROUSE",
+    "DICEBAG_OBLIVROUSE",
+    "CSHEET_BASE",
+    "CSHEET_BASE_BACK",
+    "CSHEET_DICE_DRAWER",
+    "CSHEET_DICE_DRAWER_ANCHOR_ON",
+    "CSHEET_DICE_DRAWER_ANCHOR_OFF",
+    "HAND",
+    "SEAT_LIGHT",
+    "FAMULUS_LIGHT",
+    "COMPULSION_LIGHT",
+    "COMPULSION_CARD_1_ANCHOR",
+    "COMPULSION_CARD_2_ANCHOR",
+    "COMPULSION_CARD_3_ANCHOR",
+    "COMPULSION_CARD_4_ANCHOR",
+    "COMPULSION_CARD_DRAWN_ANCHOR",
+    "COMPULSION_CARD_SELECTED_ANCHOR",
+    "COMPULSION_CARD_SELECTED_LIVEROLL_ANCHOR",
+    "STORAGE_TOME",
+    "PLAYER_STORAGE_CONTAINER",
+}
+
+local HIDE_ROLE_PREFIXES = {
+    "SEAT_FIGURE",
+    "CSHEET_PAGE",
+    "COMPULSION_DECK",
+    "HUNGER_SMOKE",
+    "PRINCE_SIGNET",
+    "PRINCE_CURTAIN",
+    "FAMULUS_FIGURINE",
+    "SNOW_EFFECT",
+    "TAROT",
+}
+
+local SHOW_WHILE_ASSIGNED = {
+    "CSHEET_NPC",
+}
+
+local applied = {}
+local remembered = {}
+local staged = nil
+
+local function roleMatches(role, prefixes)
+    local upper = string.upper(role)
+    for i = 1, #prefixes do
+        local prefix = prefixes[i]
+        if upper == prefix then
+            return true
+        end
+        if string.sub(upper, 1, #prefix) == prefix and string.sub(upper, #prefix + 1, #prefix + 1) == "_" then
+            return true
+        end
+    end
+    return false
+end
+
+local function shouldHide(role)
+    return roleMatches(role, HIDE_ROLE_PREFIXES) and not roleMatches(role, KEEP_ROLE_PREFIXES)
+end
+
+--- @param obj Object|nil
+--- @return table|nil position
+--- @return table|nil rotation
+local function usablePose(obj)
+    if obj == nil or obj.getPosition == nil then
+        return nil, nil
+    end
+    local pos = obj.getPosition()
+    if type(pos) ~= "table" and type(pos) ~= "userdata" then
+        return nil, nil
+    end
+    if type(pos.y) ~= "number" or pos.y < -100 then
+        return nil, nil
+    end
+    local rot = obj.getRotation and obj.getRotation() or nil
+    local position = { x = pos.x, y = pos.y, z = pos.z }
+    local rotation = nil
+    if type(rot) == "table" or type(rot) == "userdata" then
+        rotation = { x = rot.x, y = rot.y, z = rot.z }
+    end
+    return position, rotation
+end
+
+--- @param index table
+--- @param color string
+--- @return table[]
+local function rolesForColor(index, color)
+    local suffix = "_" .. string.upper(color)
+    local rows = {}
+    for identity, obj in pairs(index) do
+        if type(identity) == "string" and string.sub(identity, -#suffix) == suffix then
+            rows[#rows + 1] = {
+                role = string.sub(identity, 1, #identity - #suffix),
+                obj = obj,
+            }
+        end
+    end
+    return rows
+end
+
+--- @param color string
+--- @return Object|nil
+local function npcSheet(color)
+    local guid = type(G.GUIDS) == "table" and G.GUIDS["CSHEET_NPC_" .. string.upper(color)] or nil
+    if type(guid) ~= "string" or guid == "" then
+        return nil
+    end
+    return getObjectFromGUID(guid)
+end
+
+--- @param color string
+--- @param elements table|nil
+local function paintSheet(color, elements)
+    if type(elements) ~= "table" then
+        return
+    end
+    local sheet = npcSheet(color)
+    if sheet == nil or sheet.UI == nil or type(sheet.UI.setAttributes) ~= "function" then
+        print("[PcAsNpc] No NPC sheet UI for " .. tostring(color))
+        return
+    end
+    for id, spec in pairs(elements) do
+        if type(id) == "string" and type(spec) == "table" then
+            local attrs = {}
+            if spec.text ~= nil then
+                attrs.text = tostring(spec.text)
+            end
+            if spec.tooltip ~= nil then
+                attrs.tooltip = tostring(spec.tooltip)
+            end
+            if spec.image ~= nil then
+                attrs.image = tostring(spec.image)
+            end
+            if spec.active == true then
+                attrs.active = true
+            elseif spec.active == false then
+                attrs.active = false
+            end
+            if next(attrs) ~= nil then
+                sheet.UI.setAttributes(id, attrs)
+            end
+        end
+    end
+end
+
+--- Layout may show the PC pile again on a later sync. Park those objects once more.
+--- @param color string
+--- @param index table
+local function ensureHidden(color, index)
+    local rows = rolesForColor(index, color)
+    for i = 1, #rows do
+        local row = rows[i]
+        if shouldHide(row.role) and not O.isHiddenObject(row.obj) then
+            O.hideObject(row.obj)
+        end
+    end
+end
+
+--- @param color string
+--- @param npcKey string
+--- @param elements table|nil
+--- @param index table
+local function assignColor(color, npcKey, elements, index)
+    local rows = rolesForColor(index, color)
+    local page1Pos, page1Rot
+    local page2Pos, page2Rot
+    local figurePos, figureRot
+    local chairPos, chairRot
+    for i = 1, #rows do
+        local row = rows[i]
+        local pos, rot = usablePose(row.obj)
+        if row.role == "CSHEET_PAGE_1" then
+            page1Pos, page1Rot = pos, rot
+        elseif row.role == "CSHEET_PAGE_2" then
+            page2Pos, page2Rot = pos, rot
+        elseif row.role == "SEAT_FIGURE" then
+            figurePos, figureRot = pos, rot
+        elseif row.role == "SEAT_CHAIR" then
+            chairPos, chairRot = pos, rot
+        end
+    end
+    for i = 1, #rows do
+        local row = rows[i]
+        if shouldHide(row.role) then
+            O.hideObject(row.obj)
+        end
+    end
+    U.stashSeatHandForNpcRole(color)
+
+    local sheetPos, sheetRot
+    if page1Pos ~= nil and page2Pos ~= nil then
+        sheetPos = {
+            x = (page1Pos.x + page2Pos.x) / 2,
+            y = (page1Pos.y + page2Pos.y) / 2,
+            z = (page1Pos.z + page2Pos.z) / 2,
+        }
+        sheetRot = page1Rot or page2Rot
+    elseif page1Pos ~= nil then
+        sheetPos, sheetRot = page1Pos, page1Rot
+    elseif page2Pos ~= nil then
+        sheetPos, sheetRot = page2Pos, page2Rot
+    end
+    local sheet = npcSheet(color)
+    if sheet ~= nil and sheetPos ~= nil then
+        O.restoreObject(sheet, {
+            position = sheetPos,
+            rotation = sheetRot,
+            locked = true,
+            interactable = true,
+        })
+    elseif sheet == nil then
+        print("[PcAsNpc] Missing CSHEET_NPC for " .. tostring(color))
+    end
+    paintSheet(color, elements)
+
+    local pose, rot = figurePos, figureRot
+    if pose == nil then
+        pose, rot = chairPos, chairRot
+    end
+    local fig = require("core.npcs").preparePlayAsFigurine(npcKey)
+    if fig ~= nil and pose ~= nil then
+        O.restoreObject(fig, {
+            position = pose,
+            rotation = rot,
+            locked = true,
+            interactable = false,
+        })
+    end
+    applied[color] = npcKey
+end
+
+--- @param color string
+--- @param npcKey string|nil
+--- @param index table
+local function restoreColor(color, npcKey, index)
+    local rows = rolesForColor(index, color)
+    for i = 1, #rows do
+        local row = rows[i]
+        if shouldHide(row.role) and O.isHiddenObject(row.obj) then
+            O.restoreObject(row.obj)
+        end
+    end
+    local sheet = npcSheet(color)
+    if sheet ~= nil then
+        O.hideObject(sheet)
+    end
+    if type(npcKey) == "string" and npcKey ~= "" then
+        local rec = require("core.npcs").getInstanceRecord(npcKey)
+        local fig = type(rec) == "table" and G.getObject(rec.figurineGuid or "") or nil
+        if fig ~= nil then
+            O.hideObject(fig)
+        end
+    end
+    U.restoreSeatHandAfterNpcRole(color)
+    applied[color] = nil
+end
+
+--- @return table<string, string>
+local function wantedAssignments()
+    local want = {}
+    local slots = S.getStateVal("sessionScene", "seatSlots")
+    if type(slots) ~= "table" then
+        return want
+    end
+    for _, color in ipairs(C.PlayerColors or {}) do
+        local row = slots[color]
+        if type(row) == "table" and row.isPlayingNPC == true
+            and type(row.npcCharacterKey) == "string" and row.npcCharacterKey ~= "" then
+            want[color] = row.npcCharacterKey
+        end
+    end
+    return want
+end
+
+--- Snapshot who is playing an NPC before a scene replace clears the live seats.
+function PcAsNpc.rememberPlayingColors()
+    remembered = wantedAssignments()
+end
+
+--- Sheet element maps from the dashboard fill engine, keyed by seat color.
+--- @param map table|nil
+function PcAsNpc.stageSheets(map)
+    staged = type(map) == "table" and map or nil
+end
+
+--- Put the table in line with seatSlots. Safe to call when nothing is assigned.
+function PcAsNpc.reconcileFromState()
+    local want = wantedAssignments()
+    local dirty = next(remembered) ~= nil or next(want) ~= nil or next(applied) ~= nil
+    if not dirty and staged == nil then
+        return
+    end
+    local index = SRI.buildRoleIdentityIndex()
+    for color, oldKey in pairs(remembered) do
+        if want[color] ~= oldKey then
+            restoreColor(color, oldKey, index)
+        end
+    end
+    remembered = {}
+    local appliedCopy = {}
+    for color, key in pairs(applied) do
+        appliedCopy[color] = key
+    end
+    for color, key in pairs(appliedCopy) do
+        if want[color] ~= key then
+            restoreColor(color, key, index)
+        end
+    end
+    for color, key in pairs(want) do
+        local elements = staged and staged[color] or nil
+        if applied[color] ~= key then
+            assignColor(color, key, elements, index)
+        else
+            ensureHidden(color, index)
+            if type(elements) == "table" then
+                paintSheet(color, elements)
+            end
+        end
+    end
+    staged = nil
+end
+
+--- Clear one seat even if this Lua session did not record the earlier hide (Save & Play).
+--- @param color string
+--- @param npcKey string|nil
+function PcAsNpc.restoreColor(color, npcKey)
+    restoreColor(color, npcKey, SRI.buildRoleIdentityIndex())
+end
+
+-- Keep the show list in the chunk so the contract test can see it beside keep and hide.
+PcAsNpc.showWhileAssigned = SHOW_WHILE_ASSIGNED
+
+return PcAsNpc

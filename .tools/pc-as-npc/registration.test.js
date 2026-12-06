@@ -24,6 +24,19 @@ test("constants register CSHEET_NPC in LockedObjects, TableSourceObjects, Object
   assert.match(constants, /ClickableSeatControls\[G\.GUIDS\["CSHEET_NPC_/);
 });
 
+test("pc_as_npc.lua role lists match selective-hide.json", () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(__dirname, "selective-hide.json"), "utf8"));
+  const lua = fs.readFileSync(path.join(root, "core/pc_as_npc.ttslua"), "utf8");
+  const block = (name) => {
+    const match = lua.match(new RegExp(`local ${name} = \\{([\\s\\S]*?)\\n\\}`));
+    assert.ok(match, name);
+    return [...match[1].matchAll(/"([^"]+)"/g)].map((hit) => hit[1]);
+  };
+  assert.deepEqual(block("KEEP_ROLE_PREFIXES"), spec.keepRolePrefixes);
+  assert.deepEqual(block("HIDE_ROLE_PREFIXES"), spec.hideRolePrefixes);
+  assert.deepEqual(block("SHOW_WHILE_ASSIGNED"), spec.showWhileAssigned);
+});
+
 test("ui_csheet_npc bans core.* and lib.constants requires", () => {
   const lua = fs.readFileSync(path.join(root, "ui/ui_csheet_npc.ttslua"), "utf8");
   assert.doesNotMatch(lua, /require\s*\(\s*["']core\./);

@@ -16,6 +16,7 @@ import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
 import { GENERIC_SKY, presentConnectedPcSeats, stageName, tableUsesRandomSeating } from "./liveScene";
+import { clearPlayAsNpcCommand } from "./playAsNpc";
 import { SignalFlame } from "./signal";
 import { RollsCommandContext } from "./rolls/commands";
 import { beginDrag, endDrag } from "./dnd/session";
@@ -431,6 +432,24 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               }
             }}
           >
+            {!onPresence && seat.playedBy && seat.color && (
+              <button
+                type="button"
+                className="lab-seat-self"
+                draggable={false}
+                title="This seat is playing an NPC. Click to put them back to their own character."
+                aria-label={`Put ${seat.playedBy} back to playing themselves`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (seat.color) {
+                    send(clearPlayAsNpcCommand(seat.color));
+                  }
+                }}
+              >
+                Themselves
+              </button>
+            )}
             {presenceButton && seat.seatKey && (
               <button
                 type="button"

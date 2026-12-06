@@ -15,6 +15,7 @@ import {
 import type { SceneSlice } from "../worldState";
 import type { SceneClock, ScenesCommand } from "./commands";
 import { livePresenceCommands, newLibraryScene, newSceneKey, newSceneTitle } from "./library";
+import { fetchPlayAsSheets, playAsSheetRequests } from "./playAsNpc";
 import { buildRelocatedScene, nextForkKey, relocateTitle } from "./liveRelocate";
 import { entryPlan, forkPreviewScene, nightLabel, templateCopy, uniqueSceneTitle } from "./sceneStatus";
 import type { SeatingEdit } from "./transitionSeating";
@@ -32,14 +33,19 @@ const upsertCommand = (row: LibraryScene): ScenesCommand => ({
 });
 
 /** Play carries the scene body. TTS does not keep a library row to read it from. */
-const playCommand = (row: LibraryScene, clock: SceneClock): ScenesCommand => ({
+const playCommand = (
+  row: LibraryScene,
+  clock: SceneClock,
+  playAsSheets?: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+): ScenesCommand => ({
   op: "playScene",
   key: row.key,
   title: row.title,
   placementMode: row.placementMode,
   sessionScene: row.sessionScene,
   status: row.status,
-  ...clock
+  ...clock,
+  ...(playAsSheets !== undefined ? { playAsSheets } : {}),
 });
 
 const forkKeyFor = (base: string): string =>
@@ -145,6 +151,32 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
     return undefined;
   };
 
+  /** Fill NPC sheets for seats already playing someone, then send the scene. */
+  const sendPlay = (row: LibraryScene, clock: SceneClock): void => {
+    void (async () => {
+      const requests = playAsSheetRequests(row.sessionScene);
+      let playAsSheets: Record<string, Record<string, unknown>> | undefined;
+      if (requests.length > 0) {
+        try {
+          const byKey = await fetchPlayAsSheets(requests);
+          const mapped: Record<string, Record<string, unknown>> = {};
+          for (const request of requests) {
+            const elements = byKey[request.key];
+            if (elements) {
+              mapped[request.color] = elements;
+            }
+          }
+          if (Object.keys(mapped).length > 0) {
+            playAsSheets = mapped;
+          }
+        } catch (error) {
+          setNotice(message(error));
+        }
+      }
+      sendBatch([playCommand(row, clock, playAsSheets)]);
+    })();
+  };
+
   /** The template stays as it was; the seating strip's `edit` goes into the dated copy. */
   const playTemplate = (template: LibraryScene, clock: SceneClock, edit?: SeatingEdit): void => {
     if (!present) {
@@ -155,7 +187,7 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
     const dated = templateCopy(template, night, [...sceneLibrarySnapshot().scenes, ...sceneDeckSnapshot().previews]);
     const copy = edit ? edit(dated) : dated;
     putLibraryScene(copy);
-    sendBatch([playCommand(copy, clock)]);
+    sendPlay(copy, clock);
   };
 
   /**
@@ -183,7 +215,7 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
     addToDeck(relocated);
     const plan = entryPlan({ ...relocated, status: "ongoing" }, present ?? undefined);
     const clock: SceneClock = plan.kind === "switch" ? plan.clock : { from: "scene", plusMinutes: 0, pace: "x2" };
-    sendBatch([playCommand(relocated, clock)]);
+    sendPlay(relocated, clock);
     setNotice(`Moved the table to “${newTitle}”. Characters left behind keep their map pins at the prior site.`);
   };
 
@@ -202,11 +234,11 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
       if (played !== row) {
         putLibraryScene(played);
       }
-      sendBatch([playCommand(played, clock)]);
+      sendPlay(played, clock);
     } else if (findDraft(key)) {
       const saved = saveDraft(key, [], edit);
       if (saved) {
-        sendBatch([playCommand(saved, clock)]);
+        sendPlay(saved, clock);
       }
     } else {
       setNotice(`“${key}” is not in the dashboard's scene library.`);
@@ -412,7 +444,7 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
       } else {
         const saved = saveDraft(key, [], edit);
         if (saved) {
-          sendBatch([playCommand(saved, clock)]);
+          sendPlay(saved, clock);
         }
       }
     },

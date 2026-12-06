@@ -96,6 +96,8 @@ export type ScenesCommand =
       readonly roleplayNotes?: string;
       readonly displayName?: string;
       readonly tier?: NpcTier;
+      /** Filled NPC-sheet elements from the dashboard fill engine. */
+      readonly sheetElements?: Readonly<Record<string, unknown>>;
     }
   | { readonly op: "clearPlayAsNpc"; readonly color: string }
   | { readonly op: "signalOff"; readonly color: string }
@@ -106,6 +108,8 @@ export type ScenesCommand =
     readonly placementMode: PlacementMode;
     readonly sessionScene: Readonly<Record<string, unknown>>;
     readonly status: SceneStatus;
+    /** Filled NPC sheets for seats already playing an NPC, keyed by seat color. */
+    readonly playAsSheets?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   } & SceneClock)
   | {
     readonly op: "preloadScene";
