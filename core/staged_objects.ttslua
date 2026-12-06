@@ -50,6 +50,26 @@ function Staged.guidKey(guid)
     return guidKeys[guid] or ""
 end
 
+--- Lua patterns have no alternation, so each seat suffix is matched on its own.
+--- @param key string
+--- @return string|nil role
+--- @return string|nil suffix
+local function splitSeatKey(key)
+    local npcRole, npcNum = string.match(key, "^(.*)_NPC([1-4])$")
+    if npcRole ~= nil and npcRole ~= "" then
+        return npcRole, "NPC" .. npcNum
+    end
+    local suffixes = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
+    for i = 1, #suffixes do
+        local suffix = suffixes[i]
+        local role = string.match(key, "^(.*)_" .. suffix .. "$")
+        if role ~= nil and role ~= "" then
+            return role, suffix
+        end
+    end
+    return nil
+end
+
 --- Seat layout identity for a packed satellite, or nil for tables, decks, and spotlight pieces.
 --- @return string|nil occupantKey
 --- @return string|nil roleKey
@@ -60,7 +80,7 @@ function Staged.seatIdentity(guid)
         or string.find(key, "SPOTLIGHT_", 1, true) == 1 then
         return nil
     end
-    local role, suffix = string.match(key, "^(.*)_((?:NPC[1-4])|(?:BROWN|ORANGE|RED|PINK|PURPLE))$")
+    local role, suffix = splitSeatKey(key)
     if role == nil or role == "" then
         return nil
     end
