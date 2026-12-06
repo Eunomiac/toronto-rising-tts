@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Pink tarot deck drops onto the drawer
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It is related to TOR-790 (right-click consult).
+
+You need to watch the deck fall. The height is not something the dashboard shows.
+
+**How to verify:** Save & Play. On the Pink seat, show the tarot drawer and wait for it to finish sliding out. The deck should start above the drawer and drop onto it. Right-click the tarot control so the top card is revealed. The deck should drop the same way, and the card should start higher and drop onto the deck.
+
 #### 🟡 TOR-835 — Signal flame jumps the second time it is lit
 
 You need to see the flame. The remembered position is not something the dashboard shows.

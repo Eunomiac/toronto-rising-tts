@@ -207,11 +207,14 @@ local function applyDeckState(state, token, buttonGuid, opts)
         local live = getTarotDeck(buttonGuid)
         local liveGuid = live ~= nil and type(live.getGUID) == "function" and live.getGUID() or guid
         if Global ~= nil and type(Global.call) == "function" then
+            -- Release above the drawer (y = 10) so the unlocked deck drops onto it.
+            -- The catalog height stays the rest pose; 10 is only the release height.
+            pos = { x = pos.x, y = 10, z = pos.z }
             Global.call("GlobalRestoreObject", {
                 guid = liveGuid,
                 position = pos,
                 rotation = rot,
-                locked = onPose.isLocked == true,
+                locked = false,
                 interactable = true,
             })
         end
@@ -337,8 +340,8 @@ drawTopCardFaceUpOnDeck = function(buttonGuid, token)
         return
     end
     local yaw = (deckRot and deckRot.y) or 0
-    -- One world unit above the deck so the card drops into place (pin 8 / TOR-790 follow-up).
-    local cardPos = { x = deckPos.x, y = deckPos.y + 1, z = deckPos.z }
+    -- Release the card at y = 15, matching the deck's x and z, so it drops onto the deck.
+    local cardPos = { x = deckPos.x, y = 15, z = deckPos.z }
     local cardRot = { x = 0, y = yaw, z = 0 }
     deck.takeObject({
         position = cardPos,

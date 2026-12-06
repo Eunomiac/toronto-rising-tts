@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 10,
-      "sketch": "scenes",
-      "x": 1011,
-      "y": 462,
-      "text": "The Pink player's Tarot deck, when shown after the drawer has slid out, should be moved to a height of y = 10 before being allowed to drop onto the drawer below.\n\nWhen the Pink player right-clicks their Tarot controller to automatically reveal the top card, the deck should be spawned as above, and then the auto-drawn card should be spawned at a height of y = 15 (x and z matching the deck exactly) before being allowed to drop down on top of the deck.",
-      "status": "open",
-      "createdAt": "2026-11-28T15:41:23.351Z",
-      "updatedAt": "2026-11-28T15:41:23.351Z"
-    },
-    {
       "id": 11,
       "sketch": "scenes",
       "x": 1166,
