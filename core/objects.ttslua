@@ -1214,14 +1214,19 @@ function O.SetSignalFireState(color, state, duration)
     end
 
     if state == "off" then
-        local onPos = signalFireOnPositionForColor(color)
-        if onPos ~= nil then
-            return O.hideObject(fire, {
-                snapshotPosition = onPos,
-                refreshSnapshotPosition = true,
-            })
+        -- Remember the flame where it is showing. Figurine math is several units off the
+        -- pose the first click used, and the next show prefers this snapshot.
+        local live = copyPosition(fire.getPosition and fire.getPosition() or nil)
+        local showing = live ~= nil and not yLooksParked(live.y) and not O.isHiddenObject(fire)
+        if not showing then
+            return O.hideObject(fire)
         end
-        return O.hideObject(fire)
+        local onY = signalFireThresholdY()
+        local snapY = isScatterSeatLayoutActive() and live.y or onY
+        return O.hideObject(fire, {
+            snapshotPosition = { x = live.x, y = snapY, z = live.z },
+            refreshSnapshotPosition = true,
+        })
     end
     if state ~= "on" then
         U.AlertGM(string.format("O.SetSignalFireState: Invalid state: %s", tostring(state)))

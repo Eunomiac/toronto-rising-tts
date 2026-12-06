@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-835 — Signal flame jumps the second time it is lit
+
+You need to see the flame. The remembered position is not something the dashboard shows.
+
+**How to verify:** Save & Play. Click a player's signal candle so the flame appears. Note where it sits. Click again to put it out, then click a third time to light it. The flame should come back to the same place.
+
 #### 🟡 TOR-834 — Present NPC seat lights stay in storage
 
 An agent can read `DEBUG.npcSeatLights()` if you paste it. You still need to see the beams beside the chair.

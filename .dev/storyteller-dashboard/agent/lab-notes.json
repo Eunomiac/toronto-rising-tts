@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 9,
-      "sketch": "scenes",
-      "x": 685,
-      "y": 819,
-      "text": "Player signal light flames are being repositioned after they are clicked once. The initial click shows them in their correct locations. Then, when hidden and shown again, they are offset by several world units instead of appearing in the same location.",
-      "status": "open",
-      "createdAt": "2026-11-28T15:31:25.969Z",
-      "updatedAt": "2026-11-28T15:31:25.969Z"
-    },
-    {
       "id": 10,
       "sketch": "scenes",
       "x": 1011,
