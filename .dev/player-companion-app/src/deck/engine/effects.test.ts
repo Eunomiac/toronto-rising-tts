@@ -244,6 +244,17 @@ describe("revised queued effects", () => {
 describe("board refresh and automatic sealing", () => {
   const plainCards = [10, 11, 12, 13].map((index) => card({ index, name: "Plain card", rarity: "Very Common" }));
 
+  it("deals only the needed ghost slots and keeps those slots in board refreshes", () => {
+    const g = createGame(target, plainCards, () => 0);
+    expect(g.slots[11]).toBeUndefined();
+    refreshBoard(g, false, 11, () => 0);
+    expect(g.slots[11]).toBeDefined();
+    expect(g.slots[12]).toBeUndefined();
+    refreshBoard(g, true, 0, () => 0);
+    expect(g.slots[11]).toBeDefined();
+    expect(g.slots[12]).toBeUndefined();
+  });
+
   it("waits for the tenth card's required flips and resolves only the survivor", () => {
     const g = createGame(target, [...plainCards, pride, ruleOfThree], () => 0.25);
     for (let slot = 1; slot <= 9; slot++) g.cards[g.slots[slot]!].up = true;

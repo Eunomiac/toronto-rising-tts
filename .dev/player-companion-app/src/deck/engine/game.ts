@@ -158,6 +158,7 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
   c.revalued = false;
   c.value = c.printedValue === "X" ? 0 : c.printedValue;
   g.slots[slot] = id;
+  if (slot > 10) g.play.lastDealtSpillSlot = Math.max(slot, g.play.lastDealtSpillSlot ?? 10);
   touch(g);
   return id;
 }
@@ -165,6 +166,7 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
 function clearSlotOf(g: GameState, id: string): number | null {
   for (let i = 1; i <= 14; i++) {
     if (g.slots[i] === id) {
+      if (i > 10) g.play.lastDealtSpillSlot = Math.max(i, g.play.lastDealtSpillSlot ?? 10);
       g.slots[i] = undefined;
       return i;
     }
@@ -336,6 +338,8 @@ export function refreshBoard(
 ): boolean {
   if (g.ended) return false;
   if (faceUpCount(g) + minFaceDown > 14) return checkAutoEnd(g, true);
+  const occupied = Object.keys(g.slots).filter((slot) => g.slots[Number(slot)]).map(Number);
+  const lastDealtSlot = Math.min(14, Math.max(10, g.play.lastDealtSpillSlot ?? 10, ...occupied));
   if (isRefreshingFacedown) {
     for (const id of Object.values(g.slots)) {
       if (id && !g.cards[id]?.up) move(g, id, "deck");
@@ -346,11 +350,11 @@ export function refreshBoard(
       if (card.zone === "discard" && !card.category) card.zone = "deck";
     }
   }
-  for (let slot = 1; slot <= 10; slot++) {
+  for (let slot = 1; slot <= lastDealtSlot; slot++) {
     if (!g.slots[slot] && !draw(g, slot, rng)) break;
   }
   let remaining = minFaceDown - faceDownCount(g);
-  for (let slot = 11; slot <= 14 && remaining > 0; slot++) {
+  for (let slot = lastDealtSlot + 1; slot <= 14 && remaining > 0; slot++) {
     if (g.slots[slot]) continue;
     if (!draw(g, slot, rng)) break;
     remaining--;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { createPortal } from "react-dom";
 import { CCLib } from "../CCLib";
@@ -11,6 +11,8 @@ import { PromptModal } from "./PromptModal";
 import { QueuePanel, QueuedEffects } from "./QueuePanel";
 import { prefersReducedMotion } from "../motion";
 import type { PublicGameView } from "../engine/game";
+
+const FINAL_CARD_READ_MS = 1900;
 
 function DeckResults({ view, onReview, onConfirm }: {
   view: PublicGameView;
@@ -56,6 +58,8 @@ export function GameView({
   const { view, sessionId, error, connected, sendIntent, runHelper } = useGameRoom(roomId, role, token);
   const [reviewingBoard, setReviewingBoard] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [readingFinalCard, setReadingFinalCard] = useState(false);
+  const previousView = useRef<PublicGameView | null>(null);
   const exitFade = useRef<HTMLDivElement>(null);
   const exitTween = useRef<gsap.core.Tween | null>(null);
   const confirming = useRef(false);
@@ -68,6 +72,15 @@ export function GameView({
   useEffect(() => {
     pendingChoice.current = false;
   }, [view?.prompt, error, connected]);
+
+  useLayoutEffect(() => {
+    const previous = previousView.current;
+    previousView.current = view;
+    if (!view?.ended || previous?.ended !== false || !view.last || previous.last === view.last) return;
+    setReadingFinalCard(true);
+    const timer = window.setTimeout(() => setReadingFinalCard(false), FINAL_CARD_READ_MS);
+    return () => window.clearTimeout(timer);
+  }, [view?.id, view?.ended, view?.last]);
 
   if (error && !view) {
     return (
@@ -91,7 +104,7 @@ export function GameView({
     .find((slot) => slot?.id === prompt.cardId);
   const onBoard = isCardSelection(view);
   const choiceIds = onBoard && role === "player" ? prompt?.options.map((option) => option.id) : undefined;
-  const resultAvailable = view.ended && role === "player";
+  const resultAvailable = view.ended && role === "player" && !readingFinalCard;
   const confirm = () => {
     if (confirming.current || !exitFade.current) return;
     confirming.current = true;

@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import type { ClientRole } from "../engine/types";
 import type { PublicGameView } from "../engine/game";
 import type { GameIntent } from "../protocol";
-import { floatBob, prefersReducedMotion, totalsPunch } from "../motion";
+import { floatBob, totalsPunch } from "../motion";
 import { CCLib } from "../CCLib";
+import { HoldButton } from "../../HoldButton";
 
 gsap.registerPlugin(useGSAP);
 
@@ -51,9 +52,6 @@ export function FloatingHud({
   onContinue?: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const endFill = useRef<HTMLSpanElement>(null);
-  const endTween = useRef<gsap.core.Tween | null>(null);
-  const endPending = useRef(false);
   const [ending, setEnding] = useState(false);
   const { endGame } = useSyncExternalStore(CCLib.SubscribeLocks, CCLib.GetLocks);
   const endLocked = !connected || endGame || Boolean(view.locks?.endGame) || Boolean(view.prompt);
@@ -78,44 +76,9 @@ export function FloatingHud({
     }
   }, [view.totals.complicationsTotal]);
 
-  const resetEnd = useCallback(() => {
-    endTween.current?.kill();
-    endTween.current = null;
-    endPending.current = false;
-    setEnding(false);
-    if (endFill.current) gsap.set(endFill.current, { scaleX: 0 });
-  }, []);
-
   useEffect(() => {
-    if (endLocked || view.ended || error) resetEnd();
-  }, [endLocked, view.ended, error, resetEnd]);
-  useEffect(() => () => { endTween.current?.kill(); }, []);
-
-  const startEnd = useCallback(() => {
-    if (role !== "player" || view.ended || endLocked || CCLib.GetLocks().endGame || endPending.current || !endFill.current) return;
-    endPending.current = true;
-    setEnding(true);
-    endTween.current = gsap.to(endFill.current, {
-      scaleX: 1,
-      duration: prefersReducedMotion() ? 0 : 0.8,
-      ease: "none",
-      onComplete: () => {
-        if (CCLib.GetLocks().endGame) resetEnd();
-        else onIntent({ op: "stop" });
-      },
-    });
-  }, [endLocked, onIntent, resetEnd, role, view.ended]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== " " || event.repeat || event.defaultPrevented || view.ended || role !== "player") return;
-      if ((event.target as HTMLElement)?.closest?.("button, input, select, textarea, a, dialog, [contenteditable]")) return;
-      event.preventDefault();
-      startEnd();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [role, view.ended, startEnd]);
+    if (endLocked || view.ended || error) setEnding(false);
+  }, [endLocked, view.ended, error]);
 
   const { originalMargin, adjustedMargin, complicationsTotal } = view.totals;
 
@@ -157,15 +120,17 @@ export function FloatingHud({
       )}
 
       {role === "player" && !view.ended && (
-        <button
-          type="button"
+        <HoldButton
+          label="End Game"
+          tone="gold"
           className="float-stop"
           disabled={endLocked || ending}
-          onClick={startEnd}
-        >
-          <span className="float-stop__fill" ref={endFill} aria-hidden />
-          <span>End Game</span>
-        </button>
+          onComplete={() => {
+            if (CCLib.GetLocks().endGame) return;
+            setEnding(true);
+            onIntent({ op: "stop" });
+          }}
+        />
       )}
 
       {view.ended && onContinue && (

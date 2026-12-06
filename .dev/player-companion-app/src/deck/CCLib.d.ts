@@ -30,7 +30,8 @@ export const CCLib: {
   SetBanner: (text: string) => void;
   ShowBanner: (duration?: number) => Promise<void>;
   HideBanner: () => Promise<void>;
-  PromptSelectCard: (cardSlots?: number | number[]) => Promise<PublicCard | null>;
+  PromptSelectCard: (cardSlots?: number | number[], sourceSlot?: number) => Promise<PublicCard | null>;
+  ShowPromptSource: (slot?: number) => (() => void) | undefined;
   FlashCard: (slotNum: number) => Promise<void>;
   ChooseSpotlitSlot: (slot: number) => boolean;
   CancelCardPrompt: () => boolean;
@@ -42,8 +43,9 @@ declare function SetupSpotlights(
   brightnessOverlay: HTMLElement,
   banner?: HTMLElement | null,
   getCards?: () => (PublicCard | null)[],
+  getLastCardId?: () => string | null,
 ): {
-  setSlots: (slots: number[], hasTemporarySpotlight?: boolean) => Promise<void>;
+  setSlots: (slots: number[]) => Promise<void>;
   disconnect: () => void;
 };
 

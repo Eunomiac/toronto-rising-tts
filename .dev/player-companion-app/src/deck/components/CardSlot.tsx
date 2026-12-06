@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { PublicGameView } from "../engine/game";
 import { CCLib } from "../CCLib";
 import {
@@ -23,6 +23,7 @@ function overlaySrc(value: number): string {
 
 export function CardSlot({
   slot,
+  position,
   highlighted,
   spotlighted,
   canFlip,
@@ -33,6 +34,7 @@ export function CardSlot({
   isRemoved,
 }: {
   slot: Slot | null;
+  position: CSSProperties;
   highlighted?: boolean;
   spotlighted?: boolean;
   canFlip: boolean;
@@ -132,7 +134,7 @@ export function CardSlot({
   }, [slot]);
 
   if (!slot) {
-    return <div className="card-slot empty" aria-hidden />;
+    return <div className="card-slot empty" style={position} aria-hidden />;
   }
 
   // Art is allowed in the DOM only after the public view includes imageStem (face-up).
@@ -149,6 +151,7 @@ export function CardSlot({
       ref={ref}
       type="button"
       data-card-slot={slot.slot}
+      style={position}
       className={[
         "card-slot",
         faceUpChrome ? "face-up" : "face-down",

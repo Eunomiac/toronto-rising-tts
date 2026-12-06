@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { emptyProjectDraft, type ProjectDraft, type SessionStage, type StorytellerNotice } from "../worker/sessions";
 import { createGame, publicView } from "../src/deck/engine/game";
 import type { CatalogCard } from "../src/deck/engine/types";
+import { faceForValue, scoreLaunchRoll } from "../src/launchRoll";
 const catalog: { cards: CatalogCard[] } = JSON.parse(readFileSync(new URL("../public/data/catalog.json", import.meta.url), "utf8"));
 
 const FIXTURE_SNAPSHOT = {
@@ -353,16 +354,53 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await page.goto(gameHref);
-    await page.getByRole("button", { name: "End Game" }).click();
+    const endGame = page.getByRole("button", { name: "End Game" });
+    await endGame.click();
+    expect(finishRequests).toBe(0);
+    await endGame.focus();
+    await page.keyboard.down("Enter");
     const result = page.getByRole("dialog", { name: "Complications Results" });
     await expect(result.getByText("Deferred effect")).toBeVisible();
+    await page.keyboard.up("Enter");
     await result.getByRole("button", { name: "View Board" }).click();
     await expect(result).toHaveCount(0);
     await page.getByRole("button", { name: "Continue" }).click();
     await result.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/projects\?user=aishe&deckResult=proj-1$/);
-    await expect(page.getByRole("dialog", { name: "Launch Roll Results" })).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\?user=aishe$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(finishRequests).toBe(1);
+  });
+
+  test("a failed deck returns directly to the hold-to-abandon modal", async ({ page }) => {
+    await mockProjectApis(page, { stage: "complications-failed" });
+    await page.goto("/projects?user=aishe&deckResult=proj-1");
+    await expect(page.locator('[data-note-surface="project-modal-complications-failed"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abandon", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Launch Roll Results" })).toHaveCount(0);
+  });
+
+  test("the Storyteller's Close button saves edits before closing", async ({ page }) => {
+    const store = await mockProjectApis(page, { stage: "submitted" });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+    const modal = page.locator('[data-note-surface="project-modal-submitted"]');
+    await expect(modal).toBeVisible();
+    await modal.getByLabel("Rewards", { exact: true }).fill("Additional Influence");
+    await modal.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    expect(store.draft.rewards).toContain("Additional Influence");
+  });
+
+  test("the Storyteller can close a settled Launch roll", async ({ page }) => {
+    const draft = {
+      ...emptyProjectDraft("Haven Watch", "aishe"),
+      launchOutcome: scoreLaunchRoll([{ value: 10, face: faceForValue(10) }], 1),
+    };
+    await mockProjectApis(page, { stage: "outcome", draft });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+    const roll = page.locator('[data-note-surface="project-modal-launch-roll"]');
+    await expect(roll).toBeVisible();
+    await roll.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("a hold reveals once, inspection carries overlays, and a spotlit tap selects", async ({ page }) => {
@@ -431,9 +469,30 @@ test.describe("Project Dashboard hub", () => {
       text: "Select a face-up card", options: [{ id: revealedId, label: face.name }], tokens: [],
     } });
     await expect(page.locator("#playmat-banner")).toBeVisible();
+    await expect(page.locator(".leap-clone--prompt")).toBeVisible();
     await front.click();
     await expect.poll(() => answers).toEqual([revealedId]);
     await expect(page.locator("#playmat-banner")).toBeHidden();
+    await expect(page.locator(".leap-clone--prompt")).toHaveCount(0);
+
+    pushView!({ ...revealed, tempSlots: [{ ...view.slots[1]!, id: "first-spill", slot: 11 }, null, null, null] });
+    const sideSlot = page.getByRole("button", { name: "Face-down complication in slot 11" });
+    await expect(sideSlot).toBeVisible();
+    const gridPosition = (el: HTMLElement) => {
+      const style = getComputedStyle(el);
+      const alongRow = !matchMedia("(max-width: 700px) and (orientation: portrait)").matches;
+      return { width: el.offsetWidth, height: el.offsetHeight, track: Number(alongRow ? style.gridColumnStart : style.gridRowStart) };
+    };
+    const side = await sideSlot.evaluate(gridPosition);
+    const primary = await front.evaluate(gridPosition);
+    expect(Math.abs(side.width - primary.width)).toBeLessThanOrEqual(1);
+    expect(side.height).toBe(primary.height);
+    expect(side.track).toBeLessThan(primary.track);
+    expect(await front.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m43)).toBe(2);
+
+    pushView!({ ...revealed, last: revealedId, ended: true, mode: "ended", finalTotal: 3 });
+    await expect(page.getByRole("dialog", { name: "Complications Results" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Complications Results" })).toBeVisible();
   });
 
   test("player creates a draft, submits, and clears dirty flash on mutate", async ({ page }) => {

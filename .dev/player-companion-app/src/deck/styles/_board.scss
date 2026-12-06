@@ -125,33 +125,11 @@
   }
 }
 
-.temp-slots {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  right: 0;
-  display: flex;
-  gap: 0.4rem;
-  justify-content: center;
-  animation: temp-bob 3.2s ease-in-out infinite;
-
-  .card-slot {
-    width: clamp(2.35rem, 8%, 4.5rem);
-    height: auto;
-    aspect-ratio: 630 / 879;
-    filter: brightness(var(--spotlight-brightness, 1));
-  }
-}
-
 .discarded-card {
   overflow: hidden;
   border-radius: 8px;
 
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-}
-
-@keyframes temp-bob {
-  50% { transform: translateY(-6px); }
 }
 
 .playmat-wrap {
@@ -176,15 +154,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: filter 0.35s ease;
+  transition: filter 0.35s ease, transform 0.4s ease;
   overflow: visible;
 
-  &.stage-wide {
-    transform: scale(0.86);
+  @media (prefers-reduced-motion: reduce) { transition: none; }
 
-    @media (orientation: landscape) and (max-height: 560px) {
-      box-sizing: border-box;
-      padding-bottom: min(18vh, 5rem);
+  &.stage-wide {
+    transform: scale(0.95);
+
+    .board-stack {
+      aspect-ratio: 4520 / 1808;
+      width: min(92vw, calc(83vh * 4520 / 1808));
+    }
+
+    .slot-grid { --card-tracks: 7; }
+
+    @media (max-width: 700px) and (orientation: portrait) {
+      .board-stack {
+        aspect-ratio: 1300 / 6250;
+        width: min(76vw, calc(78vh * 1300 / 6250));
+      }
     }
   }
 
@@ -252,7 +241,8 @@
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  --card-tracks: 5;
+  grid-template-columns: repeat(var(--card-tracks), minmax(0, 1fr));
   grid-template-rows: repeat(2, 1fr);
   gap: var(--board-gap);
   transform-style: preserve-3d;
@@ -261,7 +251,7 @@
 
   @media (max-width: 700px) and (orientation: portrait) {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(5, 1fr);
+    grid-template-rows: repeat(var(--card-tracks), minmax(0, 1fr));
   }
 }
 
@@ -295,6 +285,12 @@
 
 .card-slot {
   position: relative;
+  grid-area: var(--slot-row) / var(--slot-column);
+  transform: translate3d(0, 0, 2px);
+
+  @media (max-width: 700px) and (orientation: portrait) {
+    grid-area: var(--slot-column) / var(--slot-row);
+  }
   appearance: none;
   border: 0;
   padding: 0;

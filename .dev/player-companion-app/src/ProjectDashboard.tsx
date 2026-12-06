@@ -55,6 +55,7 @@ import {
 import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
+import { HoldButton } from "./HoldButton";
 import type { LaunchRollOutcome } from "./launchRoll";
 import { stakeAdvantageKey } from "../worker/sessions";
 
@@ -744,103 +745,6 @@ function fingerprint(rows: LibrarySession[]): string {
     .join("|");
 }
 
-function HoldButton({
-  label,
-  onComplete,
-  disabled,
-  tone = "danger",
-}: {
-  label: string;
-  onComplete: () => void;
-  disabled?: boolean;
-  /** Danger (Delete/Abandon) or gold (Withdraw) click-to-fill. */
-  tone?: "danger" | "gold";
-}) {
-  const [holding, setHolding] = useState(false);
-  const [nudge, setNudge] = useState(false);
-  const completedRef = useRef(false);
-  const complete = useRef(onComplete);
-  complete.current = onComplete;
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!holding) return;
-    completedRef.current = false;
-    const timer = window.setTimeout(() => {
-      completedRef.current = true;
-      setHolding(false);
-      setNudge(false);
-      complete.current();
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [holding]);
-
-  const releaseEarly = () => {
-    if (!holding || completedRef.current) {
-      setHolding(false);
-      return;
-    }
-    setHolding(false);
-    setNudge(false);
-    // Restart the nudge animation even if it was already playing.
-    window.requestAnimationFrame(() => setNudge(true));
-  };
-
-  const toneClass =
-    tone === "gold"
-      ? "project-modal__btn project-modal__btn--hold-gold hold-btn hold-btn--gold"
-      : "project-modal__btn project-modal__btn--danger hold-btn";
-
-  const start = () => {
-    const width = buttonRef.current?.offsetWidth;
-    if (width) buttonRef.current?.style.setProperty("--hold-btn-width", `${width}px`);
-    setNudge(false);
-    setHolding(true);
-  };
-
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={[toneClass, holding ? "holding" : "", nudge ? "nudge" : ""]
-        .filter(Boolean)
-        .join(" ")}
-      disabled={disabled}
-      onPointerDown={(event) => {
-        if (disabled || !event.isPrimary || event.button !== 0) return;
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-        start();
-      }}
-      onPointerUp={releaseEarly}
-      onPointerCancel={releaseEarly}
-      onPointerLeave={releaseEarly}
-      onLostPointerCapture={releaseEarly}
-      onBlur={releaseEarly}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        if (!disabled && !event.repeat) start();
-      }}
-      onKeyUp={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        releaseEarly();
-      }}
-    >
-      <span className="hold-btn__label">{label}</span>
-      <span
-        className="hold-btn__fill"
-        aria-hidden="true"
-        onAnimationEnd={(event) => {
-          if (event.animationName.includes("hold-nudge")) setNudge(false);
-        }}
-      >
-        <span className="hold-btn__fill-text">{label}</span>
-      </span>
-    </button>
-  );
-}
-
 function noticePlayerName(player: CharacterKey) {
   return ST_STRIP_CHARACTERS.find((character) => character.key === player)?.label ?? characterLabel(player);
 }
@@ -908,7 +812,6 @@ type ModalMode =
   | "stake"
   | "ongoing"
   | "complications-failed"
-  | "deck-result"
   | null;
 
 function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
@@ -1076,10 +979,11 @@ export function ProjectDashboard({
         if (targetId) {
           const hit = list.find((row) => row.id === targetId);
           if (deckResultId) {
+            window.history.replaceState(null, "", hubHref(user));
             if (hit?.kind === "project-launch" && !storyteller && hit.charKey === user &&
-              (hit.stage === "complications-failed" || hit.stage === "stake" || hit.stage === "ongoing" || hit.stage === "storyteller-finish")) {
+                hit.stage === "complications-failed") {
               setActive(hit);
-              setModal("deck-result");
+              setModal("complications-failed");
             }
             return;
           }
@@ -1772,7 +1676,6 @@ export function ProjectDashboard({
         modal !== "launch-roll" &&
         modal !== "stake" &&
         modal !== "ongoing" &&
-        modal !== "deck-result" &&
         modal !== "complications-failed" && (
         <ProjectModal
           row={active}
@@ -1801,17 +1704,6 @@ export function ProjectDashboard({
           }}
           onLaunchRoll={() => setModal("launch-roll")}
         />
-      )}
-
-      {active && modal === "deck-result" && (
-        <ProjectDeckResult row={active} onClose={() => {
-          setModal(null);
-          setActive(null);
-          window.history.replaceState(null, "", hubHref(user));
-        }} onContinue={() => {
-          window.history.replaceState(null, "", hubHref(user));
-          setModal(active.stage === "complications-failed" ? "complications-failed" : active.stage === "ongoing" ? "ongoing" : "stake");
-        }} />
       )}
 
       {active && modal === "complications-failed" && (
@@ -1944,34 +1836,6 @@ export function ProjectDashboard({
 
       <DebugNotesSlot />
     </main>
-  );
-}
-
-function ProjectDeckResult({ row, onClose, onContinue }: {
-  row: LibrarySession;
-  onClose: () => void;
-  onContinue: () => void;
-}) {
-  const outcome = row.draft?.launchOutcome;
-  const margin = row.subject.margin ?? 0;
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return (
-    <dialog ref={dialog} className="project-modal project-modal--deck-result" aria-labelledby="project-deck-result-title"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <header className="project-modal__header">
-        <h2 id="project-deck-result-title">Launch Roll Results</h2>
-        <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
-      </header>
-      <div className="project-modal__body">
-        <p>{projectLabel(row)}</p>
-        {outcome && <p>{outcome.successes} successes · Difficulty {outcome.difficulty} · Original margin {outcome.margin}</p>}
-        <p>{row.subject.result} · Final margin {margin >= 0 ? `+${margin}` : margin}</p>
-      </div>
-      <footer className="project-modal__actions">
-        <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onContinue}>Continue</button>
-      </footer>
-    </dialog>
   );
 }
 
@@ -2493,7 +2357,7 @@ function ProjectLaunchRoll({
       onRetry={(outcome) => void runAction("retry", outcome)}
       onAbandon={(outcome) => void runAction("abandon", outcome)}
       onComplicate={(outcome) => void runAction("complicate", outcome)}
-      onClose={onClose}
+      onClose={isStoryteller(user) ? onDismiss : onClose}
       onStReset={storytellerControls ? () => stResetRoll() : undefined}
       onStSetOutcome={storytellerControls ? (payload) => stSetOutcome(payload) : undefined}
     />
@@ -2691,19 +2555,13 @@ function ProjectModal({
   const draftDirty =
     mode === "draft" && !storyteller && draftFingerprint(draft) !== baselineRef.current;
 
-  const requestClose = () => {
-    if (draftDirty && !window.confirm("Close without saving? Unsaved changes will be lost.")) {
-      return;
-    }
-    onClose();
-  };
-
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<unknown>, afterSuccess?: () => void) => {
     onBusy(true);
     onError(null);
     try {
       await fn();
       await onRefresh();
+      afterSuccess?.();
     } catch (reason: unknown) {
       onError(reason instanceof Error ? reason.message : "Could not save.");
     } finally {
@@ -2712,6 +2570,20 @@ function ProjectModal({
   };
 
   const titleText = draft.title.trim() || projectLabel(row);
+
+  const saveStorytellerDraft = () => patchProject(
+    row.id, join.role, join.token, draft as unknown as Record<string, unknown>,
+  );
+
+  const requestClose = () => {
+    if (busy) return;
+    if (stEdit && JSON.stringify(draft) !== JSON.stringify(row.draft ?? emptyProjectDraft("", row.charKey))) {
+      void run(saveStorytellerDraft, onClose);
+      return;
+    }
+    if (draftDirty && !window.confirm("Close without saving? Unsaved changes will be lost.")) return;
+    onClose();
+  };
 
   return (
     <div className="project-modal-backdrop" role="presentation">
@@ -2760,7 +2632,7 @@ function ProjectModal({
               {titleText}
             </h2>
           )}
-          <button type="button" className="project-modal__close" aria-label="Close" onClick={requestClose}>
+          <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={requestClose}>
             ×
           </button>
         </header>
@@ -3295,16 +3167,7 @@ function ProjectModal({
                 type="button"
                 className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await patchProject(
-                      row.id,
-                      join.role,
-                      join.token,
-                      draft as unknown as Record<string, unknown>,
-                    );
-                  })
-                }
+                onClick={() => void run(saveStorytellerDraft)}
               >
                 Save
               </button>

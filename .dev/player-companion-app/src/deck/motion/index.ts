@@ -82,11 +82,13 @@ export function tableJolt(table: Element | null) {
 }
 
 /** Resting deal pose — use after kill/revert so cards never stay mid-drop. */
+const CARD_REST_Z = 2;
+
 export function snapDealRest(slotEls: Element | Element[] | NodeListOf<Element>) {
   const list = Array.from(slotEls as ArrayLike<Element>);
   if (!list.length) return;
   gsap.killTweensOf(list);
-  gsap.set(list, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, scaleY: 1 });
+  gsap.set(list, { autoAlpha: 1, y: 0, z: CARD_REST_Z, rotateX: 0, scale: 1, scaleY: 1 });
 }
 
 /**
@@ -116,7 +118,7 @@ export function dealFromAbove(opts: {
     gsap.killTweensOf(slot);
     tl.fromTo(
       slot,
-      { autoAlpha: 0, y: -420 - (i % 5) * 30, rotateX: -28, scale: 0.92, scaleY: 1 },
+      { autoAlpha: 0, y: -420 - (i % 5) * 30, z: CARD_REST_Z, rotateX: -28, scale: 0.92, scaleY: 1 },
       {
         autoAlpha: 1,
         y: 0,
@@ -152,7 +154,7 @@ export function holdToFlip(slot: HTMLElement, onReady: () => void) {
 }
 
 export function releaseFlipHold(slot: HTMLElement) {
-  gsap.to(slot, { y: 0, z: 0, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
+  gsap.to(slot, { y: 0, z: CARD_REST_Z, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
 }
 /** Real face art is 630×879 (not the old 416×542 authoring note). */
 export const CARD_ASPECT = 879 / 630;
@@ -166,29 +168,35 @@ export function leapToRead(opts: {
   source: HTMLElement;
   dimRoot: HTMLElement | null;
   onDone?: () => void;
-  onDismiss: () => void;
+  onDismiss?: () => void;
+  informational?: boolean;
 }): { clone: HTMLElement; dismiss: () => void } {
-  const { source, dimRoot } = opts;
+  const { source, dimRoot, informational } = opts;
   const rect = source.getBoundingClientRect();
   const images = source.querySelectorAll(".face-front > img");
 
   dimRoot?.classList.add("stage-dimmed");
-  source.classList.add("leap-source");
+  if (!informational) source.classList.add("leap-source");
 
   const clone = document.createElement("div");
   clone.className = "leap-clone";
-  clone.setAttribute("role", "dialog");
-  clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
   for (const img of images) clone.appendChild(img.cloneNode());
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "leap-clone__close";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Close card inspection");
-  close.addEventListener("click", opts.onDismiss);
-  clone.appendChild(close);
   document.body.appendChild(clone);
-  close.focus({ preventScroll: true });
+  if (informational) {
+    clone.classList.add("leap-clone--prompt");
+    clone.setAttribute("aria-hidden", "true");
+  } else {
+    clone.setAttribute("role", "dialog");
+    clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "leap-clone__close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Close card inspection");
+    if (opts.onDismiss) close.addEventListener("click", opts.onDismiss);
+    clone.appendChild(close);
+    close.focus({ preventScroll: true });
+  }
 
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
@@ -234,7 +242,7 @@ export function leapToRead(opts: {
     overflow: "visible",
     boxShadow: "0 28px 70px rgba(0,0,0,0.6)",
   });
-  gsap.set(source, { opacity: 0 });
+  if (!informational) gsap.set(source, { opacity: 0 });
 
   const pose = {
     width: targetW,
@@ -258,6 +266,11 @@ export function leapToRead(opts: {
   if (negate) gsap.to(negate, { opacity: 0.5, duration: prefersReducedMotion() ? 0 : 0.42 });
 
   const dismiss = () => {
+    gsap.killTweensOf(clone);
+    if (informational) {
+      clone.remove();
+      return;
+    }
     const home = source.getBoundingClientRect();
     const hcx = home.left + home.width / 2;
     const hcy = home.top + home.height / 2;
@@ -332,7 +345,7 @@ export function physicalFlip(
       slotEl.classList.add("is-flipped");
       slotEl.classList.remove("is-flipping");
       gsap.set(flipper, { clearProps: "transform" });
-      gsap.set(slotEl, { clearProps: "y,z,scale" });
+      gsap.set(slotEl, { y: 0, z: CARD_REST_Z, scale: 1 });
       onDone?.();
     },
   });
@@ -345,7 +358,7 @@ export function physicalFlip(
   });
   tl.to(slotEl, {
     y: 0,
-    z: 0,
+    z: CARD_REST_Z,
     scale: 1,
     duration: 0.28,
     ease: "power2.in",

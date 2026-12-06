@@ -1,11 +1,10 @@
 import gsap from "gsap";
-import { flashCard, prefersReducedMotion } from "./motion";
+import { flashCard, leapToRead, prefersReducedMotion } from "./motion";
 
 // #region CONSTANTS & CONFIGURATION
 /** The primary grid has slots 1–10, followed by four spill-over slots. */
 const BOARD = {
   slotCount: 14,
-  primarySlotCount: 10,
   /** Spotlight ellipse, as a fraction of each slot's width and height. */
   radiusPerCard: 0.72,
 };
@@ -204,7 +203,7 @@ CCLib.ChooseSpotlitSlot = (slot) => {
  * @param {HTMLElement} overlay - The overlay element containing the dark mask.
  * @param {HTMLElement} brightnessOverlay - The brightness overlay element containing the bright mask.
  */
-CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCards) {
+CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCards, getLastCardId) {
   const lights = Array.from({ length: BOARD.slotCount }, () => ({ ...SPOTLIGHT.unlit }));
   const darkness = { opacity: 0 };
   let geometry = [];
@@ -213,7 +212,8 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
   let transition;
   let transitionVersion = 0;
   let bannerAnimation;
-  const cardElement = (slot) => grid.parentElement?.querySelector(`[data-card-slot="${slot}"]`);
+  const cardElement = (slot) => grid.querySelector(`[data-card-slot="${slot}"]`);
+  const latestCardSlot = () => getCards?.().find((card) => card?.up && card.id === getLastCardId?.())?.slot;
 
   function animateBanner(show, duration) {
     bannerAnimation?.kill();
@@ -232,11 +232,6 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     const darkMask = [];
     const brightMask = [];
     lights.forEach(({ strength, glow, radius }, index) => {
-      if (index >= BOARD.primarySlotCount) {
-        const el = cardElement(index + 1);
-        el?.style.setProperty("--spotlight-brightness", String(1 + glow - darkness.opacity * 0.35 * (1 - strength)));
-        return;
-      }
       if ((!strength && !glow) || !geometry[index]) return;
       const { x, y, rx, ry } = geometry[index];
       const bloom = (0.65 + 0.35 * strength) * radius;
@@ -263,12 +258,16 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     brightOrigin = { x: brightnessOverlay.offsetLeft, y: brightnessOverlay.offsetTop };
     const gridX = grid.offsetLeft;
     const gridY = grid.offsetTop;
-    geometry = Array.from(grid.children, (slot) => ({
-      x: gridX + slot.offsetLeft + slot.offsetWidth / 2,
-      y: gridY + slot.offsetTop + slot.offsetHeight / 2,
-      rx: slot.offsetWidth * BOARD.radiusPerCard,
-      ry: slot.offsetHeight * BOARD.radiusPerCard,
-    }));
+    geometry = Array.from({ length: BOARD.slotCount }, (_, index) => {
+      const slot = cardElement(index + 1);
+      if (!slot) return null;
+      return {
+        x: gridX + slot.offsetLeft + slot.offsetWidth / 2,
+        y: gridY + slot.offsetTop + slot.offsetHeight / 2,
+        rx: slot.offsetWidth * BOARD.radiusPerCard,
+        ry: slot.offsetHeight * BOARD.radiusPerCard,
+      };
+    });
     if (darkness.opacity) render();
   }
 
@@ -285,10 +284,11 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     });
   }
 
-  function setSlots(slots, hasTemporarySpotlight = false) {
+  function setSlots(slots) {
     replaceTransition();
+    measure();
     const selected = new Set(slots);
-    const opacity = selected.size || hasTemporarySpotlight ? 1 : 0;
+    const opacity = selected.size ? 1 : 0;
     const opening = lights.filter((light, index) => selected.has(index + 1) && (light.strength < 1 || light.glow < 1));
     const closing = lights.filter((light, index) => !selected.has(index + 1) && (light.strength > 0 || light.glow > 0));
 
@@ -358,6 +358,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
   const board = {
     card(slot) { return getCards?.().find((card) => card?.slot === slot) ?? null; },
     cardElement,
+    latestCardSlot,
     candidateSlots(cardSlots) {
       if (cardSlots === undefined) {
         return getCards?.().flatMap((card) => card?.up ? [card.slot] : []) ?? [];
@@ -412,12 +413,19 @@ CCLib.HideBanner = () => activeBoard?.animateBanner(false) ?? Promise.resolve();
 
 CCLib.FlashCard = (slotNum) => flashCard(activeBoard?.cardElement(slotNum)?.querySelector(".card-flipper") ?? null);
 
-CCLib.PromptSelectCard = async function(cardSlots) {
+CCLib.ShowPromptSource = (slot) => {
+  if (!activeBoard?.card(slot)?.up) return;
+  const source = activeBoard.cardElement(slot);
+  if (source) return leapToRead({ source, dimRoot: null, informational: true }).dismiss;
+};
+
+CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
   const board = activeBoard;
   const slots = board?.candidateSlots(cardSlots).filter((slot) => board.card(slot)?.up);
   if (!slots?.length) return null;
   CCLib.CancelCardPrompt();
   const release = holdActions();
+  const dismissSource = CCLib.ShowPromptSource(sourceSlot ?? board.latestCardSlot());
   let choice;
   const picked = new Promise((resolve) => {
     choice = { board, slots: new Set(slots), resolve, accepting: false };
@@ -430,6 +438,7 @@ CCLib.PromptSelectCard = async function(cardSlots) {
     void board.animateBanner(true);
     return await picked;
   } finally {
+    dismissSource?.();
     if (pendingChoice === choice) {
       pendingChoice = undefined;
       await Promise.all([board.animateBanner(false), board.setSlots([])]);
