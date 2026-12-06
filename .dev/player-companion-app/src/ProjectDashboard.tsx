@@ -38,7 +38,6 @@ import {
   sourcePaid,
   stakeNeedsAttention,
   stakeRequirementsMet,
-  sumStake,
   V5_SKILLS,
   type LibrarySession,
   type ProjectDraft,
@@ -57,7 +56,7 @@ import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { HoldButton } from "./HoldButton";
 import type { LaunchRollOutcome } from "./launchRoll";
-import { stakeAdvantageKey } from "../worker/sessions";
+import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 
@@ -858,10 +857,12 @@ function AdvantageSelectOptions({
   pcAdvantages,
   coterieAdvantages,
   isDisabled,
+  placeholder = "—",
 }: {
   pcAdvantages: readonly ChronicleAdvantage[];
   coterieAdvantages: readonly ChronicleAdvantage[];
   isDisabled?: (value: string) => boolean;
+  placeholder?: string;
 }) {
   const sortedPc = sortAdvantagesForSelect(pcAdvantages);
   const sortedCoterie = sortAdvantagesForSelect(coterieAdvantages);
@@ -895,7 +896,7 @@ function AdvantageSelectOptions({
 
   return (
     <>
-      <option value="">—</option>
+      <option value="">{placeholder}</option>
       {ordered.map(({ entry, source }) => {
         const value = advantageOptionValue(entry, source === "coterie");
         const cat = advantageCategoryOf(entry);
@@ -1868,14 +1869,15 @@ function ProjectStakeModal({
       ? row.finalTotal
       : row.subject.margin || 0;
   const [rows, setRows] = useState<ProjectStakeRow[]>(() => [...(draft.stakeRows ?? [])]);
-  const [selectValue, setSelectValue] = useState("");
   useEffect(() => {
     setRows([...(row.draft?.stakeRows ?? [])]);
   }, [row.draft?.stakeRows]);
+  const ownerKey = row.charKey;
+  const stakeDraft = { ...draft, stakeRows: rows };
   const required = requiredStake(draft, margin);
-  const paid = sumStake(rows);
+  const paid = projectCommittedStake(stakeDraft, ownerKey);
   const stakeShortfall = required - paid;
-  const canLaunch = stakeRequirementsMet({ ...draft, stakeRows: rows }, margin);
+  const canLaunch = stakeRequirementsMet(stakeDraft, margin, ownerKey);
   const scopeHexes = Math.max(0, Math.floor(Number(draft.scope) || 0));
   const viewerKey = storyteller ? null : isCharacterKey(user) ? user : null;
   const pcAdvantages = viewerKey ? snapshot?.advantages?.[viewerKey] ?? [] : [];
@@ -1883,26 +1885,28 @@ function ProjectStakeModal({
   const resultLabel = String(row.subject.result || "Win").trim() || "Win";
   const resultLine = `${resultLabel.toUpperCase()} ${margin >= 0 ? `+${margin}` : String(margin)}`;
   const goalText = draft.goal.trim() || "—";
-  const ownerKey = row.charKey;
-  // Owner stakes in the editor above — never count them as a "contributor" here.
-  const otherPcKeys = draft.pcContributors
-    .filter(isCharacterKey)
-    .filter((key) => key !== ownerKey);
+  const ownerExtra = draft.requiredStakeMods[ownerKey] ?? 0;
+  const requirements = projectContributorStake(draft);
+  const latePcs = draft.lateContributors.pcContributors;
+  const hasIndividualRequirements = ownerExtra > 0 || [...requirements.values()].some((amount) => amount > 1);
 
-  const saveRows = async (next: ProjectStakeRow[]) => {
-    setRows(next);
+  const saveStake = async (patch: Record<string, unknown>, nextRows?: ProjectStakeRow[]) => {
+    if (nextRows) setRows(nextRows);
     onBusy(true);
     onError(null);
     try {
-      await patchProject(row.id, join.role, join.token, { stakeRows: next });
+      await patchProject(row.id, join.role, join.token, patch);
       await onRefresh();
+      return true;
     } catch (reason: unknown) {
-      setRows(rows);
+      if (nextRows) setRows(rows);
       onError(reason instanceof Error ? reason.message : "Could not save stakes.");
+      return false;
     } finally {
       onBusy(false);
     }
   };
+  const saveRows = (next: ProjectStakeRow[]) => saveStake({ stakeRows: next, previousStakeRows: rows }, next);
 
   const upsertPcRow = (index: number, patch: Partial<ProjectStakeRow>) => {
     const next = [...rows];
@@ -1937,10 +1941,9 @@ function ProjectStakeModal({
     return { ...parsed, source: parsed.source === "coterie" ? "coterie" : viewerKey || row.charKey, qty: 0 };
   };
   const advantageAlreadyUsed = (value: string) => usedAdvantages.has(stakeAdvantageKey(advantageRow(value)));
-  const addAdvantageRow = (value: string) => {
-    setSelectValue("");
+  const addAdvantageRow = (value: string, extra: boolean) => {
     if (!viewerKey || !value || busy || advantageAlreadyUsed(value)) return;
-    void saveRows([...rows, advantageRow(value)]);
+    void saveRows([...rows, { ...advantageRow(value), ...(extra ? { extra: true as const } : {}) }]);
   };
 
   const setOtherStake = (contributor: string, customLabel: string, qty: number) => {
@@ -1967,39 +1970,64 @@ function ProjectStakeModal({
     }
   };
 
-  const viewerRows = viewerKey
-    ? rows
-        .map((rowItem, index) => ({ rowItem, index }))
-        .filter(
-          ({ rowItem }) => rowItem.source === viewerKey || rowItem.source === "coterie",
-        )
-    : [];
+  function stakeEditor(extra = false) {
+    const viewerRows = rows.map((rowItem, index) => ({ rowItem, index })).filter(({ rowItem }) =>
+      Boolean(rowItem.extra) === extra && (rowItem.source === viewerKey || !extra && rowItem.source === "coterie"));
+    const extraRemaining = ownerExtra - committedContributorStake(stakeDraft, ownerKey, ownerKey);
+    return (
+      <div className="project-stake-editor">
+        {viewerRows.map(({ rowItem, index }) => {
+          const free = resolveStakeAdvantageFree(rowItem, pcAdvantages, coterieAdvantages);
+          const limit = extra ? Math.max(rowItem.qty, rowItem.qty + extraRemaining) : Number.POSITIVE_INFINITY;
+          const available = Math.min(free ?? Math.max(1, rowItem.qty), limit);
+          const maxDots = Math.max(available, rowItem.qty, 1);
+          const coterie = rowItem.source === "coterie";
+          return (
+            <div key={`${stakeAdvantageKey(rowItem)}:${index}`} className={`project-stake-commit-row ${rowItem.qty > 0 ? "has-stake" : "is-empty"}`}>
+              <span className={`project-stake-commit-row__label${coterie ? " is-coterie" : ""}`}>{stakeRowDisplayLabel(rowItem)}</span>
+              <StakeDotLine
+                qty={rowItem.qty}
+                max={maxDots}
+                coterie={coterie}
+                disabled={busy || available <= rowItem.qty}
+                onSetQty={(qty) => upsertPcRow(index, { qty: Math.min(qty, available) })}
+              />
+              <button type="button" className="project-stake-commit-row__clear" disabled={busy}
+                aria-label={rowItem.qty > 0 ? "Clear stake quantity" : "Remove stake row"}
+                onClick={() => clearOrRemoveRow(index)}>×</button>
+            </div>
+          );
+        })}
+        <select className="project-stake-select" value="" disabled={busy || extra && extraRemaining <= 0}
+          aria-label={extra ? "Add extra Advantage stake" : "Add advantage stake"}
+          onChange={(event) => addAdvantageRow(event.target.value, extra)}>
+          <AdvantageSelectOptions pcAdvantages={pcAdvantages} coterieAdvantages={extra ? [] : coterieAdvantages}
+            isDisabled={advantageAlreadyUsed} placeholder={extra ? "Add extra stake" : undefined} />
+        </select>
+      </div>
+    );
+  }
 
-  const contributorEntries: {
-    key: string;
-    label: string;
-    kind: "pc" | "other";
-    paid: boolean;
-    stakes: ProjectStakeRow[];
-  }[] = [
-    ...otherPcKeys.map((key) => ({
-      key,
-      label: characterLabel(key),
-      kind: "pc" as const,
-      paid: sourcePaid(rows, key),
-      stakes: rows.filter((stake) => stake.source === key && stake.qty >= 1),
-    })),
-    ...draft.otherContributors
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((label) => ({
-        key: `other:${label}`,
-        label,
-        kind: "other" as const,
-        paid: sourcePaid(rows, label),
-        stakes: rows.filter((stake) => stake.source === label && stake.qty >= 1),
-      })),
-  ];
+  const lockedPcs = [
+    ...new Set([...draft.pcContributors, ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key])]),
+  ].filter((key) => key !== ownerKey || ownerExtra > 0);
+  const contributorEntries = [
+    ...lockedPcs,
+    ...draft.otherContributors,
+    ...latePcs,
+    ...draft.lateContributors.otherContributors,
+  ].map((source) => {
+    const extra = source === ownerKey;
+    const owed = extra ? ownerExtra : requirements.get(source) ?? 0;
+    const pc = isCharacterKey(source);
+    return {
+      source,
+      label: pc ? characterLabel(source) : source,
+      pc,
+      remaining: Math.max(0, owed - committedContributorStake(stakeDraft, source, ownerKey)),
+      stakes: rows.filter((stake) => stake.source === source && Boolean(stake.extra) === extra && stake.qty >= 1),
+    };
+  });
 
   return (
     <div className="project-modal-backdrop" role="presentation">
@@ -2052,67 +2080,40 @@ function ProjectStakeModal({
             </div>
           </div>
 
-          {!storyteller && viewerKey ? (
-            <div className="project-stake-editor">
-              {viewerRows.map(({ rowItem, index }) => {
-                const free = resolveStakeAdvantageFree(
-                  rowItem,
-                  pcAdvantages,
-                  coterieAdvantages,
-                );
-                // Show available free dots (at least one empty slot so a 0-qty row is visible).
-                const maxDots =
-                  free != null ? Math.max(free, rowItem.qty, 1) : Math.max(rowItem.qty, 1);
-                const coterie = rowItem.source === "coterie";
-                return (
-                  <div key={`${rowItem.source}:${rowItem.name}:${rowItem.focus}:${index}`} className={`project-stake-commit-row ${rowItem.qty > 0 ? "has-stake" : "is-empty"}`}>
-                    <span
-                      className={`project-stake-commit-row__label${coterie ? " is-coterie" : ""}`}
-                    >
-                      {stakeRowDisplayLabel(rowItem)}
-                    </span>
-                    <StakeDotLine
-                      qty={rowItem.qty}
-                      max={maxDots}
-                      coterie={coterie}
-                      disabled={busy || (free != null && free <= 0 && rowItem.qty <= 0)}
-                      onSetQty={(qty) => {
-                        const capped =
-                          free != null ? Math.min(Math.max(0, qty), free) : Math.max(0, qty);
-                        upsertPcRow(index, { qty: capped });
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="project-stake-commit-row__clear"
-                      disabled={busy}
-                      aria-label={rowItem.qty > 0 ? "Clear stake quantity" : "Remove stake row"}
-                      onClick={() => clearOrRemoveRow(index)}
-                    >
-                      ×
+          {viewerKey && (
+            <>
+              <div className="project-stake-pcs" role="group" aria-label="Late PC contributors">
+                {CHARACTERS.filter(({ key }) => key !== viewerKey).map(({ key }) => {
+                  const locked = key === ownerKey || lockedProjectPc(draft, key);
+                  const selected = latePcs.includes(key);
+                  return (
+                    <button key={key} type="button" className="project-stake-pc" data-locked={locked}
+                      disabled={locked || busy} aria-pressed={locked || selected}
+                      onClick={() => void saveStake({ latePc: { key, enabled: !selected } })}>
+                      {characterLabel(key)}
                     </button>
-                  </div>
-                );
-              })}
-              <select
-                className="project-stake-select"
-                value={selectValue}
-                disabled={busy}
-                aria-label="Add advantage stake"
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setSelectValue(value);
-                  if (value) addAdvantageRow(value);
-                }}
-              >
-                <AdvantageSelectOptions
-                  pcAdvantages={pcAdvantages}
-                  coterieAdvantages={coterieAdvantages}
-                  isDisabled={advantageAlreadyUsed}
-                />
-              </select>
-            </div>
-          ) : null}
+                  );
+                })}
+              </div>
+              {stakeEditor()}
+            </>
+          )}
+
+          {storyteller && (
+            <form className="project-stake-late-npc" aria-label="Add a late NPC contributor" onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const data = new FormData(form);
+              void saveStake({ lateNpc: {
+                name: data.get("name"), advantage: data.get("advantage"), qty: Number(data.get("qty")),
+              } }).then((saved) => { if (saved) form.reset(); });
+            }}>
+              <input name="name" aria-label="Late NPC name" placeholder="NPC name" required disabled={busy} />
+              <input name="advantage" aria-label="Late NPC Advantage" placeholder="Advantage" required disabled={busy} />
+              <input name="qty" type="number" min="1" step="1" aria-label="Late NPC stake dots" defaultValue={1} required disabled={busy} />
+              <button type="submit" className="project-modal__btn project-modal__btn--gold" disabled={busy}>Add NPC</button>
+            </form>
+          )}
 
           {storyteller && draft.otherContributors.length > 0 ? (
             <div className="project-stake-editor project-stake-editor--storyteller">
@@ -2140,22 +2141,17 @@ function ProjectStakeModal({
               </div>
               <ul className="project-stake-contributors__list">
                 {contributorEntries.map((entry) => (
-                  <li key={entry.key} className="project-stake-contributors__item">
+                  <li key={entry.source} className="project-stake-contributors__item">
                     <span
                       className={
-                        entry.kind === "pc"
+                        entry.pc
                           ? "project-stake-contributors__name project-stake-contributors__name--pc"
                           : "project-stake-contributors__name project-stake-contributors__name--other"
                       }
                     >
                       {entry.label}:
                     </span>
-                    {!entry.paid ? (
-                      <span
-                        className="project-stake-contributors__empty"
-                        aria-label="Has not staked yet"
-                      />
-                    ) : (
+                    {entry.stakes.length > 0 && (entry.source !== ownerKey || viewerKey !== ownerKey) && (
                       <span className="project-stake-contributors__stakes">
                         {entry.stakes.map((stake, stakeIndex) => (
                           <span
@@ -2174,6 +2170,17 @@ function ProjectStakeModal({
                           </span>
                         ))}
                       </span>
+                    )}
+                    {entry.remaining > 0 && (
+                      <span className="project-stake-contributors__stakes" role="group"
+                        aria-label={`${entry.remaining} more stake ${entry.remaining === 1 ? "dot" : "dots"} required`}>
+                        {Array.from({ length: entry.remaining }, (_, index) => (
+                          <span key={index} className="project-stake-contributors__empty" aria-hidden="true" />
+                        ))}
+                      </span>
+                    )}
+                    {entry.source === ownerKey && viewerKey === ownerKey && (
+                      <div className="project-stake-contributors__editor">{stakeEditor(true)}</div>
                     )}
                   </li>
                 ))}
@@ -2196,7 +2203,8 @@ function ProjectStakeModal({
             <p className="project-stake-warning" role="status">
               {stakeShortfall > 0
                 ? `Stake ${stakeShortfall} more Advantage ${stakeShortfall === 1 ? "dot" : "dots"}`
-                : "All Contributors must stake at least once"}
+                : hasIndividualRequirements ? "Each Contributor must meet their required stake."
+                  : "All Contributors must stake at least once"}
             </p>
           )}
         </footer>

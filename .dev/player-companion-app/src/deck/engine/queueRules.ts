@@ -1,14 +1,19 @@
 import type { QueuedEffect } from "./types";
+import type { ProjectStakeMods } from "../../../worker/sessions";
 
 export type QueueChoice =
   | "condition" | "randomProject" | "project" | "npc" | "status" | "pc" | "twoPcs"
-  | "conviction" | "tenet" | "knownProject" | "power" | "discipline" | "domainBenefit";
+  | "conviction" | "tenet" | "knownProject" | "power" | "discipline" | "domainBenefit" | "stakeTwo";
 
-export type ProjectEffect = {
+type ProjectChange = {
   op: "addDie" | "halveDie" | "stepUnit" | "multiplyIncrement" | "reduceScope" | "halveScope";
-  target: "current" | "chosen";
   amount?: number;
 };
+
+export type ProjectEffect = (ProjectChange & { target: "current" | "chosen" }) |
+  { op: "addStake"; target: "current"; amount: number; participant: "owner" | "chosen" };
+
+export type QueuedProjectChange = (ProjectChange | { op: "addStake"; additions: ProjectStakeMods }) & { id: string };
 
 type TableEffect =
   | { kind: "tracker"; tracker: "health" | "willpower" | "humanity" | "hunger"; amount: number | "all"; damageType?: "aggravated" | "superficial" }
@@ -342,11 +347,14 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "<CHOSEN_PC.fullName> Must Stake an Advantage",
       broadcast: "<CHOSEN_PC.fullName> must stake one Advantage on <PROJECT.title>. If the requirement cannot be met, the Project fails.",
       choice: "pc",
+      project: { op: "addStake", target: "current", amount: 1, participant: "chosen" },
       notice: "Record the selected coterie-mate’s one-Advantage stake requirement.",
     },
     enhanced: {
       display: "Other Coterie-Mates Must Stake Two Advantages",
       broadcast: "Other coterie-mates must stake a total of two Advantages on <PROJECT.title>. If they cannot, the Project fails.",
+      choice: "stakeTwo",
+      project: { op: "addStake", target: "current", amount: 2, participant: "chosen" },
       notice: "Record the two-Advantage stake requirement for other coterie-mates.",
     },
   },
@@ -354,11 +362,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Extra Stake",
       broadcast: "<PC> must stake one additional Advantage on <PROJECT.title>.",
+      project: { op: "addStake", target: "current", amount: 1, participant: "owner" },
       notice: "Record one additional Advantage required from the player.",
     },
     enhanced: {
       display: "Stake Two Additional Advantages",
       broadcast: "<PC> must stake two additional Advantages on <PROJECT.title>.",
+      project: { op: "addStake", target: "current", amount: 2, participant: "owner" },
       notice: "Record two additional Advantages required from the player.",
     },
   },

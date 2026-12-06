@@ -1,13 +1,18 @@
 import { replaceProjectSessions } from "./projectDebugFixtures";
+import { patchProjectStake } from "./projectStake";
 import { createStorytellerNotice, type NoticeDraft } from "./storytellerNotices";
 import type { QueuedEffect } from "../src/deck/engine/types";
 import {
   addSession,
   applyComplicationsFinish,
+  CHARACTER_KEYS,
+  coerceStakeMods,
   finishedSessions,
   finishSession,
   normalizeProjectStage,
+  normalizeSession,
   removeSession,
+  stakeRequirementsMet,
   updateSession,
   type SessionRecord,
   type TableRollSubject,
@@ -26,6 +31,19 @@ function applyQueuedProjectEffects(sessions: SessionRecord[], queue: QueuedEffec
     if (!session?.draft || session.status !== "open") continue;
     const draft = { ...session.draft };
     switch (effect.op) {
+      case "addStake": {
+        if (normalizeProjectStage(session.stage) !== "complications") break;
+        const additions = coerceStakeMods(effect.additions);
+        draft.requiredStakeMods = coerceStakeMods(draft.requiredStakeMods);
+        for (const key of CHARACTER_KEYS) {
+          if (additions[key]) draft.requiredStakeMods[key] = (draft.requiredStakeMods[key] ?? 0) + additions[key];
+        }
+        if (draft.lateContributors) draft.lateContributors = {
+          ...draft.lateContributors,
+          pcContributors: draft.lateContributors.pcContributors.filter((key) => !draft.requiredStakeMods[key]),
+        };
+        break;
+      }
       case "addDie": draft.projectDie += effect.amount ?? 0; break;
       case "halveDie": draft.projectDie = Math.floor(draft.projectDie / 2); break;
       case "stepUnit": {
@@ -97,6 +115,35 @@ export class SessionRegistryV2 implements DurableObject {
       await this.ctx.storage.put("sessions", list);
       const session = list.find((row) => row.id === body.sessionId) ?? null;
       return Response.json({ ok: true, session });
+    }
+
+    if (request.method === "POST" && url.pathname === "/stake") {
+      const body = await request.json() as {
+        sessionId: string; patch?: Record<string, unknown>; canAddNpc?: boolean; canEditOwnerExtra?: boolean; launch?: boolean;
+      };
+      return this.ctx.storage.transaction(async (storage) => {
+        const before = await storage.get<SessionRecord[]>("sessions") ?? [];
+        const stored = before.find((row) => row.id === body.sessionId);
+        if (stored?.kind !== "project-launch") return Response.json({ error: "Unknown project." }, { status: 404 });
+        const session = normalizeSession(stored);
+        if (session.stage !== "stake" || session.status !== "open" || !session.draft) {
+          return Response.json({ error: "This project is no longer accepting stakes." }, { status: 400 });
+        }
+        if (body.launch) {
+          const margin = session.finalTotal ?? session.subject.margin;
+          if (!stakeRequirementsMet(session.draft, margin, session.charKey)) {
+            return Response.json({ error: "Stake requirements are not met yet." }, { status: 400 });
+          }
+          session.stage = "ongoing";
+        } else {
+          const result = patchProjectStake(session.draft, session.charKey, body.patch ?? {},
+            body.canAddNpc === true, body.canEditOwnerExtra === true);
+          if ("error" in result) return Response.json(result, { status: 400 });
+          session.draft = result.draft;
+        }
+        await storage.put("sessions", updateSession(before, session.id, session));
+        return Response.json({ session });
+      });
     }
 
     if (request.method === "GET" && url.pathname.startsWith("/session/")) {

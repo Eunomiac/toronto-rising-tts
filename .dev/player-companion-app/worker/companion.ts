@@ -8,19 +8,16 @@ import {
   DEBUG_COMPLICATIONS_TITLE,
 } from "./projectDebugFixtures";
 import {
-  addsDuplicateStakeAdvantage,
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
   coerceLaunchOutcome,
-  coerceStakeRows,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
   normalizeSession,
   publicForRole,
   publicSessions,
-  stakeRequirementsMet,
   type LibraryViewer,
   type ProjectDraft,
   type SessionRecord,
@@ -403,6 +400,23 @@ async function writeRegistryPatch(
   return body.session ?? null;
 }
 
+async function writeProjectStake(
+  env: Env, sessionId: string, auth: NonNullable<ReturnType<typeof authorizeProject>>, origin: string,
+  update: { patch: Record<string, unknown> } | { launch: true },
+): Promise<Response> {
+  const response = await registry(env).fetch("https://registry/stake", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sessionId, ...update,
+      canAddNpc: auth === "storyteller" || auth === "host", canEditOwnerExtra: auth !== "contributor",
+    }),
+  });
+  if (!response.ok) return response;
+  const { session } = await response.json() as { session: SessionRecord };
+  return json({ session: publicAuthSession(session, auth), ...projectUrls(env.PUBLIC_ORIGIN || origin, session) });
+}
+
 function projectUrls(publicOrigin: string, session: SessionRecord) {
   const hub = `${publicOrigin}/projects?user=${session.charKey}`;
   return {
@@ -647,15 +661,8 @@ async function patchProjectSession(
   }
 
   const draft = session.draft ?? emptyProjectDraft("", session.charKey);
-  if (session.stage === "stake" && body.stakeRows !== undefined) {
-    const next = coerceStakeRows(body.stakeRows);
-    if (addsDuplicateStakeAdvantage(draft.stakeRows, next)) {
-      return json({ error: "An Advantage can only be staked once per project." }, 400);
-    }
-    const nextDraft = { ...draft, stakeRows: next };
-    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-    if (!updated) return json({ error: "Failed to update" }, 500);
-    return json({ session: publicAuthSession(updated, auth), ...projectUrls(env.PUBLIC_ORIGIN || origin, updated) });
+  if (session.stage === "stake" && (body.stakeRows !== undefined || body.latePc !== undefined || body.lateNpc !== undefined)) {
+    return writeProjectStake(env, sessionId, auth, origin, { patch: body });
   }
   if (auth === "player") {
     if (session.stage === "draft" || session.stage === "returned") {
@@ -953,14 +960,7 @@ async function projectAction(
     if (session.stage !== "stake") {
       return json({ error: "Launch only after Stake is complete" }, 400);
     }
-    const margin =
-      typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
-        ? session.finalTotal
-        : session.subject.margin || 0;
-    if (!stakeRequirementsMet(draft, margin)) {
-      return json({ error: "Stake requirements are not met yet" }, 400);
-    }
-    return respond({ stage: "ongoing", status: "open" });
+    return writeProjectStake(env, sessionId, auth, origin, { launch: true });
   }
 
   if (action === "complicate") {

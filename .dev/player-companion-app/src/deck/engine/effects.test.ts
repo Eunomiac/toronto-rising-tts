@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { checkAutoEnd, checkCategories, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
-import { answerPlayerPrompt } from "./effects";
+import { answerPlayerPrompt, restoreQueuedStakeEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
 import catalogFile from "../../../public/data/catalog.json";
 import { immediateRule } from "./cardRules";
 import { queueFace } from "./queueRules";
+import { prepareQueuedResolution } from "./queuedResolution";
 import { recordDeckMove } from "./motionSteps";
 
 it("defines explicit resolution rules for every card in the Companion catalog", () => {
@@ -64,6 +65,58 @@ function place(g: ReturnType<typeof createGame>, index: number) {
 }
 
 describe("queued effects", () => {
+  it("queues owner and coterie-mate stake for both faces without applying it during play", () => {
+    const red = card({ index: 30, name: "In the Red", rarity: "Common" });
+    const bind = card({ index: 29, name: "In A Bind", rarity: "Common" });
+    const g = createGame({ ...target, rollType: "launch" }, [red, bind], () => 0);
+    g.projects = [{
+      id: "p1", title: "Watch", current: true, ownerKey: "lordLucien", die: 5, dieMod: 0,
+      incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const redInstance = place(g, red.index);
+    expect(prepareQueuedResolution(g, redInstance, undefined, () => 0).entry?.postGame).toEqual({
+      project: { id: "p1", op: "addStake", additions: { lordLucien: 1 } }, notice: undefined,
+    });
+    redInstance.enhanced = true;
+    expect(prepareQueuedResolution(g, redInstance, undefined, () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { lordLucien: 2 },
+    });
+    const bindInstance = place(g, bind.index);
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { rashid: 1 },
+    });
+    bindInstance.enhanced = true;
+    const pending = prepareQueuedResolution(g, bindInstance, undefined, () => 0);
+    expect(pending.prompt?.options).toHaveLength(10);
+    expect(pending.entry?.postGame).toBeUndefined();
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { rashid: 2 },
+    });
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid+aishe"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { aishe: 1, rashid: 1 },
+    });
+    expect(prepareQueuedResolution(g, bindInstance, ["lordLucien"], () => 0).entry?.postGame?.project).toBeUndefined();
+  });
+
+  it("reopens a saved manual stake notice as a choice in an in-progress Project deck", () => {
+    const definition = card({ index: 29, name: "In A Bind", rarity: "Common" });
+    const g = createGame({ ...target, rollType: "launch" }, [definition, filler], () => 0);
+    g.projects = [{
+      id: "p1", title: "Watch", current: true, die: 5, dieMod: 0, incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const instance = place(g, definition.index);
+    instance.up = instance.enhanced = true;
+    g.play.queue = [{ id: instance.publicId, isProjectEffect: false, styles: ["enhanced"],
+      listDisplay: "Other Coterie-Mates Must Stake Two Advantages", helper: "queueNote",
+      postGame: { notice: "Record the two-Advantage stake requirement for other coterie-mates." },
+    }];
+    expect(restoreQueuedStakeEffects(g)).toBe(true);
+    expect(restoreQueuedStakeEffects(g)).toBe(false);
+    expect(g.play.prompt?.options.some(({ id }) => id === "rashid")).toBe(true);
+    answerPlayerPrompt(g, "rashid");
+    expect(g.play.queue[0]?.postGame?.project).toMatchObject({ id: "p1", additions: { rashid: 2 } });
+  });
+
   it("registers, replaces, and clears a line without dropping the card value", () => {
     const g = createGame(target, [filler, pride], () => 0);
     const card = place(g, 1);

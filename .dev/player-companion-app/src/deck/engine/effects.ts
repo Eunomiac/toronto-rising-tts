@@ -279,6 +279,29 @@ export function registerQueued(g: GameState, cardId: string, rng: Rng = Math.ran
   else dropQueued(g, replayId ?? card.publicId);
 }
 
+/** Rebuild stake notices saved before these cards could update a Project. */
+export function restoreQueuedStakeEffects(g: GameState) {
+  if (g.ended || !g.projects.some((project) => project.current)) return false;
+  const state = play(g);
+  const byPublicId = new Map(Object.values(g.cards).map((card) => [card.publicId, card]));
+  let changed = false;
+  for (const entry of [...state.queue]) {
+    if (!entry.postGame?.notice || entry.postGame.project) continue;
+    const replay = entry.replayId ? state.replays?.[entry.replayId] : undefined;
+    const card = replay ? g.cards[replay.targetId] : byPublicId.get(entry.id);
+    if (!card?.up || card.negated || card.zone !== "slot" || isDeferred(g, card.id)) continue;
+    if (entry.replayId && !replay?.active) continue;
+    if (queueFace(card.name, card.enhanced ? "enhanced" : "base")?.project?.op !== "addStake") continue;
+    if (state.pendingResolutions?.some((item) => item.cardId === card.id && item.replayId === entry.replayId && item.queueOnly)) continue;
+    withReplay(g, entry.replayId, () => {
+      cardEffects(g, card.id).legacyQueue = undefined;
+      registerQueued(g, card.id);
+    });
+    changed = true;
+  }
+  return changed;
+}
+
 function setQueued(g: GameState, entry: QueuedEffect) {
   const state = play(g);
   const at = state.queue.findIndex((item) => item.id === entry.id &&

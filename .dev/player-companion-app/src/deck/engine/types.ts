@@ -1,6 +1,7 @@
 import type { DeckSheet } from "./sheet";
 import type { publicCard } from "./game";
-import type { ProjectEffect } from "./queueRules";
+import type { QueuedProjectChange } from "./queueRules";
+import type { CharacterKey } from "../../../worker/sessions";
 
 export type PublicCard = NonNullable<ReturnType<typeof publicCard>>;
 
@@ -46,7 +47,7 @@ export interface QueuedEffect {
   broadcastMsg?: string;
   helper: string;
   effectData?: Record<string, unknown>;
-  postGame?: { notice?: string; project?: Omit<ProjectEffect, "target"> & { id: string } };
+  postGame?: { notice?: string; project?: QueuedProjectChange };
   replayId?: string;
 }
 
@@ -106,6 +107,7 @@ export interface ProjectSnap {
   incrementNum: number;
   incrementUnit: string;
   owner?: string;
+  ownerKey?: CharacterKey;
   scope?: number | null;
   current?: boolean;
 }

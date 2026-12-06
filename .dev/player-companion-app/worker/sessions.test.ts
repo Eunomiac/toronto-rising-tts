@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createStorytellerNotice, deckNoticeDrafts } from "./storytellerNotices";
 import { SessionRegistryV2 } from "./registry";
+import { patchProjectStake } from "./projectStake";
 import { createGame, reveal } from "../src/deck/engine/game";
 import {
   addSession,
@@ -18,6 +19,8 @@ import {
   finishSession,
   normalizeProjectStage,
   projectDashboardTitle,
+  projectCommittedStake,
+  projectContributorStake,
   projectSection,
   publicSessions,
   requiredStake,
@@ -26,6 +29,7 @@ import {
   sortLibraryForPlayer,
   stakeNeedsAttention,
   stakeRequirementsMet,
+  type ProjectDraft,
   type SessionRecord,
 } from "./sessions";
 
@@ -38,6 +42,54 @@ it("rejects newly duplicated stake Advantages while allowing existing rows to be
   expect(addsDuplicateStakeAdvantage([personal], [personal, shared, alternate])).toBe(false);
   expect(addsDuplicateStakeAdvantage([personal, equivalent], [equivalent])).toBe(false);
   expect(addsDuplicateStakeAdvantage([personal, equivalent], [personal, equivalent, personal])).toBe(true);
+});
+
+it("counts volunteered dots, enforces individual additions, and reserves the owner's extra rows for the card", () => {
+  const draft: ProjectDraft = {
+    ...emptyProjectDraft("Watch", "aishe"), scope: 2,
+    pcContributors: ["aishe", "rashid"],
+    lateContributors: { pcContributors: ["fomorach"], otherContributors: ["Courier"] },
+    requiredStakeMods: { aishe: 2, rashid: 1, lordLucien: 1 },
+  };
+  const rows = [
+    { source: "aishe", name: "Resources", focus: "", qty: 3 },
+    { source: "rashid", name: "Contacts", focus: "", qty: 2 },
+    { source: "lordLucien", name: "Allies", focus: "", qty: 1 },
+    { source: "Courier", name: "", focus: "", customLabel: "Safe transport", qty: 1 },
+  ];
+  expect(requiredStake(draft, 0)).toBe(7);
+  expect(Object.fromEntries(projectContributorStake(draft))).toEqual({ aishe: 3, rashid: 2, lordLucien: 1 });
+  expect(stakeRequirementsMet({ ...draft, stakeRows: rows }, 0, "aishe")).toBe(false);
+  const extra = { source: "aishe", name: "Influence", focus: "", qty: 2, extra: true as const };
+  expect(stakeRequirementsMet({ ...draft, stakeRows: [...rows, extra] }, 0, "aishe")).toBe(true);
+  const oversizedExtra = { ...draft, scope: 6, stakeRows: [...rows.slice(0, 3), { ...extra, qty: 10 }] };
+  expect(projectCommittedStake(oversizedExtra, "aishe")).toBe(8);
+  expect(stakeRequirementsMet(oversizedExtra, 0, "aishe")).toBe(false);
+  const project: SessionRecord = { ...session("volunteers", "aishe"), kind: "project-launch", stage: "stake", draft };
+  expect(publicSessions([project], "fomorach")).toHaveLength(1);
+  expect(publicSessions([project], "lordLucien")).toHaveLength(1);
+  expect(publicSessions([project], "blackCaesar")).toHaveLength(0);
+});
+
+it("merges stake edits by Advantage and removes only the stakes of a withdrawn volunteer", () => {
+  const draft = emptyProjectDraft("Watch", "aishe");
+  const invited = patchProjectStake(draft, "aishe", { latePc: { key: "rashid", enabled: true } }, false);
+  if (!("draft" in invited)) throw new Error(invited.error);
+  const npc = { lateNpc: { name: "Courier", advantage: "Safe transport", qty: 2 } };
+  expect(patchProjectStake(invited.draft, "aishe", npc, false)).toHaveProperty("error");
+  const added = patchProjectStake(invited.draft, "aishe", npc, true);
+  if (!("draft" in added)) throw new Error(added.error);
+  const row = { source: "rashid", name: "Allies", focus: "", qty: 1 };
+  const edited = patchProjectStake(added.draft, "aishe", { previousStakeRows: [], stakeRows: [row] }, false);
+  if (!("draft" in edited)) throw new Error(edited.error);
+  expect(edited.draft.stakeRows).toMatchObject([{ source: "Courier", qty: 2 }, row]);
+  const withdrawn = patchProjectStake(edited.draft, "aishe", { latePc: { key: "rashid", enabled: false } }, false);
+  expect(withdrawn).toMatchObject({ draft: {
+    lateContributors: { pcContributors: [], otherContributors: ["Courier"] },
+    stakeRows: [{ source: "Courier", qty: 2 }],
+  } });
+  expect(patchProjectStake({ ...invited.draft, requiredStakeMods: { rashid: 1 } }, "aishe",
+    { latePc: { key: "rashid", enabled: false } }, false)).toHaveProperty("error");
 });
 
 function session(id: string, charKey: SessionRecord["charKey"], status: SessionRecord["status"] = "open"): SessionRecord {
@@ -65,6 +117,31 @@ function session(id: string, charKey: SessionRecord["charKey"], status: SessionR
 }
 
 describe("session registry", () => {
+  it("checks the latest card-imposed stake before committing Launch", async () => {
+    const draft = { ...emptyProjectDraft("Watch", "aishe"), scope: 1, requiredStakeMods: { aishe: 1 } };
+    let stored: SessionRecord[] = [{ ...session("project", "aishe"), kind: "project-launch", stage: "stake", draft }];
+    const storage = {
+      get: async () => stored,
+      put: async (_: string, value: SessionRecord[]) => { stored = value; },
+    };
+    const registry = new SessionRegistryV2({
+      storage: { ...storage, transaction: async (run: (tx: typeof storage) => Promise<Response>) => run(storage) },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const request = (body: object) => registry.fetch(new Request("https://registry/stake", {
+      method: "POST", body: JSON.stringify({ sessionId: "project", ...body }),
+    }));
+    const standard = { source: "aishe", name: "Resources", focus: "", qty: 3 };
+    const extra = { source: "aishe", name: "Influence", focus: "", qty: 1, extra: true };
+    expect((await request({ patch: { stakeRows: [standard] } })).ok).toBe(true);
+    expect((await request({ launch: true })).status).toBe(400);
+    const patch = { previousStakeRows: [standard], stakeRows: [standard, extra] };
+    expect((await request({ patch })).status).toBe(400);
+    expect((await request({ patch, canEditOwnerExtra: true })).ok).toBe(true);
+    expect((await request({ launch: true })).ok).toBe(true);
+    expect(stored[0]?.stage).toBe("ongoing");
+    expect((await request({ patch: { stakeRows: [] } })).status).toBe(400);
+  });
+
   it("persists the completed deck's notices once and keeps a deleted notice gone after a retried finish", async () => {
     const project = { ...session("source", "aishe"), kind: "project-launch" as const };
     const values = new Map<string, unknown>([["sessions", [project]]]);
@@ -100,7 +177,10 @@ describe("session registry", () => {
   it("applies project changes once and acknowledges only the completed deck", async () => {
     const project: SessionRecord = {
       ...session("project", "aishe"), kind: "project-launch", deckRoomId: "deck",
-      draft: { ...emptyProjectDraft("Watch", "aishe"), projectDie: 5 },
+      draft: {
+        ...emptyProjectDraft("Watch", "aishe"), projectDie: 5,
+        lateContributors: { pcContributors: ["rashid"], otherContributors: [] },
+      },
     };
     let stored = [project];
     const registry = new SessionRegistryV2({
@@ -117,12 +197,16 @@ describe("session registry", () => {
       sessionId: "project", roomId: "deck", finalTotal: 2, adjustedMargin: 1, target: project.subject,
       queue: [
         { postGame: { project: { id: "project", op: "halveDie" } } },
+        { postGame: { project: { id: "project", op: "addStake", additions: { aishe: 2, rashid: 1 } } } },
+        { postGame: { project: { id: "project", op: "addStake", additions: { rashid: 1 } } } },
         { helper: "queueTracker", effectData: { tracker: "willpower", amount: 2 } },
       ],
     };
     expect((await post("finish", finish)).ok).toBe(true);
     expect((await post("finish", finish)).ok).toBe(true);
     expect(stored[0]?.draft?.projectDie).toBe(2);
+    expect(stored[0]?.draft?.requiredStakeMods).toEqual({ aishe: 2, rashid: 2 });
+    expect(stored[0]?.draft?.lateContributors.pcContributors).toEqual([]);
     expect(finishedSessions(stored)).toMatchObject([{ roomId: "deck", finalTotal: 2, kind: "project-launch" }]);
     expect((await post("ack", { sessionId: "deck" })).ok).toBe(true);
     expect(finishedSessions(stored)).toEqual([]);

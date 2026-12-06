@@ -1,17 +1,12 @@
-import { queueFace, tableEffect, type QueueChoice } from "./queueRules";
+import { queueFace, tableEffect, type QueueChoice, type QueuedProjectChange } from "./queueRules";
+import { CHARACTER_KEYS, CHARACTER_LABEL, isCharacterKey, type ProjectStakeMods } from "../../../worker/sessions";
 import { EMPTY_SHEET, statusDecision } from "./sheet";
 import type { CardInstance, DeckPrompt, GameState, QueuedEffect } from "./types";
 import type { Rng } from "./game";
 
 type Option = { id: string; label: string; vars?: Record<string, string> };
 
-const COTERIE = {
-  lordLucien: "Lord Lucien",
-  rashid: "Rashid",
-  aishe: "Aishe",
-  fomorach: "Fomórach",
-  blackCaesar: "Black Caesar",
-};
+const COTERIE_ORDER = ["lordLucien", "rashid", "aishe", "fomorach", "blackCaesar"] as const;
 
 const questions: Record<QueueChoice, string> = {
   condition: "Choose a Beast or Debilitation effect to clear.",
@@ -21,6 +16,7 @@ const questions: Record<QueueChoice, string> = {
   status: "Choose which highest-rated Status to reduce.",
   pc: "Choose a coterie-mate.",
   twoPcs: "Choose two coterie-mates.",
+  stakeTwo: "Who will stake the two required dots? Choose one coterie-mate to stake both or two to stake one each.",
   conviction: "Choose one of your Convictions to replace.",
   tenet: "Choose one Chronicle Tenet to replace.",
   knownProject: "Choose a known NPC Project to Hijack or Loot.",
@@ -28,6 +24,15 @@ const questions: Record<QueueChoice, string> = {
   discipline: "Choose a Discipline you cannot use.",
   domainBenefit: "Choose a Domain Control benefit to reduce.",
 };
+
+function playerKey(g: GameState) {
+  const owner = g.projects.find((project) => project.current)?.ownerKey;
+  const label = g.target.playerLabel.toLowerCase();
+  return owner ?? CHARACTER_KEYS.find((key) => {
+    const name = CHARACTER_LABEL[key].toLowerCase();
+    return label === name || label.startsWith(`${name} `);
+  });
+}
 
 function options(g: GameState, choice: QueueChoice): Option[] {
   const sheet = g.sheet ?? EMPTY_SHEET;
@@ -59,10 +64,19 @@ function options(g: GameState, choice: QueueChoice): Option[] {
     }
     case "pc":
     case "twoPcs": {
-      const player = g.target.playerLabel.toLowerCase();
-      return Object.entries(COTERIE).flatMap(([id, label]) =>
-        player === label.toLowerCase() || player.startsWith(label.toLowerCase() + " ") ? [] :
-          [{ id, label, vars: { "CHOSEN_PC.fullName": label, "CHOSEN_PC.key": id } }]);
+      const player = playerKey(g);
+      return COTERIE_ORDER.filter((key) => key !== player).map((id) => ({
+        id, label: CHARACTER_LABEL[id], vars: { "CHOSEN_PC.fullName": CHARACTER_LABEL[id], "CHOSEN_PC.key": id },
+      }));
+    }
+    case "stakeTwo": {
+      const others = options(g, "pc");
+      return others.flatMap((first, index) => [
+        { id: first.id, label: `${first.label} (2 dots)` },
+        ...others.slice(index + 1).map((second) => ({
+          id: `${first.id}+${second.id}`, label: `${first.label} and ${second.label} (1 dot each)`,
+        })),
+      ]);
     }
     case "conviction":
       return names(sheet.convictions, "CHOSEN_CONVICTION.name");
@@ -93,7 +107,7 @@ export function prepareQueuedResolution(
     "PROJECT.title": project?.title || "this Project",
   };
   const render = (text: string) => text.replace(/<([^>]+)>/g, (_, key: string) => vars[key] ?? "");
-  const choice = face.choice;
+  const choice = face.choice === "stakeTwo" && !project ? undefined : face.choice;
   let answers = saved;
   let prompt: DeckPrompt | undefined;
   let pendingManualChoice = false;
@@ -136,7 +150,22 @@ export function prepareQueuedResolution(
 
   const projectEffect = face.project;
   const projectId = projectEffect?.target === "chosen" ? answers?.[0] : project?.id;
-  const notice = pendingManualChoice
+  let projectChange: QueuedProjectChange | undefined;
+  if (projectEffect && projectId && !prompt && !pendingManualChoice) {
+    if (projectEffect.op === "addStake") {
+      const selected = choice && options(g, choice).find(({ id, label }) => id === answers?.[0] || label === answers?.[0]);
+      const recipients = projectEffect.participant === "owner" ? [playerKey(g)] : selected?.id.split("+") ?? [];
+      const keys = recipients.filter((key) => typeof key === "string" && isCharacterKey(key));
+      const additions: ProjectStakeMods = {};
+      if (keys.length && keys.length === recipients.length) {
+        for (const key of keys) additions[key] = projectEffect.amount / keys.length;
+        projectChange = { id: projectId, op: "addStake", additions };
+      }
+    } else {
+      projectChange = { id: projectId, op: projectEffect.op, amount: projectEffect.amount };
+    }
+  }
+  const notice = projectChange?.op === "addStake" ? undefined : pendingManualChoice
     ? (choice === "knownProject" && face.notice
       ? render(face.notice.replace("<CHOSEN_PROJECT.title>", "a known NPC Project"))
       : questions[choice!])
@@ -148,10 +177,10 @@ export function prepareQueuedResolution(
     listDisplay: prompt || pendingManualChoice ? card.name : render(face.display),
     broadcastMsg: prompt || pendingManualChoice || !face.broadcast ? "" : render(face.broadcast),
     ...(prompt || pendingManualChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers)),
-    ...(!prompt && (notice || projectId && projectEffect) ? {
+    ...(!prompt && (notice || projectChange) ? {
       postGame: {
         notice: notice || undefined,
-        project: projectEffect && projectId ? { id: projectId, op: projectEffect.op, amount: projectEffect.amount } : undefined,
+        project: projectChange,
       },
     } : {}),
   };

@@ -1,6 +1,6 @@
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import catalogJson from "../public/data/catalog.json";
-import { answerPlayerPrompt, defer, emptyPlay, reconcileCardEffects, restoreDeckEffects, settleCardResolutions, undefer } from "../src/deck/engine/effects";
+import { answerPlayerPrompt, defer, emptyPlay, reconcileCardEffects, restoreDeckEffects, restoreQueuedStakeEffects, settleCardResolutions, undefer } from "../src/deck/engine/effects";
 import { requireFlips } from "../src/deck/engine/instant";
 import { recordDeckMove, type DeckMotionStep } from "../src/deck/engine/motionSteps";
 import {
@@ -78,7 +78,7 @@ export class GameRoom extends Server<RoomEnv> {
         );
         await this.persist();
       }
-      if (this.game && [ensureCardPublicIds(this.game), restoreDeckEffects(this.game)].some(Boolean)) {
+      if (this.game && [ensureCardPublicIds(this.game), restoreDeckEffects(this.game), restoreQueuedStakeEffects(this.game)].some(Boolean)) {
         await this.persist();
       }
     }
@@ -182,6 +182,7 @@ export class GameRoom extends Server<RoomEnv> {
         id: session.id,
         title: session.draft.title,
         owner: CHARACTER_LABEL[session.charKey],
+        ownerKey: session.charKey,
         die: session.draft.projectDie,
         dieMod: session.draft.projectDieModifier,
         incrementNum: session.draft.incrementNum,
