@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { LabNote } from "../../shared/labNote";
+import { cardMaxHeight, fitCardTop } from "./labPinLayout";
 import { addLabNote, deleteLabNote, listLabNotes, patchLabNote } from "./labNotesApi";
 
 const CONFIRM_MS = 1500;
@@ -13,6 +14,51 @@ const CARD_OFFSET = 18;
 const SWALLOWED = ["pointerdown", "mousedown", "click", "dblclick", "contextmenu", "dragstart"] as const;
 
 type Draft = { readonly x: number; readonly y: number; readonly id?: number; readonly text: string };
+
+/** An expanded note, shifted up or down so its buttons stay inside the visible panel. The pin itself does not move. */
+const FittedCard = ({
+  anchorY,
+  left,
+  className,
+  panel,
+  measureKey,
+  children
+}: {
+  anchorY: number;
+  left: number;
+  className: string;
+  panel: HTMLElement;
+  measureKey: string;
+  children: ReactNode;
+}): ReactElement => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(anchorY);
+  useLayoutEffect(() => {
+    const place = (): void => {
+      const node = ref.current;
+      if (node === null) {
+        return;
+      }
+      setTop(fitCardTop(anchorY, node.offsetHeight, panel.scrollTop, panel.clientHeight, CARD_MARGIN));
+    };
+    place();
+    panel.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      panel.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [anchorY, measureKey, panel]);
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{ left, top, maxHeight: cardMaxHeight(panel.clientHeight, CARD_MARGIN) }}
+    >
+      {children}
+    </div>
+  );
+};
 
 /** Double-confirm: the first click arms (turns red), a second click inside the window acts. */
 const ConfirmButton = ({ label, onConfirm }: { label: string; onConfirm: () => void }): ReactElement => {
@@ -148,7 +194,13 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
       ))}
 
       {openNote && (
-        <div className="lab-pin-card" style={{ left: cardLeft(openNote.x), top: openNote.y }}>
+        <FittedCard
+          anchorY={openNote.y}
+          left={cardLeft(openNote.x)}
+          className="lab-pin-card"
+          panel={panel}
+          measureKey={`${openNote.text}\n${openNote.reply ?? ""}`}
+        >
           <p className="lab-pin-card-label">Note {openNote.id}{openNote.status === "done" ? " (done)" : ""}</p>
           <p className="lab-pin-card-text">{openNote.text}</p>
           {openNote.reply && <p className="lab-pin-card-reply"><strong>Agent:</strong> {openNote.reply}</p>}
@@ -162,11 +214,17 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
               run(deleteLabNote(openNote.id));
             }} />
           </div>
-        </div>
+        </FittedCard>
       )}
 
       {draft && (
-        <div className="lab-pin-card editing" style={{ left: cardLeft(draft.x), top: draft.y }}>
+        <FittedCard
+          anchorY={draft.y}
+          left={cardLeft(draft.x)}
+          className="lab-pin-card editing"
+          panel={panel}
+          measureKey={draft.text}
+        >
           <span className="lab-pin draft" style={{ left: draft.x - cardLeft(draft.x), top: 0 }} />
           <textarea
             autoFocus
@@ -188,7 +246,7 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
             <button type="button" onClick={saveDraft} disabled={draft.text.trim() === ""}>Save note</button>
             <button type="button" onClick={() => setDraft(null)}>Cancel</button>
           </div>
-        </div>
+        </FittedCard>
       )}
 
       {error && <p className="lab-pins-error">{error}</p>}

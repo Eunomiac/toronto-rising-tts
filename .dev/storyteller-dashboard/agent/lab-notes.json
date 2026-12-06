@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 8,
-      "sketch": "scenes",
-      "x": 933,
-      "y": 695,
-      "text": "When notes are pinned close to the bottom of the screen, they overflow the screen and are cut off -- making them impossible to read or to access the Edit/Done/etc controls along the bottom.  Pins should be repositioned when expanded to ensure they don't overlfow the creen bounds.",
-      "status": "open",
-      "createdAt": "2026-11-28T15:30:50.607Z",
-      "updatedAt": "2026-11-28T15:30:50.607Z"
-    },
-    {
       "id": 9,
       "sketch": "scenes",
       "x": 685,
