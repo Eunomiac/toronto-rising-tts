@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 2,
-      "sketch": "scenes",
-      "x": 1730,
-      "y": 473,
-      "text": "After the player has rolled their dice, the difficulty strip disappears. The difficulty strip should be displayed up until the ST has selected a Difficulty.",
-      "status": "open",
-      "createdAt": "2026-12-06T22:26:53.555Z",
-      "updatedAt": "2026-12-06T22:26:53.555Z"
-    }
-  ]
+  "notes": []
 }

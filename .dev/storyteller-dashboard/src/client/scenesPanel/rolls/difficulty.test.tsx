@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Difficulty } from "./RollsCell";
+import { Difficulty, difficultyStripEditable } from "./RollsCell";
 
 describe("custom roll difficulty strip", () => {
   it("shows only a range's valid difficulties", () => {
@@ -46,5 +46,15 @@ describe("custom roll difficulty strip", () => {
       />
     );
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["3"]);
+  });
+});
+
+describe("difficulty strip after the dice land", () => {
+  it("stays editable until a difficulty is chosen", () => {
+    const landed = { done: false, canModifyPool: true, phase: "postRoll" as const };
+    expect(difficultyStripEditable(landed)).toBe(true);
+    expect(difficultyStripEditable({ ...landed, difficulty: 3 })).toBe(false);
+    expect(difficultyStripEditable({ ...landed, done: true })).toBe(false);
+    expect(difficultyStripEditable({ ...landed, phase: "resolved" })).toBe(false);
   });
 });

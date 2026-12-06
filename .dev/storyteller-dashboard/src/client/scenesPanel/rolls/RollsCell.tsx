@@ -342,6 +342,16 @@ const PC_POOL_ACTIONS: Readonly<Partial<Record<PoolKind, readonly [PoolDieAction
   normal: ["addStandardDie", "remStandardDie"]
 };
 
+/** The 0–10 strip stays up until a difficulty is chosen. After the dice land the pool can
+ * still be changed (`canModifyPool`); that is not a difficulty, so it must not hide the strip.
+ */
+export const difficultyStripEditable = (roll: {
+  readonly done: boolean;
+  readonly canModifyPool: boolean;
+  readonly phase?: string;
+  readonly difficulty?: number | null;
+}): boolean => !roll.done && roll.phase !== "resolved" && (roll.difficulty == null || !roll.canModifyPool);
+
 const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlight, onNpcDrop, onDifficulty }: {
   roll: PcRoll;
   send: RollsSend;
@@ -360,7 +370,6 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
   const difficultyUnset = roll.difficulty == null;
   const standardWaiting = !roll.done && difficultyUnset && roll.rollType === "standard"
     && (roll.phase === "preRoll" || roll.phase === "rolling" || roll.phase === "postRoll");
-  const resolved = roll.phase === "resolved";
   const waiting = pendingText(roll.pending);
   const title = roll.done
     ? "Finished: shown here until this player rolls again. Broadcast it again, or fold it and double-click to dismiss it."
@@ -462,7 +471,7 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
       <div className="roll-line">
         <Difficulty
           value={roll.difficulty}
-          editable={!roll.done && !roll.canModifyPool && !resolved}
+          editable={difficultyStripEditable(roll)}
           title={setup
             ? "Pick a difficulty to approve the roll and open it to the player"
             : standardWaiting
