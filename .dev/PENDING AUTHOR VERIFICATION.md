@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Disconnected player's objects stay in the storage bag
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-811 (objects stored in the hidden-storage bag).
+
+**How to verify:** Save & Play with at least one player disconnected and Assume Connected off. Let the startup sequence finish, including Place the stored objects if that bar is up. That player's character sheet, and the rest of their seat objects, should stay in the storage bag. A connected player's open sheet should come out. When the disconnected player connects, their sheet should come out then.
+
 #### 🟡 Pink tarot deck drops onto the drawer
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It is related to TOR-790 (right-click consult).

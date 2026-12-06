@@ -110,6 +110,22 @@ local function isSteamSeatConnected(color)
   return isSteamIdConnected(steamId)
 end
 
+--- True when this PC's objects must stay in hidden storage.
+--- The startup gate still seats every PC, so this uses the real client, not that window.
+--- A connected player who is only out of the scene still receives their objects.
+--- Assume Connected uses the simulated flags.
+--- @param color string
+--- @return boolean
+function PC.keepStoredSeatObjects(color)
+  if not U.isIn(color, C.PlayerColors or {}) then
+    return false
+  end
+  if PC.isAssumeConnectedMode() then
+    return PC.isSimulatedConnected(color) ~= true
+  end
+  return isSteamSeatConnected(color) ~= true
+end
+
 --- Connection for a PC seat under the current debug mode (ignores narrative presence).
 --- @param color string
 --- @return boolean

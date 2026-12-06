@@ -1,6 +1,8 @@
 --[[
     Objects the session-start save packs into G.GUIDS.HIDDEN_STORAGE.
     gameState.stagedObjects[guid] remembers where each one was, and whether it was hidden.
+    A disconnected PC's objects stay in the bag until that player connects.
+    A connected player who is only out of the scene still gets theirs.
 ]]
 
 local S = require("core.state")
@@ -276,14 +278,21 @@ function Staged.remountReleasedOnboardingSheets()
 end
 
 --- Take out objects that step 2 should place. Returns a wait test for U.chain.
+--- Objects owned by a disconnected PC stay in the bag. A connected player who is only
+--- out of the scene still gets theirs.
 --- @return function
 function Staged.beginRelease()
     local map = S.getStateVal("stagedObjects")
     local pending = {}
+    local held = 0
     local container = bag()
+    local PC = require("core.player_connection")
     if type(map) == "table" then
         for guid, row in pairs(map) do
-            if type(guid) == "string" and type(row) == "table" and (row.wasHidden ~= true or row.releaseHidden == true) then
+            local occupant = Staged.seatIdentity(guid)
+            if type(occupant) == "string" and PC.keepStoredSeatObjects(occupant) then
+                held = held + 1
+            elseif type(guid) == "string" and type(row) == "table" and (row.wasHidden ~= true or row.releaseHidden == true) then
                 if getObjectFromGUID(guid) ~= nil then
                     Staged.forget(guid)
                 elseif Staged.isContained(guid) then
@@ -319,7 +328,11 @@ function Staged.beginRelease()
     for _ in pairs(pending) do
         count = count + 1
     end
-    print(string.format("[StagedObjects] Releasing %d stored objects.", count))
+    print(string.format(
+        "[StagedObjects] Releasing %d stored objects. Left %d in the bag for disconnected seats.",
+        count,
+        held
+    ))
     return function()
         return next(pending) == nil
     end

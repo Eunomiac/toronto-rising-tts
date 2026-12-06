@@ -1400,6 +1400,13 @@ function O.showGuid(guid, opts, callback)
         if Staged.deferExtraction() then
             return finish(nil, true)
         end
+        local occupant = Staged.seatIdentity(guid)
+        -- A disconnected PC stays packed. The startup layout still seats every color, so the
+        -- real client is what matters, not that temporary seating.
+        if type(occupant) == "string"
+            and require("core.player_connection").keepStoredSeatObjects(occupant) then
+            return finish(nil, true)
+        end
         local bag = getObjectFromGUID(G.GUIDS.HIDDEN_STORAGE)
         if bag == nil or bag.takeObject == nil then
             return finish(nil, false)
