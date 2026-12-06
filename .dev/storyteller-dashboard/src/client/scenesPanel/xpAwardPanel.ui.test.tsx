@@ -13,6 +13,22 @@ const pc = (slot: number, color: SeatSketch["color"], name: string): SeatSketch 
 });
 
 describe("XP award buttons", () => {
+  it("offers Provided Feedback for a PC who is not on a chair", () => {
+    render(
+      <XpAwardPanel
+        phase="Feedback"
+        seats={[]}
+        sheetSeats={[
+          { color: "Red", charName: "Lord Lucien" },
+          { color: "Pink", charName: "Aishe Tache" }
+        ]}
+        apply={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Lord Lucien" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Aishe Tache" })).toBeEnabled();
+  });
+
   it("uses the character name and a green awarded mark without dropping the player color", async () => {
     const user = userEvent.setup();
     render(
