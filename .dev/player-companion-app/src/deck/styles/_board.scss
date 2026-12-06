@@ -114,7 +114,7 @@
 .playmat-banner {
   position: absolute;
   z-index: 20;
-  top: 10%;
+  top: 32px;
   left: 50%;
   transform: translate3d(-50%, 0, 20px);
   width: max-content;
@@ -366,7 +366,7 @@
     box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(201, 162, 74, 0.45);
   }
 
-  &.highlight-pick .card-flipper {
+  &:is(.highlight-pick, .is-chosen) .card-flipper {
     box-shadow: 0 0 0 3px var(--gold), 0 0 28px rgba(255, 200, 120, 0.65);
   }
 
@@ -496,13 +496,15 @@
     right: 0.25rem;
     width: 44px;
     height: 44px;
-    background: var(--ink);
-    color: var(--gold);
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    font-size: 1.4rem;
+    background: transparent;
+    color: #e0ddda;
+    border: 0;
+    font: 300 1.65rem/1 system-ui, 'Segoe UI', sans-serif;
+    text-shadow: 0 0 0.35rem #000;
     pointer-events: auto;
     cursor: pointer;
+
+    &:is(:hover, :focus-visible) { color: #fff; }
   }
 }
 

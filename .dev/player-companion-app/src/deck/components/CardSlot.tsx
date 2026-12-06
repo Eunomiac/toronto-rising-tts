@@ -6,6 +6,7 @@ import {
   negateFlash,
   physicalFlip,
   releaseFlipHold,
+  startHeldTurn,
 } from "../motion";
 
 type Slot = NonNullable<PublicGameView["slots"][number]>;
@@ -24,6 +25,7 @@ export function CardSlot({
   position,
   highlighted,
   spotlighted,
+  chosen,
   canFlip,
   playerChrome,
   onFlip,
@@ -34,6 +36,7 @@ export function CardSlot({
   position: CSSProperties;
   highlighted?: boolean;
   spotlighted?: boolean;
+  chosen?: boolean;
   canFlip: boolean;
   playerChrome: boolean;
   onFlip: () => void;
@@ -54,11 +57,12 @@ export function CardSlot({
     pointer.current = null;
     if (awaitingReveal.current && !cancelRequest) return;
     if (!hold.current && !awaitingReveal.current) return;
+    const turning = awaitingReveal.current;
     hold.current?.kill();
     hold.current = null;
     awaitingReveal.current = false;
     window.clearTimeout(revealTimeout.current);
-    if (ref.current) releaseFlipHold(ref.current);
+    if (ref.current) releaseFlipHold(ref.current, turning);
   }
 
   function startHold() {
@@ -66,6 +70,7 @@ export function CardSlot({
     hold.current = holdToFlip(ref.current, () => {
       hold.current = null;
       awaitingReveal.current = true;
+      if (ref.current) startHeldTurn(ref.current);
       revealTimeout.current = window.setTimeout(() => cancelHold(true), 5000);
       onFlip();
     });
@@ -143,6 +148,7 @@ export function CardSlot({
         faceUpChrome ? "is-flipped" : "",
         highlighted ? "highlight-pick" : "",
         spotlighted ? "is-spotlight" : "",
+        chosen ? "is-chosen" : "",
         canFlip ? "flippable" : "",
         playerChrome ? "player-chrome" : "",
       ]
@@ -180,6 +186,7 @@ export function CardSlot({
         cancelHold();
       }}
       disabled={faceUpChrome ? false : !canFlip}
+      aria-pressed={chosen}
       aria-label={
         faceUpChrome && slot.name
           ? `${slot.name}${slot.enhanced ? " (enhanced)" : ""}${slot.negated ? " (negated)" : ""}`

@@ -499,10 +499,8 @@ export class GameRoom extends Server<RoomEnv> {
         confirmEnd(g);
         break;
       case "answer":
-        if (g.play?.prompt?.purpose === "board" && !g.play.prompt.options.some((option) => option.id === intent.text.trim())) {
-          throw new Error("Choose one of the available cards.");
-        }
-        if (!answerPlayerPrompt(g, intent.text)) throw new Error("There is no prompt to answer.");
+        if (!g.play?.prompt) throw new Error("There is no prompt to answer.");
+        if (!answerPlayerPrompt(g, intent.text)) throw new Error("Choose the required options from this prompt.");
         break;
       default:
         throw new Error("Unknown action");

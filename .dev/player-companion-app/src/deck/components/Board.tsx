@@ -15,6 +15,7 @@ import {
 import { playSfx } from "../audio/sfx";
 import { CCLib } from "../CCLib";
 import { CardSlot } from "./CardSlot";
+import { promptKey } from "./PromptModal";
 
 export function isCardSelection(view: PublicGameView) {
   const prompt = view.prompt;
@@ -52,11 +53,13 @@ export function Board({
     .flatMap((slot) => slot && spotlight.has(slot.id) ? [slot.slot] : [])
     .join(",");
   const wide = (view.tempSlots ?? []).some(Boolean);
-  const choiceKey = choiceIds?.join(",");
+  const choiceKey = choiceIds && view.prompt ? promptKey(view.prompt) : undefined;
+  const choiceCount = view.prompt?.selectCount ?? 1;
   const choiceSourceSlot = choiceKey ? cards.find((card) => card?.up && card.id === view.prompt?.cardId)?.slot : undefined;
   const [chosen, setChosen] = useState<{ key: string; ids: string[] } | null>(null);
   const previousChoices = chosen?.key === choiceKey ? chosen?.ids ?? [] : [];
-  const [readyChoice, setReadyChoice] = useState<string>();
+  const completedChoice = useRef<{ key: string } | null>(null);
+  const dismissPromptSource = useRef<(() => void) | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -90,26 +93,28 @@ export function Board({
   }, [view.id]);
 
   useEffect(() => {
-    const slots = !view.ended && spotlightSlots ? spotlightSlots.split(",").map(Number) : [];
-    const remaining = slots.filter((slot) => !previousChoices.includes(cardsRef.current.find((card) => card?.slot === slot)?.id ?? ""));
-    CCLib.CancelCardPrompt();
-    setReadyChoice(undefined);
-    const lighting = cardSpotlights.current?.setSlots(remaining);
-    if (!choiceKey || !lighting) return;
-    let cancelled = false;
-    void lighting.then(() => {
-      if (cancelled) return;
-      const count = (view.prompt?.selectCount ?? 1) - previousChoices.length;
-      CCLib.SetBanner(count > 1 ? `Select ${count} of the spotlit cards.` : "Select one of the spotlit cards.", choiceSourceSlot);
-      void CCLib.ShowBanner(undefined, choiceSourceSlot);
-      setReadyChoice(choiceKey);
-    });
-    return () => { cancelled = true; void CCLib.HideBanner(); };
-  }, [view.id, view.ended, spotlightSlots, choiceKey, choiceSourceSlot, chosen, view.prompt?.selectCount]);
+    completedChoice.current = null;
+    setChosen(null);
+    return () => { completedChoice.current = null; };
+  }, [view.id, choiceKey, connected]);
 
   useEffect(() => {
-    setChosen(null);
-  }, [view.id, choiceKey]);
+    if (flipError) {
+      completedChoice.current = null;
+      setChosen(null);
+    }
+  }, [flipError]);
+
+  useEffect(() => {
+    if (choiceKey && completedChoice.current?.key === choiceKey) return;
+    const slots = !view.ended && spotlightSlots ? spotlightSlots.split(",").map(Number) : [];
+    CCLib.CancelCardPrompt();
+    void cardSpotlights.current?.setSlots(slots);
+    if (!choiceKey || !connected) return;
+    CCLib.SetBanner(choiceCount > 1 ? `Select ${choiceCount} of the spotlit cards.` : "Select one of the spotlit cards.", choiceSourceSlot);
+    void CCLib.ShowBanner(undefined, choiceSourceSlot);
+    return () => { void CCLib.HideBanner(); };
+  }, [view.id, view.ended, spotlightSlots, choiceKey, choiceSourceSlot, choiceCount, connected, flipError]);
 
   const flipSourceSlot = cards.find((card) => card?.up && card.id === view.flipSource)?.slot;
   useEffect(() => {
@@ -150,8 +155,16 @@ export function Board({
   }, [choosing, view.prompt, closeInspection]);
 
   useEffect(() => {
-    if (choiceSourceSlot) return CCLib.ShowPromptSource(choiceSourceSlot);
-  }, [view.id, choiceSourceSlot]);
+    if (!choiceSourceSlot || !connected || completedChoice.current?.key === choiceKey) return;
+    const dismiss = CCLib.ShowPromptSource(choiceSourceSlot);
+    dismissPromptSource.current = dismiss;
+    return () => {
+      if (dismissPromptSource.current === dismiss) {
+        dismiss?.();
+        dismissPromptSource.current = undefined;
+      }
+    };
+  }, [view.id, choiceKey, choiceSourceSlot, connected, flipError]);
 
   const clearDealLock = useCallback(() => {
     gridRef.current?.classList.remove("is-dealing");
@@ -300,10 +313,23 @@ export function Board({
   const playerChrome = role === "player";
   const activateCard = (slot: NonNullable<PublicGameView["slots"][number]>, element: HTMLButtonElement) => {
     if (choiceIds) {
-      if (!choiceKey || readyChoice !== choiceKey || !choiceIds.includes(slot.id) || previousChoices.includes(slot.id)) return;
+      if (!connected || !choiceKey || completedChoice.current ||
+          !choiceIds.includes(slot.id) || previousChoices.includes(slot.id)) return;
       const ids = [...previousChoices, slot.id];
-      if (ids.length === view.prompt?.selectCount) onChoose?.(ids.join("\n"));
-      else setChosen({ key: choiceKey, ids });
+      setChosen({ key: choiceKey, ids });
+      const flash = CCLib.FlashCard(slot.slot);
+      const remaining = choiceCount - ids.length;
+      if (remaining > 0) {
+        CCLib.SetBanner(`Select ${remaining} more ${remaining === 1 ? "card" : "cards"}.`, choiceSourceSlot);
+      } else {
+        const completion = { key: choiceKey };
+        completedChoice.current = completion;
+        dismissPromptSource.current?.();
+        dismissPromptSource.current = undefined;
+        void Promise.all([flash, CCLib.HideBanner(), cardSpotlights.current?.setSlots([], 0.28)]).then(() => {
+          if (completedChoice.current === completion) onChoose?.(ids.join("\n"));
+        });
+      }
       return;
     }
     if (CCLib.ChooseSpotlitSlot(slot.slot) || leapDismiss.current || pendingInspection.current) return;
@@ -339,6 +365,7 @@ export function Board({
                     position={{ "--slot-row": row, "--slot-column": column } as CSSProperties}
                     highlighted={!!slot && slot.id === view.highlightId}
                     spotlighted={!!slot && spotlight.has(slot.id)}
+                    chosen={slot && choiceIds?.includes(slot.id) ? previousChoices.includes(slot.id) : undefined}
                     canFlip={!!slot && !slot.up && canFlip}
                     playerChrome={playerChrome}
                     flipError={flipError}

@@ -47,7 +47,7 @@ declare function SetupSpotlights(
   getCards?: () => (PublicCard | null)[],
   getLastCardId?: () => string | null,
 ): {
-  setSlots: (slots: number[]) => Promise<void>;
+  setSlots: (slots: number[], closeDuration?: number) => Promise<void>;
   disconnect: () => void;
 };
 

@@ -303,9 +303,12 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.locator("body")).toHaveAttribute("data-prompt-flash", "1");
     await expect(choices).toBeHidden();
     await page.evaluate(() => window.dispatchEvent(new Event("finish-prompt-flash")));
-    await expect(choices.getByRole("button", { name: "Third" })).toHaveCSS("color", "rgb(240, 223, 160)");
-    await choices.getByRole("button", { name: "Third" }).click();
-    await expect(choices.getByRole("button", { name: "Third" })).toHaveCSS("color", "rgb(22, 14, 7)");
+    const third = choices.getByRole("button", { name: "Third" });
+    await third.hover();
+    await expect(third).toHaveCSS("color", "rgb(240, 223, 160)");
+    await third.click();
+    await expect(third).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(third).toHaveCSS("background-color", "rgb(240, 223, 160)");
     await expect(choices.getByRole("button", { name: "OK" })).toBeDisabled();
     await choices.getByRole("button", { name: "First" }).click();
     await expect(choices.getByRole("button", { name: "Second" })).toBeDisabled();
@@ -455,6 +458,12 @@ test.describe("Project Dashboard hub", () => {
     await modal.getByRole("textbox", { name: "Late NPC name" }).fill("Courier");
     await modal.getByRole("textbox", { name: "Late NPC Advantage" }).fill("Safe transport");
     await modal.getByRole("spinbutton", { name: "Late NPC stake dots" }).fill("2");
+    await modal.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await page.locator("button.project-card").filter({ hasText: "Haven Watch" }).click();
+    await expect(modal.getByRole("textbox", { name: "Late NPC name" })).toHaveValue("Courier");
+    await expect(modal.getByRole("textbox", { name: "Late NPC Advantage" })).toHaveValue("Safe transport");
+    await expect(modal.getByRole("spinbutton", { name: "Late NPC stake dots" })).toHaveValue("2");
     await modal.getByRole("button", { name: "Add NPC" }).click();
     const entry = modal.getByRole("listitem").filter({ hasText: "Courier:" });
     await expect(entry.getByText("Safe transport")).toBeVisible();
@@ -465,6 +474,22 @@ test.describe("Project Dashboard hub", () => {
     await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("2");
   });
 
+  test("a contributor edits their own stakes and sees the owner's summary", async ({ page }) => {
+    const draft: ProjectDraft = {
+      ...emptyProjectDraft("Haven Watch", "aishe"), scope: 2, pcContributors: ["aishe", "rashid"],
+      stakeRows: [{ source: "aishe", name: "Contacts", focus: "", qty: 2 },
+        { source: "rashid", name: "Allies", focus: "", qty: 1 }],
+    };
+    await mockProjectApis(page, { draft, stage: "stake" });
+    await page.goto("/projects?user=rashid&focus=proj-1");
+    const modal = page.getByRole("dialog", { name: "Haven Watch" });
+    await expect(modal.locator(".project-stake-commit-row")).toHaveText(/Allies/);
+    const contributors = modal.locator(".project-stake-contributors__list");
+    await expect(contributors.getByRole("listitem")).toHaveCount(1);
+    await expect(contributors.getByRole("listitem")).toHaveText(/Aishe:.*Contacts/);
+    await expect(contributors.getByRole("group", { name: "2 of 2" })).toBeVisible();
+  });
+
   test("Draft text fields and Ready goal get the requested styling", async ({ page }) => {
     const draft = { ...emptyProjectDraft("Haven Watch", "aishe"), goal: "Watch the haven" };
     const store = await mockProjectApis(page, { draft, stage: "draft" });
@@ -473,8 +498,15 @@ test.describe("Project Dashboard hub", () => {
     await expect(draftModal.locator(".project-modal__body")).toHaveCSS("row-gap", "4px");
     await expect(draftModal.locator(".project-modal__field--goal input")).toHaveCSS("color", "rgb(255, 228, 155)");
     await expect(draftModal.locator("textarea").first()).toHaveCSS("scrollbar-width", "thin");
+    await draftModal.locator(".project-modal__field--goal input").fill("Keep watching the haven");
+    const close = draftModal.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(close).toHaveCSS("font-weight", "300");
+    await close.click();
+    await expect(draftModal).toHaveCount(0);
+    expect(store.draft.goal).toBe("Keep watching the haven");
     store.stage = "ready";
-    await page.reload();
+    await page.goto("/projects?user=aishe&focus=proj-1");
     await expect(page.locator('[data-note-surface="project-modal-ready"] .project-ready-goal')).toHaveCSS("margin-bottom", "0px");
   });
 
@@ -494,7 +526,7 @@ test.describe("Project Dashboard hub", () => {
         store.stage = "stake";
         socket.send(JSON.stringify({ type: "ended", sessionId: "proj-1", view: {
           ...view, ended: true, finalTotal: 2, totals: { ...view.totals, adjustedMargin: 1 },
-          queue: [{ id: "fixture-effect", helper: "", styles: ["negated"], listDisplay: "", broadcastMsg: "Deferred effect" }],
+          queue: [{ id: "fixture-effect", helper: "", styles: ["base"], listDisplay: "Short label", broadcastMsg: "Deferred effect" }],
         } }));
       });
     });
@@ -523,6 +555,8 @@ test.describe("Project Dashboard hub", () => {
     await page.keyboard.down("Enter");
     const result = page.getByRole("dialog", { name: "Complications Results" });
     await expect(result.getByText("Deferred effect")).toBeVisible();
+    await expect(result.getByText("Short label")).toHaveCount(0);
+    await expect(result).toHaveCSS("background-image", /black-leather-texture\.webp/);
     await page.keyboard.up("Enter");
     await result.getByRole("button", { name: "View Board" }).click();
     await expect(result).toHaveCount(0);
@@ -650,8 +684,13 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.locator(".leap-clone--prompt")).toBeVisible();
     await expect(page.locator(".card-spotlight-overlay")).toHaveCSS("opacity", "1");
     await expect(page.locator(".card-spotlight-brightness")).toBeVisible();
-    await page.getByRole("button", { name: `Collapse ${face.name}` }).click();
     await expect(page.getByRole("button", { name: `Expand ${face.name}` })).toBeVisible();
+    await expect(page.locator(".leap-clone--prompt")).toHaveCSS("height", "32px");
+    expect((await page.locator(".leap-clone--prompt").boundingBox())?.y).toBe(0);
+    const banner = page.locator("#playmat-banner");
+    await expect(banner).toHaveCSS("top", "32px");
+    const bannerBox = (await banner.boundingBox())!;
+    expect((await page.locator(".float-score-cluster").boundingBox())!.y).toBeGreaterThan(bannerBox.y + bannerBox.height);
     await front.click();
     await expect.poll(() => answers).toEqual([revealedId]);
     await expect(page.locator("#playmat-banner")).toBeHidden();
@@ -708,6 +747,79 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.locator('[data-card-slot="1"].face-down')).toHaveCount(0);
     await page.evaluate(() => window.dispatchEvent(new Event("finish-fixture-discard")));
     await expect(page.locator('[data-card-slot="1"].face-down')).toBeVisible();
+  });
+
+  test("a committed hold starts turning the back while the server supplies the face", async ({ page }) => {
+    const view = publicView(createGame({
+      rollId: "delayed-face", rollType: "launch", color: "Pink", margin: -1, playerLabel: "Aishe",
+    }, catalog.cards));
+    const face = catalog.cards.find((card) => card.name === "Powderkeg")!;
+    let sendFace: () => void;
+    let flipCount = 0;
+    await page.routeWebSocket(/\/parties\//, (socket) => {
+      const push = (next: typeof view) => socket.send(JSON.stringify({ type: "state", role: "player", view: next }));
+      push(view);
+      sendFace = () => push({ ...view, slots: [{ ...view.slots[0]!, up: true, name: face.name, imageStem: face.imageStem }, ...view.slots.slice(1)] });
+      socket.onMessage((data) => { if (JSON.parse(String(data)).intent?.op === "flip") flipCount++; });
+    });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/g/delayed-face?role=player&token=fixture&user=aishe");
+    const slot = page.locator('[data-card-slot="1"]');
+    await expect(slot).toBeVisible();
+    await expect(page.locator(".slot-grid")).not.toHaveClass(/is-dealing/);
+    await slot.focus();
+    await page.keyboard.down("Enter");
+    await expect.poll(() => flipCount).toBe(1);
+    await expect.poll(() => slot.locator(".card-flipper").evaluate((el) => {
+      return Math.abs(new DOMMatrix(getComputedStyle(el).transform).m33);
+    })).toBeLessThan(0.9);
+    await expect(slot.locator(".card-face[src]")).toHaveCount(0);
+    sendFace!();
+    await expect(slot).toHaveAccessibleName("Powderkeg");
+    await page.keyboard.up("Enter");
+    expect(flipCount).toBe(1);
+  });
+
+  test("a multi-card prompt marks the picks and clears its lighting before sending the answer", async ({ page }) => {
+    const view = publicView(createGame({
+      rollId: "pick-two", rollType: "launch", color: "Pink", margin: -1, playerLabel: "Aishe",
+    }, catalog.cards));
+    const definitions = ["A Matter of Pride", "Powderkeg"].map((name) => catalog.cards.find((card) => card.name === name)!);
+    const choices = definitions.map(({ name, imageStem }, index) => ({ ...view.slots[index]!, up: true, name, imageStem }));
+    view.slots = [...choices, ...view.slots.slice(2)];
+    view.spotlight = choices.map(({ id }) => id);
+    view.prompt = {
+      cardId: choices[0]!.id, purpose: "board", text: "Choose two cards", input: "select", selectCount: 2, tokens: [],
+      options: choices.map(({ id, name }) => ({ id, label: name })),
+    };
+    const answers: string[] = [];
+    let lightsAtSend: Promise<{ banner: string; overlay: string }>;
+    await page.routeWebSocket(/\/parties\//, (socket) => {
+      socket.send(JSON.stringify({ type: "state", role: "player", view }));
+      socket.onMessage((data) => {
+        const intent = JSON.parse(String(data)).intent;
+        if (intent?.op !== "answer") return;
+        answers.push(intent.text);
+        lightsAtSend = page.evaluate(() => ({
+          banner: getComputedStyle(document.querySelector("#playmat-banner")!).visibility,
+          overlay: getComputedStyle(document.querySelector(".card-spotlight-overlay")!).opacity,
+        }));
+      });
+    });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/g/pick-two?role=player&token=fixture&user=aishe");
+    const first = page.getByRole("button", { name: choices[0]!.name, exact: true });
+    await expect(page.getByRole("button", { name: `Expand ${choices[0]!.name}` })).toBeVisible();
+    await expect(page.locator(".leap-clone--prompt")).toHaveCSS("height", "32px");
+    await expect(page.locator(".slot-grid")).not.toHaveClass(/is-dealing/);
+    await first.click({ force: true });
+    await expect(first).toHaveClass(/is-chosen/);
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#playmat-banner")).toHaveText("Select 1 more card.");
+    expect(answers).toEqual([]);
+    await page.getByRole("button", { name: choices[1]!.name, exact: true }).click({ force: true });
+    await expect.poll(() => answers).toEqual([choices.map(({ id }) => id).join("\n")]);
+    expect(await lightsAtSend!).toEqual({ banner: "hidden", overlay: "0" });
   });
 
   test("automated effects wait for the flip, flash both cards, and stagger their changes", async ({ page }) => {

@@ -1323,21 +1323,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     height: 2.15rem;
     padding: 0;
     border: none;
-    // Square; modal overflow clips it to the top-right corner radius.
     border-radius: 0;
-    background: #000;
+    background: transparent;
     box-shadow: none;
-    color: #e23b3b !important;
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 1.85rem !important;
-    font-weight: 900 !important;
-    line-height: 1 !important;
+    color: #e0ddda;
+    font: 300 1.65rem/1 system-ui, 'Segoe UI', sans-serif;
     cursor: pointer;
 
-    &:hover {
-      background: #000;
-      color: #ff4d4d !important;
-    }
+    &:is(:hover, :focus-visible) { color: #fff; }
   }
 
   &__body {

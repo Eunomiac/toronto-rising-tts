@@ -56,9 +56,10 @@ import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { HoldButton } from "./HoldButton";
 import type { LaunchRollOutcome } from "./launchRoll";
-import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, stakeAdvantageKey } from "../worker/sessions";
+import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
+const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
 
 function formatSkillLabel(skill: string): string {
   return skill
@@ -952,6 +953,7 @@ export function ProjectDashboard({
   const [active, setActive] = useState<LibrarySession | null>(null);
   const [titlePrompt, setTitlePrompt] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const npcStakeDrafts = useRef(new Map<string, typeof EMPTY_NPC_STAKE>());
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
   const [noticeId, setNoticeId] = useState<string | null>(null);
   const reloadVersion = useRef(0);
@@ -1471,10 +1473,7 @@ export function ProjectDashboard({
                 type="button"
                 className="project-card card-type-new"
                 disabled={busy}
-                onClick={() => {
-                  setNewTitle("");
-                  setTitlePrompt(true);
-                }}
+                onClick={() => setTitlePrompt(true)}
               >
                 <span className="project-card-top-banner" />
                 <img src="/assets/icons/projects/project-new.svg" alt="" />
@@ -1515,10 +1514,8 @@ export function ProjectDashboard({
                 type="button"
                 className="project-modal__close"
                 aria-label="Close"
-                onClick={() => {
-                  setTitlePrompt(false);
-                  setNewTitle("");
-                }}
+                disabled={busy}
+                onClick={() => setTitlePrompt(false)}
               >
                 ×
               </button>
@@ -1748,6 +1745,7 @@ export function ProjectDashboard({
           row={active}
           user={user}
           storyteller={storyteller}
+          npcStakeDrafts={npcStakeDrafts.current}
           join={joinFor(active)}
           snapshot={snapshot}
           busy={busy}
@@ -1844,6 +1842,7 @@ function ProjectStakeModal({
   row,
   user,
   storyteller,
+  npcStakeDrafts,
   join,
   snapshot,
   busy,
@@ -1855,6 +1854,7 @@ function ProjectStakeModal({
   row: LibrarySession;
   user: CompanionUser;
   storyteller: boolean;
+  npcStakeDrafts: Map<string, typeof EMPTY_NPC_STAKE>;
   join: { role: string; token: string };
   snapshot: ChronicleSnapshot | null;
   busy: boolean;
@@ -1869,6 +1869,12 @@ function ProjectStakeModal({
       ? row.finalTotal
       : row.subject.margin || 0;
   const [rows, setRows] = useState<ProjectStakeRow[]>(() => [...(draft.stakeRows ?? [])]);
+  const [npcStake, setNpcStake] = useState(() => npcStakeDrafts.get(row.id) ?? EMPTY_NPC_STAKE);
+  const updateNpcStake = (field: keyof typeof EMPTY_NPC_STAKE, value: string) => {
+    const next = { ...npcStake, [field]: value };
+    npcStakeDrafts.set(row.id, next);
+    setNpcStake(next);
+  };
   useEffect(() => {
     setRows([...(row.draft?.stakeRows ?? [])]);
   }, [row.draft?.stakeRows]);
@@ -2009,23 +2015,28 @@ function ProjectStakeModal({
   }
 
   const lockedPcs = [
-    ...new Set([...draft.pcContributors, ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key])]),
-  ].filter((key) => key !== ownerKey || ownerExtra > 0);
+    ...new Set([ownerKey, ...draft.pcContributors, ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key])]),
+  ].filter((key) => key !== viewerKey || (key === ownerKey && ownerExtra > 0));
   const contributorEntries = [
     ...lockedPcs,
     ...draft.otherContributors,
-    ...latePcs,
+    ...latePcs.filter((key) => key !== viewerKey),
     ...draft.lateContributors.otherContributors,
   ].map((source) => {
-    const extra = source === ownerKey;
-    const owed = extra ? ownerExtra : requirements.get(source) ?? 0;
+    const ownerSummary = source === ownerKey && viewerKey !== ownerKey;
+    const extraEditor = source === ownerKey && !ownerSummary;
+    const owed = requirements.get(source) ?? 0;
+    const extraPaid = source === ownerKey && ownerExtra > 0 ? committedContributorStake(stakeDraft, source, ownerKey) : 0;
+    const remaining = ownerSummary
+      ? Math.max(0, owed - ownerExtra - sourceStakeQty(rows.filter((stake) => !stake.extra), source)) + Math.max(0, ownerExtra - extraPaid)
+      : extraEditor ? Math.max(0, ownerExtra - extraPaid) : Math.max(0, owed - committedContributorStake(stakeDraft, source, ownerKey));
     const pc = isCharacterKey(source);
     return {
       source,
       label: pc ? characterLabel(source) : source,
       pc,
-      remaining: Math.max(0, owed - committedContributorStake(stakeDraft, source, ownerKey)),
-      stakes: rows.filter((stake) => stake.source === source && Boolean(stake.extra) === extra && stake.qty >= 1),
+      remaining,
+      stakes: rows.filter((stake) => stake.source === source && (ownerSummary || Boolean(stake.extra) === extraEditor) && stake.qty >= 1),
     };
   });
 
@@ -2040,7 +2051,7 @@ function ProjectStakeModal({
       >
         <header className="project-modal__header">
           <h2 id="stake-project-title">{projectLabel(row)}</h2>
-          <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>
+          <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={onClose}>
             ×
           </button>
         </header>
@@ -2102,15 +2113,21 @@ function ProjectStakeModal({
           {storyteller && (
             <form className="project-stake-late-npc" aria-label="Add a late NPC contributor" onSubmit={(event) => {
               event.preventDefault();
-              const form = event.currentTarget;
-              const data = new FormData(form);
               void saveStake({ lateNpc: {
-                name: data.get("name"), advantage: data.get("advantage"), qty: Number(data.get("qty")),
-              } }).then((saved) => { if (saved) form.reset(); });
+                ...npcStake, qty: Number(npcStake.qty),
+              } }).then((saved) => {
+                if (saved) {
+                  npcStakeDrafts.delete(row.id);
+                  setNpcStake(EMPTY_NPC_STAKE);
+                }
+              });
             }}>
-              <input name="name" aria-label="Late NPC name" placeholder="NPC name" required disabled={busy} />
-              <input name="advantage" aria-label="Late NPC Advantage" placeholder="Advantage" required disabled={busy} />
-              <input name="qty" type="number" min="1" step="1" aria-label="Late NPC stake dots" defaultValue={1} required disabled={busy} />
+              <input name="name" aria-label="Late NPC name" placeholder="NPC name" required disabled={busy}
+                value={npcStake.name} onChange={(event) => updateNpcStake("name", event.target.value)} />
+              <input name="advantage" aria-label="Late NPC Advantage" placeholder="Advantage" required disabled={busy}
+                value={npcStake.advantage} onChange={(event) => updateNpcStake("advantage", event.target.value)} />
+              <input name="qty" type="number" min="1" step="1" aria-label="Late NPC stake dots" required disabled={busy}
+                value={npcStake.qty} onChange={(event) => updateNpcStake("qty", event.target.value)} />
               <button type="submit" className="project-modal__btn project-modal__btn--gold" disabled={busy}>Add NPC</button>
             </form>
           )}
@@ -2587,6 +2604,11 @@ function ProjectModal({
   const saveStorytellerDraft = () => patchProject(
     row.id, join.role, join.token, draft as unknown as Record<string, unknown>,
   );
+  const savePlayerDraft = () => patchProject(row.id, join.role, join.token, {
+    title: draft.title, notes: draft.notes, goal: draft.goal,
+    proposedStake: draft.proposedStake, proposedTraits: draft.proposedTraits,
+    proposedRewards: draft.proposedRewards, launchNotes: draft.launchNotes,
+  });
 
   const requestClose = () => {
     if (busy) return;
@@ -2594,7 +2616,14 @@ function ProjectModal({
       void run(saveStorytellerDraft, onClose);
       return;
     }
-    if (draftDirty && !window.confirm("Close without saving? Unsaved changes will be lost.")) return;
+    if (draftDirty) {
+      void run(savePlayerDraft, onClose);
+      return;
+    }
+    if (mode === "ready" && !storyteller && !draft.isFinalDecision && draft.forReview !== (row.draft?.forReview ?? "")) {
+      void run(() => patchProject(row.id, join.role, join.token, { forReview: draft.forReview }), onClose);
+      return;
+    }
     onClose();
   };
 
@@ -3105,20 +3134,7 @@ function ProjectModal({
                 type="button"
                 className="project-modal__btn project-modal__btn--gold"
                 disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await patchProject(row.id, join.role, join.token, {
-                      title: draft.title,
-                      notes: draft.notes,
-                      goal: draft.goal,
-                      proposedStake: draft.proposedStake,
-                      proposedTraits: draft.proposedTraits,
-                      proposedRewards: draft.proposedRewards,
-                      launchNotes: draft.launchNotes,
-                    });
-                    onClose();
-                  })
-                }
+                onClick={() => void run(savePlayerDraft, onClose)}
               >
                 Save
               </button>
@@ -3133,15 +3149,7 @@ function ProjectModal({
                     return;
                   }
                   void run(async () => {
-                    await patchProject(row.id, join.role, join.token, {
-                      title: draft.title,
-                      notes: draft.notes,
-                      goal: draft.goal,
-                      proposedStake: draft.proposedStake,
-                      proposedTraits: draft.proposedTraits,
-                      proposedRewards: draft.proposedRewards,
-                      launchNotes: draft.launchNotes,
-                    });
+                    await savePlayerDraft();
                     await projectAction(row.id, join.role, join.token, "submit");
                     onClose();
                   });

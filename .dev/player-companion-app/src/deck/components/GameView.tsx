@@ -23,20 +23,22 @@ function DeckResults({ view, sourceSlot, onReview, onConfirm }: {
 }) {
   const dialog = useDeckModal(sourceSlot);
   return (
-    <dialog ref={dialog} className="deck-modal deck-results" data-note-surface="deck-results" aria-labelledby="deck-results-title"
+    <dialog ref={dialog} className="project-modal deck-modal deck-results" data-note-surface="deck-results" aria-labelledby="deck-results-title"
       onCancel={(event) => { event.preventDefault(); onReview(); }}>
-      <h2 id="deck-results-title">Complications Results</h2>
-      <dl className="deck-results__totals">
-        <div><dt>Original margin</dt><dd>{view.totals.originalMargin}</dd></div>
-        <div><dt>Complications</dt><dd>{view.finalTotal ?? view.totals.complicationsTotal}</dd></div>
-        <div><dt>Final margin</dt><dd>{view.totals.adjustedMargin}</dd></div>
-      </dl>
-      <h3>Queued effects</h3>
-      <div className="deck-results__effects"><QueuedEffects view={view} full /></div>
-      <div className="deck-results__actions">
-        <button type="button" onClick={onConfirm}>Confirm</button>
-        <button type="button" onClick={onReview}>View Board</button>
+      <header className="project-modal__header project-modal__header--solo"><h2 id="deck-results-title">Complications Results</h2></header>
+      <div className="project-modal__body">
+        <dl className="deck-results__totals">
+          <div><dt>Original margin</dt><dd>{view.totals.originalMargin}</dd></div>
+          <div><dt>Complications</dt><dd>{view.finalTotal ?? view.totals.complicationsTotal}</dd></div>
+          <div><dt>Final margin</dt><dd>{view.totals.adjustedMargin}</dd></div>
+        </dl>
+        <h3 className="project-modal__section-title">Queued effects</h3>
+        <div className="deck-results__effects"><QueuedEffects view={view} full broadcastFirst /></div>
       </div>
+      <footer className="project-modal__actions">
+        <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onConfirm}>Confirm</button>
+        <button type="button" className="project-modal__btn project-modal__btn--hold-gold" onClick={onReview}>View Board</button>
+      </footer>
     </dialog>
   );
 }

@@ -118,10 +118,8 @@ export function SoloPlay() {
         choiceIds={choiceIds}
         onChoose={(text) => apply({ op: "answer", text })}
         onFlip={(cardId) => {
-          void unlockAudio().then(() => {
-            playSfx("burn");
-            apply({ op: "flip", cardId });
-          });
+          apply({ op: "flip", cardId });
+          void unlockAudio().then(() => playSfx("burn"));
         }}
       />
     </div>

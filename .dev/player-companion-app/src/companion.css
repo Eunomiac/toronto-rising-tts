@@ -123,10 +123,8 @@
   background: transparent;
   border-radius: 0;
   padding: 0.15rem 0.45rem;
-  color: #ffffff;
-  font-family: "0Adsans", Impact, sans-serif;
-  font-size: clamp(1.75rem, 4vw, 2.4rem);
-  line-height: 1;
+  color: #e0ddda;
+  font: 300 1.65rem/1 system-ui, 'Segoe UI', sans-serif;
   letter-spacing: 0;
   text-transform: none;
   box-shadow: none;
@@ -135,7 +133,7 @@
 
 .companion-back.companion-back--deck-close:hover,
 .companion-back.companion-back--deck-close:focus-visible {
-  color: #e10600;
+  color: #fff;
   background: transparent;
 }
 

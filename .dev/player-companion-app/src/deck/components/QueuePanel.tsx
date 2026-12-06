@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PublicGameView } from "../engine/game";
 import { useDeckModal } from "../hooks/useDeckModal";
 
-export function QueuedEffects({ view, full = false, limit }: { view: PublicGameView; full?: boolean; limit?: number }) {
+export function QueuedEffects({ view, full = false, limit, broadcastFirst = false }: {
+  view: PublicGameView; full?: boolean; limit?: number; broadcastFirst?: boolean;
+}) {
   const entries = (view.queue || []).filter((item) => full || item.listDisplay);
   const queue = limit ? entries.slice(-limit) : entries;
   const names = new Map([...view.slots, ...(view.tempSlots || [])].map((slot) => [slot?.id, slot?.name]));
@@ -11,7 +13,7 @@ export function QueuedEffects({ view, full = false, limit }: { view: PublicGameV
     <ul className="queue-list">
       {queue.map((item, index) => (
         <li key={`${item.id}-${index}`} className={item.styles.join(" ")}>
-          {item.listDisplay || item.broadcastMsg || names.get(item.id) || "Complication"}
+          {(broadcastFirst && item.broadcastMsg) || item.listDisplay || item.broadcastMsg || names.get(item.id) || "Complication"}
           {full && item.styles.includes("negated") && <span className="queue-effect-status"> (Negated)</span>}
         </li>
       ))}
@@ -22,11 +24,13 @@ export function QueuedEffects({ view, full = false, limit }: { view: PublicGameV
 function QueueDialog({ view, close }: { view: PublicGameView; close: () => void }) {
   const dialog = useDeckModal();
   return (
-    <dialog ref={dialog} className="deck-modal deck-results" data-note-surface="deck-queue"
+    <dialog ref={dialog} className="project-modal deck-modal deck-results" data-note-surface="deck-queue"
       aria-labelledby="deck-queue-title" onCancel={(event) => { event.preventDefault(); close(); }}>
-      <h2 id="deck-queue-title">Effects Queue</h2>
-      <div className="deck-results__effects"><QueuedEffects view={view} full /></div>
-      <button type="button" onClick={close}>Close</button>
+      <header className="project-modal__header project-modal__header--solo"><h2 id="deck-queue-title">Effects Queue</h2></header>
+      <div className="project-modal__body deck-results__effects"><QueuedEffects view={view} full /></div>
+      <footer className="project-modal__actions">
+        <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={close}>Close</button>
+      </footer>
     </dialog>
   );
 }

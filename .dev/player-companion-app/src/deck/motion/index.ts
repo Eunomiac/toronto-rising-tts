@@ -153,8 +153,18 @@ export function holdToFlip(slot: HTMLElement, onReady: () => void) {
     : gsap.to(slot, { ...FLIP_RAISE, duration, ease: "power2.out", overwrite: "auto", onComplete: onReady });
 }
 
-export function releaseFlipHold(slot: HTMLElement) {
+/** Turn the back edge-on while the player waits for the authoritative face. */
+export function startHeldTurn(slot: HTMLElement) {
+  const flipper = slot.querySelector(".card-flipper");
+  if (flipper && !prefersReducedMotion()) {
+    gsap.to(flipper, { rotateY: 90, duration: 0.22, ease: "power1.inOut", overwrite: "auto" });
+  }
+}
+
+export function releaseFlipHold(slot: HTMLElement, turning = false) {
   gsap.to(slot, { y: 0, z: CARD_REST_Z, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
+  const flipper = turning ? slot.querySelector(".card-flipper") : null;
+  if (flipper) gsap.to(flipper, { rotateY: 0, duration: 0.2, overwrite: "auto", clearProps: "transform" });
 }
 /** Real face art is 630×879 (not the old 416×542 authoring note). */
 export const CARD_ASPECT = 879 / 630;
@@ -171,7 +181,6 @@ export function leapToRead(opts: {
   onDismiss?: () => void;
   informational?: boolean;
   promptName?: string;
-  banner?: HTMLElement | null;
 }): { clone: HTMLElement; dismiss: () => void } {
   const { source, dimRoot, informational } = opts;
   const rect = source.getBoundingClientRect();
@@ -256,6 +265,7 @@ export function leapToRead(opts: {
   };
 
   let resize: (() => void) | undefined;
+  let collapseTimer: number | undefined;
   if (informational) {
     const toggle = document.createElement("button");
     toggle.type = "button";
@@ -267,19 +277,25 @@ export function leapToRead(opts: {
     let collapsed = false;
     const applyPose = (animate: boolean) => {
       const width = Math.min(window.innerWidth - 24, 300);
-      const bannerBottom = opts.banner?.getBoundingClientRect().bottom ?? window.innerHeight * 0.15;
       const next = collapsed
-        ? { ...pose, width, height: 44, x: (window.innerWidth - width) / 2, y: Math.min(window.innerHeight - 56, bannerBottom + 10) }
+        ? { ...pose, width, height: 32, x: (window.innerWidth - width) / 2, y: 0 }
         : pose;
-      gsap.to(clone, { ...next, duration: animate && !prefersReducedMotion() ? 0.28 : 0,
-        ease: "power2.inOut", overwrite: "auto" });
+      const duration = animate && !prefersReducedMotion() ? 0.28 : 0;
+      toggle.style.pointerEvents = collapsed && duration ? "none" : "";
+      gsap.to(clone, { ...next, duration, ease: "power2.inOut", overwrite: "auto",
+        onComplete: () => { toggle.style.pointerEvents = ""; } });
     };
-    toggle.addEventListener("click", () => {
-      collapsed = !collapsed;
+    const setCollapsed = (value: boolean) => {
+      collapsed = value;
       clone.classList.toggle("is-collapsed", collapsed);
       toggle.setAttribute("aria-expanded", String(!collapsed));
       toggle.setAttribute("aria-label", `${collapsed ? "Expand" : "Collapse"} ${toggle.textContent}`);
       applyPose(true);
+    };
+    collapseTimer = window.setTimeout(() => setCollapsed(true), 2000);
+    toggle.addEventListener("click", () => {
+      window.clearTimeout(collapseTimer);
+      setCollapsed(!collapsed);
     });
     resize = () => { if (collapsed) applyPose(false); };
     window.addEventListener("resize", resize);
@@ -301,6 +317,7 @@ export function leapToRead(opts: {
   const dismiss = () => {
     gsap.killTweensOf(clone);
     if (informational) {
+      window.clearTimeout(collapseTimer);
       if (resize) window.removeEventListener("resize", resize);
       clone.remove();
       return;
@@ -385,12 +402,13 @@ export function physicalFlip(
     },
     onInterrupt: onDone,
   });
-  // A completed press is already raised. A reveal on another client still lifts first.
+  // A held card may already be turning edge-on. Other clients still lift first.
   if (!fromRaised) tl.to(slotEl, { ...FLIP_RAISE, duration: 0.22, ease: "power2.out" });
+  const turned = fromRaised ? Number(gsap.getProperty(flipper, "rotationY")) : 0;
   tl.to(flipper, {
     rotateY: 180,
-    duration: 0.48,
-    ease: "power2.inOut",
+    duration: 0.48 * (180 - turned) / 180,
+    ease: fromRaised ? "power1.out" : "power2.inOut",
   });
   tl.to(slotEl, {
     y: 0,

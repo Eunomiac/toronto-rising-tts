@@ -199,6 +199,7 @@ CCLib.ChooseSpotlitSlot = (slot) => {
   if (!choice) return false;
   if (choice.accepting && choice.slots.has(slot)) {
     choice.accepting = false;
+    choice.flash = CCLib.FlashCard(slot);
     choice.resolve(choice.board.card(slot));
   }
   return true;
@@ -227,9 +228,16 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     bannerAnimation?.kill();
     if (!banner) return Promise.resolve();
     bannerShowing = show;
+    if (show) banner.setAttribute("data-banner-active", "");
     const fade = prefersReducedMotion() ? 0 : 0.25;
     return new Promise((resolve) => {
-      bannerAnimation = gsap.timeline({ onComplete: resolve, onInterrupt: resolve });
+      bannerAnimation = gsap.timeline({
+        onComplete: () => {
+          if (!bannerShowing) banner.removeAttribute("data-banner-active");
+          resolve();
+        },
+        onInterrupt: resolve,
+      });
       bannerAnimation.to(banner, { autoAlpha: Number(show), duration: fade });
       if (show && Number.isFinite(duration) && duration >= 0) {
         bannerAnimation.to(banner, { autoAlpha: 0, duration: fade, onComplete: () => { bannerShowing = false; } }, `+=${duration}`);
@@ -293,7 +301,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     });
   }
 
-  function setSlots(slots) {
+  function setSlots(slots, closeDuration = SPOTLIGHT.closeDuration) {
     replaceTransition();
     measure();
     const selected = new Set(slots);
@@ -314,10 +322,10 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
 
     return animate((timeline) => {
       if (darkness.opacity !== opacity) {
-        timeline.to(darkness, { opacity, duration: opacity ? SPOTLIGHT.openDuration : SPOTLIGHT.closeDuration }, 0);
+        timeline.to(darkness, { opacity, duration: opacity ? SPOTLIGHT.openDuration : closeDuration }, 0);
       }
       if (closing.length) {
-        timeline.to(closing, { strength: 0, glow: 0, duration: SPOTLIGHT.closeDuration, ease: "sine.inOut" }, 0);
+        timeline.to(closing, { strength: 0, glow: 0, duration: closeDuration, ease: "sine.inOut" }, 0);
         timeline.set(closing, { radius: 1 }, ">");
       }
       shuffle(opening).forEach((light, index) => {
@@ -368,7 +376,6 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     card(slot) { return getCards?.().find((card) => card?.slot === slot) ?? null; },
     cardElement,
     latestCardSlot,
-    banner,
     candidateSlots(cardSlots) {
       if (cardSlots === undefined) {
         return getCards?.().flatMap((card) => card?.up ? [card.slot] : []) ?? [];
@@ -393,6 +400,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
       if (banner) {
         gsap.set(banner, { clearProps: "opacity,visibility" });
         banner.textContent = "";
+        banner.removeAttribute("data-banner-active");
       }
       overlay.style.removeProperty("mask-image");
       overlay.style.removeProperty("opacity");
@@ -448,7 +456,7 @@ CCLib.ShowPromptSource = (slot) => {
   if (!card?.up) return;
   const source = activeBoard.cardElement(slot);
   if (source) return leapToRead({
-    source, dimRoot: null, informational: true, promptName: card.name, banner: activeBoard.banner,
+    source, dimRoot: null, informational: true, promptName: card.name,
   }).dismiss;
 };
 
@@ -474,7 +482,7 @@ CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
     dismissSource?.();
     if (pendingChoice === choice) {
       pendingChoice = undefined;
-      await Promise.all([board.animateBanner(false), board.setSlots([])]);
+      await Promise.all([board.animateBanner(false), board.setSlots([], 0.28), choice.flash]);
     }
     release();
   }

@@ -49,7 +49,7 @@ export function DeckScreen({
         aria-label="Close and return to Project Dashboard"
         onClick={() => backToDashboard()}
       >
-        X
+        ×
       </button>
       <GameView key={roomId} roomId={roomId} role={role} token={token} onConfirmed={onConfirmed} />
       <DebugNotesSlot />
