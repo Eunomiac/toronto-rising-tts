@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-834 — Present NPC seat lights stay in storage
+
+An agent can read `DEBUG.npcSeatLights()` if you paste it. You still need to see the beams beside the chair.
+
+**How to verify:** Save & Play. Seat an NPC at the current table and mark them present. Both of that seat's lights should come out beside the chair and turn on. Mark them out of the scene and the seat should go dark. In the host console, `lua DEBUG.npcSeatLights()` should show those lights as in the world and not contained while the NPC is present.
+
 #### 🟡 TOR-833 — Player Standard rolls can be thrown before a difficulty
 
 **How to verify:** Save & Play. As a player, click the Normal dice bag to start a Standard roll before the Storyteller picks a difficulty. Add dice, turn on Blood Surge if you want, add a Rouse check, and roll. Take Half should stay grey until a difficulty is set, and it should stay off entirely while Blood Surge is on. The big result announcement should not appear. On the Storyteller Dashboard, set a difficulty for that roll. If the dice are already down, the win or failure should be scored against that number. If Willpower reroll is still available, the announcement waits until you confirm or finish the reroll. If nothing is left to decide, the announcement should come up on its own. Start another Standard roll, set the difficulty before throwing, and confirm Take Half is usable as long as Blood Surge is off.

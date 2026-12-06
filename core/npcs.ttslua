@@ -2701,7 +2701,11 @@ end
 --- Layout commit A: synchronous table layout using orchestrator context.
 --- The RSL layout fingerprint ignores stage / Scatter occupants, so the commit forces
 --- `RSL.SyncTable` itself — but only when seat-bound inputs changed (TOR-210 / TOR-668).
+--- Narrative presence is part of that key: a present NPC's workshop seat lights stay in
+--- storage until layout places them, and the mode pass cannot turn on a light that is still bagged.
 --- When skipped, the layout's light/overlay tail still runs so PC presence lights stay state-derived.
+--- NPC light modes stay on Step Four, because this layout's own light tail skips NPC seats
+--- while the orchestrator is running.
 --- @param intent table
 --- @param force boolean orchestrator `force`
 --- @param opts table|nil `{ deferScatterWorldLayout?: boolean }`
@@ -2709,12 +2713,14 @@ local function commitNpcSeatLayout(intent, force, opts)
     opts = U.Type(opts) == "table" and opts or {}
     local physicalSeatAllowedBySeat = {}
     local psaLines = {}
+    local presentLines = {}
     for _, seatKey in ipairs(C.NPCSeats or {}) do
         local info = intent.bySeat[seatKey]
         if U.Type(info) == "table" then
             physicalSeatAllowedBySeat[seatKey] = info.physicalSeatAllowed == true
         end
         psaLines[#psaLines + 1] = seatKey .. "=" .. tostring(physicalSeatAllowedBySeat[seatKey] == true)
+        presentLines[#presentLines + 1] = seatKey .. "=" .. tostring(U.Type(info) == "table" and info.present == true)
     end
     local tableKey = S.getStateVal("seatLayout", "currentTableKey")
     local tableKeyStr = U.Type(tableKey) == "string" and tableKey or ""
@@ -2724,6 +2730,7 @@ local function commitNpcSeatLayout(intent, force, opts)
         tableKeyStr,
         seatFingerprint,
         table.concat(psaLines, ","),
+        table.concat(presentLines, ","),
         FSL.occupancyFingerprint(),
     }, "\n")
     local rsl = require("lib.rotational-seat-layout")
