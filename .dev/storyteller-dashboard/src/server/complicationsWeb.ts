@@ -110,6 +110,39 @@ export async function fetchComplicationsRoomState(roomId: string): Promise<{
   };
 }
 
+export async function fetchComplicationsRoomResult(roomId: string): Promise<{
+  target: ComplicationsTarget;
+  finalTotal: number;
+  adjustedMargin: number;
+  effectsOnly?: boolean;
+  queue: { postGame?: { notice?: string } }[];
+}> {
+  const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
+  const response = await fetch(`${apiBase}/parties/game-room/${encodeURIComponent(roomId)}/host-result`, {
+    headers: { "x-host-secret": requireEnv("COMPLICATIONS_HOST_SECRET") },
+  });
+  const result = await response.json() as {
+    error?: string;
+    target?: ComplicationsTarget;
+    finalTotal?: number;
+    adjustedMargin?: number;
+    effectsOnly?: boolean;
+    queue?: { postGame?: { notice?: string } }[];
+  };
+  if (!response.ok) throw new Error(result.error || `Could not read finished game (${response.status})`);
+  if (!result.target || typeof result.finalTotal !== "number" ||
+      !Number.isFinite(result.finalTotal) || !Array.isArray(result.queue)) {
+    throw new Error("The finished game response was incomplete.");
+  }
+  return {
+    target: result.target,
+    finalTotal: result.finalTotal,
+    adjustedMargin: typeof result.adjustedMargin === "number" ? result.adjustedMargin : result.target.margin + result.finalTotal,
+    effectsOnly: result.effectsOnly === true,
+    queue: result.queue,
+  };
+}
+
 export type FinishedDeckSession = {
   readonly sessionId: string;
   readonly roomId: string;

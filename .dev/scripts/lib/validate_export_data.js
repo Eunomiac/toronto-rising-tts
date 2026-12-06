@@ -9,7 +9,7 @@ const { locations } = require("./export_locations.js");
 
 // Complete domain preflight, shared by FULL, manual importers and Dashboard.
 // This runs before any derived file is replaced, including the snapshot cache.
-function validateExportData(snapshot) {
+function validateExportData(snapshot, { includeComplications = true } = {}) {
   const lib = file => path.join(root, "lib", file);
   const { parseStatRecord, blank, disciplinePowerLookup } = require("../../storyteller-dashboard/scripts/npc-stats/sheet.ts");
   const disciplines = disciplinePowerLookup(dataOf(snapshot, "DISCIPLINES"));
@@ -24,9 +24,13 @@ function validateExportData(snapshot) {
   const weather = parseWeatherSheetRows(rowsOf(snapshot, "WEATHER"), loadWeatherValidationSets(fs.readFileSync(lib("constants.ttslua"), "utf8")));
   const monthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   weather.forEach((month, i) => { if (month.days.length !== monthDays[i]) throw new Error(`EXPORT_WEATHER month ${i + 1}: expected ${monthDays[i]} days`); });
-  const { parseCards } = require("../import_complications_from_sheet.js");
-  const cards = parseCards(rowsOf(snapshot, "COMPLICATIONS"));
-  if (cards.length !== rowsOf(snapshot, "COMPLICATIONS").length - 1) throw new Error("EXPORT_COMPLICATIONS includes an incomplete card");
+  let complications = 0;
+  if (includeComplications) {
+    const { parseCards } = require("../import_complications_from_sheet.js");
+    const rows = rowsOf(snapshot, "COMPLICATIONS");
+    complications = parseCards(rows).length;
+    if (complications !== rows.length - 1) throw new Error("EXPORT_COMPLICATIONS includes an incomplete card");
+  }
   const skyboxes = parseSkyboxCatalogRows(csvOf(snapshot, "SKYBOXES"));
   const memoriam = parseMemoriamSkyboxRows(csvOf(snapshot, "MEMORIAM"));
   const tracks = readLuaTable(lib("soundscape_catalog.ttslua"), "Catalog.TRACKS");
@@ -52,6 +56,6 @@ function validateExportData(snapshot) {
     labelMap: getSoundscapeLabelMap(),
   });
   snapshot.warnings = [...new Set([...snapshot.warnings, ...result.warnings, ...audioWarnings])];
-  return { disciplinePowers: disciplines.size, unique: Object.keys(uniqueCharacters(snapshot)).length, genericFigures: genericFigures(snapshot).length, namedStats, genericTiers: genericTiers.length, weatherHours: weather.reduce((n, m) => n + m.days.length * 24, 0), districts: result.districts.length, sites: result.sites.length, skyboxes: skyboxes.length, memoriam: Object.keys(memoriam).length, complications: cards.length, compulsions: Object.keys(compulsions(snapshot)).length };
+  return { disciplinePowers: disciplines.size, unique: Object.keys(uniqueCharacters(snapshot)).length, genericFigures: genericFigures(snapshot).length, namedStats, genericTiers: genericTiers.length, weatherHours: weather.reduce((n, m) => n + m.days.length * 24, 0), districts: result.districts.length, sites: result.sites.length, skyboxes: skyboxes.length, memoriam: Object.keys(memoriam).length, complications, compulsions: Object.keys(compulsions(snapshot)).length };
 }
 module.exports = { validateExportData };

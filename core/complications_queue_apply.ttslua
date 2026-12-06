@@ -4,6 +4,7 @@
 local Q = {}
 
 local TRACKERS = { health = "health", willpower = "willpower" }
+local S = require("core.state")
 
 local function playerId(color)
     local C = require("lib.constants")
@@ -18,7 +19,6 @@ local function applyTracker(color, data)
     local tracker = type(data.tracker) == "string" and data.tracker or ""
     local amount = tonumber(data.amount) or 0
     if tracker == "hunger" then
-        local S = require("core.state")
         local hunger = tonumber(S.getPlayerVal(color, "hunger")) or 0
         local nextHunger = math.max(0, math.min(5, hunger + amount))
         S.setPlayerVal(color, "hunger", nextHunger)
@@ -32,6 +32,15 @@ local function applyTracker(color, data)
     if which == nil then
         return "Unknown tracker " .. tracker
     end
+    if data.amount == "all" or amount < 0 then
+        local pid, err = playerId(color)
+        if not pid then return err end
+        local superficial = tonumber(S.getStateVal("playerData", pid, "stats", which, "superficial")) or 0
+        local healing = data.amount == "all" and superficial or math.min(superficial, -amount)
+        if healing <= 0 then return nil end
+        require("lib.pc_stats").applyDamageOrHeal(color, which, -healing, 0)
+        return nil, tostring(healing) .. " point(s) of Superficial " .. which .. " damage healed."
+    end
     local superficial = data.damageType == "aggravated" and 0 or amount
     local aggravated = data.damageType == "aggravated" and amount or 0
     local P = require("lib.pc_stats")
@@ -39,26 +48,21 @@ local function applyTracker(color, data)
     return nil
 end
 
-local function applyCondition(color, data)
+local function applyCondition(color, data, source)
     local pid, err = playerId(color)
     if pid == nil then
         return err
     end
     local mechanic = type(data.mechanics) == "string" and data.mechanics or ""
-    if mechanic ~= "" then
+    local title = type(data.title) == "string" and data.title or ""
+    if title == "" then
         local Mechanics = require("core.mechanics")
         for id in mechanic:gmatch("[^,]+") do
             local trimmed = (id:gsub("^%s+", ""):gsub("%s+$", ""))
-            if trimmed ~= "" then
-                Mechanics.setManual(pid, trimmed, true)
-            end
+            if trimmed ~= "" then Mechanics.setManual(pid, trimmed, true) end
         end
-    end
-    local title = type(data.title) == "string" and data.title or ""
-    if title == "" then
         return nil
     end
-    local S = require("core.state")
     local session = math.floor(tonumber(S.getStateVal("sessionNum")) or 1)
     local offset = math.floor(tonumber(data.durationOffset) or 1)
     local PC = require("core.personal_conditions")
@@ -67,7 +71,6 @@ local function applyCondition(color, data)
         description = type(data.description) == "string" and data.description or "",
         displayType = type(data.style) == "string" and data.style or "general",
         displayOnSheet = true,
-        mechanic = mechanic ~= "" and mechanic or nil,
     }
     if data.durationKind == "Manual" then
         fields.kind = "Manual"
@@ -75,11 +78,39 @@ local function applyCondition(color, data)
         fields.kind = "EndOfSession"
         fields.session = session + math.max(0, offset)
     end
-    local addErr = PC.addCard(color, fields)
-    return addErr
+    local mechanics = {}
+    for id in mechanic:gmatch("[^,]+") do
+        mechanics[#mechanics + 1] = id:gsub("^%s+", ""):gsub("%s+$", "")
+    end
+    for index = 1, math.max(1, #mechanics) do
+        fields.id = source .. ":" .. tostring(index)
+        fields.mechanic = mechanics[index]
+        fields.displayOnSheet = index == 1
+        local addErr = PC.addCard(color, fields)
+        if addErr then return addErr end
+    end
+    return nil
 end
 
-local function applyOne(color, item)
+local function clearConditions(color, data)
+    local pid, err = playerId(color)
+    if not pid then return err end
+    local conditions = S.getStateVal("playerData", pid, "personalConditions") or {}
+    local removed = {}
+    for _, condition in ipairs(conditions) do
+        local style = condition.displayType
+        if (style == "theBeast" or style == "debilitation") and
+            (data.conditionId == nil or condition.id == data.conditionId) then
+            local problem = require("core.personal_conditions").removeCard(color, condition.id)
+            if problem then return problem end
+            removed[#removed + 1] = condition.title
+        end
+    end
+    if #removed > 0 then return nil, "Absolution clears " .. table.concat(removed, ", ") .. "." end
+    return nil
+end
+
+local function applyOne(color, item, source)
     if type(item) ~= "table" then
         return nil
     end
@@ -87,7 +118,7 @@ local function applyOne(color, item)
     if type(styles) == "table" then
         for _, style in ipairs(styles) do
             if style == "negated" then
-                return nil
+                return nil, false
             end
         end
     end
@@ -105,29 +136,48 @@ local function applyOne(color, item)
         return nil
     end
     if helper == "queueConditions" then
-        return applyCondition(color, data)
+        return applyCondition(color, data, source)
+    end
+    if helper == "clearConditions" then
+        return clearConditions(color, data)
+    end
+    if helper == "clanCompulsion" then
+        local Compulsions = require("core.compulsions")
+        local started = S.getStateVal("complicationCompulsions", color)
+        if started and started.source == source then return nil end
+        if not Compulsions.canStartClan(color) then return "Blood Rush could not start the Clan Compulsion." end
+        Compulsions.startClanSource(color, source)
+        return nil
     end
     return nil
 end
 
-function Q.apply(color, queue)
-    if type(queue) ~= "table" then
-        return nil
+function Q.finished(roomId)
+    return S.getStateVal("webComplicationResults", roomId, "finished") == true
+end
+
+function Q.apply(color, queue, roomId)
+    if Q.finished(roomId) then return nil end
+    local progress = S.getStateVal("webComplicationResults", roomId) or { last = 0, lines = {} }
+    local changed = false
+    queue = type(queue) == "table" and queue or {}
+    for index = progress.last + 1, #queue do
+        local item = queue[index]
+        local source = "web-complication:" .. roomId .. ":" .. tostring(index)
+        local err, outcome = applyOne(color, item, source)
+        if err then return err, changed end
+        local line = outcome
+        if outcome == nil and type(item) == "table" then line = item.broadcastMsg end
+        changed = changed or (outcome ~= false and type(item) == "table" and type(item.effectData) == "table")
+        if type(line) == "string" and line ~= "" then progress.lines[#progress.lines + 1] = line end
+        progress.last = index
+        S.setStateVal(progress, "webComplicationResults", roomId)
     end
-    local lines = {}
-    for _, item in ipairs(queue) do
-        local err = applyOne(color, item)
-        if err then
-            return err
-        end
-        if type(item) == "table" and type(item.broadcastMsg) == "string" and item.broadcastMsg ~= "" then
-            lines[#lines + 1] = item.broadcastMsg
-        end
+    S.setStateVal({ finished = true }, "webComplicationResults", roomId)
+    if #progress.lines > 0 then
+        print(table.concat(progress.lines, "\n"))
     end
-    if #lines > 0 then
-        print(table.concat(lines, "\n"))
-    end
-    return nil
+    return nil, changed
 end
 
 return Q

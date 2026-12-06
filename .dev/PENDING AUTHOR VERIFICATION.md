@@ -31,9 +31,11 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
-#### 🔴 TOR-832 — Apply the web Deck of Complications queue in TTS
+#### 🟡 TOR-832 — Apply the web Deck of Complications queue in TTS
 
-**How to verify:** Save & Play. On the phone, finish a Deck of Complications that flipped A Matter of Pride. On the Storyteller Dashboard, press Apply for that finished game. The roll’s margin changes, and that character takes one aggravated Willpower. The spoken line shows in the Tabletop Simulator console. For Ennui, the Humanity track should be one box shorter until that condition ends. The table’s own Complications board is not part of this check.
+> **Agent-assessment note:** The local Worker and Dashboard passed the finished-game handoff. The Lua test applied Willpower damage and XP once, even when a partially applied result was retried.
+
+**How to verify:** Once the updated Companion is running, restart the Storyteller Dashboard and use Save & Play. Finish a game with **A Matter of Pride** in the queue. Click **Apply** for that game on the Dashboard. Confirm the roll margin changes and the PC's sheet shows one point of Aggravated Willpower damage for Base or two for Enhanced. Check the Tabletop Simulator console for the matching broadcast. For **Ennui**, check that the Humanity track shrinks for the duration of the Condition.
 
 #### 🔴 TOR-831 — Chronicle snapshot sends Background/Merit category and skill specialties
 
@@ -227,9 +229,9 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 #### 🟡 TOR-796 — Deck of Complications public web app
 
-> **Agent-assessment note:** Create-room API smoke-tested on the live Worker. Full play + Apply-to-roll still needs your Dashboard and Save & Play pass.
+> **Agent-assessment note:** The revised card rules passed automated Companion checks. The local Worker kept private effect data out of the player and observer views. The Dashboard sent the finished effect to a test Tabletop Simulator bridge. Applying a roll and its effects in a live save still needs confirmation.
 
-**How to verify:** Restart the Storyteller Dashboard (so it picks up `COMPLICATIONS_API_URL` / `COMPLICATIONS_HOST_SECRET`). Save & Play. On an eligible failed PC roll, click **Play Deck of Complications**. Confirm the Storyteller board opens and the player join link is copied. On a phone or second browser, open the player link, flip cards, then Stop; on the Storyteller board Confirm End. Back on the Dashboard, click **Apply Complications result** and confirm the roll margin updates. Optionally open https://toronto-rising-complications.player-companion-app.workers.dev/solo for solo practice without a room. Physical decks should still be usable for one-off draws; the old TTS board deal should refuse unless `complicationsUseTtsBoard` is set.
+**How to verify:** Once the updated Companion is running, restart the Storyteller Dashboard and use Save & Play in Tabletop Simulator. Start the Deck of Complications from an eligible PC roll and open the player link. In a game where **A Matter of Pride** stays in the queue, finish the game and click **Apply Complications result** on the Dashboard. Check that the roll margin updates and the right amount of Aggravated Willpower damage appears on that PC's sheet. One point is Base and two points is Enhanced. In a second game, check that an Enhanced **Tunnel Vision** zeroes a random face-up card and then the highest-value face-up card. **Reverie** should discard itself as soon as its effect resolves.
 
 #### 🟡 TOR-795 — END / INTERMISSION stage XP award controls
 

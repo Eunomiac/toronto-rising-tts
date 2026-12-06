@@ -1027,39 +1027,22 @@ function FinishedDeckGames(): ReactElement | null {
       return;
     }
     setBusy(row.sessionId);
-    void fetch(`/api/complications/room/${encodeURIComponent(row.roomId)}`)
-      .then((response) => response.json())
-      .then((state: { queue?: { id?: string; broadcastMsg?: string; listDisplay?: string }[]; storytellerPrompts?: { text?: string; cardId?: string }[] }) => {
-        const queue = Array.isArray(state.queue) ? state.queue.map((item) => ({ ...item })) : [];
-        for (const prompt of state.storytellerPrompts || []) {
-          const answer = window.prompt(prompt.text || "Storyteller choice");
-          if (!answer) continue;
-          const line = queue.find((item) => item.id === prompt.cardId);
-          if (!line) continue;
-          line.listDisplay = `${line.listDisplay || ""} — ${answer}`;
-          line.broadcastMsg = `${line.broadcastMsg || ""} ${answer}`.trim();
-        }
-        return fetch("/api/complications/apply", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            roomId: row.roomId,
-            color: row.subject.color,
-            rollId: row.subject.rollId,
-            finalTotal: row.finalTotal,
-            queue,
-            margin: row.subject.margin,
-            rollType: row.subject.rollType,
-            result: row.subject.result,
-            playerLabel: row.subject.playerLabel,
-          }),
-        });
-      })
+    void fetch("/api/complications/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roomId: row.roomId,
+        color: row.subject.color,
+        rollId: row.subject.rollId,
+        finalTotal: row.finalTotal,
+      }),
+    })
       .then(async (response) => {
         const body = (await response.json()) as {
           error?: string;
           warning?: string;
           timedOut?: boolean;
+          notices?: string[];
           returnValue?: string | { ok?: boolean; error?: string | null };
         };
         let applied = typeof body.returnValue === "object" && body.returnValue
@@ -1079,6 +1062,7 @@ function FinishedDeckGames(): ReactElement | null {
               || (body.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the total."),
           );
         }
+        if (body.notices?.length) window.alert(body.notices.join("\n\n"));
         if (body.warning) window.alert(body.warning);
         setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
       })

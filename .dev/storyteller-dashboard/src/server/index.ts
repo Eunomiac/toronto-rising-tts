@@ -38,6 +38,7 @@ import { stripJsonComments } from "../shared/compulsionText.js";
 import {
   createComplicationsRoom,
   fetchComplicationsRoomState,
+  fetchComplicationsRoomResult,
   type ComplicationsTarget
 } from "./complicationsWeb.js";
 import {
@@ -773,23 +774,26 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "roomId, color, rollId, and finalTotal are required." });
         return;
       }
-      // External Editor snippets cannot `require` — call the Global entry (same pattern as Rolls/Scenes).
+      const finished = await fetchComplicationsRoomResult(body.roomId);
+      if (finished.target.color !== body.color || finished.target.rollId !== body.rollId ||
+          finished.finalTotal !== body.finalTotal) {
+        sendJson(response, 409, { error: "The finished game does not match this roll." });
+        return;
+      }
+      const notices = finished.effectsOnly ? [] :
+        finished.queue.flatMap(({ postGame }) => postGame?.notice ? [postGame.notice] : []);
+      // The browser never supplies effect data or invokes the Lua entry directly.
       const payloadJson = JSON.stringify({
-        color: body.color,
-        rollId: body.rollId,
-        finalTotal: Number(body.finalTotal),
+        ...finished.target,
+        finalTotal: finished.finalTotal,
+        appliedDelta: finished.adjustedMargin - finished.target.margin,
         roomId: body.roomId,
-        ...(typeof body.margin === "number" ? { margin: body.margin } : {}),
-        ...(typeof body.rollType === "string" && body.rollType ? { rollType: body.rollType } : {}),
-        ...(typeof body.result === "string" && body.result ? { result: body.result } : {}),
-        ...(typeof body.playerLabel === "string" && body.playerLabel
-          ? { playerLabel: body.playerLabel }
-          : {}),
-        ...(Array.isArray((body as { queue?: unknown }).queue)
-          ? { queue: (body as { queue: unknown[] }).queue }
-          : {}),
+        effectsOnly: finished.effectsOnly,
+        queue: finished.queue.map(({ postGame: _private, ...item }) => item),
       });
-      const script = `return GlobalDashboardComplicationsApply([===[${payloadJson}]===])`;
+      let delimiter = "===";
+      while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
+      const script = `return GlobalDashboardComplicationsApply([${delimiter}[${payloadJson}]${delimiter}])`;
       const result = await dashboardTtsBridge.executeLua(script);
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
@@ -806,6 +810,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       // (the TTS bridge delivers Global JSON as a string).
       const normalized = {
         ...result,
+        notices,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error
           ? { error: applied.error }

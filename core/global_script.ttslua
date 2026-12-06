@@ -1922,9 +1922,16 @@ function GlobalDashboardComplicationsApply(params)
     local color = payload.color
     local rollId = payload.rollId
     local roomId = payload.roomId
-    local total = tonumber(payload.finalTotal)
+    local total = tonumber(payload.appliedDelta) or tonumber(payload.finalTotal)
     if type(color) ~= "string" or type(rollId) ~= "string" or type(roomId) ~= "string" or not total then
         return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
+    end
+    local Queue = require("core.complications_queue_apply")
+    if Queue.finished(roomId) then return JSON.encode({ ok = true }) end
+    if payload.effectsOnly == true then
+        local err, changed = Queue.apply(color, payload.queue, roomId)
+        if changed then require("core.sync").player(color) end
+        return JSON.encode({ ok = err == nil, error = err and tostring(err) or nil })
     end
     local Rolls = require("core.complications_rolls")
     local target, err = Rolls.capture(color, rollId)
@@ -1967,10 +1974,8 @@ function GlobalDashboardComplicationsApply(params)
     if finishErr then
         return JSON.encode({ ok = false, error = tostring(finishErr) })
     end
-    local queueErr = nil
-    if type(payload.queue) == "table" then
-        queueErr = require("core.complications_queue_apply").apply(color, payload.queue)
-    end
+    local queueErr, changed = Queue.apply(color, payload.queue, roomId)
+    if changed then require("core.sync").player(color) end
     return JSON.encode({
         ok = queueErr == nil,
         error = queueErr and tostring(queueErr) or nil,
