@@ -5,11 +5,10 @@ import {
   afterEnhance,
   afterNegate,
   afterReveal,
-  applyProjectEffects,
   emptyPlay,
   refreshCategoryValues,
 } from "./effects";
-import { buildDeckInstances } from "./rarity";
+import { buildDeckInstances, newPublicId } from "./rarity";
 import { immediateRule } from "./cardRules";
 import type {
   CatalogCard,
@@ -221,13 +220,6 @@ export function restrictCategory(
   touch(g);
 }
 
-function newPublicId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID().replace(/-/g, "");
-  }
-  return `p${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-}
-
 /** Fill missing opaque ids on cards loaded from older persisted rooms. */
 export function ensureCardPublicIds(g: GameState): boolean {
   let changed = false;
@@ -269,6 +261,7 @@ export function reveal(
   const pause = catalogPause(catalog, c.index);
   g.play.firstFlipId ??= g.last ?? id;
   c.up = true;
+  c.hasFlipped = true;
   g.last = id;
   if (g.enhanceNext) {
     c.enhanced = true;
@@ -611,9 +604,6 @@ export function requestStop(g: GameState) {
 
 export function confirmEnd(g: GameState): PublicTotals {
   if (g.ended) return totals(g);
-  if (g.projects?.length && g.play?.queue) {
-    g.projects = applyProjectEffects(g.projects, g.play.queue);
-  }
   const t = totals(g);
   g.ended = true;
   g.mode = "ended";

@@ -54,5 +54,7 @@ export async function loadDeckSheet(
     convictions: prefer(live.convictions, stock.convictions),
     tenets: prefer(live.tenets, stock.tenets),
     disciplines: live.disciplines.length > 0 ? live.disciplines : stock.disciplines,
+    conditions: live.conditions,
+    domainBenefits: live.domainBenefits,
   };
 }

@@ -13,7 +13,7 @@ export function copiesForRarity(rarity: string): number {
   return n;
 }
 
-function newPublicId(): string {
+export function newPublicId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID().replace(/-/g, "");
   }

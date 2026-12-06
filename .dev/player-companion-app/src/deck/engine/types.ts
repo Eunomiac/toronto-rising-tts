@@ -25,19 +25,6 @@ export interface RollTypes {
   goal: boolean;
 }
 
-export interface CardAutomation {
-  helpers: string[];
-  isImmediate: boolean;
-  baseImmediate: string;
-  enhancedImmediate: string;
-  baseQueued: string;
-  baseBroadcast: string;
-  enhancedQueued: string;
-  enhancedBroadcast: string;
-  baseMechanics: string;
-  enhancedMechanics: string;
-}
-
 export interface CatalogCard {
   index: number;
   name: string;
@@ -47,7 +34,6 @@ export interface CatalogCard {
   requiresPause: boolean;
   rollTypes: RollTypes;
   imageStem: string;
-  automation?: CardAutomation;
 }
 
 export type QueuedStyle = "base" | "enhanced" | "negated" | "benefit" | "duplicateEffect";
@@ -127,11 +113,8 @@ export interface ProjectSnap {
 export interface PlayState {
   queue: QueuedEffect[];
   locks: { endGame: boolean; flip: boolean };
-  /** Null when card effects resolve immediately. */
-  deferRemaining: number | null;
   sequence: InstantSequence | null;
   marginCap: number | null;
-  flipWatch: { cardId: string; amount: number; cap: number | null } | null;
   /** Rare copies already added by each Impending Doom card id. */
   doomCopies: Record<string, number>;
   prompt: DeckPrompt | null;
@@ -222,6 +205,7 @@ export interface CardInstance {
   imageStem: string;
   zone: Zone;
   up: boolean;
+  hasFlipped?: boolean;
   enhanced: boolean;
   negated: boolean;
   /** True when value was changed from the printed face. */

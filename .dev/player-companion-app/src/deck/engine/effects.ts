@@ -1,42 +1,31 @@
 import type {
-  CardAutomation,
   CardEffects,
   CatalogCard,
   GameState,
   PlayState,
-  ProjectSnap,
   QueuedEffect,
-  QueuedStyle,
   EffectContribution,
 } from "./types";
 import { answerInstant, applyEffectVersion, beginInstant, noteInstantFlip, requireFlips, startEnhancedWatch } from "./instant";
-import { EMPTY_SHEET, statusDecision } from "./sheet";
-import { bindAnswers, fill, prepareScript, type ScriptContext } from "./script";
 import { immediateRule } from "./cardRules";
 import { queueFace } from "./queueRules";
 import { prepareQueuedResolution } from "./queuedResolution";
+import { newPublicId } from "./rarity";
 import {
   checkAutoEnd,
   checkCategories,
-  draw,
   move,
   isDeferred,
   redeal,
-  setCardValue,
   type Rng,
 } from "./game";
-
-const PROJECT_HELPERS = new Set(["queueProjectMod", "queueStake", "queueRush"]);
-const UNITS = ["Days", "Weeks", "Fortnights", "Months", "Seasons", "Years", "Decades"];
 
 export function emptyPlay(): PlayState {
   return {
     queue: [],
     locks: { endGame: false, flip: false },
-    deferRemaining: null,
     sequence: null,
     marginCap: null,
-    flipWatch: null,
     doomCopies: {},
     prompt: null,
     storytellerPrompts: [],
@@ -68,14 +57,6 @@ export function restoreDeckEffects(g: GameState) {
 function play(g: GameState): PlayState {
   if (!g.play) g.play = emptyPlay();
   return g.play;
-}
-
-function defFor(catalog: CatalogCard[], index: number): CatalogCard | undefined {
-  return catalog.find((card) => card.index === index);
-}
-
-function automation(catalog: CatalogCard[], index: number): CardAutomation | undefined {
-  return defFor(catalog, index)?.automation;
 }
 
 const replayScopes = new WeakMap<GameState, string>();
@@ -118,7 +99,8 @@ export function repeatResolution(g: GameState, sourceId: string, targetId: strin
     effect: { version: target.enhanced ? "enhanced" : "base", began: true, completed: true },
   };
   withReplay(g, id, () => {
-    if (!beginInstant(g, targetId, catalog, rng)) registerQueued(g, targetId, catalog, rng);
+    if (immediateRule(target)?.kind === "rareCopies") applyImpendingDoom(g, targetId, catalog, rng);
+    if (!beginInstant(g, targetId, catalog, rng)) registerQueued(g, targetId, rng);
   });
 }
 
@@ -223,6 +205,13 @@ function reconcileReplays(
       affected.add(target);
     }
     withReplay(g, id, () => {
+      if (rule?.kind === "rareCopies") {
+        if (face) applyImpendingDoom(g, replay.targetId, catalog, rng);
+        else if (g.play.doomCopies[id]) {
+          removeRareCopies(g, replay.effect, g.play.doomCopies[id]!, catalog);
+          delete g.play.doomCopies[id];
+        }
+      }
       if (face) {
         const keep = (change: EffectContribution) => change.version === face ||
           (face === "enhanced" && Boolean(rule) && change.version === "base");
@@ -233,7 +222,7 @@ function reconcileReplays(
           applyCardContribution(g, replay.targetId, change.cardId, change.changes, change.version);
           if ("enhanced" in change.changes || "negated" in change.changes) affected.add(change.cardId);
         }
-        if (!rule) registerQueued(g, replay.targetId, catalog, rng);
+        if (!rule) registerQueued(g, replay.targetId, rng);
       } else {
         dropQueued(g, id);
       }
@@ -242,158 +231,37 @@ function reconcileReplays(
   }
 }
 
-function parsedInstruction(helper: string, text: string): Record<string, unknown> {
-  const lower = text.toLowerCase();
-  const amountMatch = lower.match(/(\d+)/);
-  const amount = lower.includes("all") ? "all" : Number(amountMatch?.[1] || 1);
-  if (helper === "queueTracker") {
-    const tracker = lower.includes("willpower")
-      ? "willpower"
-      : lower.includes("health")
-        ? "health"
-        : lower.includes("hunger")
-          ? "hunger"
-          : lower.includes("stain") || lower.includes("humanity")
-            ? "humanity"
-            : "";
-    return {
-      tracker,
-      amount,
-      damageType: lower.includes("aggravated") ? "aggravated" : "superficial",
-    };
-  }
-  if (helper === "queueXP") return { amount: lower.includes("cost") ? -Math.abs(Number(amount) || 0) : amount };
-  if (helper === "queueProjectMod") {
-    if (lower.includes("halve")) return { op: "halve" };
-    if (lower.includes("one step") || lower.includes("increment")) return { op: "stepUnit" };
-    return { op: "add", amount };
-  }
-  return {};
-}
-
-function primaryHelper(auto: CardAutomation | undefined): string {
-  if (!auto) return "queueNote";
-  return (
-    auto.helpers.find((name) => name.startsWith("queue")) ||
-    auto.helpers[0] ||
-    "queueNote"
-  );
-}
-
-function scriptContext(g: GameState, vars: Record<string, string> = {}): ScriptContext {
-  const sheet = g.sheet || EMPTY_SHEET;
-  const decided = statusDecision(sheet.status);
-  const resolved = { ...vars };
-  if (decided.kind === "highest" && !resolved.STATUSFOCUS) resolved.STATUSFOCUS = decided.focus;
-  return {
-    pc: g.target.playerLabel || "",
-    projects: g.projects || [],
-    sheet,
-    vars: resolved,
-  };
-}
-
-function broadcastOf(auto: CardAutomation | undefined, enhanced: boolean): string {
-  if (!auto) return "";
-  return enhanced ? auto.enhancedBroadcast : auto.baseBroadcast;
-}
-
-function queuedOf(auto: CardAutomation | undefined, enhanced: boolean): string {
-  if (!auto) return "";
-  return enhanced ? auto.enhancedQueued : auto.baseQueued;
-}
-
-export function registerQueued(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng = Math.random) {
+export function registerQueued(g: GameState, cardId: string, rng: Rng = Math.random) {
   const card = g.cards[cardId];
   if (!card || g.ended || card.negated || isDeferred(g, cardId)) return;
-  const auto = automation(catalog, card.index);
   const version = card.enhanced ? "enhanced" : "base";
   const effect = cardEffects(g, cardId);
   const replayId = currentReplay(g);
-  if (effect.legacyQueue?.styles.includes(version)) {
+  const base = queueFace(card.name, "base");
+  const enhanced = queueFace(card.name, "enhanced");
+  const other = version === "base" ? "enhanced" : "base";
+  const shared = base?.choice === enhanced?.choice;
+  const saved = effect.answers?.[version] ?? (shared ? effect.answers?.[other] : undefined);
+  if (!replayId && !saved && effect.legacyQueue?.styles.includes(version)) {
+    // Persisted lines that predate answer tracking already contain the player's
+    // choices. Preserve the line when restoring that face.
     setQueued(g, structuredClone(effect.legacyQueue));
     return;
   }
-  // Saved rooms carry their original catalog. New catalogs contain only card
-  // metadata, and resolve the revised, typed rules below.
-  if (!auto || replayId) {
-    const base = queueFace(card.name, "base");
-    const enhanced = queueFace(card.name, "enhanced");
-    const other = version === "base" ? "enhanced" : "base";
-    const shared = base?.choice === enhanced?.choice;
-    const saved = effect.answers?.[version] ?? (shared ? effect.answers?.[other] : undefined);
-    const { entry, prompt, answers } = prepareQueuedResolution(g, card, saved, rng);
-    if (answers) (effect.answers ??= {})[version] = answers;
-    if (prompt) {
-      const state = play(g);
-      if (state.prompt) {
-        (state.pendingResolutions ??= []).push({ cardId, queueOnly: true, replayId });
-        return;
-      }
-      state.prompt = { ...prompt, replayId };
-      state.locks.flip = true;
+  const { entry, prompt, answers } = prepareQueuedResolution(g, card, saved, rng);
+  if (answers) (effect.answers ??= {})[version] = answers;
+  if (prompt) {
+    const state = play(g);
+    if (state.prompt) {
+      (state.pendingResolutions ??= []).push({ cardId, queueOnly: true, replayId });
+      return;
     }
-    if (entry && replayId) setQueued(g, { ...entry, id: replayId, replayId, styles: [...entry.styles, "duplicateEffect"] });
-    else if (entry) setQueued(g, entry);
-    else if (replayId) dropQueued(g, replayId);
-    else dropQueued(g, card.publicId);
-    return;
+    state.prompt = { ...prompt, replayId };
+    state.locks.flip = true;
   }
-  const text = queuedOf(auto, card.enhanced);
-  if (!text.trim() && !auto?.helpers.some((name) => name.startsWith("queue"))) {
-    dropQueued(g, card.publicId);
-    return;
-  }
-  const ctx = scriptContext(g);
-  const prepared = prepareScript(text, ctx);
-  if (prepared.skip) {
-    dropQueued(g, card.publicId);
-    return;
-  }
-  const spoken = prepareScript(broadcastOf(auto, card.enhanced), ctx);
-  const styles: QueuedStyle[] = [card.enhanced ? "enhanced" : "base"];
-  if (card.category === "Benefit") styles.push("benefit");
-  const entry: QueuedEffect = {
-    id: card.publicId,
-    isProjectEffect: Boolean(auto?.helpers.some((name) => PROJECT_HELPERS.has(name))),
-    styles,
-    listDisplay: prepared.display,
-    broadcastMsg: spoken.skip ? "" : spoken.display,
-    helper: primaryHelper(auto),
-    effectData: {
-      helper: primaryHelper(auto),
-      mechanics: fill(
-        card.enhanced ? auto?.enhancedMechanics || "" : auto?.baseMechanics || "",
-        ctx,
-      ),
-      instruction: prepared.instruction,
-      ...parsedInstruction(primaryHelper(auto), prepared.instruction),
-    },
-  };
-  const saved = effect.answers?.[version];
-  if (prepared.prompt?.who === "player" && saved) {
-    fillQueuedAnswer(g, entry, prepared.prompt.tokens, saved);
-  } else if (prepared.prompt?.who === "player" && !play(g).prompt) {
-    play(g).prompt = {
-      cardId: card.publicId,
-      text: prepared.prompt.text,
-      options: prepared.prompt.options,
-      selectCount: prepared.prompt.selectCount,
-      input: prepared.prompt.input,
-      purpose: "fill",
-      tokens: prepared.prompt.tokens,
-      error: prepared.prompt.error,
-    };
-    play(g).locks.flip = true;
-  }
-  if (prepared.prompt?.who === "storyteller") {
-    play(g).storytellerPrompts.push({
-      cardId: card.publicId,
-      text: prepared.prompt.text,
-      source: prepared.prompt.source,
-    });
-  }
-  setQueued(g, entry);
+  if (entry && replayId) setQueued(g, { ...entry, id: replayId, replayId, styles: [...entry.styles, "duplicateEffect"] });
+  else if (entry) setQueued(g, entry);
+  else dropQueued(g, replayId ?? card.publicId);
 }
 
 function setQueued(g: GameState, entry: QueuedEffect) {
@@ -404,28 +272,10 @@ function setQueued(g: GameState, entry: QueuedEffect) {
   else state.queue.push(entry);
 }
 
-export function syncQueued(g: GameState, cardId: string, catalog: CatalogCard[]) {
-  const card = g.cards[cardId];
-  if (!card) return;
-  const state = play(g);
-  if (card.negated || isDeferred(g, cardId)) {
-    dropQueued(g, card.publicId);
-    return;
-  }
-  registerQueued(g, cardId, catalog);
-}
-
 export function dropQueued(g: GameState, publicId: string) {
   const state = play(g);
   state.queue = state.queue.filter((item) => item.id !== publicId);
   state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== publicId);
-}
-
-function slotOf(g: GameState, id: string): number | null {
-  for (let i = 1; i <= 14; i++) {
-    if (g.slots[i] === id) return i;
-  }
-  return null;
 }
 
 function faceUpCategories(g: GameState): Set<string> {
@@ -459,7 +309,7 @@ export function addRareCopies(
       const matching = g.autoDiscard && !g.play.suspendCategories && def.category !== "" && showing.has(def.category);
       g.cards[id] = {
         id,
-        publicId: id,
+        publicId: newPublicId(),
         index: def.index,
         name: def.name,
         category: def.category,
@@ -494,7 +344,8 @@ export function applyImpendingDoom(
   const card = g.cards[cardId];
   if (!card || card.negated) return;
   const state = play(g);
-  const already = state.doomCopies[cardId] || 0;
+  const source = currentReplay(g) ?? cardId;
+  const already = state.doomCopies[source] || 0;
   const target = card.enhanced ? 4 : 2;
   if (target === already) return;
   const effect = cardEffects(g, cardId);
@@ -503,7 +354,7 @@ export function applyImpendingDoom(
   } else {
     removeRareCopies(g, effect, already - target, catalog);
   }
-  state.doomCopies[cardId] = target;
+  state.doomCopies[source] = target;
   redeal(g, rng);
 }
 
@@ -513,7 +364,7 @@ function removeRareCopies(g: GameState, effect: CardEffects, count: number, cata
   const removed = ids.splice(Math.max(0, ids.length - count * copiesPerSet));
   for (const id of removed) {
     const copy = g.cards[id];
-    if (!copy || copy.up || (copy.zone === "discard" && !copy.categoryRemoved)) continue;
+    if (!copy || copy.hasFlipped || copy.up || (copy.zone === "discard" && !copy.categoryRemoved)) continue;
     move(g, id, "discard");
     delete g.cards[id];
   }
@@ -592,7 +443,7 @@ export function reconcileCardEffects(
   effect.began = true;
   if (!g.ended && !held && card.zone === "slot") {
     state.storytellerPrompts = state.storytellerPrompts.filter((prompt) => prompt.cardId !== card.publicId);
-    registerQueued(g, cardId, catalog, rng);
+    registerQueued(g, cardId, rng);
   }
   for (const id of affected) if (id !== cardId) reconcileCardEffects(g, id, catalog, rng);
 }
@@ -651,7 +502,7 @@ export function settleCardResolutions(g: GameState, catalog: CatalogCard[], rng:
     }
     if (pending.queueOnly) {
       if (!pending.replayId || state.replays?.[pending.replayId]?.active) {
-        withReplay(g, pending.replayId, () => registerQueued(g, id, catalog, rng));
+        withReplay(g, pending.replayId, () => registerQueued(g, id, rng));
       }
       continue;
     }
@@ -746,7 +597,6 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
     if (applied) settleCardResolutions(g, g.catalog ?? [], rng);
     return applied;
   }
-  const item = state.queue.find((row) => row.id === (prompt.replayId ?? prompt.cardId));
   const card = Object.values(g.cards).find((candidate) => candidate.publicId === prompt.cardId);
   const catalog = g.catalog ?? [];
   state.prompt = null;
@@ -756,72 +606,8 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
       const effect = cardEffects(g, card.id);
       (effect.answers ??= {})[card.enhanced ? "enhanced" : "base"] = answers;
     }
-    if (card && (!automation(catalog, card.index) || prompt.replayId)) {
-      registerQueued(g, card.id, catalog, rng);
-    } else if (item) {
-      fillQueuedAnswer(g, item, prompt.tokens, answers);
-    }
+    if (card) registerQueued(g, card.id, rng);
   });
   settleCardResolutions(g, catalog, rng);
   return true;
-}
-
-function fillQueuedAnswer(g: GameState, item: QueuedEffect, tokens: string[], answers: string[]) {
-  const vars = bindAnswers(tokens, answers, [item.listDisplay, item.broadcastMsg || ""]);
-  const ctx = scriptContext(g, vars);
-  item.listDisplay = fill(item.listDisplay, ctx);
-  if (item.broadcastMsg) item.broadcastMsg = fill(item.broadcastMsg, ctx);
-  const data: Record<string, unknown> = { ...item.effectData, choice: answers.join(", "), ...vars };
-  if (typeof data.mechanics === "string") data.mechanics = fill(data.mechanics, ctx);
-  item.effectData = data;
-}
-
-function stepUnit(unit: string): string {
-  const at = UNITS.indexOf(unit);
-  if (at <= 0) return "Days";
-  return UNITS[at - 1] ?? "Days";
-}
-
-/** Apply queued project changes inside the companion. Rush is recorded and does not move the project. */
-export function applyProjectEffects(projects: ProjectSnap[], queue: QueuedEffect[]): ProjectSnap[] {
-  const next = projects.map((project) => ({ ...project }));
-  for (const item of queue) {
-    if (!item.isProjectEffect || item.styles.includes("negated")) continue;
-    const data = item.effectData || {};
-    const id = String(data.projectId || "");
-    const project = next.find((row) => row.id === id) || next[0];
-    if (!project) continue;
-    if (item.helper === "queueRush") {
-      data.rushRecorded = true;
-      continue;
-    }
-    if (item.helper !== "queueProjectMod" && item.helper !== "queueStake") continue;
-    const op = String(data.op || "add");
-    const amount = Number(data.amount || 0);
-    if (op === "halve") project.die = Math.ceil(project.die / 2);
-    else if (op === "stepUnit") project.incrementUnit = stepUnit(project.incrementUnit);
-    else if (op === "multiply") project.die = project.die * (amount || 1);
-    else if (op === "set") project.die = amount;
-    else project.dieMod += amount;
-    if (item.helper === "queueStake") data.staked = true;
-  }
-  return next;
-}
-
-export function dealTemp(g: GameState, slot: number, rng: Rng): string | null {
-  return draw(g, slot, rng);
-}
-
-export function spotlight(g: GameState, ids: string[]) {
-  play(g).spotlight = ids;
-}
-
-export function revalue(g: GameState, cardId: string, value: number) {
-  setCardValue(g, cardId, value);
-}
-
-export function sendToDiscard(g: GameState, cardId: string) {
-  move(g, cardId, "discard");
-  const slot = slotOf(g, cardId);
-  if (slot != null) g.slots[slot] = undefined;
 }

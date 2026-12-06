@@ -32,6 +32,6 @@ const immediateRules: Readonly<Partial<Record<string, ImmediateRule>>> = {
   "Unfinished Business": { kind: "board", action: "replay" },
 };
 
-export function immediateRule(card: CardInstance | undefined): ImmediateRule | undefined {
+export function immediateRule(card: Pick<CardInstance, "name"> | undefined): ImmediateRule | undefined {
   return card && Object.hasOwn(immediateRules, card.name) ? immediateRules[card.name] : undefined;
 }

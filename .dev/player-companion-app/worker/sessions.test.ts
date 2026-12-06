@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createStorytellerNotice, deckNoticeDrafts } from "./storytellerNotices";
 import { SessionRegistryV2 } from "./registry";
-import { createGame } from "../src/deck/engine/game";
+import { createGame, reveal } from "../src/deck/engine/game";
 import {
   addSession,
   addsDuplicateStakeAdvantage,
@@ -77,22 +77,56 @@ describe("session registry", () => {
     const post = (path: string, body: object) => registry.fetch(new Request(`https://registry/${path}`, {
       method: "POST", body: JSON.stringify(body),
     }));
-    const game = createGame({ ...project.subject, rollType: "launch" }, [{
+    const game = createGame({ ...project.subject, playerLabel: "Aishe Tache", rollType: "launch" }, [{
       index: 16, name: "Espionage", imageStem: "16-espionage", value: 1, category: "", rarity: "Very Common",
       requiresPause: false, rollTypes: { standard: false, discipline: false, willpowerRoll: false, launch: true, goal: false },
     }], () => 0);
     const card = game.cards[game.slots[1]!]!;
-    game.play.queue = [{ id: card.publicId, isProjectEffect: false, helper: "queueNote", listDisplay: "Espionage", styles: ["base"] }];
+    reveal(game, card.publicId, game.catalog!);
     const notices = deckNoticeDrafts(game);
     expect(notices).toHaveLength(1);
     const finish = { sessionId: project.id, finalTotal: 2, adjustedMargin: 1, notices };
     expect((await post("finish", finish)).ok).toBe(true);
     expect((await post("finish", finish)).ok).toBe(true);
     const sessions = () => values.get("sessions") as SessionRecord[];
-    expect(sessions()[0]?.storytellerNotices).toMatchObject([{ notice: "Create or reveal an NPC Project to Aishe Tache." }]);
+    expect(sessions()[0]?.storytellerNotices).toMatchObject([{
+      notice: "Randomly choose an undiscovered NPC Project, then reveal it to Aishe Tache.",
+    }]);
     expect((await post("delete-storyteller-notice", { project: project.id, noticeId: notices[0]!.id })).ok).toBe(true);
     expect((await post("finish", finish)).ok).toBe(true);
     expect(sessions()[0]?.storytellerNotices).toEqual([]);
+  });
+
+  it("applies project changes once and acknowledges only the completed deck", async () => {
+    const project: SessionRecord = {
+      ...session("project", "aishe"), kind: "project-launch", deckRoomId: "deck",
+      draft: { ...emptyProjectDraft("Watch", "aishe"), projectDie: 5 },
+    };
+    let stored = [project];
+    const registry = new SessionRegistryV2({
+      storage: {
+        get: async () => stored,
+        put: async (_: string, value: SessionRecord[]) => { stored = value; },
+      },
+      getWebSockets: () => [],
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const post = (path: string, body: object) => registry.fetch(new Request(`https://registry/${path}`, {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    const finish = {
+      sessionId: "project", roomId: "deck", finalTotal: 2, adjustedMargin: 1, target: project.subject,
+      queue: [
+        { postGame: { project: { id: "project", op: "halveDie" } } },
+        { helper: "queueTracker", effectData: { tracker: "willpower", amount: 2 } },
+      ],
+    };
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect(stored[0]?.draft?.projectDie).toBe(2);
+    expect(finishedSessions(stored)).toMatchObject([{ roomId: "deck", finalTotal: 2, kind: "project-launch" }]);
+    expect((await post("ack", { sessionId: "deck" })).ok).toBe(true);
+    expect(finishedSessions(stored)).toEqual([]);
+    expect(stored[0]?.id).toBe("project");
   });
 
   it("renders the project named in a notice and lists the notice in Storyteller view", () => {

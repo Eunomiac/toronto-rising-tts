@@ -102,12 +102,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
   "Blood Rush": {
     base: {
       display: "Suffer your Clan Compulsion",
-      broadcast: "<PC> suffers the <COMPULSION_STARTED.name> Compulsion.",
+      broadcast: "<PC> draws their Clan Compulsion.",
       tts: { kind: "clanCompulsion" },
     },
     enhanced: {
       display: "Suffer a Storyteller-Chosen Compulsion",
-      broadcast: "<PC> suffers the <COMPULSION_STARTED.name> Compulsion.",
+      broadcast: "The Storyteller will choose the Compulsion <PC> suffers.",
       notice: "Choose the Compulsion <PC.fullName> suffers. The Storyteller Dashboard will need this choice to start it.",
     },
   },
@@ -314,13 +314,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "WP Reroll Link: <CHOSEN_PC.fullName>",
       broadcast: "When <PC> spends Willpower to reroll, <CHOSEN_PC.fullName> must also spend Willpower until the end of the next Session.",
       choice: "pc",
-      tts: { kind: "condition", durationOffset: 1, description: "Choose a coterie-mate. Until the end of the next Session, when you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PC.fullName>" },
+      tts: { kind: "condition", durationOffset: 1, description: "Choose a coterie-mate. Until the end of the next Session, when you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PC.key>" },
     },
     enhanced: {
       display: "WP Reroll Link: <CHOSEN_PCS[0].fullName> and <CHOSEN_PCS[1].fullName>",
       broadcast: "When <PC> spends Willpower to reroll, <CHOSEN_PCS[0].fullName> and <CHOSEN_PCS[1].fullName> must also spend Willpower until the end of the next Session.",
       choice: "twoPcs",
-      tts: { kind: "condition", durationOffset: 1, description: "Choose two coterie-mates. until the end of the next Session, whenever you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PCS[0].fullName>, WPRerollLink:<CHOSEN_PCS[1].fullName>" },
+      tts: { kind: "condition", durationOffset: 1, description: "Choose two coterie-mates. until the end of the next Session, whenever you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PCS[0].key>, WPRerollLink:<CHOSEN_PCS[1].key>" },
     },
   },
   "Immortal Clay": {
@@ -479,13 +479,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Reduce Project Rewards",
       broadcast: "The Scope of <PROJECT.title> is reduced by one. The Storyteller will revise its related rewards.",
-      notice: "Revise the Project rewards for <PROJECT.title> after its Scope changed from <OLD_SCOPE> to <NEW_SCOPE>.",
+      notice: "Review the rewards for <PROJECT.title> after reducing its Scope. If the Scope cannot go lower, rule on the reduction first.",
       project: { op: "reduceScope", target: "current" },
     },
     enhanced: {
       display: "Halve Project Scope and Reduce Rewards",
       broadcast: "The Scope of <PROJECT.title> is halved, rounded down. The Storyteller will revise its related rewards.",
-      notice: "Revise the Project rewards for <PROJECT.title> after its Scope changed from <OLD_SCOPE> to <NEW_SCOPE>.",
+      notice: "Review the rewards for <PROJECT.title> after halving its Scope. If the halved Scope is below the minimum, rule on the reduction first.",
       project: { op: "halveScope", target: "current" },
     },
   },
@@ -680,7 +680,7 @@ export function tableEffect(
       return { helper: "queueXP", effectData: { amount: effect.amount, note: title } };
     case "condition":
       return { helper: "queueConditions", effectData: {
-        title, durationOffset: effect.durationOffset, description: render(effect.description),
+        title, durationOffset: effect.durationOffset, description: render(face.broadcast || effect.description),
         mechanics: effect.mechanics ? render(effect.mechanics) : "",
         style: name.startsWith("The Beast") ? "theBeast" : "debilitation",
       } };

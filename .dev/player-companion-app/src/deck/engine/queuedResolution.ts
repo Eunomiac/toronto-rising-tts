@@ -1,10 +1,17 @@
 import { queueFace, tableEffect, type QueueChoice } from "./queueRules";
-import { otherPcs } from "./script";
 import { EMPTY_SHEET, statusDecision } from "./sheet";
 import type { CardInstance, DeckPrompt, GameState, QueuedEffect } from "./types";
 import type { Rng } from "./game";
 
 type Option = { id: string; label: string; vars?: Record<string, string> };
+
+const COTERIE = {
+  lordLucien: "Lord Lucien",
+  rashid: "Rashid",
+  aishe: "Aishe",
+  fomorach: "Fomórach",
+  blackCaesar: "Black Caesar",
+};
 
 const questions: Record<QueueChoice, string> = {
   condition: "Choose a Beast or Debilitation effect to clear.",
@@ -51,8 +58,12 @@ function options(g: GameState, choice: QueueChoice): Option[] {
       return names(best.kind === "tied" ? best.rows.map((row) => row.focus) : [best.focus], "CHOSEN_ADVANTAGE.focus");
     }
     case "pc":
-    case "twoPcs":
-      return names(otherPcs(g.target.playerLabel), "CHOSEN_PC.fullName");
+    case "twoPcs": {
+      const player = g.target.playerLabel.toLowerCase();
+      return Object.entries(COTERIE).flatMap(([id, label]) =>
+        player === label.toLowerCase() || player.startsWith(label.toLowerCase() + " ") ? [] :
+          [{ id, label, vars: { "CHOSEN_PC.fullName": label, "CHOSEN_PC.key": id } }]);
+    }
     case "conviction":
       return names(sheet.convictions, "CHOSEN_CONVICTION.name");
     case "tenet":
@@ -101,8 +112,14 @@ export function prepareQueuedResolution(
       if (automatic) answers = [automatic.id];
     }
     if (answers) {
-      answers.forEach((answer, i) => Object.assign(vars, pool.find((option) => option.id === answer)?.vars,
-        choice === "twoPcs" ? { [`CHOSEN_PCS[${i}].fullName`]: answer } : {}));
+      answers.forEach((answer, i) => {
+        const chosen = pool.find((option) => option.id === answer || option.label === answer);
+        Object.assign(vars, chosen?.vars);
+        if (choice === "twoPcs" && chosen) {
+          vars[`CHOSEN_PCS[${i}].fullName`] = chosen.label;
+          vars[`CHOSEN_PCS[${i}].key`] = chosen.id;
+        }
+      });
       if (text) vars["CHOSEN_NPC.fullName"] = answers[0] ?? "";
     } else if (!pendingManualChoice) {
       prompt = {
@@ -120,7 +137,9 @@ export function prepareQueuedResolution(
   const projectEffect = face.project;
   const projectId = projectEffect?.target === "chosen" ? answers?.[0] : project?.id;
   const notice = pendingManualChoice
-    ? questions[choice!]
+    ? (choice === "knownProject" && face.notice
+      ? render(face.notice.replace("<CHOSEN_PROJECT.title>", "a known NPC Project"))
+      : questions[choice!])
     : face.notice && render(face.notice);
   const entry: QueuedEffect = {
     id: card.publicId,

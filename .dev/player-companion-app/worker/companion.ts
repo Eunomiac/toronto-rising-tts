@@ -174,11 +174,11 @@ export default {
       return json(await response.json(), response.status);
     }
 
-    const ack = url.pathname.match(/^\/api\/sessions\/([^/]+)\/(?:ack|discard)$/);
+    const ack = url.pathname.match(/^\/api\/sessions\/([^/]+)\/(ack|discard)$/);
     if (ack && request.method === "POST") {
       if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
       const response = await registry(env).fetch(
-        new Request("https://registry/remove", {
+        new Request(ack[2] === "ack" ? "https://registry/ack" : "https://registry/remove", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: decodeURIComponent(ack[1] ?? "") }),

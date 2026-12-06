@@ -22,6 +22,7 @@ import {
 import type { CatalogCard, ClientRole, GameState, TargetRoll } from "../src/deck/engine/types";
 import { loadDeckSheet } from "./deckSheet";
 import { deckNoticeDrafts } from "./storytellerNotices";
+import { CHARACTER_LABEL, normalizeProjectStage, type SessionRecord } from "./sessions";
 import type { ClientMessage, DeckHelper, DeckHelperResult, GameIntent, ServerMessage } from "../src/deck/protocol";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
@@ -109,6 +110,20 @@ export class GameRoom extends Server<RoomEnv> {
     if (request.method === "GET" && new URL(request.url).pathname.endsWith("/host-meta")) {
       return this.handleHostMeta(request);
     }
+    if (request.method === "GET" && new URL(request.url).pathname.endsWith("/host-result")) {
+      if (!this.env.HOST_SECRET || request.headers.get("x-host-secret") !== this.env.HOST_SECRET) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (!this.game) return Response.json({ error: "Room not found" }, { status: 404 });
+      if (!this.game.ended) return Response.json({ error: "Game is still in progress" }, { status: 409 });
+      return Response.json({
+        target: this.game.target,
+        finalTotal: this.game.finalTotal,
+        adjustedMargin: totals(this.game).adjustedMargin,
+        effectsOnly: this.game.target.rollType === "launch" && this.meta?.sessionId !== this.name,
+        queue: this.game.play.queue,
+      });
+    }
     return new Response("Not found", { status: 404 });
   }
 
@@ -147,8 +162,35 @@ export class GameRoom extends Server<RoomEnv> {
       observerToken: string;
       sessionId: string;
     };
-    this.game = createGame(body.target, catalog, Math.random, this.name);
-    this.game.sheet = await loadDeckSheet(this.env, body.charKey || "", body.target.playerLabel);
+    const game = createGame(body.target, catalog, Math.random, this.name);
+    const registry = this.env.SessionRegistry.get(this.env.SessionRegistry.idFromName("registry-v3"));
+    const [sheet, response] = await Promise.all([
+      loadDeckSheet(this.env, body.charKey || "", body.target.playerLabel),
+      registry.fetch("https://registry/list"),
+    ]);
+    if (!response.ok) {
+      return Response.json({ error: "Could not load the Project list." }, { status: 502 });
+    }
+    game.sheet = sheet;
+    const { sessions } = await response.json() as { sessions: SessionRecord[] };
+    game.projects = sessions.flatMap((session) => {
+      const current = session.id === body.sessionId && body.target.rollType === "launch";
+      if (session.kind !== "project-launch" || !session.draft ||
+          (!current && normalizeProjectStage(session.stage) !== "ongoing")) return [];
+      return [{
+        id: session.id,
+        title: session.draft.title,
+        owner: CHARACTER_LABEL[session.charKey],
+        die: session.draft.projectDie,
+        dieMod: session.draft.projectDieModifier,
+        incrementNum: session.draft.incrementNum,
+        incrementUnit: session.draft.incrementUnit,
+        scope: session.draft.scope,
+        current,
+      }];
+    });
+    if (this.game) return Response.json({ error: "Room already initialized" }, { status: 409 });
+    this.game = game;
     this.meta = {
       stToken: body.stToken,
       playerToken: body.playerToken,
@@ -157,7 +199,7 @@ export class GameRoom extends Server<RoomEnv> {
       createdAt: Date.now(),
     };
     await this.persist();
-    return Response.json({ ok: true, view: publicView(this.game) });
+    return Response.json({ ok: true, view: publicView(game) });
   }
 
   async onConnect(conn: Connection, ctx: ConnectionContext) {
@@ -194,6 +236,7 @@ export class GameRoom extends Server<RoomEnv> {
           sessionId: this.meta.sessionId,
           roomId: this.name,
           finalTotal: this.game.finalTotal,
+          target: this.game.target,
           adjustedMargin: t.adjustedMargin,
           queue: this.game.play?.queue || [],
           notices: deckNoticeDrafts(this.game),
@@ -439,7 +482,7 @@ export class GameRoom extends Server<RoomEnv> {
         if (g.play?.locks.flip) throw new Error("Card flips are locked right now.");
         if (g.play?.prompt) throw new Error("Answer the prompt before flipping another card.");
         if (g.mode !== "stop") throw new Error("Cannot flip right now.");
-        const result = reveal(g, intent.cardId, catalog);
+        const result = reveal(g, intent.cardId, g.catalog ?? catalog);
         if (!result.ok) throw new Error("That card cannot be flipped.");
         break;
       }

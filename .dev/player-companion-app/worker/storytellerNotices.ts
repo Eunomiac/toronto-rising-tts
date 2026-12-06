@@ -18,15 +18,20 @@ const baseNotices: Readonly<Partial<Record<number, string>>> = {
 
 export function deckNoticeDrafts(game: GameState): NoticeDraft[] {
   const cards = new Map(Object.values(game.cards).map((card) => [card.publicId, card]));
-  return game.play.queue.flatMap((effect, index) => {
+  return game.play.queue.flatMap<NoticeDraft>((effect, index) => {
+    if (effect.postGame) {
+      const text = effect.postGame.notice;
+      return text ? [{ id: `${game.id}:${effect.id}:${index}`, text, literal: true }] : [];
+    }
     const card = cards.get(effect.id);
     if (!card || card.negated || effect.styles.includes("negated")) return [];
     const instruction = effect.effectData?.instruction;
+    const prompt = game.play.storytellerPrompts.find((entry) => entry.cardId === effect.id);
+    if (typeof instruction !== "string" && !prompt) return [];
     const tagged = typeof instruction === "string"
       ? instruction.match(/<STORYTELLER NOTICE:\s*"([^"]+)">/i)?.[1]
         ?? instruction.match(/<ST NOTE>\s*(?:"([^"]+)"|([^\n]+))/i)?.slice(1).find(Boolean)?.trim()
       : undefined;
-    const prompt = game.play.storytellerPrompts.find((entry) => entry.cardId === effect.id);
     const text = tagged || (!effect.styles.includes("enhanced") && baseNotices[card.index]) || prompt?.text;
     if (!text) return [];
     const chosenProject = text.includes("<CHOSEN_PROJECT.")

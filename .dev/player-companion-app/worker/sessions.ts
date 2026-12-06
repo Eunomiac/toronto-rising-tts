@@ -146,6 +146,7 @@ export type SessionRecord = {
   finalTotal: number | null;
   createdAt: number;
   storytellerNotices?: StorytellerNotice[];
+  awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
 };
 
 export type StorytellerNotice = {
@@ -814,16 +815,22 @@ export function publicForRole(
 }
 
 export function finishedSessions(list: readonly SessionRecord[]) {
-  return list
-    .filter((session) => session.status === "finished" && session.kind === "table-roll")
-    .map((session) => ({
+  return list.flatMap((session) => {
+    if (session.kind === "project-launch") {
+      return (session.awaitingDeckEffects ?? []).map((game) => ({
+        ...game, sessionId: game.roomId, charKey: session.charKey, kind: session.kind,
+      }));
+    }
+    if (session.status !== "finished") return [];
+    return [{
       sessionId: session.id,
       roomId: session.deckRoomId ?? session.id,
       charKey: session.charKey,
       kind: session.kind,
       subject: session.subject,
       finalTotal: session.finalTotal,
-    }));
+    }];
+  });
 }
 
 export function sortLibraryForPlayer(

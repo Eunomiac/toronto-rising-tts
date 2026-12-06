@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { checkAutoEnd, checkCategories, confirmEnd, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
-import { answerPlayerPrompt, applyProjectEffects } from "./effects";
+import { checkAutoEnd, checkCategories, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
+import { answerPlayerPrompt } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
+import catalogFile from "../../../public/data/catalog.json";
+import { immediateRule } from "./cardRules";
+import { queueFace } from "./queueRules";
+
+it("defines explicit resolution rules for every card in the Companion catalog", () => {
+  const missing = catalogFile.cards.filter((definition) => !immediateRule(definition) &&
+    !(queueFace(definition.name, "base") && queueFace(definition.name, "enhanced")));
+  expect(missing.map(({ name }) => name)).toEqual([]);
+});
 
 const rolls = {
   standard: true,
@@ -26,18 +35,6 @@ const pride = card({
   index: 1,
   name: "A Matter of Pride",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["queueTracker"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: '"A Matter of Pride: Aggravated WP Damage" | Deal one point of aggravated Willpower damage.',
-    baseBroadcast: '"A Matter of Pride: Lord Lucien suffers one point of aggravated Willpower damage."',
-    enhancedQueued: '"A Matter of Pride (Enhanced): Aggravated WP Damage" | Deal two points.',
-    enhancedBroadcast: '"A Matter of Pride (Enhanced): Lord Lucien suffers two points of aggravated Willpower damage."',
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const filler = card({ index: 40, name: "Powderkeg", rarity: "Very Common" });
@@ -46,18 +43,6 @@ const doom = card({
   index: 28,
   name: "Impending Doom",
   rarity: "Rare",
-  automation: {
-    helpers: ["cloneRares"],
-    isImmediate: true,
-    baseImmediate: "Add two copies of each Rare, then redeal face-down cards.",
-    enhancedImmediate: "Add two more copies of each Rare, then redeal face-down cards.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const target: TargetRoll = {
@@ -83,20 +68,20 @@ describe("queued effects", () => {
     const card = place(g, 1);
     reveal(g, card.publicId, g.catalog || []);
     expect(g.play.queue).toHaveLength(1);
-    expect(g.play.queue[0].listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
+    expect(g.play.queue[0].listDisplay).toBe("Suffer Aggravated Willpower Damage");
     expect(g.play.queue[0].broadcastMsg).toMatch(/one point/);
     card.enhanced = true;
     toggleEnhance(g, card.id);
     toggleEnhance(g, card.id);
     expect(g.play.queue).toHaveLength(1);
-    expect(g.play.queue[0].listDisplay).toMatch(/Enhanced/);
+    expect(g.play.queue[0].styles).toContain("enhanced");
     expect(g.play.queue[0].broadcastMsg).toMatch(/two points/);
     const value = card.value;
     toggleNegate(g, card.id);
     expect(card.value).toBe(value);
     expect(g.play.queue).toHaveLength(0);
     toggleNegate(g, card.id);
-    expect(g.play.queue[0]?.listDisplay).toMatch(/Enhanced/);
+    expect(g.play.queue[0]?.styles).toContain("enhanced");
   });
 });
 
@@ -133,76 +118,11 @@ describe("Impending Doom", () => {
   });
 });
 
-describe("project effects", () => {
-  it("steps the increment and records a rush without moving that project", () => {
-    const projects = [
-      { id: "p", title: "Watch", die: 8, dieMod: 0, incrementNum: 1, incrementUnit: "Weeks" },
-    ];
-    const next = applyProjectEffects(projects, [
-      {
-        id: "a",
-        isProjectEffect: true,
-        styles: ["base"],
-        listDisplay: "Breakthrough",
-        helper: "queueProjectMod",
-        effectData: { projectId: "p", op: "stepUnit" },
-      },
-      {
-        id: "b",
-        isProjectEffect: true,
-        styles: ["enhanced"],
-        listDisplay: "Crisis",
-        helper: "queueRush",
-        effectData: { projectId: "p" },
-      },
-    ]);
-    expect(next[0].incrementUnit).toBe("Days");
-    expect(next[0].die).toBe(8);
-    expect(projects[0].incrementUnit).toBe("Weeks");
-  });
-
-  it("applies project changes when the deck ends", () => {
-    const g = createGame(target, [filler, pride], () => 0);
-    g.projects = [{ id: "p", title: "Watch", die: 4, dieMod: 0, incrementNum: 1, incrementUnit: "Days" }];
-    g.play.queue = [
-      {
-        id: "x",
-        isProjectEffect: true,
-        styles: ["base"],
-        listDisplay: "halve",
-        helper: "queueProjectMod",
-        effectData: { projectId: "p", op: "halve" },
-      },
-    ];
-    confirmEnd(g);
-    expect(g.projects[0].die).toBe(2);
-  });
-});
-
-const faithText = `• LOCK UNTIL RESOLVED: "End Game"
-• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.
-• If this card is revealed in Slot #11 or Slot #12, end the game immediately.
-• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11.
-• When the player flips their next card, prompt them with the option to discard it.
-• If there are ten or more Complications face-up on the board, end the game immediately.`;
-
 const faith = card({
   index: 18,
   name: "Faith",
   rarity: "Common",
   value: 0,
-  automation: {
-    helpers: ["endGame", "forceAvailableCard", "lock", "defer", "promptOnFlip", "discardCard", "enhanceCard", "unlock", "unDefer"],
-    isImmediate: true,
-    baseImmediate: faithText,
-    enhancedImmediate: "• If the player chose to keep the card, Enhance it.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const buzz = card({
@@ -210,32 +130,10 @@ const buzz = card({
   name: "Buzzkill",
   rarity: "Common",
   value: 0,
-  automation: {
-    helpers: ["capMargin", "endGame"],
-    isImmediate: true,
-    baseImmediate: "Cap the adjusted margin of the Deck of Complications game to a maximum of +0.",
-    enhancedImmediate: "Cap the adjusted margin to a maximum of +0 AND immediately end the Deck of Complications game.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const ruleOfThree = card({
   ...faith, index: 60, name: "The Rule of Three",
-  automation: {
-    ...faith.automation!,
-    baseImmediate: [
-      '• LOCK UNTIL RESOLVED: "End Game"',
-      '• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.',
-      '• When the player has flipped three cards, prompt them to discard two of them.',
-      '• Enhance the card they keep.',
-    ].join("\n"),
-    enhancedImmediate: "• When the player has flipped two Complications, prompt them to discard one of them.",
-  },
 });
 
 function putInSlot(g: ReturnType<typeof createGame>, index: number, slot: number) {
@@ -289,7 +187,7 @@ describe("revised queued effects", () => {
   const plain = card({ index: 200, name: "Plain card", rarity: "Very Common" });
 
   it("queues the Enhanced Willpower damage privately", () => {
-    const catalog = [plain, { ...pride, automation: undefined }];
+    const catalog = [plain, pride];
     const g = createGame(target, catalog, () => 0);
     const source = place(g, pride.index);
     g.enhanceNext = true;
@@ -327,7 +225,7 @@ describe("revised queued effects", () => {
 
   it("reverses a repeated effect independently from the original after a save and reload", () => {
     const unfinished = card({ index: 65, name: "Unfinished Business", rarity: "Rare" });
-    const catalog = [plain, { ...pride, automation: undefined }, unfinished];
+    const catalog = [plain, pride, unfinished];
     let g = createGame(target, catalog, () => 0.4);
     const original = place(g, pride.index);
     const repeat = putInSlot(g, unfinished.index, 2);
@@ -364,7 +262,7 @@ describe("board refresh and automatic sealing", () => {
     expect(g.ended).toBe(false);
     expect(answerPlayerPrompt(g, flipIds.slice(0, 2).join("\n"), () => 0)).toBe(true);
     expect(survivor.enhanced).toBe(true);
-    expect(g.play.queue[0]?.listDisplay).toMatch(/Enhanced/);
+    expect(g.play.queue[0]?.styles).toContain("enhanced");
     expect(g.ended).toBe(true);
   });
 
@@ -447,18 +345,6 @@ const rocky = card({
   name: "Rocky Start",
   rarity: "Common",
   value: 1,
-  automation: {
-    helpers: ["discardCard", "revalueCard"],
-    isImmediate: true,
-    baseImmediate: "• If this is NOT the first Complication flipped by the player, immediately discard it.",
-    enhancedImmediate: "• Revalue this Complication to -4.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("instant cards", () => {
@@ -479,7 +365,7 @@ describe("instant cards", () => {
     expect(g.play.queue).toHaveLength(0);
     answerPlayerPrompt(g, "keep");
     expect(g.play.prompt).toBeNull();
-    expect(g.play.queue[0]?.listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
+    expect(g.play.queue[0]?.listDisplay).toBe("Suffer Aggravated Willpower Damage");
     expect(g.play.locks.endGame).toBe(false);
   });
 
@@ -510,40 +396,12 @@ const breakthrough = card({
   index: 8,
   name: "Breakthrough",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getActiveProjects", "promptPlayer", "queueProjectMod"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `**IF there are no active PC Projects**
-(Queue nothing.)
-
-**ELSE**
-"Breakthrough: Accelerate PC Project" | <PLAYER PROMPT> "Choose a PC Project:" <BUTTON-ROW: Active PC Projects> <THEN> Reduce that Project's increment.`,
-    baseBroadcast: `"Breakthrough: <PC> advanced <PROJECT TITLE>."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const bus = card({
   index: 64,
   name: "Under the Bus",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getOtherPcs", "promptPlayer", "queueNote"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Under the Bus: Complication for a Coterie-Mate" | <PLAYER PROMPT:OTHER PC> "Choose another coterie-mate:" <BUTTON-ROW: Other PCs> <THEN> That coterie-mate draws a Complication.`,
-    baseBroadcast: `"Under the Bus: <OTHER PC> will draw a Complication."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("queue text", () => {
@@ -559,7 +417,7 @@ describe("queue text", () => {
     const g = createGame(target, [filler, bus], () => 0);
     const opened = place(g, 64);
     reveal(g, opened.publicId, g.catalog || []);
-    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus: Complication for a Coterie-Mate");
+    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus");
     expect(g.play.prompt?.input).toBe("select");
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
       "Rashid",
@@ -567,8 +425,8 @@ describe("queue text", () => {
       "Fomórach",
       "Black Caesar",
     ]);
-    answerPlayerPrompt(g, "Rashid");
-    expect(g.play.queue[0]?.broadcastMsg).toBe("Under the Bus: Rashid will draw a Complication.");
+    answerPlayerPrompt(g, "rashid");
+    expect(g.play.queue[0]?.broadcastMsg).toBe("Rashid will draw and resolve a zero-value Complication in Tabletop Simulator.");
     expect(g.play.prompt).toBeNull();
   });
 });
@@ -577,65 +435,18 @@ const guilt = card({
   index: 27,
   name: "Guilt By Association",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getStatusAdvantages", "promptPlayer", "queueConditions"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `**IF <PC> has no Status Advantages**
-(Queue nothing.)
-
-**IF one Status Advantage is strictly highest**
-"Guilt By Association: −1 Status" | Apply Base CONDITION to that Status Advantage.
-
-**IF several Status Advantages are tied for highest**
-"Guilt By Association: −1 Status" | <PLAYER PROMPT:STATUSFOCUS> "Which Status Advantage is reduced?" <BUTTON-ROW: <PC>'s tied Status Advantages> <THEN> Apply Base CONDITION to the chosen Advantage.`,
-    baseBroadcast: `**IF <PC> has no Status Advantages**
-(Broadcast nothing.)
-
-**ELSE**
-"Guilt By Association: <PC>'s Status (<STATUSFOCUS>) is reduced by one until the end of Session <SESSION NUM>."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "StatMod:Status:<STATUSFOCUS>:-1",
-    enhancedMechanics: "StatMod:Status:<STATUSFOCUS>:-2",
-  },
 });
 
 const clay = card({
   index: 32,
   name: "Immortal Clay",
   rarity: "Rare",
-  automation: {
-    helpers: ["getConvictions", "getChronicleTenets", "promptPlayer"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Immortal Clay: Discard a Conviction" | <PLAYER PROMPT> "Choose a Conviction to discard:" <DROPDOWN: <PC>'s Convictions>`,
-    baseBroadcast: `"Immortal Clay: <PC> discards the Conviction <CONVICTION>."`,
-    enhancedQueued: `"Immortal Clay (Enhanced): Discard a Tenet" | <PLAYER PROMPT> "Choose a Chronicle Tenet to discard:" <DROPDOWN: Chronicle Tenets>`,
-    enhancedBroadcast: `"Immortal Clay (Enhanced): The Chronicle Tenet <TENET> is discarded."`,
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const block = card({
   index: 36,
   name: "Mental Block",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getDisciplines", "promptPlayer"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Mental Block: Blocked Power" | <PLAYER PROMPT> "Choose a Discipline Power you cannot use:" <BUTTON-ROW: <PC>'s Discipline Powers>`,
-    baseBroadcast: "",
-    enhancedQueued: `"Mental Block (Enhanced): Blocked Discipline" | <PLAYER PROMPT> "Choose a Discipline you cannot use:" <BUTTON-ROW: <PC>'s Disciplines>`,
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("character lists", () => {
@@ -653,9 +464,9 @@ describe("character lists", () => {
     const opened = place(g, 27);
     reveal(g, opened.publicId, g.catalog || []);
     expect(g.play.prompt).toBeNull();
-    expect(g.play.queue[0]?.listDisplay).toBe("Guilt By Association: −1 Status");
+    expect(g.play.queue[0]?.listDisplay).toBe("−1 Status: Clan Malkavian");
     expect(g.play.queue[0]?.broadcastMsg).toBe(
-      "Guilt By Association: Lord Lucien's Status (Clan Malkavian) is reduced by one until the end of Session <SESSION NUM>.",
+      "Lord Lucien's Status (Clan Malkavian) is reduced by one until the end of the Session after next.",
     );
     expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Malkavian:-1");
   });

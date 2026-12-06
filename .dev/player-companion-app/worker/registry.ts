@@ -1,5 +1,6 @@
 import { replaceProjectSessions } from "./projectDebugFixtures";
 import { createStorytellerNotice, type NoticeDraft } from "./storytellerNotices";
+import type { QueuedEffect } from "../src/deck/engine/types";
 import {
   addSession,
   applyComplicationsFinish,
@@ -9,9 +10,42 @@ import {
   removeSession,
   updateSession,
   type SessionRecord,
+  type TableRollSubject,
 } from "./sessions";
 
 type FinishNotice = ReturnType<typeof finishedSessions>[number];
+
+const INCREMENT_UNITS = ["days", "weeks", "fortnights", "months", "seasons", "years", "decades"] as const;
+
+function applyQueuedProjectEffects(sessions: SessionRecord[], queue: QueuedEffect[]): SessionRecord[] {
+  const changed = new Map<string, SessionRecord>();
+  for (const entry of queue) {
+    const effect = entry.postGame?.project;
+    if (!effect) continue;
+    const session = changed.get(effect.id) ?? sessions.find((row) => row.id === effect.id);
+    if (!session?.draft || session.status !== "open") continue;
+    const draft = { ...session.draft };
+    switch (effect.op) {
+      case "addDie": draft.projectDie += effect.amount ?? 0; break;
+      case "halveDie": draft.projectDie = Math.floor(draft.projectDie / 2); break;
+      case "stepUnit": {
+        const position = draft.incrementUnit ? INCREMENT_UNITS.indexOf(draft.incrementUnit) : -1;
+        if (position > 0) draft.incrementUnit = INCREMENT_UNITS[position - 1]!;
+        break;
+      }
+      case "multiplyIncrement": draft.incrementNum *= effect.amount ?? 1; break;
+      case "reduceScope":
+      case "halveScope": {
+        if (draft.scope == null) break;
+        const next = effect.op === "reduceScope" ? draft.scope - 1 : Math.floor(draft.scope / 2);
+        if (next >= 1) draft.scope = next;
+        break;
+      }
+    }
+    changed.set(session.id, { ...session, draft });
+  }
+  return sessions.map((session) => changed.get(session.id) ?? session);
+}
 
 /**
  * Session list storage. Public join shaping (`publicSessions`) runs in the Worker
@@ -79,6 +113,8 @@ export class SessionRegistryV2 implements DurableObject {
         finalTotal?: number | null;
         adjustedMargin?: number | null;
         notices?: NoticeDraft[];
+        queue?: QueuedEffect[];
+        target?: TableRollSubject;
       };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
       const before = await this.read();
@@ -92,10 +128,17 @@ export class SessionRegistryV2 implements DurableObject {
             (body.roomId && existing.deckRoomId && body.roomId !== existing.deckRoomId)) {
           return Response.json({ ok: true, session: existing });
         }
-        const resolved = applyComplicationsFinish(existing, {
+        const updated = applyQueuedProjectEffects(before, body.queue ?? []);
+        const current = updated.find((session) => session.id === existing.id) ?? existing;
+        const resolved = applyComplicationsFinish(current, {
           complicationsTotal: body.finalTotal ?? null,
           adjustedMargin: body.adjustedMargin ?? null,
         });
+        if (body.target && body.roomId && body.queue?.some((entry) => entry.effectData)) {
+          resolved.awaitingDeckEffects = [...(existing.awaitingDeckEffects ?? []), {
+            roomId: body.roomId, finalTotal: body.finalTotal ?? null, subject: body.target,
+          }];
+        }
         if (body.notices?.length) {
           const createdAt = Date.now();
           const notices = body.notices.flatMap((draft) => {
@@ -104,18 +147,19 @@ export class SessionRegistryV2 implements DurableObject {
           });
           resolved.storytellerNotices = [...(existing.storytellerNotices ?? []), ...notices];
         }
-        const list = updateSession(before, body.sessionId, resolved);
+        const list = updateSession(updated, body.sessionId, resolved);
         await this.ctx.storage.put("sessions", list);
+        const finished = finishedSessions(list).find((session) => session.roomId === body.roomId);
+        if (finished) this.broadcast(finished);
         return Response.json({ ok: true, session: resolved });
       }
 
       const already = existing.status === "finished";
-      const list = finishSession(before, body.sessionId, body.finalTotal ?? null);
+      if (already) return Response.json({ ok: true });
+      const list = finishSession(applyQueuedProjectEffects(before, body.queue ?? []), body.sessionId, body.finalTotal ?? null);
       await this.ctx.storage.put("sessions", list);
-      if (!already) {
-        const notice = finishedSessions(list).find((session) => session.sessionId === body.sessionId);
-        if (notice) this.broadcast(notice);
-      }
+      const notice = finishedSessions(list).find((session) => session.sessionId === body.sessionId);
+      if (notice) this.broadcast(notice);
       return Response.json({ ok: true });
     }
 
@@ -139,6 +183,19 @@ export class SessionRegistryV2 implements DurableObject {
       if (!session) return Response.json({ error: "Unknown project" }, { status: 404 });
       const notices = (session.storytellerNotices ?? []).filter((notice) => notice.id !== body.noticeId);
       await this.ctx.storage.put("sessions", updateSession(before, session.id, { storytellerNotices: notices }));
+      return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/ack") {
+      const { sessionId } = await request.json() as { sessionId: string };
+      const before = await this.read();
+      const project = before.find((row) => row.awaitingDeckEffects?.some((game) => game.roomId === sessionId));
+      if (project) {
+        const awaitingDeckEffects = project.awaitingDeckEffects?.filter((game) => game.roomId !== sessionId);
+        await this.ctx.storage.put("sessions", updateSession(before, project.id, { awaitingDeckEffects }));
+      } else if (before.some((row) => row.id === sessionId && row.kind === "table-roll")) {
+        await this.ctx.storage.put("sessions", removeSession(before, sessionId));
+      }
       return Response.json({ ok: true });
     }
 

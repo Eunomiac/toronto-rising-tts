@@ -154,7 +154,7 @@ function noteWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rn
     });
   }
   if (step.alsoRandomEnhance) {
-    const extra = enhanceRandomOther(g, [step.sourceId, ...step.seen], catalog, rng);
+    const extra = enhanceRandomCard(g, step.sourceId, [step.sourceId, ...step.seen], catalog, rng);
     cardEffects(g, step.sourceId).enhancedTargets = extra ? [extra] : [];
   }
   const defer = step.defer;
@@ -162,13 +162,14 @@ function noteWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rn
   return defer;
 }
 
-function enhanceRandomOther(g: GameState, skip: string[], catalog: CatalogCard[], rng: Rng, version: "base" | "enhanced" = "enhanced") {
-  const pool = faceUpIds(g).filter((id) => !skip.includes(id) && g.cards[id] && !g.cards[id].enhanced && !g.cards[id].negated);
-  if (!pool.length) return;
+function enhanceRandomCard(
+  g: GameState, sourceId: string, excluded: string[], catalog: CatalogCard[], rng: Rng,
+  version: "base" | "enhanced" = "enhanced",
+) {
+  const pool = faceUpIds(g).filter((id) => !excluded.includes(id) && !g.cards[id]?.enhanced);
   const id = selectRandomCard(g, pool, rng);
-  const chosen = id ? g.cards[id] : undefined;
-  if (!id || !chosen) return;
-  applyCardContribution(g, skip[0]!, id, { enhanced: true }, version);
+  if (!id) return;
+  applyCardContribution(g, sourceId, id, { enhanced: true }, version);
   if (g.play.sequence || g.play.prompt) (g.play.pendingResolutions ??= []).push({ cardId: id, reconcileOnly: true });
   else reconcileCardEffects(g, id, catalog, rng);
   return id;
@@ -304,10 +305,11 @@ export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[]
       return true;
     }
     if (step.extraRandom) {
-      const first = enhanceRandomOther(g, [step.sourceId], catalog, rng, "base");
+      const wasEnhanced = g.cards[step.sourceId]?.enhanced;
+      const first = enhanceRandomCard(g, step.sourceId, [], catalog, rng, "base");
       if (first) cardEffects(g, step.sourceId).baseTargets = [first];
-      if (g.cards[step.sourceId]?.enhanced) {
-        const second = enhanceRandomOther(g, [step.sourceId, ...(first ? [first] : [])], catalog, rng, "enhanced");
+      if (wasEnhanced) {
+        const second = enhanceRandomCard(g, step.sourceId, first ? [first] : [], catalog, rng, "enhanced");
         if (second) cardEffects(g, step.sourceId).enhancedTargets = [second];
       }
     }
@@ -382,12 +384,12 @@ export function applyEffectVersion(g: GameState, cardId: string, catalog: Catalo
       (play(g).pendingResolutions ??= []).push({ cardId, enhancedWatch: true });
     }
     if (rule.watch.extraRandom && !effect.enhancedTargets && effect.baseTargets) {
-      const extra = enhanceRandomOther(g, [cardId, ...effect.baseTargets], catalog, rng, "enhanced");
+      const extra = enhanceRandomCard(g, cardId, [cardId, ...effect.baseTargets], catalog, rng, "enhanced");
       effect.enhancedTargets = extra ? [extra] : [];
     }
   }
   if (rule.kind === "board" && rule.action === "gamble" && effect.baseTargets && !effect.enhancedTargets) {
-    const extra = enhanceRandomOther(g, [cardId, ...effect.baseTargets], catalog, rng, "enhanced");
+    const extra = enhanceRandomCard(g, cardId, effect.baseTargets, catalog, rng, "enhanced");
     effect.enhancedTargets = extra ? [extra] : [];
   }
 
