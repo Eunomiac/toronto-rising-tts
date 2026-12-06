@@ -254,7 +254,7 @@ function GlobalOpenPlayerDiceTrayForRoll(params)
 end
 
 --- Coupled roll physical prep for a PC seat: bag visibility, drawer, auto-spawn (staggered one frame).
--- Timing: player initiator at SETUP; storyteller initiator at PRE_ROLL (openRoll); locked Remorse at initiate.
+-- Timing: player Standard and skip-setup types at initiate (PRE_ROLL); other player initiators at SETUP; storyteller initiator at PRE_ROLL (openRoll).
 -- @param params table  { color: string }
 function GlobalResolveRollPhysicalPrep(params)
     if type(params) ~= "table" or type(params.color) ~= "string" then

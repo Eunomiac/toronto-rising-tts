@@ -64,7 +64,8 @@ Classification requires an effective difficulty (`resolveClassificationDifficult
 
 | Roll type | Classifies without ST difficulty? |
 | --- | --- |
-| **Standard**, **Werewolf** | Yes — implicit difficulty **1**, margin hidden (TOR-163) |
+| **Werewolf** | Yes — implicit difficulty **1**, margin hidden (TOR-163) |
+| **Standard** | The player panel can show a success count (implicit **1**, margin hidden), but Confirm and the table announcement wait until a difficulty is declared (0 counts as "no difficulty") |
 | **Simple Check**, dedicated **Rouse** / **Remorse** / **Frenzy** | Yes — dedicated classifiers |
 | **Discipline**, **Willpower**, **Humanity**, **Launch**, **Goal** | **No** — if ST never sets difficulty, `active.result` stays nil |
 

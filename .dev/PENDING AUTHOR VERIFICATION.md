@@ -31,6 +31,10 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-833 — Player Standard rolls can be thrown before a difficulty
+
+**How to verify:** Save & Play. As a player, click the Normal dice bag to start a Standard roll before the Storyteller picks a difficulty. Add dice, turn on Blood Surge if you want, add a Rouse check, and roll. Take Half should stay grey until a difficulty is set, and it should stay off entirely while Blood Surge is on. The big result announcement should not appear. On the Storyteller Dashboard, set a difficulty for that roll. If the dice are already down, the win or failure should be scored against that number. If Willpower reroll is still available, the announcement waits until you confirm or finish the reroll. If nothing is left to decide, the announcement should come up on its own. Start another Standard roll, set the difficulty before throwing, and confirm Take Half is usable as long as Blood Surge is off.
+
 #### 🟡 TOR-832 — Apply the web Deck of Complications queue in TTS
 
 > **Agent-assessment note:** The local Worker and Dashboard passed the finished-game handoff. The Lua test applied Willpower damage and XP once, even when a partially applied result was retried.

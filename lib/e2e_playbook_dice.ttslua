@@ -85,7 +85,7 @@ Playbook.steps = {
         },
     -- step 2
         {
-          function() rollConfirm("Brown", { phase = "setup", active = { pool = { normal = 1, hunger = 4 } } }) end,
+          function() rollConfirm("Brown", { phase = "preRoll", active = { pool = { normal = 1, hunger = 4 } } }) end,
           function()
             M.setCamera("ALL", "rollBrown")
             printHeader("[HUMAN] Right-click Normal bag 2 times (removes 1 Normal, then 1 Hunger)", 3)
@@ -259,14 +259,22 @@ Playbook.steps = {
             })
           end,
           function() M.setCamera("ALL", "rollBrown") end,
-          function() rollForceConfirm("Brown") end,
+          function()
+            -- Dice are down, but a Standard roll does not announce until a difficulty exists.
+            rollForceConfirm("Brown")
+            rollE2eExpectBroadcast({ color = "Brown", visible = false })
+          end,
+          function()
+            RC.setDifficulty("Brown", 2)
+            rollForceConfirm("Brown")
+          end,
           function()
             rollE2eExpectBroadcast({
               color = "Brown",
               visible = true,
-              resultClass = "Win",
+              resultClass = "Failure",
               successes = 1,
-              marginAbsent = true,
+              margin = -1,
             })
           end,
           function() printHeader("", 2) end,
@@ -513,11 +521,14 @@ Playbook.steps = {
           end,
           function() M.setCamera("ALL", "rollBrown") end,
           function() printHeader("", 2) end,
-          function() printHeader("H1b - Take Half, no ST difficulty", 2) end,
+          function() printHeader("H1b - Take Half waits for a difficulty", 2) end,
           rollCancelAll,
           function()
             rollTestNoDiff("Brown", C.RollType.STANDARD, "E2E H1b no diff", 0)
             rollE2eSetPoolAndSpawn("Brown", 4, 0)
+            RC.takeHalf("Brown")
+            rollConfirm("Brown", { phase = "preRoll", active = { tookHalf = false } })
+            RC.setDifficulty("Brown", 4)
             RC.takeHalf("Brown")
             rollConfirm("Brown", { noActive = true })
           end,
@@ -525,9 +536,9 @@ Playbook.steps = {
             rollE2eExpectBroadcast({
               color = "Brown",
               visible = true,
-              resultClass = "Win",
+              resultClass = "Failure",
               successes = 2,
-              marginAbsent = true,
+              margin = -2,
             })
           end,
           function()
@@ -537,11 +548,14 @@ Playbook.steps = {
     -- step 7
         {
           function() printHeader("", 2) end,
-          function() printHeader("H1c - Take Half, zero successes (pool 1)", 2) end,
+          function() printHeader("H1c - Take Half, zero successes, after difficulty", 2) end,
           rollCancelAll,
           function()
             rollTestNoDiff("Brown", C.RollType.STANDARD, "E2E H1c zero half", 0)
             rollE2eSetPoolAndSpawn("Brown", 1, 0)
+            RC.takeHalf("Brown")
+            rollConfirm("Brown", { phase = "preRoll", active = { tookHalf = false } })
+            RC.setDifficulty("Brown", 1)
             RC.takeHalf("Brown")
             rollConfirm("Brown", { noActive = true })
           end,
@@ -551,7 +565,7 @@ Playbook.steps = {
               visible = true,
               resultClass = "Total Failure",
               successes = 0,
-              marginAbsent = true,
+              margin = -1,
             })
           end,
           function() printHeader("", 2) end,
@@ -595,7 +609,7 @@ Playbook.steps = {
             })
           end,
           function() printHeader("", 2) end,
-          function() printHeader("H2b - Take Half + rouse, no ST difficulty", 2) end,
+          function() printHeader("H2b - Take Half + rouse waits for a difficulty", 2) end,
           rollCancelAll,
           function()
             rollTestNoDiff("Brown", C.RollType.STANDARD, "E2E H2b no diff rouse", 0)
@@ -605,6 +619,9 @@ Playbook.steps = {
           rollE2eWaitForDiceTray,
           function()
             rollE2ePrepareRollRelease("Brown")
+            RC.takeHalf("Brown")
+            rollConfirm("Brown", { phase = "preRoll", active = { takeHalfAwaitingRouse = false } })
+            RC.setDifficulty("Brown", 1)
             RC.takeHalf("Brown")
             rollConfirm("Brown", { phase = "rolling", active = { takeHalfAwaitingRouse = true } })
           end,
@@ -623,7 +640,7 @@ Playbook.steps = {
               visible = true,
               resultClass = "Win",
               successes = 2,
-              marginAbsent = true,
+              margin = 1,
             })
           end,
           function() M.setCamera("ALL", "rollBrown") end,
@@ -839,7 +856,7 @@ Playbook.steps = {
           function() rollTest("Brown", 2, C.RollType.STANDARD, "E2E J2 Surge compound", { hunger = 0, skipOpen = true }) end,
           function()
             M.setCamera("ALL", "rollBrown")
-            printHeader("[HUMAN] Left-click Hunger bag 1 time (SETUP / Awaiting Storyteller — Open is automated next)", 3)
+            printHeader("[HUMAN] Left-click Hunger bag 1 time (roll is already open — Blood Surge)", 3)
           end
         },
     -- step 13
@@ -847,14 +864,10 @@ Playbook.steps = {
           rollE2eWaitForDiceTray,
           function()
             rollConfirm("Brown", {
-              phase = "setup",
+              phase = "preRoll",
               meta = { bloodSurgeActive = true },
               pool = { bloodSurgeRouse = 1, normal = 2, hunger = 0 },
             })
-          end,
-          function()
-            -- skipOpen left roll in SETUP for bag surge; settle needs PRE_ROLL (TOR-355).
-            rollE2eOpenRoll("Brown")
           end,
           function()
             return rollE2eSettlePresetCheck("Brown", { normal = { 7, 7 }, bloodSurgeRouse = { 4 } }, { skipSpawn = true })
@@ -967,8 +980,8 @@ Playbook.steps = {
         {
           function()
             rollConfirm("Brown", {
-              phase = "setup",
-              active = { rollType = C.RollType.STANDARD, batonHolder = "storyteller" },
+              phase = "preRoll",
+              active = { rollType = C.RollType.STANDARD, batonHolder = "player" },
             })
             rollCancel("Brown")
           end,
@@ -978,7 +991,7 @@ Playbook.steps = {
           function()
             rollE2eSeatPrep("Brown")
             M.setCamera("ALL", "rollBrown")
-            printHeader("[HUMAN] Left-click Normal bag 2 times (SETUP — do not Open)", 3)
+            printHeader("[HUMAN] Left-click Normal bag 2 times (roll is already open)", 3)
           end
         },
     -- step 20
@@ -991,7 +1004,7 @@ Playbook.steps = {
             -- Re-seat after any ST-dash glance; bags are seat-gated (same class as K1b).
             rollE2eSeatPrep("Brown")
             M.setCamera("ALL", "rollBrown")
-            printHeader("[HUMAN] Left-click Normal bag 2 times, then right-click Normal bag 1 time (SETUP — do not Open)", 3)
+            printHeader("[HUMAN] Left-click Normal bag 2 times, then right-click Normal bag 1 time", 3)
           end
         },
     -- step 21
@@ -1103,23 +1116,22 @@ Playbook.steps = {
             rollCancel("Brown")
           end,
           function() printHeader("", 2) end,
-          function() printHeader("K2i - SETUP: hunger bag on, ROLL greyed until ST Open", 2) end,
+          function() printHeader("K2i - Player Standard is open; Take Half waits for difficulty", 2) end,
           function() rollCancel("Brown") end,
           function()
             rollTest("Brown", 2, C.RollType.STANDARD, "E2E K2i setup ui", { hunger = 0, skipOpen = true })
             rollE2eConfirmBagEnabled("Brown", "hunger", true)
-            rollConfirm("Brown", { phase = "setup" })
+            rollConfirm("Brown", { phase = "preRoll", active = { batonHolder = "player" } })
           end,
           function()
             rollE2eSeatPrep("Brown")
             M.setCamera("ALL", "rollBrown")
-            printHeader("[HUMAN] SETUP: 'Continue Assembling — Awaiting Storyteller'; ROLL grey/disabled; Hunger bag adds pool die", 3)
+            printHeader("[HUMAN] PRE_ROLL, difficulty already set: ROLL stays grey until the pool has dice; Hunger bag toggles Blood Surge", 3)
           end
         },
     -- step 28
         {
           function()
-            rollE2eOpenRoll("Brown")
             rollE2eConfirmBagEnabled("Brown", "hunger", true)
             rollConfirm("Brown", { phase = "preRoll" })
           end,
@@ -1233,20 +1245,20 @@ Playbook.steps = {
           function() printHeader("", 1) end,
           function() print("") end,
           function() printHeader("Dice E2E: SUITE L - Baton passing and permanent automation", 1) end,
-          function() printHeader("L1a - Setup: baton with storyteller", 2) end,
+          function() printHeader("L1a - Player Standard opens with the player", 2) end,
           function() rollCancel("Brown") end,
           function()
             RC.initiateRoll("Brown", { rollType = C.RollType.STANDARD, label = "E2E Baton" })
             rollConfirm("Brown", {
-              phase = "setup",
-              active = { batonHolder = "storyteller" },
+              phase = "preRoll",
+              active = { batonHolder = "player", difficulty = { present = false } },
             })
           end,
           function() printHeader("", 2) end,
-          function() printHeader("L1b - Open roll: baton to player", 2) end,
+          function() printHeader("L1b - Difficulty enables Take Half", 2) end,
           function()
             M.setCamera("ALL", "rollBrown")
-            printHeader("[HUMAN] ST: Set difficulty 2 on dashboard for Brown, then click Open roll", 3)
+            printHeader("[HUMAN] ST: Set difficulty 2 on the dashboard for Brown. Take Half should light up if the pool has dice and Blood Surge is off.", 3)
           end
         },
     -- step 35

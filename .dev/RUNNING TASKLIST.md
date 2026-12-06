@@ -66,6 +66,7 @@ _No active Focus item. TOR-769 has shipped the seats-build follow-up and is awai
 
 ## Dice Roller
 
+- [x] **Player Standard rolls can be thrown before a difficulty:** The player builds the pool, including Blood Surge and Rouse checks, and can roll immediately. Take Half stays grey until a difficulty is set (and stays off if Blood Surge is on). The table announcement waits too. Setting the difficulty scores dice that are already down and announces when nothing else is left for the player. Pending Save & Play. _(TOR-833)_
 - [x] **Restore dice bag and signal candle clicks after seating:** Repeated parking preserves the active click state. New dice appear directly in the pool so they cannot hover over the Standard bag's click target. Pending Save & Play and verification with a connected player. _(TOR-761)_
 - [x] **Blood Surge Rouse no longer blocks other Rouse checks at Hunger 4:** Blood Surge Rouse is tracked independently from manual and Oblivion Rouse checks. Manual Rouse and Oblivion Rouse remain mutually exclusive, and Hunger 5 still blocks voluntary Rouse-family actions. Pending Save & Play. _(TOR-758)_
 - [x] **Staged NPC steps to the Storyteller dice tray:** Outside Scatter, when the Storyteller rolls for an NPC standing on the stage, that figurine and spotlight walk to the drawer's X, the Center group's stand height, and just in front of the Center spot (SPOTLIGHT) while the tray is up, then walk back (including their original height) when the roll is cleared. Seated NPCs and Scatter rolls are unchanged. Pending Save & Play. _(TOR-738)_

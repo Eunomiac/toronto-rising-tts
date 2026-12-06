@@ -357,6 +357,9 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
   const charKey = useWorldState().seats?.seats.find((row) => row.kind === "pc" && row.seat === color)?.charKey;
   const style = { "--seat-color": SEAT_ACCENT[color] ?? "#888" } as CSSProperties;
   const setup = roll.phase === "setup";
+  const difficultyUnset = roll.difficulty == null;
+  const standardWaiting = !roll.done && difficultyUnset && roll.rollType === "standard"
+    && (roll.phase === "preRoll" || roll.phase === "rolling" || roll.phase === "postRoll");
   const resolved = roll.phase === "resolved";
   const waiting = pendingText(roll.pending);
   const title = roll.done
@@ -460,7 +463,11 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
         <Difficulty
           value={roll.difficulty}
           editable={!roll.done && !roll.canModifyPool && !resolved}
-          title={setup ? "Pick a difficulty to approve the roll and open it to the player" : "Difficulty"}
+          title={setup
+            ? "Pick a difficulty to approve the roll and open it to the player"
+            : standardWaiting
+              ? "Set the difficulty. Take Half and the table announcement wait for it."
+              : "Difficulty"}
           highlight={highlight}
           onPick={(value) => {
             onDifficulty();
@@ -474,6 +481,13 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
         <div className="roll-sub">No difficulties in that NPC's Stats.</div>
       )}
       {waiting && <div className="roll-sub warn">{waiting}</div>}
+      {standardWaiting && (
+        <div className="roll-sub warn">
+          {roll.phase === "preRoll"
+            ? "The player can roll now. Take Half and the announcement wait for a difficulty."
+            : "Set a difficulty to score this roll and announce it."}
+        </div>
+      )}
     </RollCard>
   );
 };

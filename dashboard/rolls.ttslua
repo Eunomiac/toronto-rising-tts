@@ -10,7 +10,10 @@
   PC rolls (field `color` = PC seat):
     initiate      color, rollType       start a Storyteller-initiated roll (waits in setup)
     difficulty    color, value          set the difficulty; on a roll still in setup this also opens it
-                                        to the player (the dashboard's approval)
+                                        to the player. A player-started Standard roll is already open:
+                                        Take Half and the table announcement wait for this number, and
+                                        dice that are already down are scored (and announced, when
+                                        nothing else is left for the player) as soon as it arrives
     rollType      color, rollType       change the roll type
     options       color, permanent, structural, conditions, rerolls, diceRerolled
                                         the roll options pop-up (`Rolls.options` reads its values)
@@ -669,11 +672,6 @@ local function applyCommand(cmd)
   end
   local op = cmd.op
 
-  if op == "complications" then
-    local err = pcColorError(cmd.color)
-    if err then return err end
-    return require("core.complications").start(cmd.color, cmd.rollId)
-  end
   if op == "hunt" then
     return applyHunt(cmd)
   end

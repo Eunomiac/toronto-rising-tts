@@ -391,9 +391,11 @@ active = {
 
 `active.difficulty` is **not** required when a roll is initiated. This is deliberate:
 
-- **Pre-roll difficulty:** ST sets `difficulty` during `SETUP` or `PRE_ROLL`; player rolls knowing the target; margin shown when set.
+- **Pre-roll difficulty:** ST sets `difficulty` during `SETUP` or `PRE_ROLL`. Margin is shown once it is set.
+- **Player-started Standard:** the roll opens at `PRE_ROLL` with the player holding the baton and `difficulty` still nil. The player builds the pool (Blood Surge, Rouse) and can throw the dice immediately. Take Half stays grey until a difficulty is declared (Blood Surge still hides it). Confirm and the table announcement stay off until then. When the difficulty arrives, dice already down are scored at once. The announcement fires immediately if Confirm is the only action left; a Willpower reroll or a Hunger/Stain choice still waits for the player.
+- **Storyteller-started Standard:** still waits in `SETUP` until the dashboard difficulty opens it (`RC.openRoll`).
 - **Post-roll difficulty:** ST sets `difficulty` after dice settle, during `POST_ROLL` (opposed rolls, hidden difficulty, corrections).
-- **No ST difficulty:** For **Standard** and **Werewolf** rolls, classification uses implicit difficulty **1** once dice are read; `active.result` is populated and confirm/broadcast proceed; **margin is omitted** (`result.margin = nil`). **Simple Check / Rouse / Oblivion Rouse** auto-set `difficulty = 1` at initiate. **Remorse** auto-sets `difficulty = 0` (dashboard; implicit **1** for classification).
+- **No ST difficulty:** **Werewolf** still classifies with implicit difficulty **1** and can confirm; margin is omitted. **Standard** no longer confirms or announces on that implicit result. **Simple Check / Rouse / Oblivion Rouse** auto-set `difficulty = 1` at initiate. **Remorse** auto-sets `difficulty = 0` (dashboard; implicit **1** for classification).
 - `RC.recalculate` / classification helpers apply effective difficulty without writing implicit `1` into `active.difficulty`.
 
 ### 4.4 Roll physical prep (drawer + bags + auto-spawn)
@@ -408,11 +410,12 @@ active = {
 
 | Initiator | SETUP skipped? | Prep at |
 | --- | --- | --- |
-| Player | No | `initiateRoll` (SETUP entry) |
+| Player, Standard | Yes (difficulty still unset; Take Half and the announcement wait) | `initiateRoll` (PRE_ROLL entry) |
+| Player, other types that use SETUP | No | `initiateRoll` (SETUP entry) |
 | Storyteller | No | `openRoll` (PRE_ROLL entry) |
 | Either | Yes (Remorse, Rouse, Oblivion Rouse — auto difficulty) | `initiateRoll` |
 
-`RC.shouldSkipSetupForRollType` covers **Remorse** (locked pool + difficulty) and **Rouse / Oblivion Rouse** (difficulty 1, nothing for the ST to set; the player can still add or remove rouse dice at the bag before Roll — TOR-674). Dedicated Rouse results use the same short broadcast hold as idle-bag quick Rouse. Simple Check and Frenzy keep SETUP so pool/difficulty can still be adjusted before ST opens the roll.
+`RC.shouldSkipSetupForRollType` covers **Remorse** (locked pool + difficulty) and **Rouse / Oblivion Rouse** (difficulty 1, nothing for the ST to set; the player can still add or remove rouse dice at the bag before Roll — TOR-674). A player-started **Standard** roll also opens at `PRE_ROLL` (`playerOwnsStandardRoll`); the Storyteller's difficulty is not an approval step. Dedicated Rouse results use the same short broadcast hold as idle-bag quick Rouse. Simple Check and Frenzy keep SETUP so pool/difficulty can still be adjusted before ST opens the roll.
 
 Entry points: `RC.initiateRoll` (`shouldResolvePhysicalPrepAtInitiate`), `RC.openRoll`, `RC.changeRollType` (when prep due).
 
@@ -955,18 +958,19 @@ Kind **`difficulty`** only (0–10). **`onCommit`:** `RC.setDifficulty(<Color>, 
 ### 11.1 Standard / Discipline Roll
 
 ```text
-1. Player clicks "Standard Roll" / "Discipline Roll" button (Left Sidebar → HUD_rollInitiate)
-2. RC.initiateRoll(color, {rollType=STANDARD, pool={normal=0, hunger=0}})
-   → active = {phase=SETUP, batonHolder=STORYTELLER, pool={0,0}, difficulty=nil, ...}
-   → RUI.refreshSTDashboard() — ST sees "[Player]: Standard Roll — set difficulty"
-   → rollPanel_<Color> shown with "Awaiting Storyteller..."
+1. Player starts a Standard roll (Normal dice bag, or a player-initiated Standard button)
+   → phase=PRE_ROLL, batonHolder=PLAYER, difficulty=nil
+   → The player builds the pool and can Roll immediately
+   → Take Half is shown grey until a difficulty is set (hidden entirely if Blood Surge is on)
+   → Confirm and the table announcement stay off until a difficulty is set
 
-3. ST enters difficulty value, optionally sets pool, clicks "Open Roll"
-   → RC.setPool(color, N, M) (optional)
-   → RC.setDifficulty(color, D) (optional, may be skipped)
-   → RC.openRoll(color)
-   → phase=PRE_ROLL, batonHolder=PLAYER
-   → rollPanel_<Color> shows pool, difficulty (or "—"), "ROLL" button and (if eligible) "TAKE HALF" button
+2. Storyteller-started Standard / Discipline still begin in SETUP (baton STORYTELLER).
+   Setting a difficulty on a SETUP roll also opens it (RC.openRoll).
+
+3. When the Storyteller sets a difficulty on a player Standard roll:
+   → If the dice are not down yet, Take Half becomes usable (unless Blood Surge is on)
+   → If the dice are already down, the result is scored immediately and announced
+     when Confirm is the only remaining action
 
 4a. Player clicks "ROLL"
     → phase=ROLLING (debounce accumulator reset)
@@ -981,8 +985,9 @@ Kind **`difficulty`** only (0–10). **`onCommit`:** `RC.setDifficulty(<Color>, 
    → onObjectRandomize fires for each die → RC.onDieRandomized(color, dieType, value) accumulates
    → After C.DICE_SETTLE_DEBOUNCE_SECONDS of silence → RC.onDiceSettled(color)
    → active.dice recorded; RC.recalculate(color)
-     → If ST set difficulty: result classified vs that value; margin shown
-     → If no ST difficulty: result classified vs implicit 1; margin omitted; confirm allowed
+     → If a difficulty is set: result classified vs that value; margin shown; confirm allowed
+     → Standard with no difficulty: success count only; Confirm and the announcement stay off
+     → Werewolf with no difficulty: implicit 1, margin omitted, confirm allowed
 
 6. (Optional) ST sets difficulty in POST_ROLL for opposed/hidden targets:
    → RC.setDifficulty(color, D) → RC.recalculate(color) → margin shown
