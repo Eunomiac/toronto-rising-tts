@@ -25,7 +25,7 @@ export const fillPlayAsSheets = (
   requests: readonly PlayAsFillRequest[]
 ): Record<string, Record<string, { text?: string; active?: boolean; image?: string; tooltip?: string }>> => {
   const byKey = new Map<string, Record<string, string>>();
-  for (const row of [...rowsNamed("EXPORT_CHARACTERS_NAMED"), ...rowsNamed("EXPORT_CHARACTERS_GENERIC")]) {
+  for (const row of [...rowsNamed("CHARACTERS_NAMED"), ...rowsNamed("CHARACTERS_GENERIC")]) {
     const key = row["API Key"];
     if (key && !byKey.has(key)) {
       byKey.set(key, row);

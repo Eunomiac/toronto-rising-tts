@@ -71,7 +71,16 @@ export const fetchPlayAsSheets = async (
     }),
   });
   if (!response.ok) {
-    throw new Error("The NPC sheet could not be filled.");
+    let detail = "";
+    try {
+      const failure = (await response.json()) as { error?: string };
+      if (typeof failure.error === "string" && failure.error.trim() !== "") {
+        detail = ` ${failure.error.trim()}`;
+      }
+    } catch {
+      detail = "";
+    }
+    throw new Error(`The NPC sheet could not be filled.${detail}`);
   }
   const body = (await response.json()) as { sheets?: Record<string, Record<string, unknown>> };
   return body.sheets ?? {};
