@@ -902,8 +902,8 @@ function CSHEET.refreshFromGameState(params)
     lastPageDynamicXmlFingerprint[pageNum] = nil
   end
   -- A first paint can be recorded while the dots are still blank. Later redraws with the
-  -- same stats then skip. Session start passes repaint so every sheet writes its dots,
-  -- including players whose willpower did not change.
+  -- same stats then skip. Seat Players passes repaint so every sheet writes its dots
+  -- once the pages are in the world.
   if type(params) == "table" and params.repaint == true then
     lastUiUpdatesFingerprint = nil
     lastBloodPotencyDecalFingerprint = nil

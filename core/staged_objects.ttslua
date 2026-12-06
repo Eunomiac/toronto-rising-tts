@@ -270,8 +270,8 @@ local function remountSheetUi(obj, done)
 end
 
 --- Page 4 gets its XML put back after the HUD refresh, once its portrait files have downloaded.
---- Page 1 dots are painted later, at the session-start willpower refresh, when a real
---- stat change is what makes a blank sheet draw. Returns a wait test for U.chain.
+--- Every sheet, including page 1 dots, is rewritten on Seat Players (onboarding step 4).
+--- Returns a wait test for U.chain.
 --- @return function
 function Staged.remountReleasedOnboardingSheets()
     local pending = {}

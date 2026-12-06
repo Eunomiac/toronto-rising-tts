@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Rewrite character sheets on Seat Players, not after the intro
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-38 (character sheets).
+
+> **Agent-assessment note:** The move is in the scripts. You still need to feel whether the table keeps moving when the intro ends, and to look at the sheet dots.
+
+**How to verify:** Save & Play a session-start save. Run Load Bundles, Place Stored, and Refresh HUD, then click **4 · Seat Players** and wait until the bar goes away. The open sheets should show their dots. Start the session and let the intro finish. The table should continue into the willpower notice without freezing. A character who had superficial Willpower damage should show that damage healed. The gold Daysleep Refresh button should still heal Willpower, and it should not rewrite every sheet.
+
 #### 🟡 Assigning an NPC puts their sheet in front of the player
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number.

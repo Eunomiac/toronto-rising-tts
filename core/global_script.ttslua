@@ -4926,13 +4926,24 @@ function HUD_sessionStartJoinStep(player, button, id)
                 invalidateGlobalBlindfoldAppliedState()
                 applySessionBlindfoldImagesFromState()
                 applyGlobalBlindfoldFromPhase()
+            end,
+            function()
+                -- Full rewrite of every character sheet. This used to run in the willpower
+                -- refresh immediately after the session intro, which stalled the table.
+                -- Pages are already out (Place Stored) and page 4 has been remounted
+                -- (Refresh HUD), so this is the moment a blank first paint can be replaced.
+                require("core.character_sheets").refreshAllCharacterSheets({ force = true, repaint = true })
+                return true
+            end,
+            function()
                 S.setStateVal(true, "connectionControls", "onboardingComplete")
                 S.setStateVal(nil, "connectionControls", "sessionStartJoinHudReady")
                 S.setStateVal(nil, "connectionControls", "sessionStartJoinStagedReady")
                 S.setStateVal(false, "connectionControls", "sessionStartJoin")
                 syncSessionStartJoinBar()
+                return true
             end,
-        }, { "finishSeating" })
+        }, { "finishSeating", "rewriteSheets", "markOnboardingComplete" })
     end
 end
 
