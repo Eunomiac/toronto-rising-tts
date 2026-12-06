@@ -319,11 +319,12 @@ test.describe("Project Dashboard hub", () => {
     await expect(modal.locator(".project-stake-meter__min-label")).toHaveCSS("font-size", "16px");
     await expect(modal.locator(".project-stake-meter__committed-value")).toHaveCSS("top", "-2px");
     await expect(modal.locator(".project-stake-meter__committed-value")).toHaveCSS("color", "rgb(0, 0, 0)");
-    await expect(modal.locator(".project-ready-rewards-heading")).toHaveText("Stake");
-    await expect(modal.locator(".project-stake-warning")).toHaveText("All contributors must stake at least once.");
-    await expect(modal.locator(".project-stake-warning")).toHaveCSS("color", "rgb(255, 0, 0)");
+    await expect(modal.locator(".project-ready-rewards-heading")).toHaveText(["Stake", "Contributors"]);
+    const footer = modal.locator("footer.project-modal__actions");
+    await expect(footer.getByRole("status")).toHaveText("Stake 3 more Advantage dots");
+    await expect(footer.getByRole("status")).toHaveCSS("color", "rgb(255, 0, 0)");
     await expect(modal.locator(".project-stake-contributors__list")).toHaveCSS("padding-left", "32px");
-    await expect(modal.locator("footer.project-modal__actions")).toHaveCSS("min-height", "44px");
+    await expect(footer).toHaveCSS("min-height", "44px");
     const meter = modal.locator(".project-stake-meter");
     const totals = meter.locator(".project-stake-meter__total");
     await expect(totals.first()).toHaveCSS("background-color", "rgb(219, 199, 114)");
@@ -355,6 +356,47 @@ test.describe("Project Dashboard hub", () => {
     await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("0");
     await modal.getByRole("button", { name: "Remove stake row" }).click();
     await expect(select.locator('option[value="Resources"]')).toBeEnabled();
+  });
+
+  test("the Stake footer advances from missing dots to unpaid contributors to Launch", async ({ page }) => {
+    const draft = {
+      ...emptyProjectDraft("Haven Watch", "aishe"),
+      scope: 2,
+      otherContributors: ["Contact", "Mentor"],
+      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+    };
+    await mockProjectApis(page, { draft, stage: "stake" });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+    const modal = page.getByRole("dialog", { name: "Haven Watch" });
+    const footer = modal.locator("footer");
+    const warning = footer.getByRole("status");
+    const launch = footer.getByRole("button", { name: "Launch", exact: true });
+    const amount = (contributor: string) => modal.locator(".project-stake-row")
+      .filter({ hasText: contributor }).locator('input[inputmode="numeric"]');
+    await expect(warning).toHaveText("Stake 2 more Advantage dots");
+    await expect(warning).toHaveCSS("text-align", "center");
+    await expect(footer).toHaveCSS("height", "44px");
+    await expect(launch).toHaveCount(0);
+
+    await amount("Contact").fill("1");
+    await expect(warning).toHaveText("Stake 1 more Advantage dot");
+    await expect(footer).toHaveCSS("height", "44px");
+
+    await amount("Contact").fill("2");
+    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("3");
+    await expect(warning).toHaveText("All Contributors must stake at least once");
+    await expect(footer).toHaveCSS("height", "44px");
+    await expect(launch).toHaveCount(0);
+
+    await amount("Mentor").fill("1");
+    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("4");
+    await expect(warning).toHaveCount(0);
+    await expect(launch).toBeEnabled();
+    await expect(footer).toHaveCSS("height", "44px");
+
+    await amount("Contact").fill("1");
+    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("3");
+    await expect(launch).toBeEnabled();
   });
 
   test("Draft text fields and Ready goal get the requested styling", async ({ page }) => {

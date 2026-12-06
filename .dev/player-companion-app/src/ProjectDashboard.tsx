@@ -1874,6 +1874,7 @@ function ProjectStakeModal({
   }, [row.draft?.stakeRows]);
   const required = requiredStake(draft, margin);
   const paid = sumStake(rows);
+  const stakeShortfall = required - paid;
   const canLaunch = stakeRequirementsMet({ ...draft, stakeRows: rows }, margin);
   const scopeHexes = Math.max(0, Math.floor(Number(draft.scope) || 0));
   const viewerKey = storyteller ? null : isCharacterKey(user) ? user : null;
@@ -1887,9 +1888,6 @@ function ProjectStakeModal({
   const otherPcKeys = draft.pcContributors
     .filter(isCharacterKey)
     .filter((key) => key !== ownerKey);
-  const allContributorsPaid =
-    otherPcKeys.every((key) => sourcePaid(rows, key)) &&
-    draft.otherContributors.every((contributor) => sourcePaid(rows, contributor));
 
   const saveRows = async (next: ProjectStakeRow[]) => {
     setRows(next);
@@ -2137,9 +2135,8 @@ function ProjectStakeModal({
 
           {contributorEntries.length > 0 ? (
             <div className="project-stake-contributors">
-              <div className="project-stake-contributors__header">
-                <span className="project-stake-contributors__heading">Contributors:</span>
-                {!allContributorsPaid && <p className="project-stake-warning">All contributors must stake at least once.</p>}
+              <div className="project-ready-rewards-heading">
+                <span className="project-ready-rewards-label">Contributors</span>
               </div>
               <ul className="project-stake-contributors__list">
                 {contributorEntries.map((entry) => (
@@ -2195,7 +2192,13 @@ function ProjectStakeModal({
             >
               Launch
             </button>
-          ) : null}
+          ) : (
+            <p className="project-stake-warning" role="status">
+              {stakeShortfall > 0
+                ? `Stake ${stakeShortfall} more Advantage ${stakeShortfall === 1 ? "dot" : "dots"}`
+                : "All Contributors must stake at least once"}
+            </p>
+          )}
         </footer>
       </div>
     </div>

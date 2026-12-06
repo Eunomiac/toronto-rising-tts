@@ -2987,6 +2987,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 .project-modal--stake {
   .project-modal__body { padding-top: 0; }
   .project-ready-goal { margin-bottom: 0.15rem; }
+  .project-modal__actions { block-size: 2.75rem; }
+
+  .project-ready-rewards-heading::before,
+  .project-ready-rewards-heading::after {
+    background: var(--modal-gold);
+  }
 }
 
 .project-modal[data-note-surface="project-modal-ready"] .project-ready-goal {
@@ -3042,11 +3048,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
-
-  .project-ready-rewards-heading::before,
-  .project-ready-rewards-heading::after {
-    background: var(--modal-gold);
-  }
 
   &__total {
     display: flex;
@@ -3244,16 +3245,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   flex-direction: column;
   gap: var(--modal-row-gap);
 
-  &__heading {
-    font-family: 'Penumbra Flare', $serif;
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-variant: small-caps;
-    color: var(--modal-gold, #dbc772);
-    text-shadow: var(--modal-gold-shadow, 0 1px 2px #000);
-  }
-
   ul#{&}__list {
     display: flex;
     flex-direction: column;
@@ -3320,21 +3311,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
-.project-stake-contributors__header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
 .project-stake-warning {
   margin: 0;
   color: #f00;
   font-family: 'Bebas Neue', $sans;
-  font-size: 0.78rem;
+  font-size: 1rem;
   letter-spacing: 0.06em;
-  line-height: 1.35;
-  text-align: right;
+  line-height: 1.1;
+  text-align: center;
   text-transform: uppercase;
 }
 
