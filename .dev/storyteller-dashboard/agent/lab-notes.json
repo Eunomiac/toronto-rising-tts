@@ -1,17 +1,6 @@
 {
   "notes": [
     {
-      "id": 2,
-      "sketch": "scenes",
-      "x": 1100,
-      "y": 906,
-      "text": "After toggling a seated NPC from absent to present within the preview panel and saving, reopening the preview panel showed them still absent (i.e. the change didn't stick)",
-      "status": "open",
-      "reply": "Not fixed yet. The preview save itself keeps the present flag. Open the dashboard, press F12, toggle that NPC, Save, close the preview, and open it again. Copy every console line that starts with [pin2 seats], and also the result of debugSceneNpcSeats().",
-      "createdAt": "2026-11-25T19:50:05.481Z",
-      "updatedAt": "2026-11-25T19:50:05.481Z"
-    },
-    {
       "id": 7,
       "sketch": "scenes",
       "x": 1301,

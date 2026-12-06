@@ -14,7 +14,7 @@ import {
 } from "../sceneLibrary";
 import type { SceneSlice } from "../worldState";
 import type { SceneClock, ScenesCommand } from "./commands";
-import { logNpcSeatFlags, newLibraryScene, newSceneKey, newSceneTitle } from "./library";
+import { livePresenceCommands, newLibraryScene, newSceneKey, newSceneTitle } from "./library";
 import { buildRelocatedScene, nextForkKey, relocateTitle } from "./liveRelocate";
 import { entryPlan, forkPreviewScene, nightLabel, templateCopy, uniqueSceneTitle } from "./sceneStatus";
 import type { SeatingEdit } from "./transitionSeating";
@@ -133,13 +133,9 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
       const saved = findRow(key);
       const kept = saved ? { ...draft, status: saved.status } : draft;
       const row = edit ? edit(kept) : kept;
-      logNpcSeatFlags(
-        "saveDraft stored",
-        row,
-        `onTable=${scene?.liveKey === row.key} tableLinked=${scene?.liveLinked === true}`
-      );
       putLibraryScene(row);
-      const commands: ScenesCommand[] = scene?.liveKey === row.key && scene.liveLinked ? [upsertCommand(row)] : [];
+      const onTable = scene?.liveKey === row.key && scene.liveLinked === true;
+      const commands: ScenesCommand[] = onTable ? [upsertCommand(row), ...livePresenceCommands(saved, row)] : [];
       if (commands.length > 0 || then.length > 0) {
         sendBatch([...commands, ...then]);
       }
