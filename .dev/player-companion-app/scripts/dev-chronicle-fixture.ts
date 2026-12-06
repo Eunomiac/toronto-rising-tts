@@ -6,8 +6,8 @@
  * Sources: lib/json/PCS.json and scripts/dev-chronicle-stock.json.
  */
 
-import stock from "./dev-chronicle-stock.json";
-import pcExport from "../../../lib/json/PCS.json";
+import stock from "./dev-chronicle-stock.json" with { type: "json" };
+import pcExport from "../../../lib/json/PCS.json" with { type: "json" };
 
 const CHAR_KEYS = ["fomorach", "rashid", "lordLucien", "aishe", "blackCaesar"] as const;
 
