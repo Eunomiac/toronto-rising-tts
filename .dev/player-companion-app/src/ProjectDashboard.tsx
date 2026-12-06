@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {
   characterLabel,
   characterSeatHex,
@@ -55,8 +55,8 @@ import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { HoldButton } from "./HoldButton";
-import type { LaunchRollOutcome } from "./launchRoll";
-import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
+import { buildLaunchPoolSize, type LaunchRollOutcome } from "./launchRoll";
+import { committedContributorStake, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
@@ -302,9 +302,9 @@ function StakeDotLine({
   }`;
   if (!interactive || !onSetQty) {
     return (
-      <div className={className} role="group" aria-label={`${filled} of ${count}`}>
+      <span className={className} role="group" aria-label={`${filled} of ${count}`}>
         {dots}
-      </div>
+      </span>
     );
   }
   return (
@@ -605,6 +605,12 @@ function storytellerActionRank(row: LibrarySession): number {
   return 40;
 }
 
+function isCompletedProject(row: LibrarySession, presentDay?: ChroniclePresentDay | null): boolean {
+  return row.status === "finished" || (row.status === "open" && (
+    row.stage === "collected-pending" || (row.stage === "ongoing" && isProjectDue(row.draft, presentDay))
+  ));
+}
+
 function cardPropsForProject(
   row: LibrarySession,
   viewer: CompanionUser,
@@ -627,7 +633,7 @@ function cardPropsForProject(
   retryBonus?: number;
   progress?: number;
 } {
-  if (row.status === "finished") {
+  if (isCompletedProject(row, presentDay)) {
     return {
       cardType: "complete",
       banner: "COMPLETE",
@@ -692,16 +698,7 @@ function cardPropsForProject(
       attention: stakeNeedsAttention(row, viewer),
     };
   }
-  if (row.status === "open" && (row.stage === "ongoing" || row.stage === "collected-pending")) {
-    // End date on/before present day → show as Complete (die slots fully resolved).
-    if (isProjectDue(row.draft, presentDay)) {
-      return {
-        cardType: "complete",
-        banner: "COMPLETE",
-        icon: "/assets/icons/projects/project-complete.svg",
-        attention: false,
-      };
-    }
+  if (row.status === "open" && row.stage === "ongoing") {
     return {
       cardType: "ongoing",
       banner: "",
@@ -810,9 +807,23 @@ type ModalMode =
   | "ready"
   | "launch-roll"
   | "stake"
-  | "ongoing"
+  | "review"
   | "complications-failed"
   | null;
+
+function projectModalMode(row: LibrarySession, storyteller: boolean): Exclude<ModalMode, null> {
+  const section = projectSection(row);
+  if (section === "abandoned" || row.status === "finished" || row.stage === "ongoing" || row.stage === "collected-pending") {
+    return "review";
+  }
+  if (row.stage === "complications-failed") return "complications-failed";
+  if (row.stage === "stake" || row.stage === "storyteller-finish") return "stake";
+  if (row.draft?.launchOutcome && (storyteller || row.stage === "outcome" || row.stage === "roll")) {
+    return "launch-roll";
+  }
+  if (section === "draft" || section === "submitted") return section;
+  return "ready";
+}
 
 function advantageOptionValue(entry: { name: string; focus: string }, coterie = false): string {
   const base = entry.focus ? `${entry.name}|${entry.focus}` : entry.name;
@@ -993,47 +1004,7 @@ export function ProjectDashboard({
           if (hit?.kind === "project-launch") {
             setActive(hit);
             if (storyteller && isCharacterKey(hit.charKey)) setBoardChar(hit.charKey);
-            // Post-Complications handoff from Stop / auto-seal.
-            if (hit.stage === "complications-failed") {
-              setModal("complications-failed");
-            } else if (hit.stage === "stake" || hit.stage === "storyteller-finish") {
-              setModal("stake");
-            } else if (hit.stage === "ongoing") {
-              setModal("ongoing");
-            } else if (storyteller) {
-              if (hit.draft?.launchOutcome) {
-                setModal("launch-roll");
-              } else if (hit.stage === "ready" || hit.stage === "roll") {
-                setModal("ready");
-              } else {
-                const section = projectSection(hit);
-                setModal(
-                  section === "draft"
-                    ? "draft"
-                    : section === "submitted"
-                      ? "submitted"
-                      : section === "ready"
-                        ? "ready"
-                        : "draft",
-                );
-              }
-            } else if (
-              (hit.stage === "outcome" || hit.stage === "roll") &&
-              hit.draft?.launchOutcome
-            ) {
-              setModal("launch-roll");
-            } else {
-              const section = projectSection(hit);
-              setModal(
-                section === "draft"
-                  ? "draft"
-                  : section === "submitted"
-                    ? "submitted"
-                    : section === "ready"
-                      ? "ready"
-                      : "draft",
-              );
-            }
+            setModal(projectModalMode(hit, storyteller));
           }
         }
       })
@@ -1130,20 +1101,10 @@ export function ProjectDashboard({
       if (row.status !== "open") return false;
       if (stage === "complications-failed") return true;
       if (stage === "stake" || stage === "storyteller-finish") return true;
-      if (stage === "ongoing" || stage === "collected-pending") {
-        // Due projects move to the Resolved COMPLETE band for display.
-        return !isProjectDue(row.draft, presentDay);
-      }
-      return false;
+      return stage === "ongoing" && !isCompletedProject(row, presentDay);
     }),
   );
-  const completed = projects.filter(
-    (row) =>
-      row.status === "finished" ||
-      (row.status === "open" &&
-        (row.stage === "ongoing" || row.stage === "collected-pending") &&
-        isProjectDue(row.draft, presentDay)),
-  );
+  const completed = projects.filter((row) => isCompletedProject(row, presentDay));
   const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
   const isOpenDeckRow = (row: LibrarySession) =>
     row.status === "open" &&
@@ -1177,48 +1138,9 @@ export function ProjectDashboard({
 
   const openProject = (row: LibrarySession) => {
     setActive(row);
-    const sec = projectSection(row);
-    if (row.stage === "complications-failed") {
-      setModal("complications-failed");
-      return;
-    }
-    if (row.stage === "stake" || row.stage === "storyteller-finish") {
-      setModal("stake");
-      return;
-    }
-    if (row.stage === "ongoing") {
-      setModal("ongoing");
-      return;
-    }
-    // Storyteller: settled outcome → ST launch-roll controls; otherwise Ready (never roll for them).
-    if (storyteller) {
-      if (row.draft?.launchOutcome) {
-        setModal("launch-roll");
-        return;
-      }
-      if (row.stage === "ready" || row.stage === "roll") {
-        setModal("ready");
-        return;
-      }
-    }
-    // Pending Launch decision after a roll — reopen the settled theater.
-    if (
-      (row.stage === "outcome" || row.stage === "roll") &&
-      row.draft?.launchOutcome
-    ) {
-      setModal("launch-roll");
-      return;
-    }
-    setModal(
-      sec === "abandoned" || row.status === "finished"
-        ? "ready"
-        : sec === "draft"
-          ? "draft"
-          : sec === "submitted"
-            ? "submitted"
-            : "ready",
-    );
+    setModal(projectModalMode(row, storyteller));
   };
+  const reviewRow = modal === "review" ? (rows?.find((row) => row.id === active?.id) ?? active) : null;
 
   const onCreate = async () => {
     if (!isCharacterKey(user) || !newTitle.trim()) return;
@@ -1673,7 +1595,7 @@ export function ProjectDashboard({
         modal &&
         modal !== "launch-roll" &&
         modal !== "stake" &&
-        modal !== "ongoing" &&
+        modal !== "review" &&
         modal !== "complications-failed" && (
         <ProjectModal
           row={active}
@@ -1770,36 +1692,18 @@ export function ProjectDashboard({
         />
       )}
 
-      {active && modal === "ongoing" && (
-        <div className="project-modal-backdrop" role="presentation">
-          <div
-            className="project-modal project-modal--compact"
-            data-note-surface="project-modal-ongoing"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ongoing-project-title"
-          >
-            <header className="project-modal__header">
-              <h2 id="ongoing-project-title">{projectLabel(active)}</h2>
-              <button
-                type="button"
-                className="project-modal__close"
-                aria-label="Close"
-                onClick={() => {
-                  setModal(null);
-                  setActive(null);
-                }}
-              >
-                ×
-              </button>
-            </header>
-            <div className="project-modal__body">
-              <p className="project-modal__plain">
-                This project is ongoing. End date: {formatEndDate(active) || "—"}.
-              </p>
-            </div>
-          </div>
-        </div>
+      {reviewRow && (
+        <ProjectReviewModal
+          key={reviewRow.id}
+          row={reviewRow}
+          storyteller={storyteller}
+          showRush={user === reviewRow.charKey && reviewRow.status === "open" &&
+            reviewRow.stage === "ongoing" && !isCompletedProject(reviewRow, presentDay)}
+          onClose={() => {
+            setModal(null);
+            setActive(null);
+          }}
+        />
       )}
 
       {active && modal === "launch-roll" && (
@@ -1835,6 +1739,164 @@ export function ProjectDashboard({
 
       <DebugNotesSlot />
     </main>
+  );
+}
+
+function ProjectStakeTotals({ required, committed }: { required: number | null; committed: number }) {
+  return (
+    <div className="project-stake-meter" role="group" aria-label="Stake totals">
+      <div className="project-stake-meter__total">
+        <span className="project-stake-meter__min-label">Required:</span>
+        <span className="project-stake-meter__min-value">{required ?? "—"}</span>
+      </div>
+      <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
+      <div className="project-stake-meter__total">
+        <span className="project-stake-meter__committed-label">Committed:</span>
+        <span className="project-stake-meter__committed-value">{committed}</span>
+      </div>
+    </div>
+  );
+}
+
+function ReadOnlyStake({ stake, ownerRow = false }: { stake: ProjectStakeRow; ownerRow?: boolean }) {
+  const coterie = stake.source === "coterie";
+  return (
+    <span className={ownerRow ? "project-stake-commit-row has-stake" : "project-stake-contributors__stake"}>
+      <span className={ownerRow ? "project-stake-commit-row__label" : "project-stake-contributors__stake-label"}>
+        {stakeRowDisplayLabel(stake)}{stake.extra && " (extra stake)"}
+      </span>
+      <StakeDotLine qty={stake.qty} max={stake.qty} coterie={coterie} interactive={false} />
+    </span>
+  );
+}
+
+function ProjectReviewModal({ row, storyteller, showRush, onClose }: {
+  row: LibrarySession;
+  storyteller: boolean;
+  showRush: boolean;
+  onClose: () => void;
+}) {
+  const rushDialog = useRef<HTMLDialogElement>(null);
+  const owner = row.charKey;
+  const draft = row.draft ?? emptyProjectDraft("", owner);
+  const launch = draft.reviewLaunchOutcome ?? draft.launchOutcome;
+  const result = row.subject.result?.trim() || launch?.label || "";
+  const margin = row.finalTotal ?? row.subject.margin;
+  const resultClass = result.toLowerCase().replace(/\s+(\w)/g, (_, initial: string) => initial.toUpperCase());
+  const required = resultClass === "criticalWin"
+    ? requiredStake(draft, margin, true)
+    : resultClass === "win" ? requiredStake(draft, margin, false) : null;
+  const stakeRows = draft.stakeRows.filter(rowCommitsStake);
+  const ownerStakes = stakeRows.filter((stake) => stake.source === owner);
+  const contributorSources = new Set([
+    ...draft.pcContributors,
+    ...Object.keys(draft.requiredStakeMods ?? {}),
+    ...draft.otherContributors,
+    ...(draft.lateContributors?.pcContributors ?? []),
+    ...(draft.lateContributors?.otherContributors ?? []),
+    ...stakeRows.map((stake) => stake.source),
+  ]);
+  contributorSources.delete(owner);
+  const pool = launch?.pool;
+
+  return (
+    <div className="project-modal-backdrop" role="presentation">
+      <div
+        className={`project-modal project-modal--roomy project-modal--review project-modal--review-${storyteller ? "storyteller" : "player"}`}
+        data-note-surface="project-modal-review"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-review-title"
+      >
+        <header className="project-modal__header">
+          <h2 id="project-review-title">{projectLabel(row)}</h2>
+          <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
+        </header>
+        <div className="project-modal__body">
+          <section className="project-modal__section project-modal__review">
+            <ProjectSummary draft={draft} end={endDateFrom(draft)} />
+            {launch && (
+              <div className="project-launch-pool project-launch-pool--static project-launch-pool-summary" role="group" aria-label="Launch pool">
+                <span className="project-launch-pool__fit">
+                  {pool ? (
+                    <LaunchPoolTraits
+                      skillName={pool.skillName}
+                      skillDots={formatDots(pool.skillDots)}
+                      specialty={pool.specialty}
+                      advLabel={pool.advLabel}
+                      advDots={formatDots(pool.advDots)}
+                      mod={pool.launchModifier}
+                      difficulty={launch.difficulty}
+                      adjustment={launch.poolSize - buildLaunchPoolSize({ ...pool, advantageDots: pool.advDots })}
+                    />
+                  ) : (
+                    <>
+                      <span className="project-launch-trait">{launch.poolSize} {launch.poolSize === 1 ? "die" : "dice"}</span>
+                      <span className="project-launch-vs">vs. Difficulty</span>
+                      <span className="project-launch-difficulty">{launch.difficulty}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
+            {result && (
+              <p className={`project-stake-result project-launch-roll-result result-${resultClass}`}>
+                {result} {margin >= 0 ? `+${margin}` : margin}
+              </p>
+            )}
+            <ProjectStakeTotals required={required} committed={projectCommittedStake(draft, owner)} />
+            {ownerStakes.length > 0 && (
+              <div className="project-stake-editor" role="group" aria-label={`${characterLabel(owner)}'s stake`}>
+                {ownerStakes.map((stake, index) => (
+                  <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} ownerRow />
+                ))}
+              </div>
+            )}
+            {contributorSources.size > 0 && (
+              <div className="project-stake-contributors">
+                <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Contributors</span></div>
+                <ul className="project-stake-contributors__list">
+                  {[...contributorSources].map((source) => (
+                    <li key={source} className="project-stake-contributors__item">
+                      <span className={`project-stake-contributors__name project-stake-contributors__name--${isCharacterKey(source) ? "pc" : "other"}`}>
+                        {isCharacterKey(source) ? characterLabel(source) : source === "coterie" ? "Coterie" : source}
+                      </span>
+                      <span className="project-stake-contributors__stakes">
+                        {stakeRows.filter((stake) => stake.source === source).map((stake, index) => (
+                          <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} />
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+        {showRush && (
+          <footer className="project-modal__actions">
+            <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={() => rushDialog.current?.showModal()}>
+              Rush
+            </button>
+          </footer>
+        )}
+      </div>
+      {showRush && (
+        <dialog
+          ref={rushDialog}
+          className="project-modal project-modal--compact project-rush-dialog"
+          aria-labelledby="project-rush-message"
+          onClick={(event) => {
+            const dialog = event.currentTarget;
+            if (event.target !== dialog) return;
+            const { left, right, top, bottom } = dialog.getBoundingClientRect();
+            if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+          }}
+        >
+          <p id="project-rush-message">Coming soon</p>
+        </dialog>
+      )}
+    </div>
   );
 }
 
@@ -2079,17 +2141,7 @@ function ProjectStakeModal({
 
           <p className="project-stake-result">{resultLine}</p>
 
-          <div className="project-stake-meter" aria-label="Stake totals">
-            <div className="project-stake-meter__total">
-              <span className="project-stake-meter__min-label">Required:</span>
-              <span className="project-stake-meter__min-value">{required}</span>
-            </div>
-            <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
-            <div className="project-stake-meter__total">
-              <span className="project-stake-meter__committed-label">Committed:</span>
-              <span className="project-stake-meter__committed-value">{paid}</span>
-            </div>
-          </div>
+          <ProjectStakeTotals required={required} committed={paid} />
 
           {viewerKey && (
             <>
@@ -2317,7 +2369,12 @@ function ProjectLaunchRoll({
     onBusy(true);
     onError(null);
     try {
-      await projectAction(row.id, join.role, join.token, "record-roll", { outcome });
+      await projectAction(row.id, join.role, join.token, "record-roll", {
+        outcome: {
+          ...outcome,
+          pool: { skillName, skillDots, specialty: draft.specialty, advLabel, advDots: advantageDots, launchModifier: draft.launchModifier },
+        },
+      });
       await onRefresh();
     } catch (reason: unknown) {
       const message = reason instanceof Error ? reason.message : "Could not save the Launch roll.";
@@ -3293,6 +3350,48 @@ function ProjectModal({
   );
 }
 
+type LaunchPoolTraitsProps = {
+  skillName: string;
+  skillDots: string;
+  specialty: boolean;
+  advLabel: string;
+  advDots: string;
+  mod: number;
+  difficulty: number;
+  adjustment?: number;
+};
+
+function LaunchPoolTraits({
+  skillName, skillDots, specialty, advLabel, advDots, mod, difficulty, adjustment = 0,
+}: LaunchPoolTraitsProps) {
+  return (
+    <>
+      <span className="project-launch-trait">{skillName}</span>
+      <span className="project-launch-trait-dots">
+        {skillDots}
+        {specialty ? <span className="project-launch-specialty-dot">•</span> : null}
+      </span>
+      <span className="project-launch-sign">+</span>
+      <span className="project-launch-trait">{advLabel}</span>
+      <span className="project-launch-trait-dots">{advDots}</span>
+      {mod !== 0 ? (
+        <>
+          <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
+          <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
+        </>
+      ) : null}
+      {adjustment !== 0 && (
+        <>
+          <span className="project-launch-sign">{adjustment < 0 ? "−" : "+"}</span>
+          <span className="project-launch-dice-mod">{Math.abs(adjustment)} adjustment</span>
+        </>
+      )}
+      <span className="project-launch-vs">vs. Difficulty</span>
+      <span className="project-launch-difficulty">{difficulty}</span>
+    </>
+  );
+}
+
 function LaunchPoolButton({
   busy,
   onLaunch,
@@ -3408,22 +3507,7 @@ function LaunchPoolButton({
         className="project-launch-pool__fit"
         style={{ transform: `scaleX(${scale})` }}
       >
-        <span className="project-launch-trait">{skillName}</span>
-        <span className="project-launch-trait-dots">
-          {skillDots}
-          {specialty ? <span className="project-launch-specialty-dot">•</span> : null}
-        </span>
-        <span className="project-launch-sign">+</span>
-        <span className="project-launch-trait">{advLabel}</span>
-        <span className="project-launch-trait-dots">{advDots}</span>
-        {mod !== 0 ? (
-          <>
-            <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
-            <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
-          </>
-        ) : null}
-        <span className="project-launch-vs">vs. Difficulty</span>
-        <span className="project-launch-difficulty">{difficulty}</span>
+        <LaunchPoolTraits {...{ skillName, skillDots, specialty, advLabel, advDots, mod, difficulty }} />
       </span>
     </button>
   );
@@ -3467,6 +3551,72 @@ function ReadyContributorsStrip({
         </span>
       ))}
     </div>
+  );
+}
+
+function ProjectSummary({
+  draft,
+  end,
+  children,
+}: {
+  draft: ProjectDraft;
+  end: ReturnType<typeof endDateFrom>;
+  children?: ReactNode;
+}) {
+  const goalText = draft.goal.trim() || "—";
+  const scopeCount = Math.max(0, Math.floor(draft.scope ?? 0));
+
+  return (
+    <>
+      <p className="project-ready-goal">{goalText}</p>
+
+      <div className="project-ready-scope-increment">
+        <div className="project-ready-scope">
+          <span className="project-ready-tiny-label">Scope:</span>
+          <div className="project-ready-hexes" aria-label={`Scope ${scopeCount}`}>
+            {Array.from({ length: scopeCount }, (_, index) => (
+              <span key={index} className="project-ready-hex">
+                <img
+                  className="project-ready-hex-fill"
+                  src="/assets/icons/projects/hex-fill.webp"
+                  alt=""
+                  draggable={false}
+                />
+                <img
+                  className="project-ready-hex-border"
+                  src="/assets/icons/projects/hex-border.webp"
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="project-ready-increment">
+          <span className="project-ready-tiny-label">Increment:</span>
+          <span className="project-ready-increment-value">
+            {formatIncrementLabel(draft.incrementNum, draft.incrementUnit)}
+          </span>
+        </div>
+      </div>
+
+      {children}
+
+      <div className="project-ready-dates">
+        <span className="project-ready-date-start">{formatShortDate(draft.startDate)}</span>
+        <span className="project-ready-date-dash" aria-hidden="true">
+          —
+        </span>
+        <span className="project-ready-date-end">{formatShortDate(end)}</span>
+      </div>
+
+      <div className="project-ready-rewards">
+        <div className="project-ready-rewards-heading">
+          <span className="project-ready-rewards-label">Rewards</span>
+        </div>
+        <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
+      </div>
+    </>
   );
 }
 
@@ -3516,59 +3666,11 @@ function ReadyLaunchPanel({
   const advDots = formatDots(adv?.free ?? 0);
   const mod = draft.launchModifier || 0;
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
-  const goalText = draft.goal.trim() || "—";
-  const scopeCount = Math.max(0, Math.floor(draft.scope ?? 0));
-
   return (
     <section className="project-modal__section project-modal__ready-launch">
-      <p className="project-ready-goal">{goalText}</p>
-
-      <div className="project-ready-scope-increment">
-        <div className="project-ready-scope">
-          <span className="project-ready-tiny-label">Scope:</span>
-          <div className="project-ready-hexes" aria-label={`Scope ${scopeCount}`}>
-            {Array.from({ length: scopeCount }, (_, index) => (
-              <span key={index} className="project-ready-hex">
-                <img
-                  className="project-ready-hex-fill"
-                  src="/assets/icons/projects/hex-fill.webp"
-                  alt=""
-                  draggable={false}
-                />
-                <img
-                  className="project-ready-hex-border"
-                  src="/assets/icons/projects/hex-border.webp"
-                  alt=""
-                  draggable={false}
-                />
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="project-ready-increment">
-          <span className="project-ready-tiny-label">Increment:</span>
-          <span className="project-ready-increment-value">
-            {formatIncrementLabel(draft.incrementNum, draft.incrementUnit)}
-          </span>
-        </div>
-      </div>
-
-      <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} />
-
-      <div className="project-ready-dates">
-        <span className="project-ready-date-start">{formatShortDate(draft.startDate)}</span>
-        <span className="project-ready-date-dash" aria-hidden="true">
-          —
-        </span>
-        <span className="project-ready-date-end">{formatShortDate(end)}</span>
-      </div>
-
-      <div className="project-ready-rewards">
-        <div className="project-ready-rewards-heading">
-          <span className="project-ready-rewards-label">Rewards</span>
-        </div>
-        <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
-      </div>
+      <ProjectSummary draft={draft} end={end}>
+        <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} />
+      </ProjectSummary>
 
       {interactive ? (
         <LaunchPoolButton
@@ -3585,22 +3687,10 @@ function ReadyLaunchPanel({
       ) : (
         <div className="project-launch-pool project-launch-pool--static" aria-label="Launch pool">
           <span className="project-launch-pool__fit">
-            <span className="project-launch-trait">{skillName}</span>
-            <span className="project-launch-trait-dots">
-              {skillDots}
-              {draft.specialty ? <span className="project-launch-specialty-dot">•</span> : null}
-            </span>
-            <span className="project-launch-sign">+</span>
-            <span className="project-launch-trait">{advLabel}</span>
-            <span className="project-launch-trait-dots">{advDots}</span>
-            {mod !== 0 ? (
-              <>
-                <span className="project-launch-sign">{mod < 0 ? "−" : "+"}</span>
-                <span className="project-launch-dice-mod">{Math.abs(mod)}</span>
-              </>
-            ) : null}
-            <span className="project-launch-vs">vs. Difficulty</span>
-            <span className="project-launch-difficulty">{difficulty}</span>
+            <LaunchPoolTraits
+              {...{ skillName, skillDots, advLabel, advDots, mod, difficulty }}
+              specialty={draft.specialty}
+            />
           </span>
         </div>
       )}

@@ -801,7 +801,7 @@ async function projectAction(
     return respond({
       stage: "abandoned",
       status: "abandoned",
-      draft: { ...draft, launchOutcome: null },
+      draft: { ...draft, reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome, launchOutcome: null },
     });
   }
 
@@ -847,6 +847,8 @@ async function projectAction(
     // Clear the roll but keep any prior retryDifficultyBonus (do not increment).
     return respond({
       stage: "ready",
+      subject: { ...session.subject, margin: 0, result: undefined },
+      finalTotal: null,
       draft: { ...draft, launchOutcome: null },
     });
   }
@@ -868,7 +870,8 @@ async function projectAction(
     }
     const outcome = coerceLaunchOutcome(body.outcome);
     if (!outcome) return json({ error: "Invalid launch outcome" }, 400);
-    const nextDraft = { ...draft, launchOutcome: outcome };
+    const pool = draft.launchOutcome?.pool;
+    const nextDraft = { ...draft, launchOutcome: pool ? { ...outcome, pool } : outcome };
     if (typeof body.difficulty === "number" && Number.isFinite(body.difficulty)) {
       nextDraft.difficulty = Math.max(0, Math.floor(body.difficulty));
     }
@@ -900,6 +903,8 @@ async function projectAction(
     }
     return respond({
       stage: "ready",
+      subject: { ...session.subject, margin: 0, result: undefined },
+      finalTotal: null,
       draft: {
         ...draft,
         launchOutcome: null,
@@ -931,22 +936,14 @@ async function projectAction(
       result: resultLabel || session.subject.result,
     };
     // Critical Win skips Stake and goes straight to Ongoing; Win goes to Stake.
-    if (/critical/i.test(resultLabel)) {
-      return respond({
-        stage: "ongoing",
-        status: "open",
-        subject,
-        finalTotal: margin,
-        draft: { ...draft, launchOutcome: null },
-      });
-    }
     return respond({
-      stage: "stake",
+      stage: /critical/i.test(resultLabel) ? "ongoing" : "stake",
       status: "open",
       subject,
       finalTotal: margin,
       draft: {
         ...draft,
+        reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome,
         launchOutcome: null,
         stakeRows: draft.stakeRows ?? [],
       },
@@ -968,7 +965,6 @@ async function projectAction(
     if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
       return json({ error: "Complicate only after a failed Launch roll" }, 400);
     }
-    // Clear pending Launch outcome once the project leaves the roll decision.
     let body: { resultLabel?: string; margin?: number } = {};
     try {
       body = (await request.json()) as { resultLabel?: string; margin?: number };

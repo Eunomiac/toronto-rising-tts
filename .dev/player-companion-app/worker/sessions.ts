@@ -76,6 +76,15 @@ export type ProjectStakeMods = Partial<Record<CharacterKey, number>>;
 
 export type ProjectLaunchDieFace = "blank" | "success" | "crit";
 
+export type ProjectLaunchPool = {
+  skillName: string;
+  skillDots: number;
+  specialty: boolean;
+  advLabel: string;
+  advDots: number;
+  launchModifier: number;
+};
+
 export type ProjectLaunchOutcome = {
   dice: { value: number; face: ProjectLaunchDieFace }[];
   pairedCrit: boolean[];
@@ -86,6 +95,7 @@ export type ProjectLaunchOutcome = {
   margin: number;
   label: "Critical Win" | "Win" | "Failure" | "Total Failure";
   hasCriticalPair: boolean;
+  pool?: ProjectLaunchPool;
 };
 
 /** Full project fields (From Project Start to Roll). */
@@ -120,6 +130,8 @@ export type ProjectDraft = {
   stakeRows: ProjectStakeRow[];
   /** Persisted Launch roll result while awaiting Confirm / Retry / etc. */
   launchOutcome: ProjectLaunchOutcome | null;
+  /** Original roll used by the review after the pending decision is cleared. */
+  reviewLaunchOutcome?: ProjectLaunchOutcome;
 };
 
 export type SessionStage =
@@ -274,6 +286,16 @@ const LAUNCH_RESULT_LABELS = new Set([
 
 const LAUNCH_DIE_FACES = new Set(["blank", "success", "crit"]);
 
+function coerceLaunchPool(raw: unknown): ProjectLaunchPool | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { skillName, skillDots, specialty, advLabel, advDots, launchModifier } = raw as Record<string, unknown>;
+  if (typeof skillName !== "string" || typeof advLabel !== "string" || typeof specialty !== "boolean" ||
+      typeof skillDots !== "number" || !Number.isSafeInteger(skillDots) || skillDots < 0 ||
+      typeof advDots !== "number" || !Number.isSafeInteger(advDots) || advDots < 0 ||
+      typeof launchModifier !== "number" || !Number.isSafeInteger(launchModifier)) return undefined;
+  return { skillName, skillDots, specialty, advLabel, advDots, launchModifier };
+}
+
 export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -302,6 +324,7 @@ export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
     : 0;
   const tens = typeof o.tens === "number" && Number.isFinite(o.tens) ? Math.floor(o.tens) : 0;
   const margin = typeof o.margin === "number" && Number.isFinite(o.margin) ? Math.floor(o.margin) : 0;
+  const pool = coerceLaunchPool(o.pool);
   return {
     dice: dice as ProjectLaunchOutcome["dice"],
     pairedCrit,
@@ -312,6 +335,7 @@ export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
     margin,
     label: o.label as ProjectLaunchOutcome["label"],
     hasCriticalPair: Boolean(o.hasCriticalPair),
+    ...(pool && { pool }),
   };
 }
 
@@ -419,8 +443,9 @@ export function baseRequiredStake(scope: number | null | undefined, margin: numb
 export function requiredStake(
   draft: StakeContributors & Pick<ProjectDraft, "scope">,
   margin: number,
+  waiveStandard = skipStandardStake(draft),
 ): number {
-  const base = skipStandardStake(draft) ? 0 : Math.max(1, baseRequiredStake(draft.scope, margin), contributorCount(draft));
+  const base = waiveStandard ? 0 : Math.max(1, baseRequiredStake(draft.scope, margin), contributorCount(draft));
   // A Critical Win waives ordinary stake, including when a card adds its own requirement.
   return base + Object.values(draft.requiredStakeMods ?? {}).reduce((total, value) => total + value, 0);
 }
@@ -642,6 +667,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     retryDifficultyBonus: Number.isFinite(raw.retryDifficultyBonus) ? raw.retryDifficultyBonus : 0,
     stakeRows: coerceStakeRows(raw.stakeRows),
     launchOutcome: coerceLaunchOutcome(raw.launchOutcome),
+    reviewLaunchOutcome: coerceLaunchOutcome(raw.reviewLaunchOutcome) ?? undefined,
   };
 }
 

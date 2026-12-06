@@ -2977,14 +2977,73 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
-.project-modal--stake {
+.project-modal--stake, .project-modal--review {
   .project-modal__body { padding-top: 0; }
   .project-ready-goal { margin-bottom: 0.15rem; }
-  .project-modal__actions { block-size: 2.75rem; }
 
   .project-ready-rewards-heading::before,
   .project-ready-rewards-heading::after {
     background: var(--modal-gold);
+  }
+}
+
+.project-modal--stake .project-modal__actions { block-size: 2.75rem; }
+
+.project-modal.project-modal--review {
+  width: min(40rem, 100%);
+
+  .project-modal__review { gap: var(--modal-row-gap); }
+
+  .project-ready-scope-increment, .project-ready-hexes { flex-wrap: wrap; }
+
+  .project-launch-pool-summary {
+    height: auto;
+    min-height: 1.75rem;
+
+    .project-launch-pool__fit {
+      flex-wrap: wrap;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .project-launch-roll-result {
+    &.result-criticalWin { color: var(--modal-gold-bright); }
+    &.result-failure, &.result-totalFailure { color: #ff8179; }
+  }
+
+  .project-stake-commit-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: clamp(0.35rem, 4vw, 2rem);
+  }
+
+  .project-stake-contributors__list { padding-inline-start: clamp(0.35rem, 4vw, 2rem); }
+
+  .project-stake-commit-row__label, .project-stake-contributors__stake-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .project-stake-contributors__name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+.project-modal.project-rush-dialog {
+  width: min(24rem, calc(100vw - 1.5rem));
+  margin: auto;
+  padding: 1.25rem;
+  text-align: center;
+
+  &:not([open]) { display: none; }
+  &::backdrop { background: rgb(0 0 0 / 65%); }
+
+  p {
+    margin: 0;
+    color: var(--modal-gold);
+    font-family: 'Penumbra Flare', $serif;
   }
 }
 
