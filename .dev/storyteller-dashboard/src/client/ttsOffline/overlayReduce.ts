@@ -92,7 +92,6 @@ export const pcCommandOverlay = (command: ApplyCommand, seat: SeatSnapshot | und
     case "personalDueConfirm":
     case "personalDueSkip":
     case "personalDueEdit":
-    case "complicationConditionDismiss":
       return playerPatch(pid, { personalConditions: seat.playerData.personalConditions ?? null });
     case "xpAppend":
     case "xpAppendAll":

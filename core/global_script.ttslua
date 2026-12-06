@@ -3774,6 +3774,18 @@ function onLoad(saved_data)
             -- Cold load skips Intermission enter; drop any stage / Scatter NPCs left from a Downtime save.
             setStartupAction("startup-ready-empty-idle-stage")
             require("core.scenes").enforceEmptyStageWhenIdle()
+            -- A saved tabletop Deck of Complications game is not resumed. Clear it, and
+            -- unlock that seat's compulsion deck, before Sync.full draws the roll panels.
+            -- Clan Compulsion restore runs later and may lock the deck again.
+            setStartupAction("startup-ready-clear-tabletop-complications")
+            local savedTabletopGame = S.getStateVal("complications")
+            local tabletopSeat = type(savedTabletopGame) == "table" and savedTabletopGame.target
+                and savedTabletopGame.target.color
+            S.setStateVal(nil, "complications")
+            S.setStateVal(nil, "complicationsMasterSort")
+            if type(tabletopSeat) == "string" and tabletopSeat ~= "" then
+                require("core.compulsions").setPlayerDeckInteractable(tabletopSeat, true)
+            end
             setStartupAction("startup-ready-final-sync-full")
             Sync.full({ reason = "onLoad_startup_gate" })
             return 0
@@ -3880,7 +3892,8 @@ function onLoad(saved_data)
                 local Phases = require("core.phases")
                 Phases.reconcileIntermissionAmbientOnLoad()
             end
-            require("core.complications").restore()
+            setStartupAction("startup-ready-restore-clan-compulsions")
+            require("core.compulsions").restoreClanSources()
             setStartupAction("startup-ready-complete")
             syncDebugLastLoadClockLabel()
             return 0
@@ -3918,7 +3931,6 @@ function onLoad(saved_data)
                 if not U.isStorytellerSteamPlayer(playerColor) then
                     return
                 end
-                if require("core.complications").hotkey(playerColor, hoveredObject, isKeyUp == true) then return end
                 require("core.npc_gameboard").onControlBoardSpotlightHotkey(playerColor, hoveredObject, isKeyUp == true)
             end,
             true
@@ -7982,25 +7994,6 @@ function onPlayerDisconnect(player)
     end
     PlayerConnection.handleSeatDisconnected(seatColor)
 end
--- Host-executed, known live-game/card GUID gate before any physical work.
-function onPlayerAction(player, action, targets)
-    if S.getStateVal("complications") == nil then return true end
-    return require("core.complications").onPlayerAction(player, action, targets)
-end
-function onComplicationButtonClick(player, value, id)
-    if not U.isStorytellerSteamPlayer(player) then return end
-    require("core.complications").button(player, value, id)
-end
-function HUD_toggleComplications(player)
-    if not U.isStorytellerSteamPlayer(player) then return end
-    require("core.complications").toggle(player)
-end
-
-function HUD_sortMasterDecks(player)
-    if not requireStorytellerForMutation(player, "HUD_sortMasterDecks") then return end
-    DEBUG.SortMasterDecks()
-end
-
 function HUD_resetDisciplineHands(player)
     if not requireStorytellerForMutation(player, "HUD_resetDisciplineHands") then return end
     DEBUG.ResetDisciplineHands()
