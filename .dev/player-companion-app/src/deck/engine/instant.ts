@@ -3,6 +3,7 @@ import { checkAutoEnd, currentCardValue, discardCard, faceDownCount, publicCard,
 import { applyCardContribution, cardEffects, currentReplay, reconcileCardEffects, replayAncestors, withReplay } from "./effects";
 
 import { immediateRule, type ImmediateRule } from "./cardRules";
+import { recordCardMotion, recordRandomSelection } from "./motionSteps";
 
 function play(g: GameState) {
   return g.play;
@@ -24,13 +25,7 @@ function publicId(g: GameState, id: string): string {
 function selectRandomCard(g: GameState, pool: string[], rng: Rng): string | undefined {
   const chosen = pool[Math.floor(rng() * pool.length)];
   if (!chosen) return;
-  const state = play(g);
-  const recent = state.randomSelections ?? [];
-  state.randomSelections = [...recent.slice(-13), {
-    sequence: (recent.at(-1)?.sequence ?? 0) + 1,
-    candidates: pool.map((id) => publicId(g, id)),
-    chosen: publicId(g, chosen),
-  }];
+  recordRandomSelection(g, pool, chosen);
   return chosen;
 }
 
@@ -191,7 +186,7 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
     ? "enhanced" : rule.watch.enhanceKept ?? "enhanced";
   if (step.mode === "discardOrKeep") {
     const id = step.seen[0];
-    if (chosen[0] === "discard" && id) discardCard(g, id, rng);
+    if (chosen[0] === "discard" && id) discardCard(g, id, rng, step.sourceId);
     else if (id && g.cards[id]) {
       kept.push(id);
       if (step.enhanceKept) applyCardContribution(g, step.sourceId, id, { enhanced: true }, enhancementVersion);
@@ -204,7 +199,7 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
     for (const id of step.seen) {
       const pub = publicId(g, id);
       if (drop.has(pub) || drop.has(id)) {
-        discardCard(g, id, rng);
+        discardCard(g, id, rng, step.sourceId);
         continue;
       }
       if (!g.cards[id]) continue;
@@ -285,7 +280,10 @@ export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[]
   }
   if (step.phase === "negate") {
     if (id && g.cards[id]) {
-      if (id === step.sourceId) g.cards[id].negated = true;
+      if (id === step.sourceId) {
+        g.cards[id].negated = true;
+        recordCardMotion(g, "change", id);
+      }
       else applyCardContribution(g, step.sourceId, id, { negated: true }, "base");
       reconcileCardEffects(g, id, catalog, rng);
     }

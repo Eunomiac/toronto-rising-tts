@@ -14,14 +14,13 @@ import {
 } from "../motion";
 import { playSfx } from "../audio/sfx";
 import { CCLib } from "../CCLib";
+import { CardSlot } from "./CardSlot";
 
 export function isCardSelection(view: PublicGameView) {
   const prompt = view.prompt;
   return !view.ended && (prompt?.purpose === "board" || prompt?.purpose === "watch") &&
     prompt.input === "select" && !prompt.error && prompt.options.length > 0;
 }
-import { CardSlot } from "./CardSlot";
-
 gsap.registerPlugin(useGSAP);
 
 /** Extra quiet time after the last card lands before rock / hover / redeals may touch slots. */
@@ -54,6 +53,7 @@ export function Board({
     .join(",");
   const wide = (view.tempSlots ?? []).some(Boolean);
   const choiceKey = choiceIds?.join(",");
+  const choiceSourceSlot = choiceKey ? cards.find((card) => card?.up && card.id === view.prompt?.cardId)?.slot : undefined;
   const [chosen, setChosen] = useState<{ key: string; ids: string[] } | null>(null);
   const previousChoices = chosen?.key === choiceKey ? chosen?.ids ?? [] : [];
   const [readyChoice, setReadyChoice] = useState<string>();
@@ -68,15 +68,14 @@ export function Board({
   cardsRef.current = cards;
   const lastCardId = useRef(view.last);
   lastCardId.current = view.last;
-  const isRemoved = useCallback((id: string) => !cardsRef.current.some((card) => card?.id === id), []);
   const localLocks = useSyncExternalStore(CCLib.SubscribeLocks, CCLib.GetLocks);
   const cardSpotlights = useRef<ReturnType<typeof CCLib.SetupSpotlights> | null>(null);
   const dealtFor = useRef<string | null>(null);
   const rockRef = useRef<gsap.core.Timeline | null>(null);
   const prevSlots = useRef<(string | null)[]>([]);
   const leapDismiss = useRef<(() => void) | null>(null);
+  const pendingInspection = useRef<HTMLButtonElement | null>(null);
   const lastHighlight = useRef<string | null>(null);
-  const playedSelections = useRef<{ gameId: string; sequence: number } | null>(null);
   const dealTlRef = useRef<gsap.core.Timeline | null>(null);
   const settleTimerRef = useRef<number>(0);
 
@@ -101,44 +100,24 @@ export function Board({
     void lighting.then(() => {
       if (cancelled) return;
       const count = (view.prompt?.selectCount ?? 1) - previousChoices.length;
-      CCLib.SetBanner(count > 1 ? `Select ${count} of the spotlit cards.` : "Select one of the spotlit cards.");
-      void CCLib.ShowBanner();
+      CCLib.SetBanner(count > 1 ? `Select ${count} of the spotlit cards.` : "Select one of the spotlit cards.", choiceSourceSlot);
+      void CCLib.ShowBanner(undefined, choiceSourceSlot);
       setReadyChoice(choiceKey);
     });
     return () => { cancelled = true; void CCLib.HideBanner(); };
-  }, [view.id, view.ended, spotlightSlots, choiceKey, chosen, view.prompt?.selectCount]);
+  }, [view.id, view.ended, spotlightSlots, choiceKey, choiceSourceSlot, chosen, view.prompt?.selectCount]);
 
   useEffect(() => {
     setChosen(null);
   }, [view.id, choiceKey]);
 
-  useEffect(() => {
-    const events = view.randomSelections ?? [];
-    const latest = events.at(-1)?.sequence ?? 0;
-    const previous = playedSelections.current;
-    playedSelections.current = { gameId: view.id, sequence: latest };
-    if (previous?.gameId !== view.id || view.prompt || view.ended) return;
-    const pending = events.filter((event) => event.sequence > previous.sequence);
-    if (!pending.length) return;
-    let cancelled = false;
-    void (async () => {
-      for (const event of pending) {
-        if (cancelled) return;
-        const winner = cardsRef.current.find((card) => card?.up && card.id === event.chosen);
-        if (!winner) continue;
-        const slots = cardsRef.current.flatMap((card) => card?.up && event.candidates.includes(card.id) ? [card.slot] : []);
-        await CCLib.AnimateRandomCard(slots, winner.slot);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [view.id, view.randomSelections, view.prompt, view.ended]);
-
+  const flipSourceSlot = cards.find((card) => card?.up && card.id === view.flipSource)?.slot;
   useEffect(() => {
     if (!view.requiredFlips || view.prompt || view.ended) return;
-    CCLib.SetBanner(view.requiredFlips === 1 ? "Flip one card." : `Flip ${view.requiredFlips} cards.`);
-    void CCLib.ShowBanner();
+    CCLib.SetBanner(view.requiredFlips === 1 ? "Flip one card." : `Flip ${view.requiredFlips} cards.`, flipSourceSlot);
+    void CCLib.ShowBanner(undefined, flipSourceSlot);
     return () => { void CCLib.HideBanner(); };
-  }, [view.id, view.requiredFlips, view.prompt, view.ended]);
+  }, [view.id, view.requiredFlips, Boolean(view.prompt), view.ended, flipSourceSlot]);
 
   const pauseRock = useCallback(() => {
     rockRef.current?.pause();
@@ -149,6 +128,7 @@ export function Board({
   }, []);
 
   const closeInspection = useCallback(() => {
+    pendingInspection.current = null;
     const dismiss = leapDismiss.current;
     leapDismiss.current = null;
     dismiss?.();
@@ -157,7 +137,7 @@ export function Board({
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (leapDismiss.current) closeInspection();
+      if (leapDismiss.current || pendingInspection.current) closeInspection();
       else if (CCLib.CancelCardPrompt()) void CCLib.SpotlightCards();
     };
     window.addEventListener("keydown", closeOnEscape);
@@ -165,14 +145,13 @@ export function Board({
   }, [closeInspection]);
 
   const choosing = Boolean(choiceIds);
-  const promptSource = choosing ? cards.find((card) => card?.up && card.id === view.prompt?.cardId)?.slot : undefined;
   useEffect(() => {
-    if (choosing) closeInspection();
-  }, [choosing, closeInspection]);
+    if (choosing || view.prompt) closeInspection();
+  }, [choosing, view.prompt, closeInspection]);
 
   useEffect(() => {
-    if (promptSource) return CCLib.ShowPromptSource(promptSource);
-  }, [view.id, promptSource]);
+    if (choiceSourceSlot) return CCLib.ShowPromptSource(choiceSourceSlot);
+  }, [view.id, choiceSourceSlot]);
 
   const clearDealLock = useCallback(() => {
     gridRef.current?.classList.remove("is-dealing");
@@ -298,10 +277,9 @@ export function Board({
 
   useEffect(
     () => () => {
-      leapDismiss.current?.();
-      leapDismiss.current = null;
+      closeInspection();
     },
-    [],
+    [closeInspection],
   );
 
   useEffect(() => {
@@ -328,9 +306,15 @@ export function Board({
       else setChosen({ key: choiceKey, ids });
       return;
     }
-    if (CCLib.ChooseSpotlitSlot(slot.slot) || leapDismiss.current) return;
-    pauseRock();
-    leapDismiss.current = leapToRead({ source: element, dimRoot: stageRef.current, onDismiss: closeInspection, onDone: resumeRock }).dismiss;
+    if (CCLib.ChooseSpotlitSlot(slot.slot) || leapDismiss.current || pendingInspection.current) return;
+    pendingInspection.current = element;
+    void CCLib.FlashCard(slot.slot).then(() => {
+      if (pendingInspection.current !== element) return;
+      pendingInspection.current = null;
+      if (!element.isConnected) return;
+      pauseRock();
+      leapDismiss.current = leapToRead({ source: element, dimRoot: stageRef.current, onDismiss: closeInspection, onDone: resumeRock }).dismiss;
+    });
   };
 
   return (
@@ -358,7 +342,6 @@ export function Board({
                     canFlip={!!slot && !slot.up && canFlip}
                     playerChrome={playerChrome}
                     flipError={flipError}
-                    isRemoved={isRemoved}
                     onFlip={() => slot && !CCLib.GetLocks().flip && onFlip(slot.id)}
                     onSelect={(element) => slot && activateCard(slot, element)}
                   />

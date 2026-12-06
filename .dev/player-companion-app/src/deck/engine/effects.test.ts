@@ -5,6 +5,7 @@ import type { CatalogCard, TargetRoll } from "./types";
 import catalogFile from "../../../public/data/catalog.json";
 import { immediateRule } from "./cardRules";
 import { queueFace } from "./queueRules";
+import { recordDeckMove } from "./motionSteps";
 
 it("defines explicit resolution rules for every card in the Companion catalog", () => {
   const missing = catalogFile.cards.filter((definition) => !immediateRule(definition) &&
@@ -244,6 +245,19 @@ describe("revised queued effects", () => {
 describe("board refresh and automatic sealing", () => {
   const plainCards = [10, 11, 12, 13].map((index) => card({ index, name: "Plain card", rarity: "Very Common" }));
 
+  it("presents a Powderkeg flip on its base face before the enhancement, with both card slots identified", () => {
+    const catalog = [...plainCards, filler, pride];
+    const g = createGame(target, catalog, () => 0);
+    const source = putInSlot(g, filler.index, 1);
+    const targetCard = putInSlot(g, pride.index, 2);
+    reveal(g, source.publicId, catalog);
+    const { steps } = recordDeckMove(g, () => reveal(g, targetCard.publicId, catalog));
+    expect(steps).toMatchObject([
+      { kind: "reveal", card: { slot: 2, up: true, enhanced: false } },
+      { kind: "change", source: 1, card: { slot: 2, up: true, enhanced: true } },
+    ]);
+  });
+
   it("deals only the needed ghost slots and keeps those slots in board refreshes", () => {
     const g = createGame(target, plainCards, () => 0);
     expect(g.slots[11]).toBeUndefined();
@@ -271,7 +285,14 @@ describe("board refresh and automatic sealing", () => {
     expect(totals(g)).toEqual(initial);
     expect(g.play.queue).toHaveLength(0);
     expect(g.ended).toBe(false);
-    expect(answerPlayerPrompt(g, flipIds.slice(0, 2).join("\n"), () => 0)).toBe(true);
+    const { result, steps } = recordDeckMove(g, () => answerPlayerPrompt(g, flipIds.slice(0, 2).join("\n"), () => 0));
+    expect(result).toBe(true);
+    const discards = steps.flatMap((step) => step.kind === "discard" ? [step.slot] : []);
+    expect(discards).toEqual([11, 12]);
+    for (const slot of discards) {
+      expect(steps.findIndex((step) => step.kind === "deal" && step.cards.some((dealt) => dealt.slot === slot)))
+        .toBeGreaterThan(steps.findIndex((step) => step.kind === "discard" && step.slot === slot));
+    }
     expect(survivor.enhanced).toBe(true);
     expect(g.play.queue[0]?.styles).toContain("enhanced");
     expect(g.ended).toBe(true);

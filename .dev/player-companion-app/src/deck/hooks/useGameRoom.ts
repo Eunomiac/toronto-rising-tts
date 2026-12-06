@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PartySocket } from "partysocket";
 import type { ClientRole } from "../engine/types";
-import type { PublicGameView } from "../engine/game";
+import { useDeckPresentation } from "./useDeckPresentation";
 import type { ClientMessage, DeckHelper, DeckHelperResult, GameIntent, ServerMessage } from "../protocol";
 
 export function useGameRoom(roomId: string, role: ClientRole, token: string) {
-  const [view, setView] = useState<PublicGameView | null>(null);
+  const { view, present, reset, isPlaying, wait } = useDeckPresentation();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
@@ -40,6 +40,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
     };
     socket.addEventListener("close", () => {
       setConnected(false);
+      reset();
       closeHelpers();
     });
     socket.addEventListener("message", (event) => {
@@ -49,7 +50,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
           const pending = helpers.get(msg.id);
           helpers.delete(msg.id);
           if (msg.error) pending?.reject(new Error(msg.error));
-          else pending?.resolve(msg.result);
+          else if (pending) void wait().then(() => pending.resolve(msg.result));
           return;
         }
         if (msg.type === "error") {
@@ -57,7 +58,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
           return;
         }
         if (msg.type === "state" || msg.type === "ended") {
-          setView(msg.view);
+          void present(msg.view, msg.steps);
           if (msg.sessionId) setSessionId(msg.sessionId);
           setError(null);
         }
@@ -68,12 +69,14 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
 
     return () => {
       closeHelpers();
+      reset();
       socket.close();
       socketRef.current = null;
     };
-  }, [host, roomId, role, token]);
+  }, [host, roomId, role, token, present, reset, wait]);
 
   const sendIntent = useCallback((intent: GameIntent) => {
+    if (isPlaying()) return;
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       setError("Not connected to the game room.");
@@ -82,7 +85,7 @@ export function useGameRoom(roomId: string, role: ClientRole, token: string) {
     const msg: ClientMessage = { type: "intent", intent };
     setError(null);
     socket.send(JSON.stringify(msg));
-  }, []);
+  }, [isPlaying]);
 
   const runHelper = useCallback((helper: DeckHelper) => {
     const socket = socketRef.current;

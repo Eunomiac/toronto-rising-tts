@@ -10,6 +10,7 @@ import {
 } from "./effects";
 import { buildDeckInstances, newPublicId } from "./rarity";
 import { immediateRule } from "./cardRules";
+import { recordCardMotion, recordDeal } from "./motionSteps";
 import type {
   CatalogCard,
   CardInstance,
@@ -159,6 +160,7 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
   c.value = c.printedValue === "X" ? 0 : c.printedValue;
   g.slots[slot] = id;
   if (slot > 10) g.play.lastDealtSpillSlot = Math.max(slot, g.play.lastDealtSpillSlot ?? 10);
+  recordDeal(g, slot);
   touch(g);
   return id;
 }
@@ -273,6 +275,7 @@ export function reveal(
   g.selectedIds = [];
   g.mode = "stop";
   g.highlightId = null;
+  recordCardMotion(g, "reveal", id);
   afterReveal(g, id, catalog, rng);
   touch(g);
   return { ok: true, pause };
@@ -287,9 +290,11 @@ export function discardCard(
   g: GameState,
   cardId: string,
   rng: Rng = Math.random,
+  sourceId?: string,
 ): boolean {
   const c = g.cards[cardId];
   if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
+  recordCardMotion(g, "discard", cardId, sourceId);
   clearSlotOf(g, cardId);
   c.zone = "discard";
   c.up = false;
@@ -509,6 +514,7 @@ export function enhanceCard(g: GameState, cardId: string, isReversing = false, r
   if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
   if (c.enhanced && !isReversing) return true;
   c.enhanced = !c.enhanced;
+  recordCardMotion(g, "change", cardId);
   afterEnhance(g, cardId, g.catalog || [], rng);
   touch(g);
   return true;
@@ -527,6 +533,7 @@ export function negateCard(g: GameState, cardId: string, isReversing = false, rn
   if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
   if (c.negated && !isReversing) return true;
   c.negated = !c.negated;
+  recordCardMotion(g, "change", cardId);
   afterNegate(g, cardId, g.catalog || [], rng);
   touch(g);
   return true;
@@ -567,6 +574,7 @@ export function setCardValue(
     c.value = value;
     c.revalued = true;
   }
+  recordCardMotion(g, "change", cardId);
   touch(g);
   return true;
 }
@@ -577,6 +585,7 @@ export function revalueCard(g: GameState, cardId: string, value: number | null):
       (value !== null && !Number.isFinite(value))) return false;
   card.revalued = value !== null || card.printedValue === "X";
   card.value = value ?? (card.printedValue === "X" ? 0 : card.printedValue);
+  recordCardMotion(g, "change", cardId);
   touch(g);
   return true;
 }
@@ -710,7 +719,7 @@ export function publicView(g: GameState) {
     prompt: g.play?.prompt || null,
     locks: g.play?.locks || { endGame: false, flip: false },
     spotlight: g.play?.spotlight || [],
-    randomSelections: g.play?.randomSelections ?? [],
+    flipSource: toPublicCardId(g, g.play?.sequence?.sourceId || null),
     requiredFlips: !g.ended ? requiredFlipCount(g) : 0,
     deckCount: deckIds(g).length,
     discardCount: Object.values(g.cards).filter((c) => c.zone === "discard")

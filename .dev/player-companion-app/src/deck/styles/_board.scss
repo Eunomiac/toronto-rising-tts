@@ -11,67 +11,103 @@
   z-index: 4;
   left: 0.6rem;
   bottom: 5%;
-  width: 0.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  border-left: 5px solid white;
-  transform-origin: left;
-  transition: width 0.5s;
-  background: rgba(0, 0, 0, 0.62);
+  display: flex;
+  align-items: stretch;
+  width: 2.75rem;
+  min-height: 8.5rem;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid var(--gold);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
-  border-radius: 0;
 
-  &:is(:focus-within, .is-expanded) { width: min(18rem, calc(100vw - 1.2rem)); }
-
-  @media (hover: hover) {
-    &:hover { width: min(18rem, calc(100vw - 1.2rem)); }
-  }
-
-  @media (pointer: coarse) {
-    &:not(.is-expanded) { width: 44px; }
-    min-height: 44px;
-  }
-
-  @media (prefers-reduced-motion: reduce) { transition: none; }
+  &.is-expanded { width: min(21rem, calc(100vw - 1.2rem)); }
 
   &__toggle {
-    position: absolute;
-    inset: 0;
+    flex: 0 0 2.65rem;
+    display: grid;
+    place-items: center;
+    padding: 0.4rem 0;
     border: 0;
-    background: transparent;
+    background: rgb(201 162 74 / 12%);
+    color: var(--gold);
+    font-family: "Bebas Neue", var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 0.12em;
     cursor: pointer;
+
+    span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
   }
 
-  &.is-expanded &__toggle { right: auto; width: 44px; }
+  #deck-queue-entries {
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+  }
+
+  &__all {
+    margin: 0.2rem 0.65rem 0.65rem;
+    color: var(--gold);
+    background: transparent;
+    border: 1px solid currentColor;
+    cursor: pointer;
+  }
 
   .queue-list {
     list-style: none;
     margin: 0;
     padding: 0.15rem 0;
-    max-height: 35dvh;
-    overflow: auto;
   }
 
-  li {
+  li, &__arrival {
     margin: 0;
     padding: 0.28rem 0.75rem;
-    color: #ffffff;
+    overflow-wrap: anywhere;
+    color: white;
     font-family: "Bebas Neue", var(--font-display);
     font-size: 0.92rem;
     line-height: 1;
-
-    &:nth-child(even) {
-      color: #f3efe4;
-    }
   }
 
-  .negated {
-    text-decoration: line-through;
-  }
+  .negated { text-decoration: line-through; }
 
   .enhanced {
     color: var(--neon-glow);
     animation: queue-neon 2s infinite alternate cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  }
+
+  &__arrivals {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.75rem);
+    width: min(19rem, calc(100vw - 1.2rem));
+    pointer-events: none;
+  }
+
+  &__arrival, &__arrival.enhanced {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+    padding: 0.55rem 0.75rem;
+    background: #1a1409;
+    border: 1px solid var(--gold);
+    box-shadow: 0 0.3rem 0.9rem #000a;
+    animation: queue-arrival 1.45s ease-in-out var(--arrival-offset) both;
+  }
+}
+
+@keyframes queue-arrival {
+  0% { opacity: 0; }
+  28%, 65% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(2.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes queue-arrival {
+    0%, 100% { opacity: 0; }
+    28%, 65% { opacity: 1; }
   }
 }
 
@@ -123,13 +159,6 @@
       0 0 0.55rem color-mix(in oklab, var(--neon-glow) 70%, transparent),
       0 0 1.1rem color-mix(in oklab, var(--neon-glow) 40%, transparent);
   }
-}
-
-.discarded-card {
-  overflow: hidden;
-  border-radius: 8px;
-
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 }
 
 .playmat-wrap {
@@ -260,6 +289,7 @@
   position: absolute;
   inset: 0;
   z-index: 3;
+  transform: translateZ(3px);
   pointer-events: none;
   mask-repeat: no-repeat;
 }
@@ -436,6 +466,29 @@
   }
 
   .card-overlay { position: absolute; inset: 0; object-fit: contain; }
+
+  &__toggle {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: transparent;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  &.is-collapsed {
+    img { visibility: hidden; }
+    .leap-clone__toggle {
+      background: #181109;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font: 1.05rem var(--font-display);
+      text-align: center;
+    }
+  }
 
   &__close {
     position: absolute;

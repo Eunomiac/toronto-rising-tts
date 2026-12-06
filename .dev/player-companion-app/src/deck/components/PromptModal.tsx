@@ -1,5 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { PublicCard, DeckPrompt } from "../engine/types";
+import { useDeckModal } from "../hooks/useDeckModal";
+
+export function promptKey(prompt: DeckPrompt) {
+  return prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.selectCount, prompt.options]);
+}
 
 export function PromptModal({ prompt, card, connected, error, onAnswer }: {
   prompt: DeckPrompt;
@@ -8,7 +13,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
   error?: string | null;
   onAnswer: (answer: string) => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useDeckModal(card?.slot);
   const promptId = useId();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -17,12 +22,6 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
   const isMulti = !isText && prompt.selectCount > 1;
   const hasArt = Boolean(card?.up && card.imageStem);
   const disabled = sending || !connected || Boolean(prompt.error);
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => { element?.close(); };
-  }, []);
 
   useEffect(() => {
     if (error || !connected) setSending(false);
@@ -36,6 +35,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
 
   function choose(value: string) {
     if (!isMulti) {
+      setPicked([value]);
       send(value);
       return;
     }
@@ -47,7 +47,8 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
   return (
     <dialog
       ref={dialog}
-      className={`project-modal deck-player-prompt${hasArt ? " deck-player-prompt--with-card" : ""}`}
+      className={`project-modal deck-modal deck-player-prompt${hasArt ? " deck-player-prompt--with-card" : ""}`}
+      data-note-surface="deck-prompt"
       aria-labelledby={promptId}
       onCancel={(event) => event.preventDefault()}
     >
@@ -80,7 +81,7 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
               return (
                 <button key={option.id} type="button"
                   className="project-modal__btn project-modal__btn--gold"
-                  aria-pressed={isMulti ? selected : undefined}
+                  aria-pressed={selected}
                   disabled={disabled || (isMulti && !selected && picked.length >= prompt.selectCount)}
                   onClick={() => choose(option.id)}
                 >{option.label}</button>

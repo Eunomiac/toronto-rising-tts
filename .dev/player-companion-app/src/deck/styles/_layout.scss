@@ -152,6 +152,8 @@
 
 .deck-results {
   box-sizing: border-box;
+  display: grid;
+  gap: var(--modal-row-gap);
   width: min(34rem, calc(100vw - 2rem));
   max-height: min(84dvh, 40rem);
   padding: clamp(1rem, 4vw, 1.75rem);
@@ -161,18 +163,18 @@
   text-align: center;
 
   &::backdrop { background: rgb(0 0 0 / 60%); }
-  h2, h3 { color: var(--gold); }
+  h2, h3 { margin: 0; color: var(--gold); }
+  dl, p, ul { margin-block: 0; }
 
   &__totals, &__actions {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.75rem 1.25rem;
+    gap: var(--modal-row-gap) 1.25rem;
   }
 
   dd { margin: 0; font-size: 1.35rem; }
   &__effects { max-height: 32dvh; overflow: auto; text-align: left; }
-  &__actions { margin-top: 1.25rem; }
 
   button {
     padding: 0.55rem 1rem;
@@ -354,15 +356,7 @@
     background: var(--ink);
     color: var(--gold);
 
-    span { position: relative; }
-    .float-stop__fill {
-      position: absolute;
-      inset: 0;
-      background: color-mix(in srgb, var(--gold) 30%, transparent);
-      transform: scaleX(0);
-      transform-origin: left;
-      pointer-events: none;
-    }
+    &.hold-btn .hold-btn__fill { z-index: 2; }
   }
 
   .float-cancel {
@@ -420,6 +414,7 @@
 }
 .deck-player-prompt {
   display: grid;
+  row-gap: var(--modal-row-gap);
   width: min(34rem, calc(100vw - 1.5rem));
   overflow: auto;
   margin: auto;
@@ -460,9 +455,17 @@
   &__choices {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem;
+    gap: var(--modal-row-gap) 0.55rem;
 
-    button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    button {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border: 1px solid #dbc772;
+      background: rgb(219 199 114 / 17%);
+      color: #f0dfa0;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
     button[aria-pressed="true"] {
       color: #160e07;
       background: #f0dfa0;
@@ -477,4 +480,29 @@
       max-height: min(27dvh, 13rem);
     }
   }
+}
+
+.deck-modal {
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #f7cd64 #000;
+
+  &:not([open]) { display: none; }
+  &[open] { animation: deck-modal-in 0.25s ease-out both; }
+  &[open]::backdrop { animation: deck-modal-in 0.25s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    &[open], &[open]::backdrop { animation: none; }
+  }
+}
+
+.deck-results__effects, .deck-player-prompt__body {
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #f7cd64 #000;
+}
+
+@keyframes deck-modal-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

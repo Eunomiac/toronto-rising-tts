@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import catalogJson from "../../../public/data/catalog.json";
 import {
   confirmEnd,
@@ -6,15 +6,16 @@ import {
   maybeAutoEnd,
   publicView,
   reveal,
-  type PublicGameView,
 } from "../engine/game";
 import type { CatalogCard, ClientRole, GameState } from "../engine/types";
 import type { GameIntent } from "../protocol";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { Board, isCardSelection } from "./Board";
 import { FloatingHud } from "./FloatingHud";
-import { PromptModal } from "./PromptModal";
+import { PromptModal, promptKey } from "./PromptModal";
 import { answerPlayerPrompt } from "../engine/effects";
+import { recordDeckMove } from "../engine/motionSteps";
+import { useDeckPresentation } from "../hooks/useDeckPresentation";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
 
@@ -34,29 +35,26 @@ function newSolo(margin: number): GameState {
 export function SoloPlay() {
   const [role, setRole] = useState<ClientRole>("player");
   const [margin, setMarginUi] = useState(-3);
-  const [game, setGame] = useState<GameState | null>(null);
+  const game = useRef<GameState | null>(null);
+  const { view, present, reset, isPlaying } = useDeckPresentation();
 
   useEffect(() => {
-    setGame(newSolo(margin));
+    const next = newSolo(-3);
+    game.current = next;
+    void present(publicView(next));
     void unlockAudio().then(() => playSfx("deal"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const view: PublicGameView | null = useMemo(
-    () => (game ? publicView(game) : null),
-    [game],
-  );
+    return reset;
+  }, [present, reset]);
 
   function apply(intent: GameIntent) {
-    setGame((prev) => {
-      if (!prev) return prev;
-      const g = structuredClone(prev) as GameState;
+    const g = game.current;
+    if (!g || isPlaying()) return;
+    const { steps } = recordDeckMove(g, () => {
       switch (intent.op) {
-        case "flip": {
+        case "flip":
           reveal(g, intent.cardId, catalog);
           maybeAutoEnd(g);
           break;
-        }
         case "stop":
         case "confirmEnd":
           confirmEnd(g);
@@ -64,20 +62,12 @@ export function SoloPlay() {
         case "answer":
           answerPlayerPrompt(g, intent.text);
           break;
-        default:
-          break;
       }
-      return g;
     });
+    void present(publicView(g), steps);
   }
 
-  if (!view || !game) {
-    return (
-      <div className="page loading">
-        <p>Dealing…</p>
-      </div>
-    );
-  }
+  if (!view) return <div className="page loading"><p>Dealing…</p></div>;
 
   const prompt = role === "player" ? view.prompt : null;
   const onBoard = isCardSelection(view);
@@ -108,7 +98,9 @@ export function SoloPlay() {
           type="button"
           onClick={() => {
             void unlockAudio().then(() => playSfx("deal"));
-            setGame(newSolo(margin));
+            const next = newSolo(margin);
+            game.current = next;
+            void present(publicView(next));
           }}
         >
           Redeal
@@ -117,7 +109,8 @@ export function SoloPlay() {
 
       <FloatingHud role={role} view={view} onIntent={apply} />
       {!onBoard && prompt && !view.ended && (
-        <PromptModal prompt={prompt} connected onAnswer={(text) => apply({ op: "answer", text })} />
+        <PromptModal key={promptKey(prompt)} prompt={prompt} card={[...view.slots, ...view.tempSlots].find((card) => card?.id === prompt.cardId)}
+          connected onAnswer={(text) => apply({ op: "answer", text })} />
       )}
       <Board
         view={view}

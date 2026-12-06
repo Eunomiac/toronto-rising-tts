@@ -1,9 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PublicGameView } from "../engine/game";
 import { CCLib } from "../CCLib";
 import {
-  animateDiscard,
-  flashCard,
   holdToFlip,
   negateFlash,
   physicalFlip,
@@ -31,7 +29,6 @@ export function CardSlot({
   onFlip,
   onSelect,
   flipError,
-  isRemoved,
 }: {
   slot: Slot | null;
   position: CSSProperties;
@@ -42,13 +39,10 @@ export function CardSlot({
   onFlip: () => void;
   onSelect: (element: HTMLButtonElement) => void;
   flipError?: string | null;
-  isRemoved?: (cardId: string) => boolean;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const wasUp = useRef(slot?.up ?? false);
   const previousSlot = useRef(slot);
-  const currentSlot = useRef(slot);
-  currentSlot.current = slot;
   const hold = useRef<ReturnType<typeof holdToFlip> | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const awaitingReveal = useRef(false);
@@ -82,14 +76,6 @@ export function CardSlot({
     window.clearTimeout(revealTimeout.current);
   }, []);
 
-  useLayoutEffect(() => {
-    const element = ref.current;
-    return () => {
-      const card = currentSlot.current;
-      if (element && card?.up && isRemoved?.(card.id)) CCLib.TrackMotion(animateDiscard(element));
-    };
-  }, [isRemoved]);
-
   useEffect(() => {
     if (!slot?.up && (!canFlip || flipError)) cancelHold(true);
   }, [canFlip, flipError, slot?.up]);
@@ -106,10 +92,13 @@ export function CardSlot({
       hold.current?.kill();
       hold.current = null;
       window.clearTimeout(revealTimeout.current);
-      physicalFlip(ref.current, faceSrcFor(slot), () => {
-        flipping.current = false;
-        setFaceUpChrome(true);
-      }, raised);
+      CCLib.TrackMotion(new Promise<void>((resolve) => {
+        physicalFlip(ref.current, faceSrcFor(slot), () => {
+          flipping.current = false;
+          setFaceUpChrome(true);
+          resolve();
+        }, raised);
+      }));
       return;
     }
     if (slot.up && wasUp.current && !flipping.current) {
@@ -126,10 +115,6 @@ export function CardSlot({
     const before = previousSlot.current;
     previousSlot.current = slot;
     if (!before?.up || !slot?.up) return;
-    if (slot.enhanced !== before.enhanced || slot.negated !== before.negated ||
-        slot.value !== before.value || slot.revalued !== before.revalued) {
-      CCLib.TrackMotion(flashCard(ref.current?.querySelector(".card-flipper") ?? null));
-    }
     if (slot.negated && !before.negated) negateFlash(ref.current);
   }, [slot]);
 

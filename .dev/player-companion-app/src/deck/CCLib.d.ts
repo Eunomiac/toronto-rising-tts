@@ -5,6 +5,8 @@ type PublicCard = NonNullable<PublicGameView["slots"][number]>;
 
 export const CCLib: {
   TrackMotion: (animation: Promise<void> | undefined) => void;
+  WaitForMotion: () => Promise<void>;
+  AnimateDiscard: (slot: number) => Promise<void>;
   BindRoomHelpers: (run: (helper: DeckHelper) => Promise<DeckHelperResult | undefined>) => () => void;
   Defer: () => Promise<void>;
   Undefer: () => Promise<void>;
@@ -27,12 +29,12 @@ export const CCLib: {
   SubscribeLocks: (listener: () => void) => () => void;
   Lock: (action?: "EndGame" | "FlipCard") => void;
   Unlock: (action?: "EndGame" | "FlipCard") => void;
-  SetBanner: (text: string) => void;
-  ShowBanner: (duration?: number) => Promise<void>;
+  SetBanner: (text: string, sourceSlot?: number) => void;
+  ShowBanner: (duration?: number, sourceSlot?: number) => Promise<void>;
   HideBanner: () => Promise<void>;
   PromptSelectCard: (cardSlots?: number | number[], sourceSlot?: number) => Promise<PublicCard | null>;
   ShowPromptSource: (slot?: number) => (() => void) | undefined;
-  FlashCard: (slotNum: number) => Promise<void>;
+  FlashCard: (slotNum?: number) => Promise<void>;
   ChooseSpotlitSlot: (slot: number) => boolean;
   CancelCardPrompt: () => boolean;
 };

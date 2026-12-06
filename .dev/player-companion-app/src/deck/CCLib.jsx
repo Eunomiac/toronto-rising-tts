@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { flashCard, leapToRead, prefersReducedMotion } from "./motion";
+import { discardOffBoard, flashCard, leapToRead, prefersReducedMotion } from "./motion";
 
 // #region CONSTANTS & CONFIGURATION
 /** The primary grid has slots 1–10, followed by four spill-over slots. */
@@ -128,6 +128,16 @@ CCLib.TrackMotion = (animation) => {
   boardMotion.add(animation);
   void animation.then(() => boardMotion.delete(animation), () => boardMotion.delete(animation));
 };
+CCLib.WaitForMotion = async () => {
+  // React's card effects register their animations after the view is committed.
+  if (document.visibilityState === "visible") {
+    await Promise.race([
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      new Promise((resolve) => window.setTimeout(resolve, 90)),
+    ]);
+  }
+  await Promise.allSettled(boardMotion);
+};
 CCLib.BindRoomHelpers = (run) => {
   runRoomHelper = run;
   return () => {
@@ -142,10 +152,7 @@ async function roomHelper(helper) {
 
 async function animateRoomHelper(helper) {
   const result = await roomHelper(helper);
-  if (document.visibilityState === "visible" && !prefersReducedMotion()) {
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    await Promise.all(boardMotion);
-  }
+  await CCLib.WaitForMotion();
   return result;
 }
 
@@ -212,18 +219,20 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
   let transition;
   let transitionVersion = 0;
   let bannerAnimation;
+  let bannerShowing = false;
   const cardElement = (slot) => grid.querySelector(`[data-card-slot="${slot}"]`);
   const latestCardSlot = () => getCards?.().find((card) => card?.up && card.id === getLastCardId?.())?.slot;
 
   function animateBanner(show, duration) {
     bannerAnimation?.kill();
     if (!banner) return Promise.resolve();
+    bannerShowing = show;
     const fade = prefersReducedMotion() ? 0 : 0.25;
     return new Promise((resolve) => {
       bannerAnimation = gsap.timeline({ onComplete: resolve, onInterrupt: resolve });
       bannerAnimation.to(banner, { autoAlpha: Number(show), duration: fade });
       if (show && Number.isFinite(duration) && duration >= 0) {
-        bannerAnimation.to(banner, { autoAlpha: 0, duration: fade }, `+=${duration}`);
+        bannerAnimation.to(banner, { autoAlpha: 0, duration: fade, onComplete: () => { bannerShowing = false; } }, `+=${duration}`);
       }
     });
   }
@@ -359,6 +368,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     card(slot) { return getCards?.().find((card) => card?.slot === slot) ?? null; },
     cardElement,
     latestCardSlot,
+    banner,
     candidateSlots(cardSlots) {
       if (cardSlots === undefined) {
         return getCards?.().flatMap((card) => card?.up ? [card.slot] : []) ?? [];
@@ -368,6 +378,7 @@ CCLib.SetupSpotlights = function(grid, overlay, brightnessOverlay, banner, getCa
     setSlots,
     flickerOutAndHold,
     animateBanner,
+    bannerShowing: () => bannerShowing,
     setBanner(text) { if (banner) banner.textContent = text; },
     async finishedCurrentTransition(animation) {
       const version = transitionVersion;
@@ -407,16 +418,38 @@ CCLib.SpotlightCards = async function(cardSlots) {
   await activeBoard?.setSlots(slotNumbers(cardSlots));
 }
 
-CCLib.SetBanner = (text) => activeBoard?.setBanner(text);
-CCLib.ShowBanner = (duration) => activeBoard?.animateBanner(true, duration) ?? Promise.resolve();
+CCLib.SetBanner = (text, sourceSlot) => {
+  activeBoard?.setBanner(text);
+  if (activeBoard?.bannerShowing()) void CCLib.FlashCard(sourceSlot ?? activeBoard.latestCardSlot());
+};
+CCLib.ShowBanner = (duration, sourceSlot) => Promise.all([
+  activeBoard?.animateBanner(true, duration),
+  CCLib.FlashCard(sourceSlot ?? activeBoard?.latestCardSlot()),
+]).then(() => undefined);
 CCLib.HideBanner = () => activeBoard?.animateBanner(false) ?? Promise.resolve();
 
-CCLib.FlashCard = (slotNum) => flashCard(activeBoard?.cardElement(slotNum)?.querySelector(".card-flipper") ?? null);
+const flashing = new WeakMap();
+CCLib.FlashCard = (slotNum) => {
+  const element = activeBoard?.cardElement(slotNum)?.querySelector(".face-front");
+  if (!element) return Promise.resolve();
+  const current = flashing.get(element);
+  if (current) return current;
+  const animation = flashCard(element).finally(() => flashing.delete(element));
+  flashing.set(element, animation);
+  return animation;
+};
+
+CCLib.AnimateDiscard = (slotNum) => new Promise((resolve) => {
+  discardOffBoard(activeBoard?.cardElement(slotNum) ?? null, resolve);
+});
 
 CCLib.ShowPromptSource = (slot) => {
-  if (!activeBoard?.card(slot)?.up) return;
+  const card = activeBoard?.card(slot);
+  if (!card?.up) return;
   const source = activeBoard.cardElement(slot);
-  if (source) return leapToRead({ source, dimRoot: null, informational: true }).dismiss;
+  if (source) return leapToRead({
+    source, dimRoot: null, informational: true, promptName: card.name, banner: activeBoard.banner,
+  }).dismiss;
 };
 
 CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
@@ -432,10 +465,10 @@ CCLib.PromptSelectCard = async function(cardSlots, sourceSlot) {
     pendingChoice = choice;
   });
   try {
-    board.setBanner("Select one of the spotlit cards.");
+    CCLib.SetBanner("Select one of the spotlit cards.", sourceSlot ?? board.latestCardSlot());
     if (!(await board.finishedCurrentTransition(board.setSlots(slots))) || pendingChoice !== choice) return null;
     choice.accepting = true;
-    void board.animateBanner(true);
+    void CCLib.ShowBanner(undefined, sourceSlot ?? board.latestCardSlot());
     return await picked;
   } finally {
     dismissSource?.();

@@ -2043,10 +2043,12 @@ function ProjectStakeModal({
           <p className="project-stake-result">{resultLine}</p>
 
           <div className="project-stake-meter" aria-label="Stake totals">
-            <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
-            <div className="project-stake-meter__row">
-              <span className="project-stake-meter__min-label">Minimum Required:</span>
+            <div className="project-stake-meter__total">
+              <span className="project-stake-meter__min-label">Required:</span>
               <span className="project-stake-meter__min-value">{required}</span>
+            </div>
+            <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
+            <div className="project-stake-meter__total">
               <span className="project-stake-meter__committed-label">Committed:</span>
               <span className="project-stake-meter__committed-value">{paid}</span>
             </div>

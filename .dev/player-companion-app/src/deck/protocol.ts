@@ -1,4 +1,5 @@
 import type { PublicGameView } from "./engine/game";
+import type { DeckMotionStep } from "./engine/motionSteps";
 import type { ClientRole, PublicCard, TargetRoll } from "./engine/types";
 
 /** Messages client → room */
@@ -47,10 +48,10 @@ export type GameIntent =
 
 /** Messages room → client */
 export type ServerMessage =
-  | { type: "state"; view: PublicGameView; role: ClientRole; sessionId?: string }
+  | { type: "state"; view: PublicGameView; role: ClientRole; sessionId?: string; steps?: DeckMotionStep[] }
   | { type: "error"; message: string }
   | { type: "deck-helper-result"; id: string; result?: DeckHelperResult; error?: string }
-  | { type: "ended"; view: PublicGameView; sessionId?: string };
+  | { type: "ended"; view: PublicGameView; sessionId?: string; steps?: DeckMotionStep[] };
 
 export interface CreateRoomRequest {
   target: TargetRoll;

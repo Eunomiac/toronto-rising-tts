@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { addDebugNote, deleteDebugNote, listDebugNotes, patchDebugNote } from './debugNotesApi';
 import {
   contextSnapshot,
@@ -85,6 +86,7 @@ export function DebugNotesSlot({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [positionRevision, refreshPositions] = useState(0);
+  const [modal, setModal] = useState<HTMLDialogElement | null>(null);
   const captureBlocked = useRef(false);
   captureBlocked.current = Boolean(opened || draft);
   const hasMap = Boolean(map);
@@ -101,12 +103,25 @@ export function DebugNotesSlot({
     const refresh = () => refreshPositions((value) => value + 1);
     window.addEventListener('resize', refresh);
     map?.on('move', refresh);
-    const app = document.querySelector('.app');
+    const { body } = document;
+    const app = body.querySelector('.app');
     const resizeObserver = app ? new ResizeObserver(refresh) : null;
     if (app) resizeObserver?.observe(app);
 
+    let activeDialog: HTMLDialogElement | null = null;
+    const syncDialog = () => {
+      const dialogs = body.querySelectorAll<HTMLDialogElement>('dialog.deck-modal[open]');
+      const top = dialogs[dialogs.length - 1] ?? null;
+      if (activeDialog === top) return;
+      activeDialog = top;
+      setModal(top);
+      refresh();
+    };
+    syncDialog();
+
     // Modal / route surfaces mount and unmount without a window resize — keep pins in sync.
     const mutationObserver = new MutationObserver((mutations) => {
+      syncDialog();
       for (const mutation of mutations) {
         if (mutation.type === 'attributes' && mutation.attributeName === 'data-note-surface') {
           refresh();
@@ -125,11 +140,11 @@ export function DebugNotesSlot({
         }
       }
     });
-    mutationObserver.observe(document.body, {
+    mutationObserver.observe(body, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-note-surface'],
+      attributeFilter: ['data-note-surface', 'open'],
     });
 
     return () => {
@@ -217,9 +232,7 @@ export function DebugNotesSlot({
 
   const stop = (event: ReactPointerEvent) => event.stopPropagation();
 
-  return (
-    <>
-    {hasMap && shapes ? <GsapSandboxOverlay map={map} districts={districts ?? null} /> : null}
+  const controls = (
     <div className="debug-notes" onPointerDown={stop}>
       <div className={`debug-notes__controls${enabled ? ' is-open' : ''}`}>
         <button type="button" className="debug-notes__master" aria-expanded={enabled} onClick={() => {
@@ -332,6 +345,11 @@ export function DebugNotesSlot({
 
       {error && <p className="debug-notes__error" role="alert">{error}</p>}
     </div>
+  );
+  return (
+    <>
+      {hasMap && shapes ? <GsapSandboxOverlay map={map} districts={districts ?? null} /> : null}
+      {modal ? createPortal(controls, modal) : controls}
     </>
   );
 }

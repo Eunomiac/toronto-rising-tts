@@ -5,26 +5,25 @@ import { CCLib } from "../CCLib";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
+import { useDeckModal } from "../hooks/useDeckModal";
 import { Board, isCardSelection } from "./Board";
 import { FloatingHud } from "./FloatingHud";
-import { PromptModal } from "./PromptModal";
+import { PromptModal, promptKey } from "./PromptModal";
 import { QueuePanel, QueuedEffects } from "./QueuePanel";
 import { prefersReducedMotion } from "../motion";
 import type { PublicGameView } from "../engine/game";
 
 const FINAL_CARD_READ_MS = 1900;
 
-function DeckResults({ view, onReview, onConfirm }: {
+function DeckResults({ view, sourceSlot, onReview, onConfirm }: {
   view: PublicGameView;
+  sourceSlot?: number;
   onReview: () => void;
   onConfirm: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const dialog = useDeckModal(sourceSlot);
   return (
-    <dialog ref={dialog} className="deck-results" aria-labelledby="deck-results-title"
+    <dialog ref={dialog} className="deck-modal deck-results" data-note-surface="deck-results" aria-labelledby="deck-results-title"
       onCancel={(event) => { event.preventDefault(); onReview(); }}>
       <h2 id="deck-results-title">Complications Results</h2>
       <dl className="deck-results__totals">
@@ -133,7 +132,7 @@ export function GameView({
       {!connected && <p className="reconnect-pill">Reconnecting…</p>}
       <QueuePanel view={view} />
       {!onBoard && !view.ended && role === "player" && prompt && (
-        <PromptModal key={prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.selectCount, prompt.options])}
+        <PromptModal key={promptKey(prompt)}
           prompt={prompt} card={promptCard} connected={connected} error={error}
           onAnswer={(text) => sendIntent({ op: "answer", text })} />
       )}
@@ -156,7 +155,8 @@ export function GameView({
         }}
       />
       {resultAvailable && !reviewingBoard && !leaving && (
-        <DeckResults view={view} onReview={() => setReviewingBoard(true)} onConfirm={confirm} />
+        <DeckResults view={view} sourceSlot={[...view.slots, ...view.tempSlots].find((card) => card?.up && card.id === view.last)?.slot}
+          onReview={() => setReviewingBoard(true)} onConfirm={confirm} />
       )}
       {createPortal(<div className="deck-exit-fade" ref={exitFade} aria-hidden />, document.body)}
       {error && <p className="banner error">{error}</p>}

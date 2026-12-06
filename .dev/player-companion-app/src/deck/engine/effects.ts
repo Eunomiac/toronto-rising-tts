@@ -8,6 +8,7 @@ import type {
 } from "./types";
 import { answerInstant, applyEffectVersion, beginInstant, noteInstantFlip, requireFlips, startEnhancedWatch } from "./instant";
 import { immediateRule } from "./cardRules";
+import { recordCardMotion } from "./motionSteps";
 import { queueFace } from "./queueRules";
 import { prepareQueuedResolution } from "./queuedResolution";
 import { newPublicId } from "./rarity";
@@ -92,6 +93,7 @@ export function repeatResolution(g: GameState, sourceId: string, targetId: strin
   const target = g.cards[targetId];
   if (!target || target.negated || target.zone !== "slot" || isDeferred(g, targetId) ||
       replayAncestors(g, sourceId).includes(targetId)) return;
+  recordCardMotion(g, "flash", targetId, sourceId);
   const parentId = currentReplay(g);
   const id = `${parentId ?? g.cards[sourceId]?.publicId}:replay:${target.publicId}`;
   (g.play.replays ??= {})[id] = {
@@ -120,8 +122,9 @@ export function refreshCategoryValues(g: GameState) {
       const id = g.slots[Number(slot)];
       return id && g.cards[id] ? [g.cards[id]] : [];
     });
-  const enhancedRule = cards.some((card) => card.up && card.enhanced && !card.negated &&
+  const enhancedRule = cards.find((card) => card.up && card.enhanced && !card.negated &&
     !isDeferred(g, card.id) && immediateRule(card)?.kind === "categoryRule");
+  const previouslyZeroed = new Set(state.zeroedCategories);
   const seen = new Set<string>();
   state.zeroedCategories = enhancedRule ? cards.flatMap((card) => {
     if (!card.category || isDeferred(g, card.id)) return [];
@@ -129,6 +132,12 @@ export function refreshCategoryValues(g: GameState) {
     seen.add(card.category);
     return [];
   }) : [];
+  const zeroed = new Set(state.zeroedCategories);
+  for (const card of cards) {
+    if (zeroed.has(card.id) !== previouslyZeroed.has(card.id)) {
+      recordCardMotion(g, "change", card.id, enhancedRule?.id);
+    }
+  }
 }
 
 type CardChanges = EffectContribution["changes"];
@@ -152,14 +161,18 @@ export function applyCardContribution(
   }
   (effect.contributions ??= []).push({ cardId, changes, before, version, order });
   Object.assign(card, changes);
+  if (Object.keys(changes).some((field) => changes[field as keyof CardChanges] !== before[field as keyof CardChanges])) {
+    recordCardMotion(g, "change", cardId, sourceId);
+  }
 }
 
-function reverseContributions(g: GameState, effect: CardEffects, retainedVersion?: "base") {
+function reverseContributions(g: GameState, sourceId: string, effect: CardEffects, retainedVersion?: "base") {
   const changes = effect.contributions ?? [];
   const affected = new Set<string>();
   for (const change of [...changes].reverse()) {
     if (change.version === retainedVersion) continue;
     const card = g.cards[change.cardId];
+    let changed = false;
     if (card) {
       for (const field of Object.keys(change.changes) as (keyof CardChanges)[]) {
         const state = play(g);
@@ -169,12 +182,14 @@ function reverseContributions(g: GameState, effect: CardEffects, retainedVersion
           .sort((a, b) => a.order - b.order)[0];
         if (later) {
           if (later.before[field] === change.changes[field]) Object.assign(later.before, { [field]: change.before[field] });
-        } else if (card[field] === change.changes[field]) {
+        } else if (card[field] === change.changes[field] && card[field] !== change.before[field]) {
           Object.assign(card, { [field]: change.before[field] });
+          changed = true;
           if (field === "enhanced" || field === "negated") affected.add(card.id);
         }
       }
     }
+    if (changed) recordCardMotion(g, "change", change.cardId, sourceId);
     changes.splice(changes.indexOf(change), 1);
     (effect.reversed ??= []).unshift(change);
   }
@@ -201,7 +216,7 @@ function reconcileReplays(
     const rule = immediateRule(card);
     replay.active = active;
     replay.effect.version = face;
-    for (const target of reverseContributions(g, replay.effect, face && previous && rule ? "base" : undefined)) {
+    for (const target of reverseContributions(g, sourceId, replay.effect, face && previous && rule ? "base" : undefined)) {
       affected.add(target);
     }
     withReplay(g, id, () => {
@@ -399,7 +414,7 @@ export function reconcileCardEffects(
   const affected = new Set<string>();
   if (version !== prior) {
     const additive = Boolean(rule);
-    for (const id of reverseContributions(g, effect, version && prior && additive ? "base" : undefined)) {
+    for (const id of reverseContributions(g, cardId, effect, version && prior && additive ? "base" : undefined)) {
       affected.add(id);
     }
     if (version) {

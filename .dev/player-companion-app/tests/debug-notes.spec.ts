@@ -1,4 +1,8 @@
 import { expect, test, type APIRequestContext, type Page, type Route } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { createGame, publicView } from '../src/deck/engine/game';
+import type { CatalogCard } from '../src/deck/engine/types';
+const catalog: { cards: CatalogCard[] } = JSON.parse(readFileSync(new URL('../public/data/catalog.json', import.meta.url), 'utf8'));
 
 async function relay(route: Route) {
   let response: Response | undefined;
@@ -222,4 +226,24 @@ test('pins the Deck of Complications board surface', async ({ page, request }) =
 
   await expect(page.getByRole('button', { name: /Adding: click anywhere|Add note/ })).toBeVisible();
   await expect(page.locator('.debug-notes__zoom')).toHaveCount(0);
+});
+
+test('opens the debug notes controls above a native deck prompt', async ({ page }) => {
+  const view = publicView(createGame({
+    rollId: 'local-notes', rollType: 'launch', color: 'Pink', margin: -1, playerLabel: 'Aishe',
+  }, catalog.cards));
+  await page.routeWebSocket(/\/parties\//, (socket) => {
+    socket.send(JSON.stringify({ type: 'state', role: 'player', view: {
+      ...view, prompt: {
+        cardId: '', text: 'Choose one', options: [{ id: 'one', label: 'One' }],
+        selectCount: 1, input: 'select', purpose: 'helper', tokens: [],
+      },
+    } }));
+  });
+  await page.goto('/g/debug-native?role=player&token=fixture&user=aishe');
+  const prompt = page.getByRole('dialog', { name: 'Choose one' });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: /Debug notes/ }).click();
+  await expect(prompt.getByRole('button', { name: 'Add note' })).toBeVisible();
+  await expect(prompt.getByRole('button', { name: 'One', exact: true })).toBeEnabled();
 });

@@ -170,6 +170,8 @@ export function leapToRead(opts: {
   onDone?: () => void;
   onDismiss?: () => void;
   informational?: boolean;
+  promptName?: string;
+  banner?: HTMLElement | null;
 }): { clone: HTMLElement; dismiss: () => void } {
   const { source, dimRoot, informational } = opts;
   const rect = source.getBoundingClientRect();
@@ -184,7 +186,6 @@ export function leapToRead(opts: {
   document.body.appendChild(clone);
   if (informational) {
     clone.classList.add("leap-clone--prompt");
-    clone.setAttribute("aria-hidden", "true");
   } else {
     clone.setAttribute("role", "dialog");
     clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
@@ -238,6 +239,7 @@ export function leapToRead(opts: {
     rotateY: 0,
     z: 0,
     zIndex: 80,
+    opacity: informational || prefersReducedMotion() ? 1 : 0,
     borderRadius: 10,
     overflow: "visible",
     boxShadow: "0 28px 70px rgba(0,0,0,0.6)",
@@ -253,11 +255,42 @@ export function leapToRead(opts: {
     rotateY: 0,
   };
 
+  let resize: (() => void) | undefined;
+  if (informational) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "leap-clone__toggle";
+    toggle.textContent = opts.promptName ?? "Card";
+    toggle.setAttribute("aria-label", `Collapse ${toggle.textContent}`);
+    toggle.setAttribute("aria-expanded", "true");
+    clone.appendChild(toggle);
+    let collapsed = false;
+    const applyPose = (animate: boolean) => {
+      const width = Math.min(window.innerWidth - 24, 300);
+      const bannerBottom = opts.banner?.getBoundingClientRect().bottom ?? window.innerHeight * 0.15;
+      const next = collapsed
+        ? { ...pose, width, height: 44, x: (window.innerWidth - width) / 2, y: Math.min(window.innerHeight - 56, bannerBottom + 10) }
+        : pose;
+      gsap.to(clone, { ...next, duration: animate && !prefersReducedMotion() ? 0.28 : 0,
+        ease: "power2.inOut", overwrite: "auto" });
+    };
+    toggle.addEventListener("click", () => {
+      collapsed = !collapsed;
+      clone.classList.toggle("is-collapsed", collapsed);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.setAttribute("aria-label", `${collapsed ? "Expand" : "Collapse"} ${toggle.textContent}`);
+      applyPose(true);
+    });
+    resize = () => { if (collapsed) applyPose(false); };
+    window.addEventListener("resize", resize);
+  }
+
   if (prefersReducedMotion()) {
     gsap.set(clone, pose);
   } else {
     gsap.to(clone, {
       ...pose,
+      opacity: 1,
       duration: 0.42,
       ease: "power3.out",
     });
@@ -268,6 +301,7 @@ export function leapToRead(opts: {
   const dismiss = () => {
     gsap.killTweensOf(clone);
     if (informational) {
+      if (resize) window.removeEventListener("resize", resize);
       clone.remove();
       return;
     }
@@ -294,6 +328,7 @@ export function leapToRead(opts: {
       x: hcx - homeW / 2,
       y: hcy - homeH / 2,
       rotateX: 14,
+      opacity: 0,
       duration: 0.34,
       ease: "power2.in",
       onComplete: finish,
@@ -348,6 +383,7 @@ export function physicalFlip(
       gsap.set(slotEl, { y: 0, z: CARD_REST_Z, scale: 1 });
       onDone?.();
     },
+    onInterrupt: onDone,
   });
   // A completed press is already raised. A reveal on another client still lifts first.
   if (!fromRaised) tl.to(slotEl, { ...FLIP_RAISE, duration: 0.22, ease: "power2.out" });
@@ -384,6 +420,7 @@ export function discardOffBoard(
       gsap.set(slotEl, { autoAlpha: 0, y: 0, rotateZ: 0 });
       onComplete?.();
     },
+    onInterrupt: onComplete,
   });
   tl.to(slotEl, {
     y: 180,
@@ -409,8 +446,8 @@ export function flashCard(el: HTMLElement | null) {
     };
     gsap.fromTo(el, { filter: "brightness(1)" }, {
       filter: "brightness(1.65)",
-      duration: 0.15,
-      repeat: 5,
+      duration: 0.11,
+      repeat: 3,
       yoyo: true,
       ease: "sine.inOut",
       overwrite: "auto",
@@ -418,26 +455,6 @@ export function flashCard(el: HTMLElement | null) {
       onInterrupt: finish,
     });
   });
-}
-
-export function animateDiscard(slot: HTMLButtonElement) {
-  if (prefersReducedMotion()) return;
-  const front = slot.querySelector<HTMLElement>(".face-front");
-  if (!front) return;
-  const rect = slot.getBoundingClientRect();
-  const copy = front.cloneNode(true) as HTMLElement;
-  copy.setAttribute("aria-hidden", "true");
-  copy.classList.add("discarded-card");
-  Object.assign(copy.style, {
-    position: "fixed", inset: "auto",
-    top: `${rect.top}px`, left: `${rect.left}px`,
-    width: `${rect.width}px`, height: `${rect.height}px`,
-    zIndex: "19", pointerEvents: "none",
-  });
-  document.body.append(copy);
-  return flashCard(copy).then(() => new Promise<void>((resolve) => {
-    discardOffBoard(copy, () => { copy.remove(); resolve(); });
-  }));
 }
 
 export function negateFlash(el: Element | null) {

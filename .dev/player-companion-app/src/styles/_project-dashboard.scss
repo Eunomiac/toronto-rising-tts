@@ -1345,7 +1345,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--modal-row-gap);
     // Vertical padding gives pulse/glow room inside overflow:auto.
     // Do not negative-margin under header/footer or controls overlay content.
     padding: 1.5rem 1rem;
@@ -1358,10 +1358,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   // Player Ready-to-Launch does not need the top glow gutter.
   &--ready-player &__body {
     padding-top: 0;
-  }
-
-  &--roomy &__body {
-    gap: 0.65rem;
   }
 
   // Roomy = comfortable fixed min-heights and natural stacking. Do not flex-shrink
@@ -1390,7 +1386,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__section {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--modal-row-gap);
   }
 
   &__section-title {
@@ -1406,7 +1402,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
   &__row {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--modal-row-gap) 0.5rem;
 
     &--2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1442,7 +1438,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__field {
     display: flex;
     flex-direction: column;
-    gap: 0.28rem;
+    gap: var(--modal-row-gap);
     min-width: 0;
     font-family: 'Penumbra Flare', $serif;
     font-size: 0.78rem;
@@ -1819,7 +1815,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     box-sizing: border-box;
     width: calc(100% + 2rem + 2px);
     margin: 0 0 1lh calc(-1rem - 1px);
-    padding: 0 2rem;
+    padding: 0.15rem 2rem;
     border: 1px solid var(--modal-gold);
     border-radius: 0;
     background: #000;
@@ -2567,7 +2563,6 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
     &__body {
       padding: 0.75rem 0.85rem 1rem;
-      gap: 1rem;
     }
 
     &--ready-player &__body {
@@ -2708,7 +2703,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
+    gap: var(--modal-row-gap);
     padding: 0.85rem 1rem 1rem;
     overflow-x: hidden;
     overflow-y: auto;
@@ -2988,14 +2983,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 }
 
 .project-modal--stake {
-  .project-modal__body {
-    padding-top: 0;
-    gap: 0.75rem;
-  }
-
-  .project-ready-goal {
-    margin-bottom: 0.85rem;
-  }
+  .project-modal__body { padding-top: 0; }
+  .project-ready-goal { margin-bottom: 0.15rem; }
 }
 
 .project-modal[data-note-surface="project-modal-ready"] .project-ready-goal {
@@ -3025,12 +3014,12 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.22rem;
-  margin: 0.15rem 0 0.1rem;
+  gap: var(--modal-row-gap) 0.22rem;
+  margin: 0;
 }
 
 .project-stake-result {
-  margin: 0.15rem 0 0.35rem;
+  margin: 0;
   color: #fff;
   font-family: 'Penumbra Flare', $serif;
   font-size: clamp(1.35rem, 4vw, 1.85rem);
@@ -3043,25 +3032,37 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 }
 
 .project-stake-meter {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0.15rem 0 0.35rem;
-  padding: 0.55rem 0.75rem 0.65rem;
-  border: 1px solid var(--modal-gold, #dbc772);
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.55);
+  --stake-total-width: min(35%, 9rem);
+  display: grid;
+  grid-template-columns: var(--stake-total-width) minmax(0, 1fr) var(--stake-total-width);
+  align-items: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
 
-  &__row {
-    display: grid;
-    grid-template-columns: auto 1fr auto auto;
-    align-items: baseline;
-    column-gap: 0.35rem;
-    font-family: 'Penumbra Flare', $serif;
-    font-size: 0.78rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #fff;
+  .project-ready-rewards-heading::before,
+  .project-ready-rewards-heading::after {
+    background: var(--modal-gold);
+  }
+
+  &__total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding: 0.15rem 0.4rem;
+    border: 1px solid var(--modal-gold);
+  }
+
+  &__min-label, &__committed-label {
+    color: var(--modal-gold);
+    font-family: 'Bebas Neue', $sans;
+  }
+
+  &__min-value, &__committed-value {
+    display: inline-block;
+    font: 2.5rem/0.8 '0Adsans', $sans;
   }
 }
 
@@ -3084,16 +3085,15 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 .project-stake-editor {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  margin-top: 0.15rem;
+  gap: var(--modal-row-gap);
 }
 
 .project-stake-select {
   box-sizing: border-box;
   width: 100%;
-  min-height: 2.35rem;
-  margin: 0.15rem 0 0;
-  padding: 0.35rem 2rem 0.35rem 0.65rem;
+  min-height: 1.5rem;
+  margin: 0;
+  padding: 0.15rem 2rem 0.15rem 0.75rem;
   border: 1px solid var(--modal-gold, #dbc772);
   border-radius: 3px;
   background-color: #000;
@@ -3126,7 +3126,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0.55rem 0.65rem;
+  gap: var(--modal-row-gap) 0.65rem;
+  padding-inline-start: 2rem;
 
   &__label {
     min-width: 0;
@@ -3148,7 +3149,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     align-items: center;
     justify-content: center;
     width: 2.5rem;
-    height: 2.5rem;
+    height: 1.5rem;
     margin: 0;
     padding: 0;
     border: none;
@@ -3188,10 +3189,8 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   font: inherit;
 
   &--interactive {
-    // Whole row is the tap target (mobile-friendly).
-    min-height: 2.5rem;
-    padding: 0.55rem 0.35rem;
-    margin: -0.35rem 0;
+    min-height: 1.5rem;
+    padding: 0;
     border-radius: 0.35rem;
     cursor: pointer;
     appearance: none;
@@ -3237,8 +3236,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 .project-stake-contributors {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  margin-top: 0.35rem;
+  gap: var(--modal-row-gap);
 
   &__heading {
     font-family: 'Penumbra Flare', $serif;
@@ -3253,7 +3251,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &__list {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: var(--modal-row-gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -3263,7 +3261,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.45rem 0.65rem;
+    gap: var(--modal-row-gap) 0.65rem;
   }
 
   &__name {
@@ -3297,7 +3295,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem 0.85rem;
+    gap: var(--modal-row-gap) 0.85rem;
     min-width: 0;
   }
 
@@ -3345,7 +3343,7 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
 .project-stake-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: var(--modal-row-gap);
 }
 
 .project-stake-row {

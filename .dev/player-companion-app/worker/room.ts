@@ -2,6 +2,7 @@ import { Server, type Connection, type ConnectionContext } from "partyserver";
 import catalogJson from "../public/data/catalog.json";
 import { answerPlayerPrompt, defer, emptyPlay, reconcileCardEffects, restoreDeckEffects, settleCardResolutions, undefer } from "../src/deck/engine/effects";
 import { requireFlips } from "../src/deck/engine/instant";
+import { recordDeckMove, type DeckMotionStep } from "../src/deck/engine/motionSteps";
 import {
   confirmEnd,
   checkAutoEnd,
@@ -263,13 +264,13 @@ export class GameRoom extends Server<RoomEnv> {
     conn.send(JSON.stringify(msg));
   }
 
-  broadcastState() {
+  broadcastState(steps?: DeckMotionStep[]) {
     for (const conn of this.getConnections()) {
-      this.pushState(conn);
+      this.pushState(conn, steps);
     }
   }
 
-  pushState(conn: Connection) {
+  pushState(conn: Connection, steps?: DeckMotionStep[]) {
     if (!this.game) return;
     const state = conn.state as RoomConnection | null;
     const role = state?.role;
@@ -277,8 +278,8 @@ export class GameRoom extends Server<RoomEnv> {
     const view = publicView(this.game);
     const sessionId = this.meta?.sessionId;
     const msg: ServerMessage = this.game.ended
-      ? { type: "ended", view, sessionId }
-      : { type: "state", view, role, sessionId };
+      ? { type: "ended", view, sessionId, steps }
+      : { type: "state", view, role, sessionId, steps };
     this.send(conn, msg);
     const helper = state.helper;
     if (!helper) return;
@@ -325,22 +326,27 @@ export class GameRoom extends Server<RoomEnv> {
     if (parsed.type !== "intent" && parsed.type !== "deck-helper") return;
     try {
       const wasEnded = this.game.ended;
+      let steps: DeckMotionStep[];
       if (parsed.type === "deck-helper") {
         if (this.env.DECK_HELPERS !== "true" || state.role !== "player") throw new Error("Deck helpers are available on the local player room.");
         if (typeof parsed.id !== "string" || parsed.id.length > 80 || !parsed.helper) throw new Error("Invalid deck helper request.");
         if (state.helper) throw new Error("A deck helper is already in progress.");
-        const result = await this.applyDeckHelper(parsed.id, parsed.helper);
+        const move = recordDeckMove(this.game, () => this.applyDeckHelper(parsed.id, parsed.helper));
+        const result = await move.result;
+        steps = move.steps;
         const requiredFlips = parsed.helper.name === "RequireFlips" ? parsed.helper.count : undefined;
         conn.setState({ ...state, helper: {
           id: parsed.id, requiredFlips, waitsForPrompt: parsed.helper.name === "PromptPlayerModal", result,
         } });
-      } else this.applyIntent(state.role, parsed.intent);
+      } else {
+        steps = recordDeckMove(this.game, () => this.applyIntent(state.role!, parsed.intent)).steps;
+      }
       if (this.game.ended && !wasEnded) this.meta.finishPending = true;
       await this.persist();
       // Resolve the project (or finish the table-roll) before clients see `ended`,
       // so a Stop → dashboard handoff loads the updated stage on first fetch.
       if (this.meta.finishPending) await this.notifyFinished();
-      this.broadcastState();
+      this.broadcastState(steps.length ? steps : undefined);
     } catch (err) {
       if (parsed.type === "deck-helper") {
         this.send(conn, { type: "deck-helper-result", id: parsed.id, error: err instanceof Error ? err.message : "Deck helper failed" });

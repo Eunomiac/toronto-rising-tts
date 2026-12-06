@@ -132,7 +132,6 @@ export interface PlayState {
   zeroedCategories?: string[];
   firstFlipId?: string;
   lastDealtSpillSlot?: number;
-  randomSelections?: { sequence: number; candidates: string[]; chosen: string }[];
   replays?: Record<string, CardReplay>;
 }
 
