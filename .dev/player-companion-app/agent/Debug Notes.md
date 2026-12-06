@@ -25,7 +25,7 @@ Status:
 2. Open **Debug notes** in the lower-left corner on the map, Project Dashboard, or Deck of Complications.
 3. Choose **Add note**, then click the map, board, modal, or interface element you want to discuss.
 4. Write the instruction and press Enter to save. Use Shift+Enter for another line.
-5. Leave **Show notes** on to review pins, edit their text, mark them done, or delete them. Deletion requires two clicks so a stray click cannot remove a note.
+5. Leave **Show notes** on to review pins, edit their text, mark them done, or delete them. Click **Close** to dismiss an open note. Deletion requires two clicks so a stray click cannot remove a note.
 6. On the map only, the gold **Zoom** readout shows the current map zoom to two decimal places. A higher number is closer: 1 is the widest view and 18 is the closest. Quote that number in a note when a label or other detail should appear or disappear. Hover the readout for the same reminder.
 
 Map pins store longitude and latitude, so they remain on the same place while
@@ -61,9 +61,9 @@ Each new note also records the page address, viewport size, selected District
 
 The local API at `/api/debug-notes` supports GET, POST, PATCH, and DELETE while
 Vite is running. Direct edits to the tracked JSON file are appropriate for
-agent replies and carefully reviewed cleanup. Deleting one note keeps `nextId`
-so the remaining numbers stay put. Clearing the last note resets `nextId` to 1,
-so the next note the author adds is numbered 1 again.
+agent replies and carefully reviewed cleanup. Display numbers start at 1 and
+count only active notes. Completed notes show a check mark. The API keeps each
+note's stored ID stable until it is deleted.
 
 ## Production boundary
 

@@ -36,6 +36,6 @@ describe('DebugNotesSlot development controls', () => {
     expect(screen.queryByRole('checkbox', { name: 'GSAP shapes' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Zoom/)).not.toBeInTheDocument();
     expect(document.querySelector('.gsap-sandbox')).toBeNull();
-    expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('title', 'Check this position.');
+    expect(screen.getByRole('button', { name: 'Note 1' })).toHaveAttribute('title', 'Check this position.');
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { addDebugNote, deleteDebugNote, listDebugNotes, patchDebugNote } from './debugNotesApi';
 import {
   contextSnapshot,
@@ -15,14 +15,41 @@ import { GsapSandboxOverlay } from './GsapSandboxOverlay';
 import './debug-notes.scss';
 
 const SWALLOWED_EVENTS = ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart'] as const;
-const CARD_WIDTH = 312;
+const VIEWPORT_GUTTER = 8;
 
 type Draft = { readonly anchor: DebugNoteAnchor; readonly point: ScreenPoint; readonly text: string; readonly id?: number };
 
-function cardPosition(point: ScreenPoint) {
-  const left = Math.max(8, Math.min(window.innerWidth - CARD_WIDTH - 8, point.x + 18));
-  const top = Math.max(8, Math.min(window.innerHeight - 260, point.y + 18));
-  return { left, top };
+function NoteCard({ point, editing = false, children }: { point: ScreenPoint; editing?: boolean; children: ReactNode }) {
+  const card = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const element = card.current;
+    if (!element) return;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const left = (viewport?.offsetLeft ?? 0) + VIEWPORT_GUTTER;
+      const top = (viewport?.offsetTop ?? 0) + VIEWPORT_GUTTER;
+      const width = (viewport?.width ?? window.innerWidth) - 2 * VIEWPORT_GUTTER;
+      const height = (viewport?.height ?? window.innerHeight) - 2 * VIEWPORT_GUTTER;
+      element.style.maxWidth = `${Math.max(0, width)}px`;
+      element.style.maxHeight = `min(28rem, ${Math.max(0, height)}px)`;
+      const bounds = element.getBoundingClientRect();
+      element.style.left = `${Math.max(left, Math.min(point.x + 18, left + width - bounds.width))}px`;
+      element.style.top = `${Math.max(top, Math.min(point.y + 18, top + height - bounds.height))}px`;
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(element);
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [point.x, point.y]);
+  return <article ref={card} className={`debug-note-card${editing ? ' debug-note-card--editing' : ''}`}>{children}</article>;
 }
 
 function ConfirmDelete({ onConfirm }: { readonly onConfirm: () => void }) {
@@ -54,10 +81,12 @@ export function DebugNotesSlot({
   const [addMode, setAddMode] = useState(false);
   const [visible, setVisible] = useState(true);
   const [file, setFile] = useState<DebugNoteFile>({ nextId: 1, notes: [] });
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [opened, setOpened] = useState<{ id: number; point: ScreenPoint } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [positionRevision, refreshPositions] = useState(0);
+  const captureBlocked = useRef(false);
+  captureBlocked.current = Boolean(opened || draft);
   const hasMap = Boolean(map);
 
   const run = useCallback((task: Promise<DebugNoteFile>) => {
@@ -86,9 +115,9 @@ export function DebugNotesSlot({
         if (mutation.type === 'childList') {
           const touched = [...mutation.addedNodes, ...mutation.removedNodes];
           if (touched.some((node) => (
-            node instanceof Element
-            && (node.hasAttribute('data-note-surface')
-              || node.querySelector?.('[data-note-surface]'))
+            node.nodeType === 1
+            && ((node as Element).hasAttribute('data-note-surface')
+              || (node as Element).querySelector('[data-note-surface]'))
           ))) {
             refresh();
             return;
@@ -121,6 +150,7 @@ export function DebugNotesSlot({
       event.stopImmediatePropagation();
       event.stopPropagation();
       if (event.type !== 'click' || !(event instanceof MouseEvent)) return;
+      if (captureBlocked.current) return;
 
       const surfaceElement = target.closest<HTMLElement>('[data-note-surface]');
       const surface = surfaceElement?.dataset.noteSurface ?? VIEWPORT_SURFACE;
@@ -134,7 +164,7 @@ export function DebugNotesSlot({
           ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
         anchor = interfaceAnchor(surface, rect, event.clientX, event.clientY);
       }
-      setOpenId(null);
+      setOpened(null);
       setVisible(true);
       setDraft({ anchor, point: { x: event.clientX, y: event.clientY }, text: '' });
     };
@@ -149,7 +179,6 @@ export function DebugNotesSlot({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !(event.target instanceof HTMLTextAreaElement)) {
         setAddMode(false);
-        setDraft(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -175,13 +204,14 @@ export function DebugNotesSlot({
     setDraft(null);
   };
 
-  const openNote = file.notes.find((note) => note.id === openId) ?? null;
-  const openPoint = openNote ? noteScreenPoint(openNote, map) : null;
-  const openCount = file.notes.filter((note) => note.status === 'open').length;
+  const openNote = file.notes.find((note) => note.id === opened?.id) ?? null;
+  const openPoint = (openNote && noteScreenPoint(openNote, map)) ?? opened?.point;
+  const activeNumbers = new Map(file.notes.filter((note) => note.status === 'open').map((note, index) => [note.id, index + 1]));
+  const openCount = activeNumbers.size;
   const zoomLabel = map && positionRevision >= 0 ? map.getZoom().toFixed(2) : null;
 
   const editNote = (note: DebugNote, point: ScreenPoint) => {
-    setOpenId(null);
+    setOpened(null);
     setDraft({ id: note.id, anchor: note.anchor, point, text: note.text });
   };
 
@@ -196,7 +226,7 @@ export function DebugNotesSlot({
           setEnabled((value) => !value);
           setAddMode(false);
           setDraft(null);
-          setOpenId(null);
+          setOpened(null);
         }}>
           Debug notes <span>{openCount}</span>
         </button>
@@ -207,7 +237,7 @@ export function DebugNotesSlot({
             </button>
             <button type="button" aria-pressed={visible} onClick={() => {
               setVisible((value) => !value);
-              setOpenId(null);
+              setOpened(null);
               setDraft(null);
             }}>
               {visible ? 'Hide notes' : 'Show notes'}
@@ -255,28 +285,35 @@ export function DebugNotesSlot({
           className={`debug-note-pin debug-note-pin--${note.status}${note.reply ? ' has-reply' : ''}`}
           style={{ left: point.x, top: point.y }}
           title={note.text}
-          onClick={() => { setDraft(null); setOpenId(openId === note.id ? null : note.id); }}
-        >{note.id}</button>
+          aria-label={note.status === 'open' ? `Note ${activeNumbers.get(note.id)}` : 'Completed note'}
+          onClick={() => { setDraft(null); setOpened({ id: note.id, point }); }}
+        >{activeNumbers.get(note.id) ?? '✓'}</button>
       ))}
 
       {enabled && openNote && openPoint && (
-        <article className="debug-note-card" style={cardPosition(openPoint)}>
-          <p className="debug-note-card__label">Note {openNote.id}{openNote.status === 'done' ? ' · done' : ''}</p>
+        <NoteCard point={openPoint}>
+          <p className="debug-note-card__label">{openNote.status === 'done' ? 'Completed note' : `Note ${activeNumbers.get(openNote.id)}`}</p>
           <p className="debug-note-card__text">{openNote.text}</p>
           {openNote.reply && <p className="debug-note-card__reply"><strong>Agent:</strong> {openNote.reply}</p>}
           <div className="debug-note-card__actions">
             <button type="button" onClick={() => editNote(openNote, openPoint)}>Edit</button>
-            <button type="button" onClick={() => run(patchDebugNote(openNote.id, { status: openNote.status === 'done' ? 'open' : 'done' }))}>
+            <button type="button" onClick={() => {
+              run(patchDebugNote(openNote.id, { status: openNote.status === 'done' ? 'open' : 'done' }));
+              setOpened(null);
+            }}>
               {openNote.status === 'done' ? 'Reopen' : 'Mark done'}
             </button>
-            <ConfirmDelete onConfirm={() => { setOpenId(null); run(deleteDebugNote(openNote.id)); }} />
+            <ConfirmDelete onConfirm={() => { setOpened(null); run(deleteDebugNote(openNote.id)); }} />
+            <button type="button" onClick={() => setOpened(null)}>Close</button>
           </div>
-        </article>
+        </NoteCard>
       )}
 
       {enabled && draft && (
-        <article className="debug-note-card debug-note-card--editing" style={cardPosition(draft.point)}>
-          <p className="debug-note-card__label">{draft.id === undefined ? 'New note' : `Edit note ${draft.id}`}</p>
+        <NoteCard point={draft.point} editing>
+          <p className="debug-note-card__label">{draft.id === undefined ? 'New note' : (
+            activeNumbers.has(draft.id) ? `Edit note ${activeNumbers.get(draft.id)}` : 'Edit completed note'
+          )}</p>
           <textarea
             autoFocus
             value={draft.text}
@@ -284,14 +321,13 @@ export function DebugNotesSlot({
             onChange={(event) => setDraft({ ...draft, text: event.target.value })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); saveDraft(); }
-              if (event.key === 'Escape') { event.stopPropagation(); setDraft(null); }
             }}
           />
           <div className="debug-note-card__actions">
             <button type="button" disabled={draft.text.trim() === ''} onClick={saveDraft}>Save note</button>
             <button type="button" onClick={() => setDraft(null)}>Cancel</button>
           </div>
-        </article>
+        </NoteCard>
       )}
 
       {error && <p className="debug-notes__error" role="alert">{error}</p>}
