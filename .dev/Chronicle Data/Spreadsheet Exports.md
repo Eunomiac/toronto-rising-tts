@@ -59,7 +59,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 | EXPORT_MEMORIAM | 50 | 26 | Approved MEMORIAMS records and the existing runtime key transformations |
 | EXPORT_WEATHER | 366 | 4 | WEATHER month, temperature, day, and DayCodes columns |
 | EXPORT_SKYBOXES | 95 | 4 | Authored site names/availability and the API workbook's non-site keyed definitions |
-| EXPORT_COMPLICATIONS | 66 | 31 | Toronto Rising Decks → [CPL] Cards, helper names, immediate and queued instructions, broadcast lines, condition text and mechanic ids |
+| EXPORT_COMPLICATIONS | 66 | 31 | Toronto Rising Decks → [CPL] Cards, condition text, and base/enhanced resolution lines (immediate, queue, post-game, post-TTS, broadcast) |
 | EXPORT_COMPULSIONS | 36 | 11 | Toronto Rising Decks → COM_DEFINITIONS joined to COM_VARIANTS |
 | EXPORT_DISCIPLINES | 382 | 15 | V5: DISCIPLINES → normalized in the Toronto Rising export |
 
@@ -126,7 +126,11 @@ Random generic panoramas remain cloud-owned: genericSkyboxes currently supplies 
 
 ### Complications
 
-`import_complications_from_sheet.js` selects completed designs and emits runtime metadata into `lib/complications_catalog.ttslua`, including `requiresPause`, `dashboardPrompt`, optional `condition` (title/subtitle/style/color/base+enhanced description and duration), Function Calls, and five roll eligibility flags. `core/complications.ttslua` uses those fields for flip handoff, Automate visibility, personal sheet-condition apply/swap, and Dashboard Prompt pushes.
+`import_complications_from_sheet.js` selects completed designs and emits runtime metadata into `lib/complications_catalog.ttslua`: name, category, rarity, value, five roll flags, optional `condition` (title/subtitle/style/color/base and enhanced description and duration), `requiresPause`, and `dashboardPrompt`. `core/complications.ttslua` uses those fields for flip handoff, Automate visibility, personal sheet-condition apply/swap, and Dashboard Prompt pushes.
+
+The export no longer includes Is Immediate, Helper Functions, the Player Companion instruction columns, or Base/Enhanced Mechanics. The importer used to copy those into an `automation` note on each catalog row. Tabletop Simulator and the Storyteller Dashboard do not read that note. TTS does still read `requiresPause` and `dashboardPrompt`, which used to be inferred from helper names (`prompt…` pauses the flip; `promptStoryteller` opens the Dashboard condition form). The sheet no longer states those two flags, so the importer keeps the flag already stored for that card index in the catalog. A new card index with no catalog flags fails the import instead of guessing.
+
+The replacement columns are the base and enhanced resolution lines: Immediate Effect, Queue Entry, Post-Game Effect, Post-TTS Effect, and Broadcast. They are part of the export contract. The catalog does not copy them.
 
 Standard/Enhanced/Active Enhanced wording columns remain in the export for card art/review; they are not required by the Lua catalog. All 66 completed records must parse cleanly. Numeric zero, negatives, X, and booleans survive transport.
 

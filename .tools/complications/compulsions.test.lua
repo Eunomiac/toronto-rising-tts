@@ -40,7 +40,7 @@ package.loaded['lib.util']={trim=function(s) return tostring(s or ''):gsub('^%s+
 package.loaded['lib.seat-role-identity']={findObjectByRoleIdentity=function(role) if role=='COMPULSION_DECK_RED' then return deck end end}
 package.loaded['lib.csheet_identity']={seatColorObjectTag=function(c) return 'seat_'..c end,pageRoleGmNotes=function() return 'page' end}
 package.loaded['lib.object_positions']={resolveStatePose=function() return {position={x=1,y=1,z=1}} end,applyResolvedPose=function() return 0 end}
-package.loaded['core.main']={setCamera=function() end};package.loaded['core.lighting']={SetLightMode=function() end};package.loaded['dashboard.push']={seat=function() end}
+package.loaded['core.main']={setCamera=function() end};package.loaded['core.lighting']={SetLightMode=function() end};package.loaded['dashboard.push']={seat=function() end,markWorldDirty=function() end}
 local Comp=require('core.compulsions')
 assert(Comp.canStartClan('Red'));Comp.startClanSource('Red','source1');drain()
 assert(state.complicationCompulsions.Red.session and #state.complicationCompulsions.Red.session.cardGuids==4)

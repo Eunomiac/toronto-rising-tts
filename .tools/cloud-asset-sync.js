@@ -49,6 +49,28 @@ function warn(msg) {
   console.error(`[cloud-asset-sync] WARN ${msg}`);
 }
 
+const DEFER_MISSING_SAVE_OBJECTS = "TR_DEFER_MISSING_SAVE_OBJECTS";
+const DEFERRED_MISSING_OBJECTS_PATH = path.join(REPO_ROOT, ".dev", "build-logs", "cloud-asset-sync-missing-objects.json");
+
+function formatMissingSaveObjects(missing) {
+  return missing.map((item) => `Job "${item.job}": object ${item.guid} is not in the save.`).join("\n");
+}
+
+function clearDeferredMissingObjects() {
+  fs.rmSync(DEFERRED_MISSING_OBJECTS_PATH, { force: true });
+}
+
+function writeDeferredMissingObjects(missing) {
+  fs.mkdirSync(path.dirname(DEFERRED_MISSING_OBJECTS_PATH), { recursive: true });
+  fs.writeFileSync(DEFERRED_MISSING_OBJECTS_PATH, `${JSON.stringify({ missing }, null, 2)}\n`);
+}
+
+function readDeferredMissingObjects() {
+  if (!fs.existsSync(DEFERRED_MISSING_OBJECTS_PATH)) return [];
+  const parsed = JSON.parse(fs.readFileSync(DEFERRED_MISSING_OBJECTS_PATH, "utf8"));
+  return Array.isArray(parsed.missing) ? parsed.missing : [];
+}
+
 /**
  * Strip // and /* *\/ comments outside strings (JSONC subset).
  * @param {string} text
@@ -380,6 +402,7 @@ function renderLuaModule(job, rows) {
  * @param {string[]} argv
  */
 function parseCli(argv) {
+  if (argv.includes("--report-missing-objects")) return { reportMissingObjects: true };
   let configPath = DEFAULT_CONFIG;
   const jobFilter = [];
   let dryRun = false;
@@ -527,6 +550,16 @@ function collectPortraitAssignments(job, rows) {
 
 async function main() {
   const cli = parseCli(process.argv.slice(2));
+  if (cli.reportMissingObjects) {
+    const missing = readDeferredMissingObjects();
+    if (missing.length > 0) {
+      console.error(`[cloud-asset-sync] FAIL:\n${formatMissingSaveObjects(missing)}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  clearDeferredMissingObjects();
+  const deferMissingSaveObjects = process.env[DEFER_MISSING_SAVE_OBJECTS] === "1";
   const configRoot = JSON.parse(stripJsonc(fs.readFileSync(cli.configPath, "utf8")));
   const allJobs = validateConfig(configRoot);
   if (cli.jobFilter) {
@@ -732,6 +765,7 @@ async function main() {
       }
 
       const byGuid = objectsByGuid(saveRoot);
+      const missingSaveObjects = [];
       for (const job of saveJobs.filter((j) => j.output === OUTPUT_IMAGE)) {
         const rows = new Map(rowsByJob.get(job.id).map((r) => [r.name, r]));
         for (const [name, guids] of Object.entries(job.objects)) {
@@ -739,11 +773,19 @@ async function main() {
           if (!row) throw new Error(`Job "${job.id}": no file in assets/${job.folder} becomes "${name}" (needed by ${guids.join(", ")}).`);
           for (const guid of guids) {
             const objs = byGuid.get(guid.toLowerCase());
-            if (!objs) throw new Error(`Job "${job.id}": object ${guid} is not in the save.`);
+            if (!objs) {
+              // A direct sync still stops here. Full defers the stop until after
+              // bundle-into-save so the scripts are already in the save.
+              if (!deferMissingSaveObjects) throw new Error(`Job "${job.id}": object ${guid} is not in the save.`);
+              missingSaveObjects.push({ job: job.id, guid });
+              warn(`object ${guid} (${job.id}) is not in the save. Script injection will still run; the build will stop after that.`);
+              continue;
+            }
             for (const o of objs) if (setDotted(o, job.field, row.url)) log(`  ${job.id} → ${guid} ${job.field} = ${name}`);
           }
         }
       }
+      if (missingSaveObjects.length > 0) writeDeferredMissingObjects(missingSaveObjects);
     }
 
     // --- Lua modules + manifest ---
@@ -816,4 +858,9 @@ module.exports = {
   parseCli,
   collectJobRows,
   collectPortraitAssignments,
+  formatMissingSaveObjects,
+  clearDeferredMissingObjects,
+  writeDeferredMissingObjects,
+  readDeferredMissingObjects,
+  DEFER_MISSING_SAVE_OBJECTS,
 };

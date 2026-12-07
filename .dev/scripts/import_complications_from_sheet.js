@@ -1,5 +1,8 @@
 "use strict";
 // Helper Functions (and, on the legacy export, Function Calls) name shared deck helpers.
+// The current completed export replaced those columns with resolution lines. TTS still
+// reads requiresPause and dashboardPrompt, which used to be inferred from helper names,
+// so a resolution export keeps the flags already stored for that card index.
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadSnapshot, rowsOf, writeAtomic } = require('./lib/sheet_exports.js');
@@ -111,6 +114,20 @@ function parseAutomation(read, r, columns) {
   };
 }
 
+function keptPauseFlags() {
+  const file = path.resolve(__dirname, '../../lib/complications_catalog.ttslua');
+  const text = fs.readFileSync(file, 'utf8');
+  const flags = new Map();
+  const pattern = /\[(\d+)\]\s*=\s*\{[\s\S]*?requiresPause = (true|false), dashboardPrompt = (true|false)/g;
+  for (const match of text.matchAll(pattern)) {
+    flags.set(Number(match[1]), {
+      requiresPause: match[2] === 'true',
+      dashboardPrompt: match[3] === 'true',
+    });
+  }
+  return flags;
+}
+
 function designComplete(read, r, columns) {
   const name = columnName(columns, ['DESIGN COMPLETE?']);
   if (!name) return true;
@@ -128,7 +145,8 @@ function parseCards(rows) {
     throw new Error('Obsolete Cards export: expected Helper Functions or prefiltered completed cards');
   }
   const legacy = columns.includes('Function Calls');
-  if (!authoring && !legacy) throw new Error('Missing Cards column: Helper Functions');
+  const resolutionExport = columns.includes('Base Resolution - Immediate Effect');
+  const keptFlags = resolutionExport && !authoring ? keptPauseFlags() : null;
   for (const type of Object.keys(ROLL_ALIASES)) {
     if (!columnName(columns, ROLL_ALIASES[type])) throw new Error(`Missing Cards roll column for ${type}`);
   }
@@ -156,16 +174,26 @@ function parseCards(rows) {
       throw new Error(`Invalid Function Calls key for ${name}: ${automationKey}`);
     }
     const automation = parseAutomation(read, r, columns);
+    const kept = keptFlags ? keptFlags.get(index) : null;
+    if (keptFlags && !columns.includes('Requires Pause') && !automation && !kept) {
+      throw new Error(`${name}: the sheet no longer says whether this card pauses, and index ${index} is not in the current catalog`);
+    }
     const requiresPause = columns.includes('Requires Pause')
       ? parseBool(read(r, 'Requires Pause'), 'Requires Pause', name)
       : automation
         ? automation.helpers.some(helper => /prompt/i.test(helper))
-        : true;
+        : kept
+          ? kept.requiresPause
+          : true;
     const showColumn = columnName(columns, ['Dashboard Prompt', 'Show on Dashboard']);
     const showRaw = showColumn ? String(read(r, showColumn) ?? '').trim() : '';
     const dashboardPrompt = showColumn
       ? (showRaw === '' ? false : parseBool(showRaw, showColumn, name))
-      : Boolean(automation && automation.helpers.includes('promptStoryteller'));
+      : automation
+        ? automation.helpers.includes('promptStoryteller')
+        : kept
+          ? kept.dashboardPrompt
+          : false;
     const condition = parseCondition(read, r, name, columns.map(column => (
       column === 'Title' ? 'Condition Title'
         : column === 'Subtitle' ? 'Condition Subtitle'

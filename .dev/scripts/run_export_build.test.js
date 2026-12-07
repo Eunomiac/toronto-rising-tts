@@ -24,6 +24,7 @@ test("FULL builds the Player Map before save bundling and publishes last", () =>
     ["npm", "build:tooling-after-exports"],
     ["npm", "player-map:build"],
     ["node", ".tools/tts-save/bundle-into-save.js"],
+    ["node", ".tools/cloud-asset-sync.js", "--report-missing-objects"],
     ["node", ".tools/tts-save/build-session-start.js", "--full"],
     ["npm", "player-map:publish"],
   ]);

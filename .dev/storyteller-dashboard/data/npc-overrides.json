@@ -27,6 +27,28 @@
     "chokesOnMoonlightGarou": {
       "cardScale": 65
     },
+    "crimePolice_01": {
+      "name": "Sgt. Scott",
+      "color": "#ff0000"
+    },
+    "crimePolice_02": {
+      "name": "Sgt. Imina"
+    },
+    "crimePolice_04": {
+      "name": "Sgt. Waters"
+    },
+    "crimePolice_05": {
+      "name": "Sgt. Cross"
+    },
+    "crimePolice_06": {
+      "name": "Sgt. Chan"
+    },
+    "crimePolice_07": {
+      "name": "Sgt. Stone"
+    },
+    "crimePolice_08": {
+      "name": "Sgt. Lopez"
+    },
     "damienAbanda": {
       "cardScale": 58
     },
