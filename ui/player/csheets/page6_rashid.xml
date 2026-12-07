@@ -263,13 +263,13 @@
 <!-- Gain row for one session slot. -->
 <HorizontalLayout id="xp_item_left_4_3" class="xp_item" active="true">
   <Text id="xp_gainNum_4_3" class="xp_gain_num" text="+1 XP" />
-  <Text id="xp_gainDesc_4_3" class="xp_gain_desc" text="Session Attendance" />
+  <Text id="xp_gainDesc_4_3" class="xp_gain_desc" text="End of Story" />
 </HorizontalLayout>
 
 <!-- Gain row for one session slot. -->
 <HorizontalLayout id="xp_item_left_4_4" class="xp_item" active="true">
   <Text id="xp_gainNum_4_4" class="xp_gain_num" text="+1 XP" />
-  <Text id="xp_gainDesc_4_4" class="xp_gain_desc" text="End of Story" />
+  <Text id="xp_gainDesc_4_4" class="xp_gain_desc" text="Political Victory: Victor Vex &amp; Blood Supply" />
 </HorizontalLayout>
 
   </GridLayout>
