@@ -19,14 +19,9 @@ const { ugcMatchKey } = require("../tts-cloud/lib/cloud_index.js");
 const { readManifest } = require("../cloud-asset-sync.js");
 const { assertStageBlock } = require("./stage-geometry.js");
 const { packStagedObjects } = require("./stage-hidden-storage.js");
+const { hasIncompleteOnboarding } = require("./onboarding-state.js");
 
 const root = path.resolve(__dirname, "../..");
-
-function hasIncompleteOnboarding(state) {
-  const controls = state.connectionControls ?? {};
-  return Boolean(controls.sessionStartJoin || controls.joinXmlArmed || controls.joinColdPoolsActive ||
-    controls.joinColdPoolsBackup || controls.joinXmlCustomAssetsBackup);
-}
 
 function readSourceState(save) {
   const state = JSON.parse(save.LuaScriptState);

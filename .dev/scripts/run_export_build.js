@@ -30,8 +30,10 @@ function refreshDashboardExportCache(snapshot, { liveFetch, cachePath = defaultS
 function runFullPipeline(env, actions = { run, runNpm }) {
   // Generate from the same temporary Sheet snapshot before any consumer can
   // fetch a newer one independently.
-  // Cloud sync records a missing save object and keeps going. The report below
-  // stops the build only after the scripts have been injected.
+  // Cloud sync records a missing save object and keeps going. Objects that
+  // onboarding will spawn are warnings only. The report below stops the build
+  // only after the scripts have been injected, and only for objects that
+  // should already be in the save.
   env.TR_DEFER_MISSING_SAVE_OBJECTS = "1";
   actions.runNpm("player-map:data:build", env);
   actions.runNpm("build:tooling-after-exports", env);

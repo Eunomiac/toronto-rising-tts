@@ -32,6 +32,7 @@ const { buildSupersededRetargets, retargetSaveUrls } = require("./tts-cloud/lib/
 const { readIndex, rowsFromIndex } = require("./tts-cloud/lib/cloud_index.js");
 const { resolveAssetTargets, writeAtomic, parseUserRegExp } = require("./custom-ui-assets/lib/custom-ui-assets-save.js");
 const { findExistingConfig, backupSaveBeforeWrite } = require("./custom-ui-assets/lib/tts-assets-config.js");
+const { onboardingSpawnGuidsFromSave } = require("./tts-save/onboarding-state.js");
 
 const OUTPUT_GLOBAL = "GlobalCustomUIAssets";
 const OUTPUT_OBJECT = "ObjectCustomUIAssets";
@@ -54,6 +55,16 @@ const DEFERRED_MISSING_OBJECTS_PATH = path.join(REPO_ROOT, ".dev", "build-logs",
 
 function formatMissingSaveObjects(missing) {
   return missing.map((item) => `Job "${item.job}": object ${item.guid} is not in the save.`).join("\n");
+}
+
+function formatOnboardingSpawnSkip(missing) {
+  const count = missing.length;
+  const listed = missing.map((item) => `${item.guid} (${item.job})`).join(", ");
+  const objectWord = count === 1 ? "object" : "objects";
+  const is = count === 1 ? "is" : "are";
+  const link = count === 1 ? "Its cloud link is" : "Their cloud links are";
+  const again = count === 1 ? "that object is" : "those objects are";
+  return `${count} ${objectWord} ${is} created during onboarding and ${is} not in this save yet: ${listed}. The build will continue. ${link} written the next time ${again} already in the save.`;
 }
 
 function clearDeferredMissingObjects() {
@@ -765,7 +776,9 @@ async function main() {
       }
 
       const byGuid = objectsByGuid(saveRoot);
+      const spawnedByOnboarding = onboardingSpawnGuidsFromSave(saveRoot);
       const missingSaveObjects = [];
+      const skippedOnboarding = [];
       for (const job of saveJobs.filter((j) => j.output === OUTPUT_IMAGE)) {
         const rows = new Map(rowsByJob.get(job.id).map((r) => [r.name, r]));
         for (const [name, guids] of Object.entries(job.objects)) {
@@ -774,6 +787,12 @@ async function main() {
           for (const guid of guids) {
             const objs = byGuid.get(guid.toLowerCase());
             if (!objs) {
+              // Load Bundles spawns these from the onboarding backup. They are
+              // absent until that step runs, on a full build and on a direct sync.
+              if (spawnedByOnboarding.has(String(guid).toLowerCase())) {
+                skippedOnboarding.push({ job: job.id, guid });
+                continue;
+              }
               // A direct sync still stops here. Full defers the stop until after
               // bundle-into-save so the scripts are already in the save.
               if (!deferMissingSaveObjects) throw new Error(`Job "${job.id}": object ${guid} is not in the save.`);
@@ -785,6 +804,7 @@ async function main() {
           }
         }
       }
+      if (skippedOnboarding.length > 0) warn(formatOnboardingSpawnSkip(skippedOnboarding));
       if (missingSaveObjects.length > 0) writeDeferredMissingObjects(missingSaveObjects);
     }
 
@@ -859,6 +879,7 @@ module.exports = {
   collectJobRows,
   collectPortraitAssignments,
   formatMissingSaveObjects,
+  formatOnboardingSpawnSkip,
   clearDeferredMissingObjects,
   writeDeferredMissingObjects,
   readDeferredMissingObjects,

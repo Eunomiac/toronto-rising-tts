@@ -171,6 +171,40 @@ test("a Full build can record missing save objects and report them after script 
   }
 });
 
+test("objects created during onboarding are named, and a finished save does not excuse them", () => {
+  const { onboardingSpawnGuidsFromSave } = require("./tts-save/onboarding-state.js");
+  const { formatOnboardingSpawnSkip } = require("./cloud-asset-sync.js");
+  const unfinished = {
+    LuaScriptState: JSON.stringify({
+      connectionControls: {
+        sessionStartJoin: true,
+        joinColdPoolsActive: true,
+        joinColdPoolsBackup: {
+          version: 1,
+          entries: [
+            { kind: "soundscape_emitter", guid: "9fb097" },
+            { kind: "soundscape_emitter", guid: "9DBBBD" },
+          ],
+        },
+      },
+    }),
+  };
+  const spawned = onboardingSpawnGuidsFromSave(unfinished);
+  assert.equal(spawned.has("9fb097"), true);
+  assert.equal(spawned.has("9dbbbd"), true);
+  assert.equal(spawned.has("e7a41c"), false);
+  assert.equal(onboardingSpawnGuidsFromSave({
+    LuaScriptState: JSON.stringify({
+      connectionControls: { generatedSessionStart: true, deferSetXml: true, sessionStartJoin: false },
+    }),
+  }).size, 0);
+  assert.equal(onboardingSpawnGuidsFromSave({ LuaScriptState: "{" }).size, 0);
+  assert.equal(
+    formatOnboardingSpawnSkip([{ job: "soundscapeBundles", guid: "9fb097" }]),
+    "1 object is created during onboarding and is not in this save yet: 9fb097 (soundscapeBundles). The build will continue. Its cloud link is written the next time that object is already in the save.",
+  );
+});
+
 test("parseCli accepts job lists and push flags", () => {
   const cli = parseCli(["--job", "a,b", "--dry-run", "--no-push"]);
   assert.deepEqual(cli.jobFilter, ["a", "b"]);
