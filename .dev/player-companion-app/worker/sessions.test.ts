@@ -68,6 +68,16 @@ it("counts volunteered dots, enforces individual additions, and reserves the own
   };
   expect(stakeRequirementsMet(coterieOnly, 3, "aishe")).toBe(true);
   expect(stakeRequirementsMet({ ...coterieOnly, stakeRows: [] }, 3, "aishe")).toBe(false);
+  const sharedByContributor: ProjectDraft = {
+    ...emptyProjectDraft("Shared", "aishe"),
+    scope: 1,
+    pcContributors: ["aishe", "rashid"],
+    stakeRows: [
+      { source: "aishe", name: "Status", focus: "", qty: 1 },
+      { source: "rashid", name: "Resources", focus: "", qty: 1, coterie: true },
+    ],
+  };
+  expect(stakeRequirementsMet(sharedByContributor, 1, "aishe")).toBe(true);
   const extra = { source: "aishe", name: "Influence", focus: "", qty: 2, extra: true as const };
   expect(stakeRequirementsMet({ ...draft, stakeRows: [...rows, extra] }, 0, "aishe")).toBe(true);
   const oversizedExtra = { ...draft, scope: 6, stakeRows: [...rows.slice(0, 3), { ...extra, qty: 10 }] };

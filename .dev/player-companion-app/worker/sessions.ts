@@ -57,7 +57,7 @@ export type IncrementUnit =
   | "years"
   | "decades";
 
-/** One committed stake line (PC/coterie advantage or ST freeform NPC). */
+/** One committed stake line (a PC's own Advantage, a coterie Advantage that PC chose, or an ST freeform NPC). */
 export type ProjectStakeRow = {
   source: string;
   name: string;
@@ -65,6 +65,8 @@ export type ProjectStakeRow = {
   qty: number;
   /** A separate Advantage committed to the owner's card-imposed stake. */
   extra?: true;
+  /** This Advantage comes from the coterie pool and still counts as `source`'s stake. */
+  coterie?: true;
   /** Storyteller-entered Advantage for an NPC stake. */
   customLabel?: string;
 };
@@ -364,6 +366,7 @@ function coerceStakeRow(raw: unknown): ProjectStakeRow | null {
     focus,
     qty,
     ...(row.extra === true ? { extra: true } : {}),
+    ...(row.coterie === true ? { coterie: true as const } : {}),
     ...(customLabel !== undefined ? { customLabel } : {}),
   };
 }
@@ -373,8 +376,18 @@ export function coerceStakeRows(raw: unknown): ProjectStakeRow[] {
   return raw.map(coerceStakeRow).filter((row): row is ProjectStakeRow => row !== null);
 }
 
-export function stakeAdvantageKey(row: Pick<ProjectStakeRow, "source" | "name" | "focus">): string {
-  return JSON.stringify([row.source, row.name, row.focus].map((value) => value.trim().toLowerCase()));
+/** A coterie Advantage staked by a PC. Legacy rows used source "coterie" with no PC. */
+export function stakeIsCoterie(row: Pick<ProjectStakeRow, "source"> & { coterie?: true }): boolean {
+  return row.coterie === true || row.source === "coterie";
+}
+
+/** The PC or NPC this stake counts for. A legacy coterie row belongs to the project owner. */
+export function stakeCreditedTo(row: Pick<ProjectStakeRow, "source">, owner: string): string {
+  return row.source === "coterie" ? owner : row.source;
+}
+
+export function stakeAdvantageKey(row: Pick<ProjectStakeRow, "source" | "name" | "focus"> & { coterie?: true }): string {
+  return JSON.stringify([row.source, row.name, row.focus, row.coterie ? "coterie" : ""].map((value) => value.trim().toLowerCase()));
 }
 
 export function addsDuplicateStakeAdvantage(current: readonly ProjectStakeRow[], next: readonly ProjectStakeRow[]): boolean {

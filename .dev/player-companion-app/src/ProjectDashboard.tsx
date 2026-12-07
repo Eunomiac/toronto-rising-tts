@@ -59,7 +59,7 @@ import {
   advantageOptionValue, buildLaunchPoolSize, formatSkillLabel, parseAdvantageOptionValue,
   projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
 } from "./launchRoll";
-import { committedContributorStake, contributorStakeQty, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey } from "../worker/sessions";
+import { committedContributorStake, contributorStakeQty, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
@@ -249,7 +249,7 @@ function resolveStakeAdvantageFree(
   pcAdvantages: readonly ChronicleAdvantage[],
   coterieAdvantages: readonly ChronicleAdvantage[],
 ): number | null {
-  const pool = row.source === "coterie" ? coterieAdvantages : pcAdvantages;
+  const pool = stakeIsCoterie(row) ? coterieAdvantages : pcAdvantages;
   const focus = row.focus.trim();
   const entry = pool.find(
     (adv) => adv.name === row.name && (adv.focus || "").trim() === focus,
@@ -1728,10 +1728,11 @@ function ProjectStakeTotals({ required, committed }: { required: number | null; 
 }
 
 function ReadOnlyStake({ stake, ownerRow = false }: { stake: ProjectStakeRow; ownerRow?: boolean }) {
-  const coterie = stake.source === "coterie";
+  const coterie = stakeIsCoterie(stake);
+  const labelClass = ownerRow ? "project-stake-commit-row__label" : "project-stake-contributors__stake-label";
   return (
     <span className={ownerRow ? "project-stake-commit-row has-stake" : "project-stake-contributors__stake"}>
-      <span className={ownerRow ? "project-stake-commit-row__label" : "project-stake-contributors__stake-label"}>
+      <span className={`${labelClass}${coterie ? " is-coterie" : ""}`}>
         {stakeRowDisplayLabel(stake)}{stake.extra && " (extra stake)"}
       </span>
       <StakeDotLine qty={stake.qty} max={stake.qty} coterie={coterie} interactive={false} />
@@ -1756,16 +1757,17 @@ function ProjectReviewModal({ row, storyteller, showRush, onClose }: {
     ? requiredStake(draft, margin, true)
     : resultClass === "win" ? requiredStake(draft, margin, false) : null;
   const stakeRows = draft.stakeRows.filter(rowCommitsStake);
-  const ownerStakes = stakeRows.filter((stake) => stake.source === owner);
+  const ownerStakes = stakeRows.filter((stake) => stakeCreditedTo(stake, owner) === owner);
   const contributorSources = new Set([
     ...draft.pcContributors,
     ...Object.keys(draft.requiredStakeMods ?? {}),
     ...draft.otherContributors,
     ...(draft.lateContributors?.pcContributors ?? []),
     ...(draft.lateContributors?.otherContributors ?? []),
-    ...stakeRows.map((stake) => stake.source),
+    ...stakeRows.map((stake) => stakeCreditedTo(stake, owner)),
   ]);
   contributorSources.delete(owner);
+  contributorSources.delete("coterie");
   const pool = launch?.pool;
 
   return (
@@ -1828,10 +1830,10 @@ function ProjectReviewModal({ row, storyteller, showRush, onClose }: {
                   {[...contributorSources].map((source) => (
                     <li key={source} className="project-stake-contributors__item">
                       <span className={`project-stake-contributors__name project-stake-contributors__name--${isCharacterKey(source) ? "pc" : "other"}`}>
-                        {isCharacterKey(source) ? characterLabel(source) : source === "coterie" ? "Coterie" : source}
+                        {isCharacterKey(source) ? characterLabel(source) : source}
                       </span>
                       <span className="project-stake-contributors__stakes">
-                        {stakeRows.filter((stake) => stake.source === source).map((stake, index) => (
+                        {stakeRows.filter((stake) => stakeCreditedTo(stake, owner) === source).map((stake, index) => (
                           <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} />
                         ))}
                       </span>
@@ -1975,7 +1977,14 @@ function ProjectStakeModal({
   const usedAdvantages = new Set(rows.map(stakeAdvantageKey));
   const advantageRow = (value: string) => {
     const parsed = parseAdvantageOptionValue(value);
-    return { ...parsed, source: parsed.source === "coterie" ? "coterie" : viewerKey || row.charKey, qty: 0 };
+    const staker = viewerKey || row.charKey;
+    return {
+      source: staker,
+      name: parsed.name,
+      focus: parsed.focus,
+      qty: 0,
+      ...(parsed.source === "coterie" ? { coterie: true as const } : {}),
+    };
   };
   const advantageAlreadyUsed = (value: string) => usedAdvantages.has(stakeAdvantageKey(advantageRow(value)));
   const addAdvantageRow = (value: string, extra: boolean) => {
@@ -2009,7 +2018,7 @@ function ProjectStakeModal({
 
   function stakeEditor(extra = false) {
     const viewerRows = rows.map((rowItem, index) => ({ rowItem, index })).filter(({ rowItem }) =>
-      Boolean(rowItem.extra) === extra && (rowItem.source === viewerKey || !extra && rowItem.source === "coterie"));
+      Boolean(rowItem.extra) === extra && stakeCreditedTo(rowItem, ownerKey) === viewerKey);
     const extraRemaining = ownerExtra - committedContributorStake(stakeDraft, ownerKey, ownerKey);
     return (
       <div className="project-stake-editor">
@@ -2018,7 +2027,7 @@ function ProjectStakeModal({
           const limit = extra ? Math.max(rowItem.qty, rowItem.qty + extraRemaining) : Number.POSITIVE_INFINITY;
           const available = Math.min(free ?? Math.max(1, rowItem.qty), limit);
           const maxDots = Math.max(available, rowItem.qty, 1);
-          const coterie = rowItem.source === "coterie";
+          const coterie = stakeIsCoterie(rowItem);
           return (
             <div key={`${stakeAdvantageKey(rowItem)}:${index}`} className={`project-stake-commit-row ${rowItem.qty > 0 ? "has-stake" : "is-empty"}`}>
               <span className={`project-stake-commit-row__label${coterie ? " is-coterie" : ""}`}>{stakeRowDisplayLabel(rowItem)}</span>
@@ -2068,7 +2077,7 @@ function ProjectStakeModal({
       label: pc ? characterLabel(source) : source,
       pc,
       remaining,
-      stakes: rows.filter((stake) => stake.source === source && (ownerSummary || Boolean(stake.extra) === extraEditor) && stake.qty >= 1),
+      stakes: rows.filter((stake) => stakeCreditedTo(stake, ownerKey) === source && (ownerSummary || Boolean(stake.extra) === extraEditor) && stake.qty >= 1),
     };
   });
   const hasContributors = draft.pcContributors.some((key) => key !== ownerKey) ||
@@ -2200,13 +2209,13 @@ function ProjectStakeModal({
                             key={`${stake.name}:${stake.focus}:${stakeIndex}`}
                             className="project-stake-contributors__stake"
                           >
-                            <span className="project-stake-contributors__stake-label">
+                            <span className={`project-stake-contributors__stake-label${stakeIsCoterie(stake) ? " is-coterie" : ""}`}>
                               {stakeRowDisplayLabel(stake)}
                             </span>
                             <StakeDotLine
                               qty={stake.qty}
                               max={Math.max(stake.qty, 1)}
-                              coterie={stake.source === "coterie"}
+                              coterie={stakeIsCoterie(stake)}
                               interactive={false}
                             />
                           </span>

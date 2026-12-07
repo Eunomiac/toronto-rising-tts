@@ -3420,6 +3420,10 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     font-family: 'Caudex', $serif;
     font-size: 0.82rem;
     white-space: nowrap;
+
+    &.is-coterie {
+      color: var(--modal-gold, #dbc772);
+    }
   }
 }
 
