@@ -82,11 +82,13 @@ export function tableJolt(table: Element | null) {
 }
 
 /** Resting deal pose — use after kill/revert so cards never stay mid-drop. */
+const CARD_REST_Z = 2;
+
 export function snapDealRest(slotEls: Element | Element[] | NodeListOf<Element>) {
   const list = Array.from(slotEls as ArrayLike<Element>);
   if (!list.length) return;
   gsap.killTweensOf(list);
-  gsap.set(list, { autoAlpha: 1, y: 0, rotateX: 0, scale: 1, scaleY: 1 });
+  gsap.set(list, { autoAlpha: 1, y: 0, z: CARD_REST_Z, rotateX: 0, scale: 1, scaleY: 1 });
 }
 
 /**
@@ -98,8 +100,9 @@ export function dealFromAbove(opts: {
   tableEl?: Element | null;
   onCardLand?: (index: number) => void;
   onComplete?: () => void;
+  onInterrupt?: () => void;
 }): gsap.core.Timeline | undefined {
-  const { slotEls, tableEl, onCardLand, onComplete } = opts;
+  const { slotEls, tableEl, onCardLand, onComplete, onInterrupt } = opts;
   if (!slotEls.length) {
     onComplete?.();
     return;
@@ -110,12 +113,12 @@ export function dealFromAbove(opts: {
     return;
   }
 
-  const tl = gsap.timeline({ onComplete });
+  const tl = gsap.timeline({ onComplete, onInterrupt });
   slotEls.forEach((slot, i) => {
     gsap.killTweensOf(slot);
     tl.fromTo(
       slot,
-      { autoAlpha: 0, y: -420 - (i % 5) * 30, rotateX: -28, scale: 0.92, scaleY: 1 },
+      { autoAlpha: 0, y: -420 - (i % 5) * 30, z: CARD_REST_Z, rotateX: -28, scale: 0.92, scaleY: 1 },
       {
         autoAlpha: 1,
         y: 0,
@@ -150,8 +153,18 @@ export function holdToFlip(slot: HTMLElement, onReady: () => void) {
     : gsap.to(slot, { ...FLIP_RAISE, duration, ease: "power2.out", overwrite: "auto", onComplete: onReady });
 }
 
-export function releaseFlipHold(slot: HTMLElement) {
-  gsap.to(slot, { y: 0, z: 0, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
+/** Turn the back edge-on while the player waits for the authoritative face. */
+export function startHeldTurn(slot: HTMLElement) {
+  const flipper = slot.querySelector(".card-flipper");
+  if (flipper && !prefersReducedMotion()) {
+    gsap.to(flipper, { rotateY: 90, duration: 0.22, ease: "power1.inOut", overwrite: "auto" });
+  }
+}
+
+export function releaseFlipHold(slot: HTMLElement, turning = false) {
+  gsap.to(slot, { y: 0, z: CARD_REST_Z, scale: 1, duration: prefersReducedMotion() ? 0 : 0.2, overwrite: "auto" });
+  const flipper = turning ? slot.querySelector(".card-flipper") : null;
+  if (flipper) gsap.to(flipper, { rotateY: 0, duration: 0.2, overwrite: "auto", clearProps: "transform" });
 }
 /** Real face art is 630×879 (not the old 416×542 authoring note). */
 export const CARD_ASPECT = 879 / 630;
@@ -165,29 +178,43 @@ export function leapToRead(opts: {
   source: HTMLElement;
   dimRoot: HTMLElement | null;
   onDone?: () => void;
-  onDismiss: () => void;
+  onDismiss?: () => void;
+  informational?: boolean;
+  promptName?: string;
 }): { clone: HTMLElement; dismiss: () => void } {
-  const { source, dimRoot } = opts;
+  const { source, dimRoot, informational } = opts;
   const rect = source.getBoundingClientRect();
   const images = source.querySelectorAll(".face-front > img");
 
   dimRoot?.classList.add("stage-dimmed");
-  source.classList.add("leap-source");
+  if (!informational) source.classList.add("leap-source");
 
   const clone = document.createElement("div");
+  let backdrop: HTMLDivElement | undefined;
   clone.className = "leap-clone";
-  clone.setAttribute("role", "dialog");
-  clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
   for (const img of images) clone.appendChild(img.cloneNode());
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "leap-clone__close";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Close card inspection");
-  close.addEventListener("click", opts.onDismiss);
-  clone.appendChild(close);
-  document.body.appendChild(clone);
-  close.focus({ preventScroll: true });
+  if (informational) {
+    document.body.appendChild(clone);
+    clone.classList.add("leap-clone--prompt");
+  } else {
+    clone.setAttribute("role", "dialog");
+    clone.setAttribute("aria-label", source.getAttribute("aria-label") || "Card inspection");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "leap-clone__close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "Close card inspection");
+    backdrop = document.createElement("div");
+    backdrop.className = "leap-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    if (opts.onDismiss) {
+      backdrop.addEventListener("click", opts.onDismiss);
+      close.addEventListener("click", opts.onDismiss);
+    }
+    clone.appendChild(close);
+    document.body.append(backdrop, clone);
+    close.focus({ preventScroll: true });
+  }
 
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
@@ -229,11 +256,12 @@ export function leapToRead(opts: {
     rotateY: 0,
     z: 0,
     zIndex: 80,
+    opacity: informational || prefersReducedMotion() ? 1 : 0,
     borderRadius: 10,
     overflow: "visible",
     boxShadow: "0 28px 70px rgba(0,0,0,0.6)",
   });
-  gsap.set(source, { opacity: 0 });
+  if (!informational) gsap.set(source, { opacity: 0 });
 
   const pose = {
     width: targetW,
@@ -244,11 +272,49 @@ export function leapToRead(opts: {
     rotateY: 0,
   };
 
+  let resize: (() => void) | undefined;
+  let collapseTimer: number | undefined;
+  if (informational) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "leap-clone__toggle";
+    toggle.textContent = opts.promptName ?? "Card";
+    toggle.setAttribute("aria-label", `Collapse ${toggle.textContent}`);
+    toggle.setAttribute("aria-expanded", "true");
+    clone.appendChild(toggle);
+    let collapsed = false;
+    const applyPose = (animate: boolean) => {
+      const width = Math.min(window.innerWidth - 24, 300);
+      const next = collapsed
+        ? { ...pose, width, height: 32, x: (window.innerWidth - width) / 2, y: 0 }
+        : pose;
+      const duration = animate && !prefersReducedMotion() ? 0.28 : 0;
+      toggle.style.pointerEvents = collapsed && duration ? "none" : "";
+      gsap.to(clone, { ...next, duration, ease: "power2.inOut", overwrite: "auto",
+        onComplete: () => { toggle.style.pointerEvents = ""; } });
+    };
+    const setCollapsed = (value: boolean) => {
+      collapsed = value;
+      clone.classList.toggle("is-collapsed", collapsed);
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.setAttribute("aria-label", `${collapsed ? "Expand" : "Collapse"} ${toggle.textContent}`);
+      applyPose(true);
+    };
+    collapseTimer = window.setTimeout(() => setCollapsed(true), 2000);
+    toggle.addEventListener("click", () => {
+      window.clearTimeout(collapseTimer);
+      setCollapsed(!collapsed);
+    });
+    resize = () => { if (collapsed) applyPose(false); };
+    window.addEventListener("resize", resize);
+  }
+
   if (prefersReducedMotion()) {
     gsap.set(clone, pose);
   } else {
     gsap.to(clone, {
       ...pose,
+      opacity: 1,
       duration: 0.42,
       ease: "power3.out",
     });
@@ -257,12 +323,20 @@ export function leapToRead(opts: {
   if (negate) gsap.to(negate, { opacity: 0.5, duration: prefersReducedMotion() ? 0 : 0.42 });
 
   const dismiss = () => {
+    gsap.killTweensOf(clone);
+    if (informational) {
+      window.clearTimeout(collapseTimer);
+      if (resize) window.removeEventListener("resize", resize);
+      clone.remove();
+      return;
+    }
     const home = source.getBoundingClientRect();
     const hcx = home.left + home.width / 2;
     const hcy = home.top + home.height / 2;
     const homeW = Math.max(home.width, 1);
     const homeH = homeW * CARD_ASPECT;
     const finish = () => {
+      backdrop?.remove();
       clone.remove();
       gsap.set(source, { clearProps: "opacity" });
       source.classList.remove("leap-source");
@@ -280,6 +354,7 @@ export function leapToRead(opts: {
       x: hcx - homeW / 2,
       y: hcy - homeH / 2,
       rotateX: 14,
+      opacity: 0,
       duration: 0.34,
       ease: "power2.in",
       onComplete: finish,
@@ -331,20 +406,22 @@ export function physicalFlip(
       slotEl.classList.add("is-flipped");
       slotEl.classList.remove("is-flipping");
       gsap.set(flipper, { clearProps: "transform" });
-      gsap.set(slotEl, { clearProps: "y,z,scale" });
+      gsap.set(slotEl, { y: 0, z: CARD_REST_Z, scale: 1 });
       onDone?.();
     },
+    onInterrupt: onDone,
   });
-  // A completed press is already raised. A reveal on another client still lifts first.
+  // A held card may already be turning edge-on. Other clients still lift first.
   if (!fromRaised) tl.to(slotEl, { ...FLIP_RAISE, duration: 0.22, ease: "power2.out" });
+  const turned = fromRaised ? Number(gsap.getProperty(flipper, "rotationY")) : 0;
   tl.to(flipper, {
     rotateY: 180,
-    duration: 0.48,
-    ease: "power2.inOut",
+    duration: 0.48 * (180 - turned) / 180,
+    ease: fromRaised ? "power1.out" : "power2.inOut",
   });
   tl.to(slotEl, {
     y: 0,
-    z: 0,
+    z: CARD_REST_Z,
     scale: 1,
     duration: 0.28,
     ease: "power2.in",
@@ -370,6 +447,7 @@ export function discardOffBoard(
       gsap.set(slotEl, { autoAlpha: 0, y: 0, rotateZ: 0 });
       onComplete?.();
     },
+    onInterrupt: onComplete,
   });
   tl.to(slotEl, {
     y: 180,
@@ -386,19 +464,24 @@ export function discardOffBoard(
   });
 }
 
-export function enhancePulse(el: Element | null) {
-  if (!el || prefersReducedMotion()) return;
-  gsap.fromTo(
-    el,
-    { filter: "brightness(1)" },
-    {
-      filter: "brightness(1.35) saturate(1.15)",
-      duration: 0.2,
+export function flashCard(el: HTMLElement | null) {
+  if (!el || prefersReducedMotion()) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const finish = () => {
+      el.style.removeProperty("filter");
+      resolve();
+    };
+    gsap.fromTo(el, { filter: "brightness(1) drop-shadow(0 0 1px rgba(255, 233, 176, 0))" }, {
+      filter: "brightness(2.45) drop-shadow(0 0 10px rgba(255, 233, 176, 0.65))",
+      duration: 0.14,
+      repeat: 5,
       yoyo: true,
-      repeat: 1,
-      ease: "power1.inOut",
-    },
-  );
+      ease: "sine.inOut",
+      overwrite: "auto",
+      onComplete: finish,
+      onInterrupt: finish,
+    });
+  });
 }
 
 export function negateFlash(el: Element | null) {

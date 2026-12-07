@@ -47,12 +47,16 @@ export async function loadDeckSheet(
   } catch {
     liveDoc = null;
   }
-  if (!liveDoc) return stock;
+  if (!liveDoc) return { ...stock, presentDay: undefined };
   const live = sheetFromChronicle(liveDoc, key);
   return {
+    sessionNum: live.sessionNum,
+    presentDay: live.presentDay,
     status: live.status.length > 0 ? live.status : stock.status,
     convictions: prefer(live.convictions, stock.convictions),
     tenets: prefer(live.tenets, stock.tenets),
     disciplines: live.disciplines.length > 0 ? live.disciplines : stock.disciplines,
+    conditions: live.conditions,
+    domainBenefits: live.domainBenefits,
   };
 }

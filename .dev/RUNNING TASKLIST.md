@@ -66,6 +66,7 @@ _No active Focus item. TOR-769 has shipped the seats-build follow-up and is awai
 
 ## Dice Roller
 
+- [x] **Player Standard rolls can be thrown before a difficulty:** The player builds the pool, including Blood Surge and Rouse checks, and can roll immediately. Take Half stays grey until a difficulty is set (and stays off if Blood Surge is on). The table announcement waits too. Setting the difficulty scores dice that are already down and announces when nothing else is left for the player. Pending Save & Play. _(TOR-833)_
 - [x] **Restore dice bag and signal candle clicks after seating:** Repeated parking preserves the active click state. New dice appear directly in the pool so they cannot hover over the Standard bag's click target. Pending Save & Play and verification with a connected player. _(TOR-761)_
 - [x] **Blood Surge Rouse no longer blocks other Rouse checks at Hunger 4:** Blood Surge Rouse is tracked independently from manual and Oblivion Rouse checks. Manual Rouse and Oblivion Rouse remain mutually exclusive, and Hunger 5 still blocks voluntary Rouse-family actions. Pending Save & Play. _(TOR-758)_
 - [x] **Staged NPC steps to the Storyteller dice tray:** Outside Scatter, when the Storyteller rolls for an NPC standing on the stage, that figurine and spotlight walk to the drawer's X, the Center group's stand height, and just in front of the Center spot (SPOTLIGHT) while the tray is up, then walk back (including their original height) when the roll is cleared. Seated NPCs and Scatter rolls are unchanged. Pending Save & Play. _(TOR-738)_
@@ -543,6 +544,7 @@ See also [NPC Object Overview](NPC%20Object%20Spawning%20%26%20Spotlighting/NPC%
 
 ## Character Sheets
 
+- [x] **Rewrite character sheets on Seat Players:** The stall after the session intro was the willpower step rewriting every page of every sheet. That rewrite now runs as part of onboarding step 4, Seat Players. The willpower refresh, including Daysleep Refresh, only updates a seat whose willpower actually changed. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.
 - [x] **Double-click a sheet to look closer:** A second left-click on the middle of an open sheet, within about half a second, uses that seat's sheet camera with the look-at height at -3. Distance stays 14. Pending Save & Play. _(TOR-823)_
 - [x] **Advantages can go to six dots:** Backgrounds, Merits, and Flaws can be rated up to six. The add-advantage dialog's Dots control goes to six and grows the row of circles, and a quick dot click on a five-dot advantage can add the sixth. A maximum set below five stays a real cap. Pending Save & Play. _(TOR-764)_
 - [x] **No-portrait Page 3 traits omit the image element:** Backgrounds, Merits, and Flaws only render a portrait block when a nonempty portrait was selected, so **No portrait** no longer produces a white box. Pending Save & Play. _(TOR-756)_
@@ -596,7 +598,7 @@ _Blocked: author must define data binding approach before substantial implementa
 - [x] **Timing API merge:** `U.stagger` / `U.chain` / `U.await` (+ `U.cancel`); `Time.time` clocks; unique chain waiters; hard-cut old names. Policy + handoff updated. Author confirmed 2026-08-03. _(TOR-438)_
 - [x] **Join-stress minimal Global XmlUI spike:** Code + staged restore shipped. Multiclient: **1 Assets / 3 Emitters / 4 Figurines OK**; **2 HUD** timed out ? drove **TOR-444**. Staged restore is now 1–3 (the Figurines step was removed with **TOR-707**). Pending re-verify whether reduced Global HUD lets step 2 survive (or makes Arm pipeline unnecessary). _(TOR-439)_
 - [x] **Global XmlUI remount weight:** Dramatic Image-node reduction via stacks/chrome tint/shared visibility. Author confirmed 2026-08-03. See [Global-UI-Image-Stacks](HUDs%20%26%20Overlays/Global-UI-Image-Stacks.md). _(TOR-444)_
-- [ ] **Play as NPC:** Foundations shipped (fill engine, `CSHEET_NPC_*` inject, Dashboard confirm/Unassign, `playAsNpc`/`clearPlayAsNpc` seat state). **Pending Save & Play** — selective hide/show + live sheet fill + Memoriam roster-drop still open. Lighting exception per the scene row contract ([Scene Import Guide](Storyteller%20Dashboard%20Docs/Scene%20Import%20Guide.md) § Seat slots). _(TOR-95)_
+- [ ] **Play as NPC:** Seat state, selective hide/show, and live sheet fill are in this build. **Pending Save & Play.** Memoriam roster-drop and map-pin last-seen are still open. Lighting exception per the scene row contract ([Scene Import Guide](Storyteller%20Dashboard%20Docs/Scene%20Import%20Guide.md) § Seat slots). _(TOR-95)_
 
 ## Storyteller Dashboard
 

@@ -13,11 +13,11 @@ import {
   draftSoundView,
   draftStage,
   draftTable,
+  livePresenceCommands,
   mergeFromTts,
   newLibraryScene,
   newSceneKey,
   newSceneTitle,
-  npcSeatFlags,
   parseTtsLibrarySnapshot,
   sceneKeyFromTitle,
   scenesFromTts,
@@ -254,11 +254,15 @@ describe("draft seating", () => {
     ]);
   });
 
-  it("marks a seat present or out of the scene in seatSlots and its seatPresent mirror", () => {
-    const draft = applyToDraft(seated, { op: "seatPresence", seat: "NPC1", present: true });
+  it("marks a seat present and takes that NPC off the stage", () => {
+    const staged = applyToDraft(seated, { op: "stage", changes: { mara: { u: 0.2, v: 0.4 } } });
+    expect(draftStage(staged).map((npc) => npc.characterKey)).toEqual(["mara"]);
+    const draft = applyToDraft(staged, { op: "seatPresence", seat: "NPC1", present: true });
     expect(draft.sessionScene.seatSlots).toMatchObject({ NPC1: { characterKey: "mara", isPresent: true, tableSlot: 6 } });
     expect(draft.sessionScene.seatPresent).toEqual({ Pink: false, NPC1: true });
-    expect(npcSeatFlags(draft)).toEqual([{ seat: "NPC1", characterKey: "mara", isPresent: true, seatPresent: true, onStage: false }]);
+    expect(draftStage(draft)).toEqual([]);
+    expect(livePresenceCommands(staged, draft)).toEqual([{ op: "seatPresence", seat: "NPC1", present: true }]);
+    expect(livePresenceCommands(draft, draft)).toEqual([]);
   });
 
   it("shows a table PC the scene has not stored, and keeps a stored Play-as-NPC row", () => {

@@ -190,6 +190,7 @@
   position: fixed;
   z-index: 2;
   width: min(19.5rem, calc(100vw - 1rem));
+  box-sizing: border-box;
   max-height: min(28rem, calc(100vh - 1rem));
   overflow: auto;
   padding: 0.85rem;
@@ -240,10 +241,13 @@
   }
 
   &__actions {
+    position: sticky;
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
     margin-top: 0.75rem;
+    background: #1b1113;
 
     button {
       min-height: 2.3rem;

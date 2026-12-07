@@ -30,6 +30,9 @@ function refreshDashboardExportCache(snapshot, { liveFetch, cachePath = defaultS
 function runFullPipeline(env, actions = { run, runNpm }) {
   // Generate from the same temporary Sheet snapshot before any consumer can
   // fetch a newer one independently.
+  // Cloud sync records a missing save object and keeps going. The report below
+  // stops the build only after the scripts have been injected.
+  env.TR_DEFER_MISSING_SAVE_OBJECTS = "1";
   actions.runNpm("player-map:data:build", env);
   actions.runNpm("build:tooling-after-exports", env);
   // Build the Player Companion for publication. It is the map, the pins, and the deck site.
@@ -37,6 +40,7 @@ function runFullPipeline(env, actions = { run, runNpm }) {
   actions.runNpm("player-map:build", env);
   // Inject scripts into the main save first so session-start copies those object scripts into 9001.
   actions.run(".tools/tts-save/bundle-into-save.js", env);
+  actions.run(".tools/cloud-asset-sync.js", env, ["--report-missing-objects"]);
   actions.run(".tools/tts-save/build-session-start.js", env, ["--full"]);
   // Publication is deliberately the final external side effect. The escape
   // hatches are for CI/offline diagnosis, not the author's normal FULL workflow.

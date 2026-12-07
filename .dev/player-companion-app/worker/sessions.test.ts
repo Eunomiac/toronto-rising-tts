@@ -2,6 +2,10 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from "vitest";
+import { createStorytellerNotice, deckNoticeDrafts } from "./storytellerNotices";
+import { SessionRegistryV2 } from "./registry";
+import { patchProjectStake } from "./projectStake";
+import { createGame, reveal } from "../src/deck/engine/game";
 import {
   addSession,
   addsDuplicateStakeAdvantage,
@@ -15,6 +19,8 @@ import {
   finishSession,
   normalizeProjectStage,
   projectDashboardTitle,
+  projectCommittedStake,
+  projectContributorStake,
   projectSection,
   publicSessions,
   requiredStake,
@@ -23,6 +29,7 @@ import {
   sortLibraryForPlayer,
   stakeNeedsAttention,
   stakeRequirementsMet,
+  type ProjectDraft,
   type SessionRecord,
 } from "./sessions";
 
@@ -35,6 +42,54 @@ it("rejects newly duplicated stake Advantages while allowing existing rows to be
   expect(addsDuplicateStakeAdvantage([personal], [personal, shared, alternate])).toBe(false);
   expect(addsDuplicateStakeAdvantage([personal, equivalent], [equivalent])).toBe(false);
   expect(addsDuplicateStakeAdvantage([personal, equivalent], [personal, equivalent, personal])).toBe(true);
+});
+
+it("counts volunteered dots, enforces individual additions, and reserves the owner's extra rows for the card", () => {
+  const draft: ProjectDraft = {
+    ...emptyProjectDraft("Watch", "aishe"), scope: 2,
+    pcContributors: ["aishe", "rashid"],
+    lateContributors: { pcContributors: ["fomorach"], otherContributors: ["Courier"] },
+    requiredStakeMods: { aishe: 2, rashid: 1, lordLucien: 1 },
+  };
+  const rows = [
+    { source: "aishe", name: "Resources", focus: "", qty: 3 },
+    { source: "rashid", name: "Contacts", focus: "", qty: 2 },
+    { source: "lordLucien", name: "Allies", focus: "", qty: 1 },
+    { source: "Courier", name: "", focus: "", customLabel: "Safe transport", qty: 1 },
+  ];
+  expect(requiredStake(draft, 0)).toBe(7);
+  expect(Object.fromEntries(projectContributorStake(draft))).toEqual({ aishe: 3, rashid: 2, lordLucien: 1 });
+  expect(stakeRequirementsMet({ ...draft, stakeRows: rows }, 0, "aishe")).toBe(false);
+  const extra = { source: "aishe", name: "Influence", focus: "", qty: 2, extra: true as const };
+  expect(stakeRequirementsMet({ ...draft, stakeRows: [...rows, extra] }, 0, "aishe")).toBe(true);
+  const oversizedExtra = { ...draft, scope: 6, stakeRows: [...rows.slice(0, 3), { ...extra, qty: 10 }] };
+  expect(projectCommittedStake(oversizedExtra, "aishe")).toBe(8);
+  expect(stakeRequirementsMet(oversizedExtra, 0, "aishe")).toBe(false);
+  const project: SessionRecord = { ...session("volunteers", "aishe"), kind: "project-launch", stage: "stake", draft };
+  expect(publicSessions([project], "fomorach")).toHaveLength(1);
+  expect(publicSessions([project], "lordLucien")).toHaveLength(1);
+  expect(publicSessions([project], "blackCaesar")).toHaveLength(0);
+});
+
+it("merges stake edits by Advantage and removes only the stakes of a withdrawn volunteer", () => {
+  const draft = emptyProjectDraft("Watch", "aishe");
+  const invited = patchProjectStake(draft, "aishe", { latePc: { key: "rashid", enabled: true } }, false);
+  if (!("draft" in invited)) throw new Error(invited.error);
+  const npc = { lateNpc: { name: "Courier", advantage: "Safe transport", qty: 2 } };
+  expect(patchProjectStake(invited.draft, "aishe", npc, false)).toHaveProperty("error");
+  const added = patchProjectStake(invited.draft, "aishe", npc, true);
+  if (!("draft" in added)) throw new Error(added.error);
+  const row = { source: "rashid", name: "Allies", focus: "", qty: 1 };
+  const edited = patchProjectStake(added.draft, "aishe", { previousStakeRows: [], stakeRows: [row] }, false);
+  if (!("draft" in edited)) throw new Error(edited.error);
+  expect(edited.draft.stakeRows).toMatchObject([{ source: "Courier", qty: 2 }, row]);
+  const withdrawn = patchProjectStake(edited.draft, "aishe", { latePc: { key: "rashid", enabled: false } }, false);
+  expect(withdrawn).toMatchObject({ draft: {
+    lateContributors: { pcContributors: [], otherContributors: ["Courier"] },
+    stakeRows: [{ source: "Courier", qty: 2 }],
+  } });
+  expect(patchProjectStake({ ...invited.draft, requiredStakeMods: { rashid: 1 } }, "aishe",
+    { latePc: { key: "rashid", enabled: false } }, false)).toHaveProperty("error");
 });
 
 function session(id: string, charKey: SessionRecord["charKey"], status: SessionRecord["status"] = "open"): SessionRecord {
@@ -62,6 +117,136 @@ function session(id: string, charKey: SessionRecord["charKey"], status: SessionR
 }
 
 describe("session registry", () => {
+  it("checks the latest card-imposed stake before committing Launch", async () => {
+    const draft = { ...emptyProjectDraft("Watch", "aishe"), scope: 1, requiredStakeMods: { aishe: 1 } };
+    let stored: SessionRecord[] = [{ ...session("project", "aishe"), kind: "project-launch", stage: "stake", draft }];
+    const storage = {
+      get: async () => stored,
+      put: async (_: string, value: SessionRecord[]) => { stored = value; },
+    };
+    const registry = new SessionRegistryV2({
+      storage: { ...storage, transaction: async (run: (tx: typeof storage) => Promise<Response>) => run(storage) },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const request = (body: object) => registry.fetch(new Request("https://registry/stake", {
+      method: "POST", body: JSON.stringify({ sessionId: "project", ...body }),
+    }));
+    const standard = { source: "aishe", name: "Resources", focus: "", qty: 3 };
+    const extra = { source: "aishe", name: "Influence", focus: "", qty: 1, extra: true };
+    expect((await request({ patch: { stakeRows: [standard] } })).ok).toBe(true);
+    expect((await request({ launch: true })).status).toBe(400);
+    const patch = { previousStakeRows: [standard], stakeRows: [standard, extra] };
+    expect((await request({ patch })).status).toBe(400);
+    expect((await request({ patch, canEditOwnerExtra: true })).ok).toBe(true);
+    expect((await request({ launch: true })).ok).toBe(true);
+    expect(stored[0]?.stage).toBe("ongoing");
+    expect((await request({ patch: { stakeRows: [] } })).status).toBe(400);
+  });
+
+  it("persists the completed deck's notices once and keeps a deleted notice gone after a retried finish", async () => {
+    const project = { ...session("source", "aishe"), kind: "project-launch" as const };
+    const values = new Map<string, unknown>([["sessions", [project]]]);
+    const registry = new SessionRegistryV2({
+      storage: {
+        get: async (key: string) => values.get(key),
+        put: async (key: string, value: unknown) => { values.set(key, value); },
+      },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const post = (path: string, body: object) => registry.fetch(new Request(`https://registry/${path}`, {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    const game = createGame({ ...project.subject, playerLabel: "Aishe Tache", rollType: "launch" }, [{
+      index: 16, name: "Espionage", imageStem: "16-espionage", value: 1, category: "", rarity: "Very Common",
+      requiresPause: false, rollTypes: { standard: false, discipline: false, willpowerRoll: false, launch: true, goal: false },
+    }], () => 0);
+    const card = game.cards[game.slots[1]!]!;
+    reveal(game, card.publicId, game.catalog!);
+    const notices = deckNoticeDrafts(game);
+    expect(notices).toHaveLength(1);
+    const finish = { sessionId: project.id, finalTotal: 2, adjustedMargin: 1, notices };
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect((await post("finish", finish)).ok).toBe(true);
+    const sessions = () => values.get("sessions") as SessionRecord[];
+    expect(sessions()[0]?.storytellerNotices).toMatchObject([{
+      notice: "Randomly choose an undiscovered NPC Project, then reveal it to Aishe Tache.",
+    }]);
+    expect((await post("delete-storyteller-notice", { project: project.id, noticeId: notices[0]!.id })).ok).toBe(true);
+    expect((await post("finish", finish)).ok).toBe(true);
+    expect(sessions()[0]?.storytellerNotices).toEqual([]);
+  });
+
+  it("applies project changes once and acknowledges only the completed deck", async () => {
+    const project: SessionRecord = {
+      ...session("project", "aishe"), kind: "project-launch", deckRoomId: "deck",
+      draft: {
+        ...emptyProjectDraft("Watch", "aishe"), projectDie: 5, projectDieModifier: 2,
+        startDate: { year: 2026, month: 9, day: 1 }, incrementUnit: "days", scope: 1,
+        lateContributors: { pcContributors: ["rashid"], otherContributors: [] },
+      },
+    };
+    let stored = [project];
+    const registry = new SessionRegistryV2({
+      storage: {
+        get: async () => stored,
+        put: async (_: string, value: SessionRecord[]) => { stored = value; },
+      },
+      getWebSockets: () => [],
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const post = (path: string, body: object) => registry.fetch(new Request(`https://registry/${path}`, {
+      method: "POST", body: JSON.stringify(body),
+    }));
+    const finish = {
+      sessionId: "project", roomId: "deck", finalTotal: 2, adjustedMargin: 1, target: project.subject,
+      presentDay: { year: 2026, month: 9, day: 4 }, sessionNum: 5,
+      queue: [
+        { postGame: { project: { id: "project", op: "addDie", amount: 2 } } },
+        { postGame: { project: { id: "project", op: "halveDie" } } },
+        { id: "breakthrough", broadcastMsg: "The Increment was reduced.",
+          postGame: { project: { id: "project", op: "stepUnit" } } },
+        { id: "pyrrhic", broadcastMsg: "The Scope was reduced.",
+          postGame: { project: { id: "project", op: "reduceScope" } } },
+        { postGame: { project: { id: "project", op: "addStake", additions: { aishe: 2, rashid: 1 } } } },
+        { postGame: { project: { id: "project", op: "addStake", additions: { rashid: 1 } } } },
+        { helper: "queueTracker", effectData: { tracker: "willpower", amount: 2 } },
+        { helper: "queueConditions", broadcastMsg: "The Condition lasts until the end of the Session after next.",
+          effectData: { durationOffset: 2 } },
+      ],
+    };
+    const first = await (await post("finish", finish)).json() as { queue: { broadcastMsg?: string }[] };
+    const retry = await (await post("finish", finish)).json() as { queue: typeof first.queue };
+    expect(retry.queue).toEqual(first.queue);
+    expect(first.queue[0]?.broadcastMsg).toBe("Aishe delayed their 'Watch' Project from Sep. 8, 2026 to Sep. 10, 2026.");
+    expect(first.queue[1]?.broadcastMsg).toBe("Aishe advanced their 'Watch' Project from Sep. 10, 2026 to Sep. 7, 2026.");
+    expect(first.queue.slice(2, 4).map((entry) => entry.broadcastMsg)).toEqual([undefined, undefined]);
+    expect(stored[0]?.storytellerNotices?.[0]?.notice).toContain("cannot reduce the Increment");
+    expect(first.queue.at(-1)).toMatchObject({ broadcastMsg: "The Condition lasts until the end of Session Seven.", effectData: { endsAtSession: 7 } });
+    expect(stored[0]?.draft).toMatchObject({ projectDie: 5, projectDieModifier: 1, scope: 1 });
+    expect(stored[0]?.draft?.requiredStakeMods).toEqual({ aishe: 2, rashid: 2 });
+    expect(stored[0]?.draft?.lateContributors.pcContributors).toEqual([]);
+    expect(finishedSessions(stored)).toMatchObject([{ roomId: "deck", finalTotal: 2, kind: "project-launch" }]);
+    expect((await post("ack", { sessionId: "deck" })).ok).toBe(true);
+    expect(finishedSessions(stored)).toEqual([]);
+    expect(stored[0]?.id).toBe("project");
+  });
+
+  it("renders the project named in a notice and lists the notice in Storyteller view", () => {
+    const original = { ...session("source", "aishe"), kind: "project-launch" as const };
+    const chosen = {
+      ...session("chosen", "rashid"), kind: "project-launch" as const,
+      draft: emptyProjectDraft("Hidden Haven", "rashid"),
+    };
+    const notice = createStorytellerNotice(original, {
+      id: "n1", chosenProject: chosen.id,
+      text: "<PC.fullName> may Rush <CHOSEN_PROJECT.owner.fullName>'s <CHOSEN_PROJECT.title>.",
+    }, [original, chosen], 0);
+    expect(notice).toMatchObject({
+      project: "source", player: "aishe", notice: "Aishe Tache may Rush Rashid's Hidden Haven.",
+    });
+    const list = [{ ...original, storytellerNotices: [notice!] }, chosen];
+    expect(publicSessions(list, "storyteller")[0]?.storytellerNotices).toEqual([notice]);
+    expect(publicSessions(list, "aishe")[0]?.storytellerNotices).toBeUndefined();
+    expect(publicSessions(list, "rashid").every((row) => !row.storytellerNotices)).toBe(true);
+  });
+
   it("keeps a second game beside the first", () => {
     const list = addSession(addSession([], session("a", "aishe")), session("b", "aishe"));
     expect(list.map((row) => row.id)).toEqual(["a", "b"]);

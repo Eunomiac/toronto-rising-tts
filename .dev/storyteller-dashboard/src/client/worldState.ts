@@ -600,7 +600,13 @@ export const hydrateWorldFromDisk = async (): Promise<boolean> => {
 
 const subscribeStore = (listener: () => void): (() => void) => {
   listeners.add(listener);
-  unsubscribeEvents ??= subscribeTtsEvents((event) => setState(applyWorldEvent(current, event)));
+  unsubscribeEvents ??= subscribeTtsEvents((event) => {
+    const previousSession = current.phase?.sessionNum;
+    setState(applyWorldEvent(current, event));
+    if (current.phase?.sessionNum !== undefined && current.phase.sessionNum !== previousSession) {
+      void persistWorldToDisk().catch((error: unknown) => console.warn("Could not save the new session number.", error));
+    }
+  });
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0 && unsubscribeEvents) {

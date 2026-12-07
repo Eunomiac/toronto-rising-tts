@@ -79,6 +79,23 @@ describe('validateChronicleSnapshot', () => {
     expect(validateChronicleSnapshot(fixture(), 'other-session')).toBe('sessionCode mismatch');
   });
 
+  it('accepts specialties and advantage categories from the dashboard push', () => {
+    const body = fixture();
+    const withExtras: ChronicleSnapshot = {
+      ...body,
+      pcs: {
+        aishe: {
+          ...body.pcs.aishe!,
+          specialties: [{ skill: 'awareness', name: 'Ambush', type: 'skill', decade: 1990 }],
+        },
+      },
+      advantages: {
+        aishe: [{ name: 'Status', focus: '', label: 'Status', free: 2, category: 'merits' }],
+      },
+    };
+    expect(validateChronicleSnapshot(withExtras, 'tts-tr')).toBeNull();
+  });
+
   it('rejects unknown pc keys', () => {
     const bad = fixture() as ChronicleSnapshot & { pcs: Record<string, unknown> };
     const body = {

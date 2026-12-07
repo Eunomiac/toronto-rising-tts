@@ -31,9 +31,57 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
-#### 🔴 TOR-832 — Apply the web Deck of Complications queue in TTS
+#### 🟡 Rewrite character sheets on Seat Players, not after the intro
 
-**How to verify:** Save & Play. On the phone, finish a Deck of Complications that flipped A Matter of Pride. On the Storyteller Dashboard, press Apply for that finished game. The roll’s margin changes, and that character takes one aggravated Willpower. The spoken line shows in the Tabletop Simulator console. For Ennui, the Humanity track should be one box shorter until that condition ends. The table’s own Complications board is not part of this check.
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-38 (character sheets).
+
+> **Agent-assessment note:** The move is in the scripts. You still need to feel whether the table keeps moving when the intro ends, and to look at the sheet dots.
+
+**How to verify:** Save & Play a session-start save. Run Load Bundles, Place Stored, and Refresh HUD, then click **4 · Seat Players** and wait until the bar goes away. The open sheets should show their dots. Start the session and let the intro finish. The table should continue into the willpower notice without freezing. A character who had superficial Willpower damage should show that damage healed. The gold Daysleep Refresh button should still heal Willpower, and it should not rewrite every sheet.
+
+#### 🟡 Assigning an NPC puts their sheet in front of the player
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number.
+
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. Assign an NPC to a connected player. The "could not be filled" notice should stay away, and that seat's NPC sheet should appear in front of them with the character's name on it. Put them back to themselves and the NPC sheet should leave.
+
+#### 🟡 Disconnected player's objects stay in the storage bag
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-811 (objects stored in the hidden-storage bag).
+
+**How to verify:** Save & Play with at least one player disconnected and Assume Connected off. Let the startup sequence finish, including Place the stored objects if that bar is up. The console line should say it left that seat's objects in the bag, not "Left 0". That player's character sheet, and the rest of their seat objects, should stay in the storage bag. A connected player's open sheet should come out. When the disconnected player connects, their sheet should come out then.
+
+#### 🟡 Pink tarot deck drops onto the drawer
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It is related to TOR-790 (right-click consult).
+
+You need to watch the deck fall. The height is not something the dashboard shows.
+
+**How to verify:** Save & Play. On the Pink seat, show the tarot drawer and wait for it to finish sliding out. The deck should start above the drawer and drop onto it. Right-click the tarot control so the top card is revealed. The deck should drop the same way, and the card should start higher and drop onto the deck.
+
+#### 🟡 TOR-835 — Signal flame jumps the second time it is lit
+
+You need to see the flame. The remembered position is not something the dashboard shows.
+
+**How to verify:** Save & Play. Click a player's signal candle so the flame appears. Note where it sits. Click again to put it out, then click a third time to light it. The flame should come back to the same place.
+
+#### 🟡 TOR-834 — Present NPC seat lights stay in storage
+
+An agent can read `DEBUG.npcSeatLights()` if you paste it. You still need to see the beams beside the chair.
+
+**How to verify:** Save & Play. Seat an NPC at the current table and mark them present. Both of that seat's lights should leave the storage bag, appear beside the chair, and turn on. Mark them out of the scene and the seat should go dark. In the host console, `lua DEBUG.npcSeatLights()` should show those lights as in the world and not contained while the NPC is present.
+
+#### 🟡 TOR-833 — Player Standard rolls can be thrown before a difficulty
+
+**How to verify:** Save & Play. As a player, click the Normal dice bag to start a Standard roll before the Storyteller picks a difficulty. Add dice, turn on Blood Surge if you want, add a Rouse check, and roll. Take Half should stay grey until a difficulty is set, and it should stay off entirely while Blood Surge is on. The big result announcement should not appear. On the Storyteller Dashboard, set a difficulty for that roll. If the dice are already down, the win or failure should be scored against that number. If Willpower reroll is still available, the announcement waits until you confirm or finish the reroll. If nothing is left to decide, the announcement should come up on its own. Start another Standard roll, set the difficulty before throwing, and confirm Take Half is usable as long as Blood Surge is off.
+
+#### 🟡 TOR-832 — Apply the web Deck of Complications queue in TTS
+
+> **Agent-assessment note:** The local Worker and Dashboard passed the finished-game handoff. The Lua test applied Willpower damage and XP once, even when a partially applied result was retried.
+
+**How to verify:** Once the updated Companion is running, restart the Storyteller Dashboard and use Save & Play. Finish a game with **A Matter of Pride** in the queue. Click **Apply** for that game on the Dashboard. Confirm the roll margin changes and the PC's sheet shows one point of Aggravated Willpower damage for Base or two for Enhanced. Check the Tabletop Simulator console for the matching broadcast. For **Ennui**, check that the Humanity track shrinks for the duration of the Condition.
+
+After updating the Companion and restarting the Storyteller Dashboard, use Save & Play. Finish a web Deck of Complications game with Prolonged Absence targeting a Minor benefit. Apply it from the Dashboard. Confirm that the Condition gives the numbered expiry Session and that the benefit is unavailable while the Condition is active. Remove the Condition or reach its expiry and confirm that the benefit returns. Apply a game that delays or advances a PC Project and check that the Tabletop Simulator broadcast gives both end dates.
 
 #### 🔴 TOR-831 — Chronicle snapshot sends Background/Merit category and skill specialties
 
@@ -219,17 +267,17 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 **How to verify:** Save & Play. From End, advance into Intermission. The session number should go up and the session title field should be empty. On the empty stage you should see a reminder to enter a session title. The **Play ▸** button should stay greyed out until you type a title and commit it; after that, Play should advance normally.
 
-#### 🟡 TOR-95 — Play-as-NPC foundations (sheet inject, assign UI, seat state)
+#### 🟡 TOR-95 — Play as NPC swaps the figurine and sheet on the table
 
-> **Agent-assessment note:** Node fill/inject/registration tests pass. Dashboard Vitest covers assign commands and draft seat edits. Live confirm → TTS seat push, Unassign, and File → Load of injected `CSHEET_NPC_*` tiles still need your Save & Play / load pass. Selective hide of PC pile objects and Memoriam roster-drop assign are not finished yet.
+> **Agent-assessment note:** The fill engine and the keep/hide list check pass in Node. The live swap still needs Save & Play. Memoriam drag-onto-a-name and the map-pin last-seen stamp are not in this pass.
 
-**How to verify:** Restart the Storyteller Dashboard. With TTS closed, inject (or refresh) the double-wide sheets: `npm run tts-save:inject-csheet-npc -- --saveName 230 --replace`, then File → Load. Confirm each `CSHEET_NPC_*` sits at Y −200, is about as wide as that seat’s page 1 and page 2 together (not twice that span), and is centered between those pages. Save & Play for scripts. On Scenes, drag an NPC onto a seated PC — confirm opens with Roleplay Notes; Confirm / Unassign as before.
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled in with the NPC. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine and sheets back. The player's real character does not change. Ending the scene should put them back as well.
 
 #### 🟡 TOR-796 — Deck of Complications public web app
 
-> **Agent-assessment note:** Create-room API smoke-tested on the live Worker. Full play + Apply-to-roll still needs your Dashboard and Save & Play pass.
+> **Agent-assessment note:** The revised card rules passed automated Companion checks. The local Worker kept private effect data out of the player and observer views. The Dashboard sent the finished effect to a test Tabletop Simulator bridge. Applying a roll and its effects in a live save still needs confirmation.
 
-**How to verify:** Restart the Storyteller Dashboard (so it picks up `COMPLICATIONS_API_URL` / `COMPLICATIONS_HOST_SECRET`). Save & Play. On an eligible failed PC roll, click **Play Deck of Complications**. Confirm the Storyteller board opens and the player join link is copied. On a phone or second browser, open the player link, flip cards, then Stop; on the Storyteller board Confirm End. Back on the Dashboard, click **Apply Complications result** and confirm the roll margin updates. Optionally open https://toronto-rising-complications.player-companion-app.workers.dev/solo for solo practice without a room. Physical decks should still be usable for one-off draws; the old TTS board deal should refuse unless `complicationsUseTtsBoard` is set.
+**How to verify:** Once the updated Companion is running, restart the Storyteller Dashboard and use Save & Play in Tabletop Simulator. Start the Deck of Complications from an eligible PC roll and open the player link. In a game where **A Matter of Pride** stays in the queue, finish the game and click **Apply Complications result** on the Dashboard. Check that the roll margin updates and the right amount of Aggravated Willpower damage appears on that PC's sheet. One point is Base and two points is Enhanced. In a second game, check that an Enhanced **Tunnel Vision** zeroes a random face-up card and then the highest-value face-up card. **Reverie** should discard itself as soon as its effect resolves.
 
 #### 🟡 TOR-795 — END / INTERMISSION stage XP award controls
 

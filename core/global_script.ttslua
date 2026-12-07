@@ -254,7 +254,7 @@ function GlobalOpenPlayerDiceTrayForRoll(params)
 end
 
 --- Coupled roll physical prep for a PC seat: bag visibility, drawer, auto-spawn (staggered one frame).
--- Timing: player initiator at SETUP; storyteller initiator at PRE_ROLL (openRoll); locked Remorse at initiate.
+-- Timing: player Standard and skip-setup types at initiate (PRE_ROLL); other player initiators at SETUP; storyteller initiator at PRE_ROLL (openRoll).
 -- @param params table  { color: string }
 function GlobalResolveRollPhysicalPrep(params)
     if type(params) ~= "table" or type(params.color) ~= "string" then
@@ -1922,9 +1922,16 @@ function GlobalDashboardComplicationsApply(params)
     local color = payload.color
     local rollId = payload.rollId
     local roomId = payload.roomId
-    local total = tonumber(payload.finalTotal)
+    local total = tonumber(payload.appliedDelta) or tonumber(payload.finalTotal)
     if type(color) ~= "string" or type(rollId) ~= "string" or type(roomId) ~= "string" or not total then
         return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
+    end
+    local Queue = require("core.complications_queue_apply")
+    if Queue.finished(roomId) then return JSON.encode({ ok = true }) end
+    if payload.effectsOnly == true then
+        local err, changed = Queue.apply(color, payload.queue, roomId)
+        if changed then require("core.sync").player(color) end
+        return JSON.encode({ ok = err == nil, error = err and tostring(err) or nil })
     end
     local Rolls = require("core.complications_rolls")
     local target, err = Rolls.capture(color, rollId)
@@ -1967,10 +1974,8 @@ function GlobalDashboardComplicationsApply(params)
     if finishErr then
         return JSON.encode({ ok = false, error = tostring(finishErr) })
     end
-    local queueErr = nil
-    if type(payload.queue) == "table" then
-        queueErr = require("core.complications_queue_apply").apply(color, payload.queue)
-    end
+    local queueErr, changed = Queue.apply(color, payload.queue, roomId)
+    if changed then require("core.sync").player(color) end
     return JSON.encode({
         ok = queueErr == nil,
         error = queueErr and tostring(queueErr) or nil,
@@ -3769,6 +3774,18 @@ function onLoad(saved_data)
             -- Cold load skips Intermission enter; drop any stage / Scatter NPCs left from a Downtime save.
             setStartupAction("startup-ready-empty-idle-stage")
             require("core.scenes").enforceEmptyStageWhenIdle()
+            -- A saved tabletop Deck of Complications game is not resumed. Clear it, and
+            -- unlock that seat's compulsion deck, before Sync.full draws the roll panels.
+            -- Clan Compulsion restore runs later and may lock the deck again.
+            setStartupAction("startup-ready-clear-tabletop-complications")
+            local savedTabletopGame = S.getStateVal("complications")
+            local tabletopSeat = type(savedTabletopGame) == "table" and savedTabletopGame.target
+                and savedTabletopGame.target.color
+            S.setStateVal(nil, "complications")
+            S.setStateVal(nil, "complicationsMasterSort")
+            if type(tabletopSeat) == "string" and tabletopSeat ~= "" then
+                require("core.compulsions").setPlayerDeckInteractable(tabletopSeat, true)
+            end
             setStartupAction("startup-ready-final-sync-full")
             Sync.full({ reason = "onLoad_startup_gate" })
             return 0
@@ -3875,7 +3892,8 @@ function onLoad(saved_data)
                 local Phases = require("core.phases")
                 Phases.reconcileIntermissionAmbientOnLoad()
             end
-            require("core.complications").restore()
+            setStartupAction("startup-ready-restore-clan-compulsions")
+            require("core.compulsions").restoreClanSources()
             setStartupAction("startup-ready-complete")
             syncDebugLastLoadClockLabel()
             return 0
@@ -3913,7 +3931,6 @@ function onLoad(saved_data)
                 if not U.isStorytellerSteamPlayer(playerColor) then
                     return
                 end
-                if require("core.complications").hotkey(playerColor, hoveredObject, isKeyUp == true) then return end
                 require("core.npc_gameboard").onControlBoardSpotlightHotkey(playerColor, hoveredObject, isKeyUp == true)
             end,
             true
@@ -4909,13 +4926,24 @@ function HUD_sessionStartJoinStep(player, button, id)
                 invalidateGlobalBlindfoldAppliedState()
                 applySessionBlindfoldImagesFromState()
                 applyGlobalBlindfoldFromPhase()
+            end,
+            function()
+                -- Full rewrite of every character sheet. This used to run in the willpower
+                -- refresh immediately after the session intro, which stalled the table.
+                -- Pages are already out (Place Stored) and page 4 has been remounted
+                -- (Refresh HUD), so this is the moment a blank first paint can be replaced.
+                require("core.character_sheets").refreshAllCharacterSheets({ force = true, repaint = true })
+                return true
+            end,
+            function()
                 S.setStateVal(true, "connectionControls", "onboardingComplete")
                 S.setStateVal(nil, "connectionControls", "sessionStartJoinHudReady")
                 S.setStateVal(nil, "connectionControls", "sessionStartJoinStagedReady")
                 S.setStateVal(false, "connectionControls", "sessionStartJoin")
                 syncSessionStartJoinBar()
+                return true
             end,
-        }, { "finishSeating" })
+        }, { "finishSeating", "rewriteSheets", "markOnboardingComplete" })
     end
 end
 
@@ -7977,25 +8005,6 @@ function onPlayerDisconnect(player)
     end
     PlayerConnection.handleSeatDisconnected(seatColor)
 end
--- Host-executed, known live-game/card GUID gate before any physical work.
-function onPlayerAction(player, action, targets)
-    if S.getStateVal("complications") == nil then return true end
-    return require("core.complications").onPlayerAction(player, action, targets)
-end
-function onComplicationButtonClick(player, value, id)
-    if not U.isStorytellerSteamPlayer(player) then return end
-    require("core.complications").button(player, value, id)
-end
-function HUD_toggleComplications(player)
-    if not U.isStorytellerSteamPlayer(player) then return end
-    require("core.complications").toggle(player)
-end
-
-function HUD_sortMasterDecks(player)
-    if not requireStorytellerForMutation(player, "HUD_sortMasterDecks") then return end
-    DEBUG.SortMasterDecks()
-end
-
 function HUD_resetDisciplineHands(player)
     if not requireStorytellerForMutation(player, "HUD_resetDisciplineHands") then return end
     DEBUG.ResetDisciplineHands()

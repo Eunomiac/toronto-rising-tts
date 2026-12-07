@@ -955,6 +955,7 @@ local function phaseLabel(active, color)
         local surgeActive = active.meta ~= nil and active.meta.bloodSurgeActive == true
         local noTakeHalf = C.RollTypesNoTakeHalf[active.rollType]
             or surgeActive
+            or RC.rollAwaitsDeclaredDifficulty(active)
             or not RO.getForActive(active, RO.ROLL_TAKE_HALF)
 
         if totalPool == 0 then
@@ -980,6 +981,9 @@ local function phaseLabel(active, color)
         end
         return "Roll Your Dice!"
     elseif phase == C.RollPhase.POST_ROLL then
+        if RC.rollAwaitsDeclaredDifficulty(active) then
+            return "Dice are down — waiting for the Storyteller"
+        end
         if active.result ~= nil then
             return "Result ready — confirm when done"
         end
@@ -1486,13 +1490,16 @@ local function refreshPcRollControlPanel(color, active)
     local isRolling = active.phase == C.RollPhase.ROLLING
     local hasPool = DK.poolTotal(pool) > 0
     local surgeActive = active.meta ~= nil and active.meta.bloodSurgeActive == true
-    local halfEligible = isPreRoll
+    local awaitingDifficulty = RC.rollAwaitsDeclaredDifficulty(active)
+    -- Shown while the player is building a Standard roll, grey until a difficulty exists.
+    -- Blood Surge and roll types that forbid Take Half keep the button hidden.
+    local halfShown = isPreRoll
         and hasPool
         and not surgeActive
         and C.RollTypesNoTakeHalf[active.rollType] ~= true
         and RO.getForActive(active, RO.ROLL_TAKE_HALF)
+    local halfEligible = halfShown and not awaitingDifficulty
     local canHalf = halfEligible and not blockedByLiveRoll
-    -- Take Half only after ST opens (PRE_ROLL); pool assembly in SETUP is roll-button gated only.
 
     local rollBtnId = string.format("rollControl_btnRoll_%s", color)
     local halfBtnId = string.format("rollControl_btnHalf_%s", color)
@@ -1501,7 +1508,7 @@ local function refreshPcRollControlPanel(color, active)
     uiSetActive(rollBtnId, isPreRoll or isSetup or awaitingManualToss)
     uiSetInteractable(rollBtnId, rollEnabled)
     uiSetButtonColor(rollBtnId, rollEnabled and ROLL_CONTROL_BTN_ROLL_COLOR_ENABLED or ROLL_CONTROL_BTN_ROLL_COLOR_DISABLED)
-    uiSetActive(halfBtnId, halfEligible)
+    uiSetActive(halfBtnId, halfShown)
     uiSetInteractable(halfBtnId, canHalf)
     uiSetButtonColor(halfBtnId, canHalf and ROLL_CONTROL_BTN_HALF_COLOR_ENABLED or ROLL_CONTROL_BTN_HALF_COLOR_DISABLED)
 
@@ -1516,7 +1523,7 @@ local function refreshPcRollControlPanel(color, active)
         or active.pendingResolution == C.PendingResolution.BRUTAL_FAIL_VIOLENCE
     )
     uiSetActive(string.format("rollControl_btnWP_%s", color), wpAvailable)
-    local showConfirm = (isPostRoll or isWpWaveRolling) and not pendingChoice
+    local showConfirm = (isPostRoll or isWpWaveRolling) and not pendingChoice and not awaitingDifficulty
     local playerHoldsBaton = active.batonHolder == C.BatonHolder.PLAYER
     local canConfirm = showConfirm and (playerHoldsBaton or isWpWaveRolling)
     uiSetActive(string.format("rollControl_btnConfirm_%s", color), showConfirm)
@@ -1561,9 +1568,11 @@ function RUI.inventoryPcRollActions(active, color)
         and isPreRoll
         and PRTL.isInitiateBlocked(color)
     local surgeActive = active.meta ~= nil and active.meta.bloodSurgeActive == true
+    local awaitingDifficulty = RC.rollAwaitsDeclaredDifficulty(active)
     local halfEligible = isPreRoll
         and hasPool
         and not surgeActive
+        and not awaitingDifficulty
         and C.RollTypesNoTakeHalf[active.rollType] ~= true
         and RO.getForActive(active, RO.ROLL_TAKE_HALF)
 
@@ -1577,7 +1586,7 @@ function RUI.inventoryPcRollActions(active, color)
         active.pendingResolution == C.PendingResolution.OBLIV_HUNGER_STAIN
         or active.pendingResolution == C.PendingResolution.BRUTAL_FAIL_VIOLENCE
     )
-    local showConfirm = (isPostRoll or isWpWaveRolling) and not pendingChoice
+    local showConfirm = (isPostRoll or isWpWaveRolling) and not pendingChoice and not awaitingDifficulty
     local playerHoldsBaton = active.batonHolder == C.BatonHolder.PLAYER
     local canConfirm = showConfirm and (playerHoldsBaton or isWpWaveRolling)
     local showCancel = active.takeHalfAwaitingRouse ~= true

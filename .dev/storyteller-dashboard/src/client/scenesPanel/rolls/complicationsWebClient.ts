@@ -99,9 +99,6 @@ export async function applyComplicationsWebResult(
       color: pending.color,
       rollId: pending.rollId,
       finalTotal: state.finalTotal,
-      queue: Array.isArray((state as { queue?: unknown[] }).queue)
-        ? (state as { queue: unknown[] }).queue
-        : [],
       margin: pending.margin,
       rollType: pending.rollType,
       playerLabel: pending.playerLabel,
@@ -111,6 +108,7 @@ export async function applyComplicationsWebResult(
     error?: string;
     warning?: string;
     timedOut?: boolean;
+    notices?: string[];
     returnValue?: string | { ok?: boolean; error?: string | null };
   };
   let applied = typeof applyBody.returnValue === "object" && applyBody.returnValue
@@ -131,6 +129,7 @@ export async function applyComplicationsWebResult(
     );
   }
   clearPendingComplications();
+  if (applyBody.notices?.length) window.alert(applyBody.notices.join("\n\n"));
   if (applyBody.warning) {
     throw new Error(applyBody.warning);
   }

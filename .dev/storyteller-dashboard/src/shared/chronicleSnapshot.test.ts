@@ -2,6 +2,30 @@ import { describe, expect, it } from "vitest";
 import { buildChronicleSnapshot, eligibleDomainClaims } from "./chronicleSnapshot.js";
 
 describe("buildChronicleSnapshot", () => {
+  it("publishes the current session and projects active Domain Control Conditions without changing base claims", () => {
+    const domainControl = [
+      { district: "Parkdale", tier: "minor", isSuspended: false },
+      { district: "PATH", tier: "full", isSuspended: false },
+    ];
+    const personalCards = [
+      { title: "Prolonged Absence", domainControl: { district: "Parkdale" } },
+      { title: "Prolonged Absence", domainControl: { district: "PATH" } },
+    ];
+    const build = (cards: typeof personalCards | { domainControl: { all: true } }[]) => buildChronicleSnapshot({
+      sessionCode: "tts-tr", source: "live", worldSessionNum: 5, projects: {},
+      pcs: { sessionNum: 4, seats: [{ charKey: "aishe", domainControl, personalCards: cards }] },
+      compulsions: {},
+    });
+    const affected = build(personalCards);
+    expect(affected.sessionNum).toBe(5);
+    expect(affected.pcs.aishe?.domainControl).toEqual([
+      { district: "Parkdale", tier: "minor", isSuspended: true },
+      { district: "PATH", tier: "major", isSuspended: false },
+    ]);
+    expect(eligibleDomainClaims(build([{ domainControl: { all: true } }]).pcs.aishe?.domainControl)).toEqual([]);
+    expect(build([]).pcs.aishe?.domainControl).toEqual(domainControl);
+  });
+
   it("builds from projects + pcs fixtures and marks suspended domain claims", () => {
     const snapshot = buildChronicleSnapshot({
       sessionCode: "tts-tr",

@@ -3048,6 +3048,34 @@ local function dealStashedHandCards(color, zonePos, zoneRot, opts)
 	end, HAND_DEAL_SETTLE_SECONDS)
 end
 
+--- Play-as-NPC: park this seat's loose discipline cards and whatever is still in the hand.
+--- The hand zone stays where it is. Cards are tagged `HeldCard` in that seat's storage.
+--- @param color string
+function U.stashSeatHandForNpcRole(color)
+	if type(color) ~= "string" or color == "" then
+		error("U.stashSeatHandForNpcRole: color required")
+	end
+	U.stashOwnedDisciplineCards(color)
+	local hz = U.getHandZone(color)
+	if hz == nil then
+		return
+	end
+	stashHandCardsInStorage(color, collectHandCards(hz, color))
+end
+
+--- Play-as-NPC restore: deal this seat's `HeldCard`s back into the hand zone.
+--- @param color string
+function U.restoreSeatHandAfterNpcRole(color)
+	if type(color) ~= "string" or color == "" then
+		error("U.restoreSeatHandAfterNpcRole: color required")
+	end
+	local hz = U.getHandZone(color)
+	if hz == nil or hz.getPosition == nil or hz.getRotation == nil then
+		return
+	end
+	dealStashedHandCards(color, hz.getPosition(), hz.getRotation(), { snapFacing = true })
+end
+
 --- Move loose owned discipline cards to storage when the seat is unoccupied / hand parked;
 --- otherwise leave cards already in that hand alone and deal strays into the hand.
 --- @param color string

@@ -98,140 +98,183 @@
   <Button id="pageInner" class="page_navigation page_inner_left" />
   <VerticalLayout id="db_vertical_section_container" class="vertical_section_container">
     <!-- Live session placeholders: title + 10 gain + 10 spend slots start inactive. -->
-<HorizontalLayout id="xp_title_line_4" class="xp_title_line" active="false">
+<HorizontalLayout id="xp_title_line_5" class="xp_title_line" active="false">
   <HorizontalLayout class="xp_title_line_left">
-    <Text id="xp_sessionNum_4" class="xp_session_num" text="SESSION FOUR" />
-    <Text id="xp_sessionDate_4" class="xp_session_date" text="" />
+    <Text id="xp_sessionNum_5" class="xp_session_num" text="SESSION FIVE" />
+    <Text id="xp_sessionDate_5" class="xp_session_date" text="" />
   </HorizontalLayout>
   <HorizontalLayout class="xp_title_line_right">
-    <Text id="xp_summation_4" class="xp_summation" text="" />
-    <Text id="xp_total_4" class="xp_total" text="" />
+    <Text id="xp_summation_5" class="xp_summation" text="" />
+    <Text id="xp_total_5" class="xp_total" text="" />
   </HorizontalLayout>
 </HorizontalLayout>
-<HorizontalLayout id="xp_listing_wrapper_4" class="xp_listing_wrapper" active="false">
+<HorizontalLayout id="xp_listing_wrapper_5" class="xp_listing_wrapper" active="false">
+  <GridLayout id="xp_listing_left_5" class="xp_listing">
+    <!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_1" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_1" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_1" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_2" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_2" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_2" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_3" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_3" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_3" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_4" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_4" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_4" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_5" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_5" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_5" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_6" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_6" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_6" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_7" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_7" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_7" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_8" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_8" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_8" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_9" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_9" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_9" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+<!-- Gain row for one session slot. -->
+<HorizontalLayout id="xp_item_left_5_10" class="xp_item" active="false">
+  <Text id="xp_gainNum_5_10" class="xp_gain_num" text="" />
+  <Text id="xp_gainDesc_5_10" class="xp_gain_desc" text="" />
+</HorizontalLayout>
+
+  </GridLayout>
+  <GridLayout id="xp_listing_right_5" class="xp_listing">
+    <!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_1" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_1" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_1" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_2" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_2" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_2" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_3" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_3" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_3" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_4" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_4" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_4" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_5" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_5" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_5" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_6" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_6" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_6" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_7" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_7" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_7" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_8" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_8" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_8" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_9" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_9" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_9" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+<!-- Spend row for one session slot. -->
+<HorizontalLayout id="xp_item_right_5_10" class="xp_item" active="false">
+  <Text id="xp_spendNum_5_10" class="xp_spend_num" text="" />
+  <Text id="xp_spendDesc_5_10" class="xp_spend_desc" text="" />
+</HorizontalLayout>
+
+  </GridLayout>
+</HorizontalLayout>
+
+<!-- Finished session block (token / active / title / date / summation / total / gain+spend rows). -->
+<HorizontalLayout id="xp_title_line_4" class="xp_title_line" active="true">
+  <HorizontalLayout class="xp_title_line_left">
+    <Text id="xp_sessionNum_4" class="xp_session_num" text="SESSION FOUR" />
+    <Text id="xp_sessionDate_4" class="xp_session_date" text="Dec. 6, 2026" />
+  </HorizontalLayout>
+  <HorizontalLayout class="xp_title_line_right">
+    <Text id="xp_summation_4" class="xp_summation" text="7 XP + 4 =" />
+    <Text id="xp_total_4" class="xp_total" text="11 XP" />
+  </HorizontalLayout>
+</HorizontalLayout>
+<HorizontalLayout id="xp_listing_wrapper_4" class="xp_listing_wrapper" active="true">
   <GridLayout id="xp_listing_left_4" class="xp_listing">
     <!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_1" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_1" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_1" class="xp_gain_desc" text="" />
+<HorizontalLayout id="xp_item_left_4_1" class="xp_item" active="true">
+  <Text id="xp_gainNum_4_1" class="xp_gain_num" text="+1 XP" />
+  <Text id="xp_gainDesc_4_1" class="xp_gain_desc" text="Provided Feedback" />
 </HorizontalLayout>
 
 <!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_2" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_2" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_2" class="xp_gain_desc" text="" />
+<HorizontalLayout id="xp_item_left_4_2" class="xp_item" active="true">
+  <Text id="xp_gainNum_4_2" class="xp_gain_num" text="+1 XP" />
+  <Text id="xp_gainDesc_4_2" class="xp_gain_desc" text="Session Attendance" />
 </HorizontalLayout>
 
 <!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_3" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_3" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_3" class="xp_gain_desc" text="" />
+<HorizontalLayout id="xp_item_left_4_3" class="xp_item" active="true">
+  <Text id="xp_gainNum_4_3" class="xp_gain_num" text="+1 XP" />
+  <Text id="xp_gainDesc_4_3" class="xp_gain_desc" text="Session Attendance" />
 </HorizontalLayout>
 
 <!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_4" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_4" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_4" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_5" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_5" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_5" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_6" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_6" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_6" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_7" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_7" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_7" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_8" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_8" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_8" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_9" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_9" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_9" class="xp_gain_desc" text="" />
-</HorizontalLayout>
-
-<!-- Gain row for one session slot. -->
-<HorizontalLayout id="xp_item_left_4_10" class="xp_item" active="false">
-  <Text id="xp_gainNum_4_10" class="xp_gain_num" text="" />
-  <Text id="xp_gainDesc_4_10" class="xp_gain_desc" text="" />
+<HorizontalLayout id="xp_item_left_4_4" class="xp_item" active="true">
+  <Text id="xp_gainNum_4_4" class="xp_gain_num" text="+1 XP" />
+  <Text id="xp_gainDesc_4_4" class="xp_gain_desc" text="End of Story" />
 </HorizontalLayout>
 
   </GridLayout>
   <GridLayout id="xp_listing_right_4" class="xp_listing">
-    <!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_1" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_1" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_1" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_2" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_2" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_2" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_3" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_3" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_3" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_4" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_4" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_4" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_5" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_5" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_5" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_6" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_6" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_6" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_7" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_7" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_7" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_8" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_8" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_8" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_9" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_9" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_9" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
-<!-- Spend row for one session slot. -->
-<HorizontalLayout id="xp_item_right_4_10" class="xp_item" active="false">
-  <Text id="xp_spendNum_4_10" class="xp_spend_num" text="" />
-  <Text id="xp_spendDesc_4_10" class="xp_spend_desc" text="" />
-</HorizontalLayout>
-
+    
   </GridLayout>
 </HorizontalLayout>
 
@@ -389,7 +432,7 @@
 </HorizontalLayout>
 
 <!-- Finished session block (token / active / title / date / summation / total / gain+spend rows). -->
-<HorizontalLayout id="xp_title_line_m2" class="xp_title_line" active="true">
+<HorizontalLayout id="xp_title_line_m2" class="xp_title_line" active="false">
   <HorizontalLayout class="xp_title_line_left">
     <Text id="xp_sessionNum_m2" class="xp_session_num" text="TIME OF LINEAGE" />
     <Text id="xp_sessionDate_m2" class="xp_session_date" text="Mar. 27, 2026" />
@@ -399,7 +442,7 @@
     <Text id="xp_total_m2" class="xp_total" text="8 XP" />
   </HorizontalLayout>
 </HorizontalLayout>
-<HorizontalLayout id="xp_listing_wrapper_m2" class="xp_listing_wrapper" active="true">
+<HorizontalLayout id="xp_listing_wrapper_m2" class="xp_listing_wrapper" active="false">
   <GridLayout id="xp_listing_left_m2" class="xp_listing">
     <!-- Gain row for one session slot. -->
 <HorizontalLayout id="xp_item_left_m2_1" class="xp_item" active="true">
@@ -431,7 +474,7 @@
 </HorizontalLayout>
 
 <!-- Finished session block (token / active / title / date / summation / total / gain+spend rows). -->
-<HorizontalLayout id="xp_title_line_m3" class="xp_title_line" active="true">
+<HorizontalLayout id="xp_title_line_m3" class="xp_title_line" active="false">
   <HorizontalLayout class="xp_title_line_left">
     <Text id="xp_sessionNum_m3" class="xp_session_num" text="TIME OF SORCERY" />
     <Text id="xp_sessionDate_m3" class="xp_session_date" text="Mar. 27, 2026" />
@@ -441,7 +484,7 @@
     <Text id="xp_total_m3" class="xp_total" text="5 XP" />
   </HorizontalLayout>
 </HorizontalLayout>
-<HorizontalLayout id="xp_listing_wrapper_m3" class="xp_listing_wrapper" active="true">
+<HorizontalLayout id="xp_listing_wrapper_m3" class="xp_listing_wrapper" active="false">
   <GridLayout id="xp_listing_left_m3" class="xp_listing">
     <!-- Gain row for one session slot. -->
 <HorizontalLayout id="xp_item_left_m3_1" class="xp_item" active="true">

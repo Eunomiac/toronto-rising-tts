@@ -31,6 +31,7 @@ import type { OfflineOp } from "../shared/ttsOffline.js";
 import { playerMapPinConfigFromEnv, startPlayerMapPinRelay } from "./playerMapPins.js";
 import {
   chroniclePushConfigFromEnv,
+  worldSessionNum,
   maybePushChronicleFromStore,
 } from "./chronicleSnapshotPush.js";
 import { parseGenerateImageRequest, parseGenerateNpcRequest, parseRerollFieldRequest } from "../shared/npc.js";
@@ -38,6 +39,7 @@ import { stripJsonComments } from "../shared/compulsionText.js";
 import {
   createComplicationsRoom,
   fetchComplicationsRoomState,
+  fetchComplicationsRoomResult,
   type ComplicationsTarget
 } from "./complicationsWeb.js";
 import {
@@ -47,6 +49,7 @@ import {
   startComplicationsFeed,
 } from "./complicationsFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
+import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
 loadEnvFile();
 const config = getConfig();
@@ -120,6 +123,7 @@ const npcStats = dashboardBackupDir.then((backupDir) => createDataFileStore<NpcS
 const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
 const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
 const chroniclePushConfig = chroniclePushConfigFromEnv();
+let lastWorldSessionNum: number | undefined;
 const publicDir = path.join(distDir, "public");
 const isDev = process.argv.includes("--dev");
 
@@ -454,6 +458,18 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     return;
   }
 
+  if (request.method === "POST" && pathname === "/api/pc-as-npc/sheets") {
+    try {
+      const body = await readRequestJson(request) as { requests?: PlayAsFillRequest[] };
+      const requests = Array.isArray(body.requests) ? body.requests.filter((row) => row && typeof row.key === "string" && row.key !== "") : [];
+      sendJson(response, 200, { sheets: fillPlayAsSheets(requests) });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Could not fill the NPC sheet.";
+      sendJson(response, 500, { error: message });
+    }
+    return;
+  }
+
   if (request.method === "GET" && pathname === "/api/disciplines") {
     const catalogPath = path.join(dashboardRoot, "data", "disciplines-catalog.json");
     try {
@@ -566,7 +582,12 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       sendJson(response, 400, { error: "Request must include a world payload." });
       return;
     }
+    const sessionNum = worldSessionNum(world);
     await ttsOffline.writeWorld(world, bridgeMode !== undefined ? { bridgeMode } : {});
+    if (sessionNum !== undefined && sessionNum !== lastWorldSessionNum) {
+      lastWorldSessionNum = sessionNum;
+      void maybePushChronicleFromStore(ttsOffline, chroniclePushConfig, "live");
+    }
     sendJson(response, 200, { ok: true });
     return;
   }
@@ -773,23 +794,26 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "roomId, color, rollId, and finalTotal are required." });
         return;
       }
-      // External Editor snippets cannot `require` — call the Global entry (same pattern as Rolls/Scenes).
+      const finished = await fetchComplicationsRoomResult(body.roomId);
+      if (finished.target.color !== body.color || finished.target.rollId !== body.rollId ||
+          finished.finalTotal !== body.finalTotal) {
+        sendJson(response, 409, { error: "The finished game does not match this roll." });
+        return;
+      }
+      const notices = finished.effectsOnly ? [] :
+        finished.queue.flatMap(({ postGame }) => postGame?.notice ? [postGame.notice] : []);
+      // The browser never supplies effect data or invokes the Lua entry directly.
       const payloadJson = JSON.stringify({
-        color: body.color,
-        rollId: body.rollId,
-        finalTotal: Number(body.finalTotal),
+        ...finished.target,
+        finalTotal: finished.finalTotal,
+        appliedDelta: finished.adjustedMargin - finished.target.margin,
         roomId: body.roomId,
-        ...(typeof body.margin === "number" ? { margin: body.margin } : {}),
-        ...(typeof body.rollType === "string" && body.rollType ? { rollType: body.rollType } : {}),
-        ...(typeof body.result === "string" && body.result ? { result: body.result } : {}),
-        ...(typeof body.playerLabel === "string" && body.playerLabel
-          ? { playerLabel: body.playerLabel }
-          : {}),
-        ...(Array.isArray((body as { queue?: unknown }).queue)
-          ? { queue: (body as { queue: unknown[] }).queue }
-          : {}),
+        effectsOnly: finished.effectsOnly,
+        queue: finished.queue.map(({ postGame: _private, ...item }) => item),
       });
-      const script = `return GlobalDashboardComplicationsApply([===[${payloadJson}]===])`;
+      let delimiter = "===";
+      while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
+      const script = `return GlobalDashboardComplicationsApply([${delimiter}[${payloadJson}]${delimiter}])`;
       const result = await dashboardTtsBridge.executeLua(script);
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
@@ -806,6 +830,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       // (the TTS bridge delivers Global JSON as a string).
       const normalized = {
         ...result,
+        notices,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error
           ? { error: applied.error }

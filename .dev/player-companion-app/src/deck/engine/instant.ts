@@ -1,20 +1,12 @@
 import type { BoardStep, CatalogCard, GameState, WatchStep } from "./types";
-import { confirmEnd, discardCard, draw, move, redeal, restrictCategory, type Rng } from "./game";
-import { resumeDeferred, syncQueued } from "./effects";
+import { checkAutoEnd, currentCardValue, discardCard, faceDownCount, publicCard, refreshBoard, type Rng } from "./game";
+import { applyCardContribution, cardEffects, currentReplay, reconcileCardEffects, replayAncestors, withReplay } from "./effects";
 
-const ORDINALS: Record<string, number> = { eighth: 8, ninth: 9, tenth: 10 };
+import { immediateRule, type ImmediateRule } from "./cardRules";
+import { recordCardMotion, recordRandomSelection } from "./motionSteps";
 
 function play(g: GameState) {
   return g.play;
-}
-
-function autoOf(catalog: CatalogCard[], index: number) {
-  return catalog.find((card) => card.index === index)?.automation;
-}
-
-function slotOf(g: GameState, id: string): number | null {
-  for (let i = 1; i <= 14; i++) if (g.slots[i] === id) return i;
-  return null;
 }
 
 function faceUpIds(g: GameState): string[] {
@@ -30,98 +22,60 @@ function publicId(g: GameState, id: string): string {
   return g.cards[id]?.publicId || id;
 }
 
-function endIfTen(g: GameState) {
-  if (faceUpIds(g).length >= 10) confirmEnd(g);
-}
-
-function dealInto(g: GameState, slots: number[], rng: Rng) {
-  const empty = slots.filter((slot) => !g.slots[slot]);
-  if (empty.length < slots.length && empty.length === 0 && slots.length > 0) {
-    const extras = [11, 12, 13, 14].filter((slot) => !g.slots[slot]);
-    if (extras.length < slots.length) {
-      confirmEnd(g);
-      return;
-    }
-    for (const slot of extras.slice(0, slots.length)) draw(g, slot, rng);
-    return;
-  }
-  for (const slot of slots) if (!g.slots[slot]) draw(g, slot, rng);
-}
-
-function bullets(text: string): string[] {
-  return text
-    .split("•")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
-function planWatch(
-  base: string,
-  enhanced: string,
-  isEnhanced: boolean,
-): { step: Omit<WatchStep, "kind" | "sourceId" | "seen">; deals: { faces: number; slots: number[] }[] } | null {
-  const lines = bullets(base);
-  if (!lines.some((line) => /LOCK UNTIL RESOLVED|flips their next card|has flipped|next two cards/i.test(line))) {
-    return null;
-  }
-  const deals: { faces: number; slots: number[] }[] = [];
-  let need = 0;
-  let mode: WatchStep["mode"] = "enhance";
-  let discardCount = 1;
-  for (const line of lines) {
-    const ordinal = line.match(/If this is the (eighth|ninth|tenth) Complication flipped, deal/i);
-    if (ordinal?.[1]) {
-      const faces = ORDINALS[ordinal[1].toLowerCase()];
-      const slots = [...line.matchAll(/Slot #(\d+)/gi)]
-        .map((match) => Number(match[1]))
-        .filter((slot) => Number.isFinite(slot));
-      if (faces) deals.push({ faces, slots });
-    }
-    if (/flips their next card/i.test(line)) need = Math.max(need, 1);
-    if (/next two cards/i.test(line)) need = Math.max(need, 2);
-    if (/flipped two/i.test(line)) need = Math.max(need, 2);
-    if (/flipped three/i.test(line)) need = Math.max(need, 3);
-    if (/option to discard/i.test(line)) mode = "discardOrKeep";
-    if (/discard one of them/i.test(line)) {
-      mode = "discard";
-      discardCount = 1;
-    }
-    if (/discard two of them/i.test(line)) {
-      mode = "discard";
-      discardCount = 2;
-    }
-    if (/enhance the flipped card/i.test(line)) mode = "enhance";
-    if (/values of the next .* to zero/i.test(line)) mode = "zero";
-  }
-  if (need === 0) return null;
-  const extra = `${base}\n${isEnhanced ? enhanced : ""}`;
-  return {
-    deals,
-    step: {
-      defer: /DEFER UNTIL RESOLVED/i.test(base),
-      need,
-      mode,
-      discardCount,
-      enhanceKept: /chose to keep the card, Enhance|Enhance the card they keep|Enhance the first/i.test(extra),
-      revalueKept: /value of the kept card to 0/i.test(enhanced) && isEnhanced ? 0 : null,
-      endIfTen: /ten or more/i.test(base),
-      alsoRandomEnhance: /Randomly select another face-up, unenhanced/i.test(isEnhanced ? enhanced : ""),
-    },
-  };
+function selectRandomCard(g: GameState, pool: string[], rng: Rng, subtext: string): string | undefined {
+  const chosen = pool[Math.floor(rng() * pool.length)];
+  if (!chosen) return;
+  recordRandomSelection(g, pool, chosen, subtext);
+  return chosen;
 }
 
 function finishWatch(g: GameState, step: WatchStep, catalog: CatalogCard[], rng: Rng) {
+  if (g.ended) return;
   const state = play(g);
   state.locks.endGame = false;
   state.locks.flip = false;
   state.sequence = null;
   state.spotlight = [];
-  if (step.endIfTen) endIfTen(g);
-  if (g.ended) return;
-  if (!step.defer) return;
-  for (const id of step.seen) {
-    if (g.cards[id]?.zone === "slot") resumeDeferred(g, id, catalog, rng);
+  if (step.requestId) state.completedFlipRequest = { id: step.requestId, cards: step.cards ?? [] };
+  const pending = [];
+  if (step.defer) {
+    pending.push(...step.seen.map((cardId) => ({ cardId })));
   }
+  if (!step.continuation && g.cards[step.sourceId]?.enhanced &&
+      hasEnhancedWatch(g, step.sourceId)) {
+    pending.push({ cardId: step.sourceId, enhancedWatch: true, replayId: step.replayId });
+  }
+  (state.pendingResolutions ??= []).unshift(...pending);
+  refreshBoard(g, false, 0, rng);
+}
+
+/** Durable continuation for an awaited sequence of confirmed player flips. */
+export function requireFlips(g: GameState, step: WatchStep, rng: Rng) {
+  if (g.ended) return false;
+  const state = play(g);
+  step.replayId ??= currentReplay(g);
+  state.sequence = step;
+  state.locks.endGame = true;
+  if (!refreshBoard(g, false, step.need - step.seen.length, rng)) return false;
+  // A depleted deck can leave a short request. Complete the choices that are possible.
+  step.need = Math.min(step.need, step.seen.length + faceDownCount(g));
+  if (step.need > step.seen.length) return true;
+  finishWatch(g, step, g.catalog ?? [], rng);
+  return false;
+}
+
+function hasEnhancedWatch(g: GameState, cardId: string) {
+  const rule = immediateRule(g.cards[cardId]);
+  return rule?.kind === "flips" && rule.watch.enhancedFollowUp === true;
+}
+
+export function startEnhancedWatch(g: GameState, sourceId: string, rng: Rng) {
+  const source = g.cards[sourceId];
+  if (!source?.enhanced || source.zone !== "slot" || source.negated) return;
+  requireFlips(g, {
+    kind: "watch", sourceId, defer: true, need: 2, seen: [], mode: "discard", discardCount: 1,
+    enhanceKept: true, revalueKept: null, alsoRandomEnhance: false, continuation: true,
+  }, rng);
 }
 
 function openWatchPrompt(g: GameState, step: WatchStep) {
@@ -134,6 +88,7 @@ function openWatchPrompt(g: GameState, step: WatchStep) {
     state.prompt = {
       cardId: publicId(g, step.sourceId),
       text: `Discard ${card?.name || "this card"}?`,
+      subtext: step.enhanceKept ? "If you keep it, it will be enhanced before its effects resolve." : "If you keep it, its effects resolve.",
       options: [
         { id: "discard", label: "Discard" },
         { id: "keep", label: "Keep" },
@@ -146,11 +101,16 @@ function openWatchPrompt(g: GameState, step: WatchStep) {
     return;
   }
   const discard = step.mode === "discard";
+  const selectCount = discard ? Math.min(step.discardCount, step.seen.length - 1) : 1;
+  const discardInstruction = selectCount > 1 ? "to discard them." : "to discard it.";
+  const keepInstruction = step.enhanceKept ? " The kept card will be enhanced."
+    : step.revalueKept === 0 ? " The kept card’s Value becomes zero." : "";
   state.prompt = {
     cardId: publicId(g, step.sourceId),
     text: discard ? "Choose which cards to discard." : "Choose a card.",
+    subtext: discard ? `${discardInstruction}${keepInstruction}` : undefined,
     options: step.seen.map((id) => ({ id: publicId(g, id), label: g.cards[id]?.name || id })),
-    selectCount: discard ? step.discardCount : 1,
+    selectCount: Math.max(1, selectCount),
     input: "select",
     purpose: "watch",
     tokens: [],
@@ -164,34 +124,57 @@ function noteWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rn
   if (cardId === step.sourceId) return false;
   const card = g.cards[cardId];
   if (!card) return false;
-  if (step.mode === "zero") {
-    card.value = 0;
-    card.revalued = true;
+  if (step.requestId) {
+    const slot = Object.keys(g.slots).find((key) => g.slots[Number(key)] === cardId);
+    const snapshot = slot && publicCard(g, Number(slot));
+    if (snapshot) (step.cards ??= []).push(snapshot);
   }
-  if (step.mode === "enhance") card.enhanced = true;
+  if (step.defer) (state.deferredCards ??= []).push(cardId);
+  if (step.mode === "enhance") applyCardContribution(g, step.sourceId, cardId, { enhanced: true }, "base");
   step.seen.push(cardId);
   if (step.seen.length < step.need) return step.defer;
+  if (step.mode === "collect") {
+    finishWatch(g, step, catalog, rng);
+    return step.defer;
+  }
   if (step.mode === "discard" || step.mode === "discardOrKeep") {
+    if (step.mode === "discard" && step.seen.length < 2) {
+      finishWatch(g, step, catalog, rng);
+      return true;
+    }
     openWatchPrompt(g, step);
     return true;
   }
   const first = step.seen[0];
-  const firstCard = first ? g.cards[first] : undefined;
-  if (step.mode === "zero" && step.enhanceKept && firstCard) firstCard.enhanced = true;
-  if (step.alsoRandomEnhance) enhanceRandomOther(g, step.seen, catalog, rng);
+  cardEffects(g, step.sourceId).baseTargets = [...step.seen];
+  if (step.mode === "zero") {
+    (state.pendingResolutions ??= []).push({
+      cardId: step.sourceId, replayId: step.replayId, revalueTargets: [...step.seen],
+      enhanceTarget: step.enhanceKept ? first : undefined,
+    });
+  }
+  if (step.alsoRandomEnhance) {
+    const extra = enhanceRandomCard(g, step.sourceId, [step.sourceId, ...step.seen], catalog, rng);
+    cardEffects(g, step.sourceId).enhancedTargets = extra ? [extra] : [];
+  }
   const defer = step.defer;
   finishWatch(g, step, catalog, rng);
   return defer;
 }
 
-function enhanceRandomOther(g: GameState, skip: string[], catalog: CatalogCard[], rng: Rng) {
-  const pool = faceUpIds(g).filter((id) => !skip.includes(id) && g.cards[id] && !g.cards[id].enhanced && !g.cards[id].negated);
-  if (!pool.length) return;
-  const id = pool[Math.floor(rng() * pool.length)];
-  const chosen = id ? g.cards[id] : undefined;
-  if (!id || !chosen) return;
-  chosen.enhanced = true;
-  syncQueued(g, id, catalog);
+function enhanceRandomCard(
+  g: GameState, sourceId: string, excluded: string[], catalog: CatalogCard[], rng: Rng,
+  version: "base" | "enhanced" = "enhanced",
+) {
+  const pool = faceUpIds(g).filter((id) => !excluded.includes(id) && !g.cards[id]?.enhanced);
+  const sourceName = g.cards[sourceId]?.name;
+  const subtext = sourceName ? `${sourceName} will enhance the chosen card.` : "The chosen card will be enhanced.";
+  const id = selectRandomCard(g, pool, rng, subtext);
+  if (!id) return;
+  applyCardContribution(g, sourceId, id, { enhanced: true }, version);
+  if (g.play.sequence || g.play.prompt) (g.play.pendingResolutions ??= []).push({ cardId: id, reconcileOnly: true });
+  else reconcileCardEffects(g, id, catalog, rng);
+  return id;
 }
 
 export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[], rng: Rng): boolean {
@@ -199,15 +182,23 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
   const step = state.sequence;
   if (!step || step.kind !== "watch") return false;
   const chosen = answer.split("\n").map((part) => part.trim()).filter(Boolean);
+  const targets = new Set(chosen);
+  if (step.mode === "discardOrKeep" && !["discard", "keep"].includes(chosen[0] ?? "")) return false;
+  if (step.mode === "discard" && (targets.size !== state.prompt?.selectCount ||
+      [...targets].some((id) => !step.seen.some((seen) => publicId(g, seen) === id || seen === id)))) return false;
   state.prompt = null;
+  const kept: string[] = [];
+  const rule = immediateRule(g.cards[step.sourceId]);
+  const enhancementVersion = step.continuation || rule?.kind !== "flips"
+    ? "enhanced" : rule.watch.enhanceKept ?? "enhanced";
   if (step.mode === "discardOrKeep") {
     const id = step.seen[0];
-    if (chosen[0] === "discard" && id) discardCard(g, id, rng);
+    if (chosen[0] === "discard" && id) discardCard(g, id, rng, step.sourceId);
     else if (id && g.cards[id]) {
-      if (step.enhanceKept) g.cards[id].enhanced = true;
+      kept.push(id);
+      if (step.enhanceKept) applyCardContribution(g, step.sourceId, id, { enhanced: true }, enhancementVersion);
       if (step.revalueKept != null) {
-        g.cards[id].value = step.revalueKept;
-        g.cards[id].revalued = true;
+        applyCardContribution(g, step.sourceId, id, { value: step.revalueKept, revalued: true }, "enhanced");
       }
     }
   } else {
@@ -215,56 +206,32 @@ export function answerWatch(g: GameState, answer: string, catalog: CatalogCard[]
     for (const id of step.seen) {
       const pub = publicId(g, id);
       if (drop.has(pub) || drop.has(id)) {
-        discardCard(g, id, rng);
+        discardCard(g, id, rng, step.sourceId);
         continue;
       }
       if (!g.cards[id]) continue;
-      if (step.enhanceKept) g.cards[id].enhanced = true;
+      kept.push(id);
+      if (step.enhanceKept) applyCardContribution(g, step.sourceId, id, { enhanced: true }, enhancementVersion);
       if (step.revalueKept != null) {
-        g.cards[id].value = step.revalueKept;
-        g.cards[id].revalued = true;
+        applyCardContribution(g, step.sourceId, id, { value: step.revalueKept, revalued: true }, "enhanced");
       }
     }
   }
+  const entry = cardEffects(g, step.sourceId);
+  if (step.continuation) entry.enhancedTargets = kept;
+  else entry.baseTargets = kept;
   finishWatch(g, step, catalog, rng);
   return true;
 }
 
-function startWatch(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng, base: string, enhanced: string): boolean {
-  const card = g.cards[cardId];
-  const planned = planWatch(base, enhanced, Boolean(card?.enhanced));
-  if (!planned || !card) return false;
-  const slot = slotOf(g, cardId);
-  if (/Slot #11 or Slot #12/i.test(base) && slot != null && slot >= 11) {
-    confirmEnd(g);
-    return true;
-  }
-  const state = play(g);
-  state.locks.endGame = true;
-  const faces = faceUpIds(g).length;
-  for (const deal of planned.deals) {
-    if (deal.faces === faces) dealInto(g, deal.slots, rng);
-  }
-  if (g.ended) return true;
-  state.sequence = { kind: "watch", sourceId: cardId, seen: [], ...planned.step };
-  return true;
-}
-
-function queuedFaceUp(g: GameState): string[] {
-  const queued = new Set((g.play?.queue || []).filter((item) => !item.styles.includes("negated")).map((item) => item.id));
-  return faceUpIds(g).filter((id) => {
-    const pub = g.cards[id]?.publicId;
-    return (pub != null && queued.has(pub)) || queued.has(id);
-  });
-}
-
-function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: string) {
+function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: string, subtext: string) {
   const state = play(g);
   state.locks.flip = true;
   state.spotlight = ids.map((id) => publicId(g, id));
   state.prompt = {
     cardId: publicId(g, step.sourceId),
     text,
+    subtext,
     options: ids.map((id) => ({ id: publicId(g, id), label: g.cards[id]?.name || id })),
     selectCount: 1,
     input: "select",
@@ -274,33 +241,31 @@ function openBoardPrompt(g: GameState, step: BoardStep, ids: string[], text: str
   };
 }
 
-function startBoard(g: GameState, cardId: string, base: string, helpers: string[]): boolean {
-  const slot = slotOf(g, cardId);
-  if (/Slot #11 or Slot #12/i.test(base) && slot != null && slot >= 11) {
-    confirmEnd(g);
-    return true;
-  }
+function startBoard(g: GameState, cardId: string, action: Extract<ImmediateRule, { kind: "board" }>["action"]) {
   const state = play(g);
-  state.locks.endGame = /End Game/i.test(base);
-  state.locks.flip = /Player Can Flip Cards/i.test(base);
+  state.locks.endGame = true;
   const step: BoardStep = {
     kind: "board",
     sourceId: cardId,
-    phase: helpers.includes("resolveAgain") ? "again" : "negate",
-    endIfTen: /ten or more/i.test(base),
-    enhanceChosen: helpers.includes("enhanceCard"),
-    extraRandom: helpers.includes("selectRandom"),
+    phase: action === "replay" ? "again" : "negate",
+    enhanceChosen: action !== "gamble",
+    extraRandom: action === "gamble",
     chosenId: null,
+    replayId: currentReplay(g),
   };
   state.sequence = step;
+  const ids = faceUpIds(g);
   if (step.phase === "again") {
-    const ids = faceUpIds(g).filter((id) => id !== cardId);
-    openBoardPrompt(g, step, ids, "Choose a card. Its effect is resolved again.");
-    return true;
+    const excluded = new Set(replayAncestors(g, cardId));
+    const targets = ids.filter((id) => !excluded.has(id) && !g.cards[id]?.negated);
+    if (targets.length) {
+      const subtext = g.cards[cardId]?.enhanced ? "to enhance it and resolve its effects again." : "to resolve its effects again.";
+      openBoardPrompt(g, step, targets, "Choose a card to resolve again.", subtext);
+    }
+    else releaseBoard(g);
+  } else {
+    openBoardPrompt(g, step, ids, "Choose a card to negate.", "to negate its effects.");
   }
-  const ids = [...new Set([...queuedFaceUp(g), cardId])];
-  openBoardPrompt(g, step, ids, "Choose a card to negate.");
-  return true;
 }
 
 export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[], rng: Rng): boolean {
@@ -314,183 +279,184 @@ export function answerBoard(g: GameState, answer: string, catalog: CatalogCard[]
   if (step.phase === "again") {
     if (id) {
       step.chosenId = id;
-      resumeDeferred(g, id, catalog, rng);
-      const again = g.play.queue.find((item) => item.id === publicId(g, id));
-      if (again) g.play.queue.push({ ...again, styles: [...again.styles, "duplicateEffect"] });
-      if (step.enhanceChosen && g.cards[id]) g.cards[id].enhanced = true;
-    }
-    releaseBoard(g, step);
+      releaseBoard(g);
+      cardEffects(g, step.sourceId).baseTargets = [id];
+      (state.pendingResolutions ??= []).push({ cardId: step.sourceId, replayTargetId: id, replayId: step.replayId });
+      if (step.enhanceChosen && g.cards[id] && g.cards[step.sourceId]?.enhanced) {
+        applyCardContribution(g, step.sourceId, id, { enhanced: true }, "enhanced");
+        reconcileCardEffects(g, id, catalog, rng);
+      }
+    } else releaseBoard(g);
     return true;
   }
   if (step.phase === "negate") {
-    if (id && g.cards[id]) {
-      g.cards[id].negated = true;
-      for (const item of state.queue) {
-        if (item.id === publicId(g, id)) {
-          item.broadcastMsg = "";
-          item.effectData = undefined;
-          if (!item.styles.includes("negated")) item.styles.push("negated");
+    const negated = id ? g.cards[id] : undefined;
+    if (negated) {
+      const floor = currentCardValue(g, negated);
+      if (id === step.sourceId) {
+        negated.negated = true;
+        recordCardMotion(g, "change", negated.id);
+      }
+      else applyCardContribution(g, step.sourceId, negated.id, { negated: true }, "base");
+      reconcileCardEffects(g, negated.id, catalog, rng);
+      if (id === step.sourceId || g.ended || g.cards[step.sourceId]?.negated) {
+        if (state.sequence === step) releaseBoard(g);
+        return true;
+      }
+      if (state.sequence !== step) return true;
+      if (!step.extraRandom) {
+        const zeros = faceUpIds(g).filter((cardId) => currentCardValue(g, g.cards[cardId]!) >= floor);
+        if (zeros.length) {
+          const action = g.cards[step.sourceId]?.enhanced ? "enhance it and reduce" : "reduce";
+          step.phase = "zero";
+          openBoardPrompt(g, step, zeros, `Choose a card with a Value of at least ${floor}.`, `to ${action} its Value to zero. Its Value must be at least ${floor}.`);
+          return true;
         }
       }
-    }
-    if (id === step.sourceId) {
-      releaseBoard(g, step);
+    } else {
+      releaseBoard(g);
       return true;
     }
-    const source = g.cards[step.sourceId];
-    const floor = source?.value ?? 0;
-    const zeros = faceUpIds(g).filter((cardId) => (g.cards[cardId]?.value ?? 0) >= floor);
-    if (helpersOf(g, step.sourceId, catalog).includes("revalueCard") && zeros.length) {
-      step.phase = "zero";
-      openBoardPrompt(g, step, zeros, "Choose a card. Its value becomes zero.");
-      return true;
+    if (step.extraRandom) {
+      const wasEnhanced = g.cards[step.sourceId]?.enhanced;
+      const first = enhanceRandomCard(g, step.sourceId, [], catalog, rng, "base");
+      if (first) cardEffects(g, step.sourceId).baseTargets = [first];
+      if (wasEnhanced) {
+        const second = enhanceRandomCard(g, step.sourceId, first ? [first] : [], catalog, rng, "enhanced");
+        if (second) cardEffects(g, step.sourceId).enhancedTargets = [second];
+      }
     }
-    if (step.extraRandom) enhanceRandomOther(g, [step.sourceId], catalog, rng);
-    releaseBoard(g, step);
+    releaseBoard(g);
     return true;
   }
   if (id && g.cards[id]) {
-    g.cards[id].value = 0;
-    g.cards[id].revalued = true;
     step.chosenId = id;
-    if (step.enhanceChosen) g.cards[id].enhanced = true;
+    cardEffects(g, step.sourceId).baseTargets = [id];
+    (state.pendingResolutions ??= []).push({
+      cardId: step.sourceId, replayId: step.replayId, revalueTargets: [id],
+      enhanceTarget: step.enhanceChosen && g.cards[step.sourceId]?.enhanced ? id : undefined,
+    });
   }
-  releaseBoard(g, step);
+  if (state.sequence === step) releaseBoard(g);
   return true;
 }
 
-function helpersOf(g: GameState, id: string, catalog: CatalogCard[]): string[] {
-  return autoOf(catalog, g.cards[id]?.index ?? -1)?.helpers || [];
-}
-
-function releaseBoard(g: GameState, step: BoardStep) {
+function releaseBoard(g: GameState) {
   const state = play(g);
   state.locks.endGame = false;
   state.locks.flip = false;
   state.sequence = null;
   state.spotlight = [];
   state.prompt = null;
-  if (step.endIfTen) endIfTen(g);
-}
-
-function applyRepeatMistakes(g: GameState, cardId: string, rng: Rng, enhanced: boolean) {
-  play(g).suspendCategories = true;
-  for (const card of Object.values(g.cards)) {
-    if (card.zone === "discard" && card.category) {
-      card.zone = "deck";
-      card.up = false;
-    }
-  }
-  for (let i = 1; i <= 14; i++) {
-    const id = g.slots[i];
-    if (id && id !== cardId && g.cards[id] && !g.cards[id].up) move(g, id, "deck");
-  }
-  redeal(g, rng);
-  if (!enhanced) return;
-  const seen = new Set<string>();
-  for (let i = 1; i <= 14; i++) {
-    const id = g.slots[i];
-    const card = id ? g.cards[id] : undefined;
-    if (!card?.category) continue;
-    if (seen.has(card.category)) {
-      card.value = 0;
-      card.revalued = true;
-    } else seen.add(card.category);
-  }
-}
-
-export function releaseCategoryRule(g: GameState, index: number, catalog: CatalogCard[], rng: Rng) {
-  const helpers = autoOf(catalog, index)?.helpers || [];
-  if (!helpers.includes("setCategoryRule")) return;
-  const state = play(g);
-  state.suspendCategories = false;
-  const categories: Record<string, boolean> = {};
-  for (const id of faceUpIds(g)) {
-    const category = g.cards[id]?.category;
-    if (category) categories[category] = true;
-  }
-  restrictCategory(g, categories, rng);
 }
 
 function applyRockyStart(g: GameState, cardId: string, rng: Rng) {
   const card = g.cards[cardId];
   if (!card) return;
-  if (faceUpIds(g).length > 1) {
+  if (g.play.firstFlipId ? g.play.firstFlipId !== cardId : faceUpIds(g).length > 1) {
     discardCard(g, cardId, rng);
     return;
   }
   if (card.enhanced) {
-    card.value = -4;
-    card.revalued = true;
+    applyCardContribution(g, cardId, cardId, { value: -4, revalued: true }, "enhanced");
   }
 }
 
 function applyTunnelVision(g: GameState, cardId: string, rng: Rng) {
   const ups = faceUpIds(g);
-  if (!ups.length) return;
-  const first = ups[Math.floor(rng() * ups.length)];
-  const firstCard = first ? g.cards[first] : undefined;
-  if (firstCard && firstCard.value !== 0) {
-    firstCard.value = 0;
-    firstCard.revalued = true;
+  const effect = cardEffects(g, cardId);
+  if (!effect.baseTargets) {
+    const id = selectRandomCard(g, ups, rng, "Tunnel Vision will reduce the chosen card’s Value to zero.");
+    effect.baseTargets = id ? [id] : [];
+    if (id) applyCardContribution(g, cardId, id, { value: 0, revalued: true }, "base");
   }
-  const source = g.cards[cardId];
-  if (!source?.enhanced) return;
-  const highest = Math.max(...ups.map((id) => g.cards[id]?.value ?? 0));
-  const pool = ups.filter((id) => (g.cards[id]?.value ?? 0) === highest);
-  const second = pool[Math.floor(rng() * pool.length)];
-  const secondCard = second ? g.cards[second] : undefined;
-  if (secondCard) {
-    secondCard.value = 0;
-    secondCard.revalued = true;
-  }
+  if (!g.cards[cardId]?.enhanced || effect.enhancedTargets) return;
+  const value = (id: string) => currentCardValue(g, g.cards[id]!);
+  const highest = Math.max(...ups.map(value));
+  const pool = ups.filter((id) => value(id) === highest);
+  const id = selectRandomCard(g, pool, rng, "Tunnel Vision will reduce one of the highest-Value cards to zero.");
+  effect.enhancedTargets = id ? [id] : [];
+  if (id) applyCardContribution(g, cardId, id, { value: 0, revalued: true }, "enhanced");
 }
 
-/**
- * Run an immediate card. Returns true when this flip should not also queue a line.
- * Watched later flips are handled by noteInstantFlip.
- */
+export function applyEffectVersion(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng) {
+  const card = g.cards[cardId];
+  const rule = immediateRule(card);
+  if (!card || !rule) return false;
+  const effect = cardEffects(g, cardId);
+  if (rule.kind === "marginCap" && card.enhanced) checkAutoEnd(g, true);
+  if (rule.kind === "randomValue") applyTunnelVision(g, cardId, rng);
+  if (rule.kind === "discardSelf") discardCard(g, cardId, rng);
+  if (!card.enhanced || effect.contributions?.some((change) => change.version === "enhanced")) return true;
+
+  if (rule.kind === "firstFlip") {
+    applyCardContribution(g, cardId, cardId, { value: -4, revalued: true }, "enhanced");
+  }
+  if (rule.kind === "flips") {
+    if (rule.watch.enhancedFollowUp && !effect.enhancedTargets) {
+      (play(g).pendingResolutions ??= []).push({ cardId, enhancedWatch: true, replayId: currentReplay(g) });
+    }
+    if (rule.watch.extraRandom && !effect.enhancedTargets && effect.baseTargets) {
+      const extra = enhanceRandomCard(g, cardId, [cardId, ...effect.baseTargets], catalog, rng, "enhanced");
+      effect.enhancedTargets = extra ? [extra] : [];
+    }
+  }
+  if (rule.kind === "board" && rule.action === "gamble" && effect.baseTargets && !effect.enhancedTargets) {
+    const extra = enhanceRandomCard(g, cardId, effect.baseTargets, catalog, rng, "enhanced");
+    effect.enhancedTargets = extra ? [extra] : [];
+  }
+
+  const kept = effect.baseTargets?.[0];
+  if (kept && g.cards[kept]?.zone === "slot") {
+    if (rule.kind === "flips" && rule.watch.zeroKept) {
+      applyCardContribution(g, cardId, kept, { value: 0, revalued: true }, "enhanced");
+    }
+    if ((rule.kind === "flips" && rule.watch.enhanceKept === "enhanced") ||
+        (rule.kind === "board" && rule.action !== "gamble")) {
+      applyCardContribution(g, cardId, kept, { enhanced: true }, "enhanced");
+      reconcileCardEffects(g, kept, catalog, rng);
+    }
+  }
+  return true;
+}
+
+/** Run a card's initial board rule, if any. */
 export function beginInstant(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng): boolean {
   const card = g.cards[cardId];
-  const auto = card ? autoOf(catalog, card.index) : undefined;
-  if (!card || !auto?.isImmediate) return false;
-  const base = auto.baseImmediate || "";
-  const enhanced = auto.enhancedImmediate || "";
-  const helpers = auto.helpers;
-  if (helpers.includes("capMargin")) {
-    play(g).marginCap = 0;
-    if (card.enhanced && /immediately end/i.test(enhanced)) confirmEnd(g);
+  const rule = immediateRule(card);
+  if (!card || !rule) return false;
+  switch (rule.kind) {
+    case "firstFlip":
+      applyRockyStart(g, cardId, rng);
+      return true;
+    case "flips":
+      requireFlips(g, {
+        kind: "watch", sourceId: cardId, seen: [],
+        defer: rule.watch.defer, need: rule.watch.need, mode: rule.watch.mode,
+        discardCount: rule.watch.discardCount,
+        enhanceKept: rule.watch.enhanceKept === "base" || (card.enhanced && rule.watch.enhanceKept === "enhanced"),
+        revalueKept: card.enhanced && rule.watch.zeroKept ? 0 : null,
+        alsoRandomEnhance: card.enhanced && rule.watch.extraRandom === true,
+      }, rng);
+      return true;
+    case "board":
+      startBoard(g, cardId, rule.action);
+      return true;
+    default:
+      return applyEffectVersion(g, cardId, catalog, rng);
   }
-  if (helpers.includes("onEachFlip")) {
-    play(g).flipWatch = { cardId, amount: 1, cap: card.enhanced ? 0 : null };
-  }
-  if (helpers.includes("setCategoryRule")) applyRepeatMistakes(g, cardId, rng, card.enhanced);
-  if (helpers.includes("discardCard") && !helpers.includes("promptOnFlip") && !helpers.includes("lock")) {
-    applyRockyStart(g, cardId, rng);
-    return true;
-  }
-  if (helpers.includes("selectRandom") && helpers.includes("revalueCard") && !helpers.includes("promptFaceUp")) {
-    applyTunnelVision(g, cardId, rng);
-    return true;
-  }
-  if (helpers.includes("promptFaceUp")) {
-    startBoard(g, cardId, base, helpers);
-    return true;
-  }
-  if (helpers.includes("lock") || helpers.includes("promptOnFlip") || helpers.includes("forceAvailableCard")) {
-    return startWatch(g, cardId, catalog, rng, base, enhanced);
-  }
-  return false;
 }
 
 /** A later flip while an instant card is still resolving. True means the new card's own effect waits. */
 export function noteInstantFlip(g: GameState, cardId: string, catalog: CatalogCard[], rng: Rng): boolean {
-  return noteWatch(g, cardId, catalog, rng);
+  return withReplay(g, g.play.sequence?.replayId, () => noteWatch(g, cardId, catalog, rng));
 }
 
 export function answerInstant(g: GameState, answer: string, catalog: CatalogCard[], rng: Rng): boolean {
   const purpose = g.play?.prompt?.purpose;
-  if (purpose === "watch") return answerWatch(g, answer, catalog, rng);
-  if (purpose === "board") return answerBoard(g, answer, catalog, rng);
-  return false;
+  return withReplay(g, g.play.sequence?.replayId, () => {
+    if (purpose === "watch") return answerWatch(g, answer, catalog, rng);
+    if (purpose === "board") return answerBoard(g, answer, catalog, rng);
+    return false;
+  });
 }

@@ -1,4 +1,8 @@
 import { expect, test, type APIRequestContext, type Page, type Route } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { createGame, publicView } from '../src/deck/engine/game';
+import type { CatalogCard } from '../src/deck/engine/types';
+const catalog: { cards: CatalogCard[] } = JSON.parse(readFileSync(new URL('../public/data/catalog.json', import.meta.url), 'utf8'));
 
 async function relay(route: Route) {
   let response: Response | undefined;
@@ -99,7 +103,7 @@ test('pins map and interface feedback, persists it, and displays agent replies',
   await page.reload();
   await expect(page.locator('.map-surface__status')).toContainText('Street map ready', { timeout: 30_000 });
   await openNotes(page);
-  await page.getByRole('button', { name: String(mapNoteId), exact: true }).click();
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
   await expect(page.getByText(/The agent reply is visible after refresh/)).toBeVisible();
   expect(browserExceptions).toEqual([]);
 });
@@ -157,13 +161,44 @@ test('pins Project Dashboard board and modal surfaces, then hides modal pins whe
   };
   const modalNoteId = afterModal.notes.find((note) => note.anchor.surface === 'project-modal-prompt')?.id;
   expect(modalNoteId).toEqual(expect.any(Number));
-  await expect(page.getByRole('button', { name: String(modalNoteId), exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Note 2', exact: true })).toBeVisible();
 
   // Leave add-mode so the close button is not swallowed by the note capture layer.
   await page.getByRole('button', { name: /Adding: click anywhere/ }).click();
   await page.locator('[data-note-surface="project-modal-prompt"] .project-modal__close').click();
   await expect(page.locator('[data-note-surface="project-modal-prompt"]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: String(modalNoteId), exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Note 2', exact: true })).toHaveCount(0);
+});
+
+test('keeps an edge note and its controls on screen, and numbers only active notes', async ({ page, request }) => {
+  const url = '/projects?user=aishe';
+  for (const [x, text] of [[0.94, 'Long note. '.repeat(100)], [0.55, 'Second note']] as const) {
+    const response = await request.post('/api/debug-notes', { data: {
+      anchor: { kind: 'interface', surface: 'project-dashboard', x, y: 0.96 },
+      context: { url, viewport: { width: 1920, height: 1080 }, selectedDistrict: null },
+      text,
+    } });
+    expect(response.ok()).toBeTruthy();
+  }
+  await page.goto(url);
+  await openNotes(page);
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
+  const note = page.locator('.debug-note-card');
+  const insideViewport = () => note.evaluate((el) => {
+    const { left, top, right, bottom } = el.getBoundingClientRect();
+    return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+  });
+  await expect.poll(insideViewport).toBe(true);
+  await page.mouse.click(page.viewportSize()!.width - 4, 4);
+  await expect(note).toBeVisible();
+  await note.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect.poll(insideViewport).toBe(true);
+  await note.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Note 1', exact: true }).click();
+  await note.getByRole('button', { name: 'Mark done', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Note 2', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Note 1', exact: true })).toHaveAttribute('title', 'Second note');
+  await expect(page.getByRole('button', { name: 'Completed note', exact: true })).toBeVisible();
 });
 
 test('pins the Deck of Complications board surface', async ({ page, request }) => {
@@ -191,4 +226,24 @@ test('pins the Deck of Complications board surface', async ({ page, request }) =
 
   await expect(page.getByRole('button', { name: /Adding: click anywhere|Add note/ })).toBeVisible();
   await expect(page.locator('.debug-notes__zoom')).toHaveCount(0);
+});
+
+test('opens the debug notes controls above a native deck prompt', async ({ page }) => {
+  const view = publicView(createGame({
+    rollId: 'local-notes', rollType: 'launch', color: 'Pink', margin: -1, playerLabel: 'Aishe',
+  }, catalog.cards));
+  await page.routeWebSocket(/\/parties\//, (socket) => {
+    socket.send(JSON.stringify({ type: 'state', role: 'player', view: {
+      ...view, prompt: {
+        cardId: '', text: 'Choose one', options: [{ id: 'one', label: 'One' }],
+        selectCount: 1, input: 'select', purpose: 'helper', tokens: [],
+      },
+    } }));
+  });
+  await page.goto('/g/debug-native?role=player&token=fixture&user=aishe');
+  const prompt = page.getByRole('dialog', { name: 'Choose one' });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: /Debug notes/ }).click();
+  await expect(prompt.getByRole('button', { name: 'Add note' })).toBeVisible();
+  await expect(prompt.getByRole('button', { name: 'One', exact: true })).toBeEnabled();
 });

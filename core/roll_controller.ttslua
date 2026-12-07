@@ -681,8 +681,35 @@ function RC.shouldSkipSetupForRollType(rollType)
         or rollType == C.RollType.ROUSE_OBLIVION
 end
 
+--- Player-started Standard rolls open straight to the player. Difficulty can arrive later.
+-- Storyteller-started Standard rolls still wait in SETUP until a difficulty opens them.
+-- @param rollType string|nil
+-- @param initiator string|nil
+-- @param color string|nil
+-- @return boolean
+local function playerOwnsStandardRoll(rollType, initiator, color)
+    return rollType == C.RollType.STANDARD
+        and initiator ~= "storyteller"
+        and color ~= "Black"
+end
+
+--- Standard roll whose Take Half and table announcement must wait for a declared difficulty.
+-- Difficulty 0 counts as declared ("no difficulty": count successes).
+-- @param active table|nil
+-- @return boolean
+function RC.rollAwaitsDeclaredDifficulty(active)
+    if type(active) ~= "table" then
+        return false
+    end
+    if active.difficulty ~= nil then
+        return false
+    end
+    return active.rollType == C.RollType.STANDARD
+end
+
 --- True when drawer / auto-spawn / bag visibility should run at roll initiation (not deferred to openRoll).
--- Player-initiated rolls: SETUP entry. Skip-SETUP types (Remorse, Rouse family): instant PRE_ROLL regardless of initiator.
+-- Player-initiated rolls that still wait in SETUP, player-owned Standard (already PRE_ROLL), and
+-- skip-SETUP types (Remorse, Rouse family).
 -- @param active table|nil
 -- @return boolean
 function RC.shouldResolvePhysicalPrepAtInitiate(active)
@@ -690,6 +717,9 @@ function RC.shouldResolvePhysicalPrepAtInitiate(active)
         return false
     end
     if RC.shouldSkipSetupForRollType(active.rollType) then
+        return true
+    end
+    if active.rollType == C.RollType.STANDARD and active.initiator == "player" then
         return true
     end
     return active.phase == C.RollPhase.SETUP and active.initiator == "player"
@@ -1325,8 +1355,9 @@ end
 -- ============================================================================
 
 --- Initiates a new roll for a player.
--- Sets phase = SETUP, batonHolder = STORYTELLER, unless `RC.shouldSkipSetupForRollType`
--- (then PRE_ROLL, batonHolder = PLAYER).
+-- Sets phase = SETUP, batonHolder = STORYTELLER, unless the roll skips setup
+-- (`RC.shouldSkipSetupForRollType`) or the player started a Standard roll
+-- (then PRE_ROLL, batonHolder = PLAYER, difficulty still unset).
 -- Pool is auto-computed for SIMPLE_CHECK, ROUSE, ROUSE_OBLIVION, and REMORSE roll types.
 -- Fails (returns false) if the player already has an active roll.
 --
@@ -1367,14 +1398,16 @@ function RC.initiateRoll(color, config)
         and DK.normalizePool(require("core.npc_conditions").initialPool(config.npcCharacterKey, config.rollType, config.pool))
         or resolveInitialPoolForRollType(color, config.rollType, config.pool)
 
-    local skipSetup = RC.shouldSkipSetupForRollType(config.rollType)
+    local initiator = config.initiator or "player"
+    local openToPlayer = RC.shouldSkipSetupForRollType(config.rollType)
+        or playerOwnsStandardRoll(config.rollType, initiator, color)
 
     local active = {
         id          = newRollId(),
         rollType    = config.rollType,
-        phase       = skipSetup and C.RollPhase.PRE_ROLL or C.RollPhase.SETUP,
-        batonHolder = skipSetup and C.BatonHolder.PLAYER or C.BatonHolder.STORYTELLER,
-        initiator   = config.initiator or "player",
+        phase       = openToPlayer and C.RollPhase.PRE_ROLL or C.RollPhase.SETUP,
+        batonHolder = openToPlayer and C.BatonHolder.PLAYER or C.BatonHolder.STORYTELLER,
+        initiator   = initiator,
         label       = config.label or nil,
         -- Authoritative NPC key for ST rolls launched from a known character (Dashboard NPC roll panel),
         -- so broadcast figure resolution does not rely on ambiguous fullName lookup (TOR-252).
@@ -1422,7 +1455,7 @@ function RC.initiateRoll(color, config)
     setActive(color, active)
     notifyStateChanged(color)
 
-    if skipSetup then
+    if openToPlayer then
         rollCamera(color, "roll")
     end
     if RC.shouldResolvePhysicalPrepAtInitiate(active) then
@@ -1486,7 +1519,8 @@ function RC.changeRollType(color, rollType)
     end
 
     local rollId = active.id
-    local newSkipsSetup = RC.shouldSkipSetupForRollType(rollType)
+    local openToPlayer = RC.shouldSkipSetupForRollType(rollType)
+        or playerOwnsStandardRoll(rollType, active.initiator, color)
     -- Drawer stays up for the whole active roll; only cancel / post-resolution cleanup closes it.
     -- Bags before table sweep so each bag clears its own staged tracking (TOR-308).
     Global.call("GlobalDestroyBagDice", { color = color, keepDrawerOpen = true })
@@ -1504,7 +1538,7 @@ function RC.changeRollType(color, rollType)
         and DK.normalizePool(require("core.npc_conditions").initialPool(active.npcCharacterKey, rollType))
         or resolveInitialPoolForRollType(color, rollType, nil)
     active.difficulty = autoDifficultyForRollType(rollType)
-    if newSkipsSetup then
+    if openToPlayer then
         active.phase = C.RollPhase.PRE_ROLL
         active.batonHolder = C.BatonHolder.PLAYER
     else
@@ -1536,7 +1570,7 @@ function RC.changeRollType(color, rollType)
     notifyStateChanged(color)
 
     if RC.shouldResolvePhysicalPrepAtInitiate(active) then
-        if newSkipsSetup then
+        if openToPlayer then
             rollCamera(color, "roll")
         end
         resolvePhysicalPrep(color, active)
@@ -1545,9 +1579,29 @@ function RC.changeRollType(color, rollType)
     return true
 end
 
+--- After a difficulty arrives on a Standard roll whose dice are already down, score it
+--- and announce when Confirm is the only thing left (same rule as a settle that already
+--- had a difficulty). A Willpower reroll or Hunger/Stain choice stays with the player.
+-- @param color string
+local function releaseRollHeldForDifficulty(color)
+    local active = getActive(color)
+    if active == nil or active.phase ~= C.RollPhase.POST_ROLL then
+        return
+    end
+    if active.pendingResolution ~= nil or active.difficulty == nil then
+        return
+    end
+    local RUI = require("core.roll_ui")
+    local shouldAuto, soleAction = RUI.shouldAutoProceedSoleAction(active, color)
+    if shouldAuto and soleAction == "confirm" then
+        RC.confirmRoll(color)
+    end
+end
+
 --- Storyteller sets (or revises) the difficulty for a player's active roll.
 -- Callable at any phase except RESOLVED. Triggers live re-classification if
--- dice are already on the table.
+-- dice are already on the table. A Standard roll that was thrown with no difficulty
+-- is scored as soon as this number arrives, and announced when nothing else is left.
 --
 -- @param color string
 -- @param difficulty number  Required successes (>= 0)
@@ -1574,11 +1628,15 @@ function RC.setDifficulty(color, difficulty)
         if not rules.allows(rule, difficulty) then return false end
     end
 
+    local wasUnset = active.difficulty == nil
     active.difficulty = difficulty
     setActive(color, active)
 
     -- Re-classify from live dice if they exist
     tryClassifyResultInternal(color)
+    if wasUnset then
+        releaseRollHeldForDifficulty(color)
+    end
     notifyStateChanged(color)
     return true
 end
@@ -1982,7 +2040,8 @@ local function recalculateTakeHalfAwaitingRouse(color, active, wasRolling)
 end
 
 --- Player takes automatic successes (half pool, rounded down) instead of rolling.
--- Available in PRE_ROLL when the roll type permits Take Half (ST difficulty optional).
+-- Available in PRE_ROLL when the roll type permits Take Half. A Standard roll also
+-- needs a declared difficulty (0 counts). Blood Surge still forbids Take Half.
 -- When the pool includes Rouse/Oblivion-Rouse dice, non-Rouse dice are removed and those
 -- leftover dice auto-toss; when they settle, POST_ROLL merges Take Half + strips and
 -- sole-Confirm auto-broadcasts (TOR-328 / TOR-487).
@@ -2007,6 +2066,10 @@ function RC.takeHalf(color)
     end
     if active.phase ~= C.RollPhase.PRE_ROLL then
         print(string.format("[RC] takeHalf: %s roll is not in PRE_ROLL", color))
+        return false
+    end
+    if RC.rollAwaitsDeclaredDifficulty(active) then
+        print(string.format("[RC] takeHalf: %s needs a difficulty first", color))
         return false
     end
     if not takeHalfAllowed(active.rollType) then
@@ -3039,6 +3102,10 @@ function RC.confirmRoll(color)
     cancelWpDieLockWaitsForColor(color)
     if active.phase ~= C.RollPhase.POST_ROLL then
         print(string.format("[RC] confirmRoll: %s roll is not in POST_ROLL (phase: %s)", color, active.phase))
+        return false
+    end
+    if RC.rollAwaitsDeclaredDifficulty(active) then
+        print(string.format("[RC] confirmRoll: %s is waiting for a difficulty", color))
         return false
     end
     if active.pendingResolution ~= nil then

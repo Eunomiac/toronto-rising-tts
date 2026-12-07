@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   approveComplete,
   compareProjectDates,
+  effectiveProjectDie,
+  emptyProjectDraft,
   endDateFrom,
   isProjectDue,
   requiredStake,
@@ -13,13 +15,13 @@ import {
 } from "./sessions";
 import {
   buildDebugProjectFixtures,
-  configuredDraft,
   DEBUG_COMPLICATIONS_TITLE,
   DEBUG_PRESENT_DAY,
-  outcomeCrit,
-  outcomeWin,
   replaceProjectSessions,
 } from "./projectDebugFixtures";
+import { devChronicleFixture } from "../scripts/dev-chronicle-fixture";
+import { buildLaunchPoolSize, parseAdvantageOptionValue, projectLaunchPool } from "../src/launchRoll";
+import { withAutomaticLaunchStake } from "./projectStake";
 
 function tokens() {
   let n = 0;
@@ -47,7 +49,7 @@ describe("project debug fixtures", () => {
     expect(byTitle["Submitted OK"] && approveComplete(byTitle["Submitted OK"].draft!)).toBe(true);
     expect(byTitle["Submitted OK"]?.draft?.launchAdvantage).toBe("Status|Camarilla");
     expect(byTitle["For Review"]?.charKey).toBe("blackCaesar");
-    expect(byTitle["For Review"]?.draft?.launchAdvantage).toBe("Influence|Docks");
+    expect(byTitle["For Review"]?.draft?.launchAdvantage).toBe("Status|Camarilla");
     expect(byTitle["Submitted Bare"] && approveComplete(byTitle["Submitted Bare"].draft!)).toBe(false);
     expect(byTitle["Ready +2"]?.draft?.retryDifficultyBonus).toBe(2);
     expect(byTitle["Outcome Win"]?.draft?.launchOutcome?.label).toBe("Win");
@@ -56,7 +58,8 @@ describe("project debug fixtures", () => {
     expect(byTitle["Abandoned"]?.status).toBe("abandoned");
     expect(byTitle["Backdated"]?.stage).toBe("ongoing");
     expect(byTitle["Zero Duration"]?.stage).toBe("ongoing");
-    expect(byTitle["Zero Duration"]?.draft?.projectDie).toBe(0);
+    expect(effectiveProjectDie(byTitle["Zero Duration"]!.draft!)).toBe(0);
+    expect(byTitle["Zero Duration"]?.draft?.projectDie).toBe(10);
     expect(byTitle["Zero Duration"]?.draft?.startDate).toEqual(DEBUG_PRESENT_DAY);
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.stage).toBe("complications");
     expect(byTitle[DEBUG_COMPLICATIONS_TITLE]?.deckRoomId).toBeUndefined();
@@ -77,9 +80,9 @@ describe("project debug fixtures", () => {
     }
   });
 
-  it("keeps configured end dates in the future except Backdated and Zero Duration", () => {
+  it("keeps the active sample dates future and the complete dates past or today", () => {
     const fixtures = buildDebugProjectFixtures(tokens());
-    const pastOrToday = new Set(["Backdated", "Zero Duration"]);
+    const pastOrToday = new Set(["Backdated", "Zero Duration", "Complete"]);
     for (const row of fixtures) {
       const draft = row.draft;
       if (!draft?.startDate || !draft.incrementUnit) continue;
@@ -134,15 +137,73 @@ describe("project debug fixtures", () => {
       id: "old-project",
       kind: "project-launch",
       stage: "draft",
-      draft: configuredDraft("Old", "aishe", "gone"),
+      draft: emptyProjectDraft("Old", "aishe"),
     }], projects);
     expect(next.some((row) => row.id === "t1")).toBe(true);
     expect(next.some((row) => row.id === "old-project")).toBe(false);
     expect(next.filter((row) => row.kind === "project-launch")).toHaveLength(projects.length);
   });
 
-  it("builds valid launch outcomes for coerce paths", () => {
-    expect(outcomeWin().margin).toBe(1);
-    expect(outcomeCrit().hasCriticalPair).toBe(true);
+  it("uses snapshot traits for rolls and keeps the original pool for Project review", () => {
+    const stock = devChronicleFixture("tts-tr");
+    const snapshot = {
+      ...stock,
+      presentDay: { year: 2027, month: 12, day: 18 },
+      pcs: { ...stock.pcs, rashid: { skills: { politics: 4 }, specialties: [] } },
+      advantages: { ...stock.advantages, rashid: [{ name: "Ally", focus: "Anast", label: "Ally (Anast)", free: 2 }] },
+    };
+    const fixtures = buildDebugProjectFixtures(tokens(), snapshot);
+    for (const { charKey, draft, stage, subject } of fixtures) {
+      if (!draft) continue;
+      const saved = draft.launchOutcome ?? draft.reviewLaunchOutcome;
+      if (subject.result) {
+        expect(saved?.pool, draft.title).toEqual(projectLaunchPool(draft, charKey, snapshot));
+        expect(saved?.poolSize).toBe(buildLaunchPoolSize({ ...saved!.pool!, advantageDots: saved!.pool!.advDots }));
+        expect(saved?.dice).toHaveLength(saved!.poolSize);
+        expect(saved?.difficulty).toBe(draft.difficulty! + draft.retryDifficultyBonus);
+        expect(saved?.margin).toBe(subject.margin);
+        expect(saved?.label).toBe(subject.result);
+      }
+      if (stage === "ongoing" || stage === "collected-pending") {
+        expect(draft.reviewLaunchOutcome?.pool, draft.title).toBeDefined();
+        expect(stakeRequirementsMet(draft, subject.margin, charKey)).toBe(true);
+      }
+      for (const { source, name, focus, qty } of draft.stakeRows) {
+        const available = snapshot.advantages[source as keyof typeof snapshot.advantages];
+        const match = available?.find((entry) => entry.name === name && entry.focus === focus);
+        expect(qty, draft.title).toBeLessThanOrEqual(match?.free ?? -1);
+      }
+    }
+    const crit = fixtures.find((row) => row.draft?.title === "Outcome Crit")!;
+    expect(crit.draft?.launchOutcome?.hasCriticalPair).toBe(true);
+    expect(crit.draft?.launchOutcome?.pool).toMatchObject({ skillDots: 4, specialty: false, advDots: 2 });
+    const zero = fixtures.find((row) => row.draft?.title === "Zero Duration")!;
+    expect(endDateFrom(zero.draft!)).toEqual(snapshot.presentDay);
+  });
+
+  it("caps the automatic stake at current free dots and reserves required contributions", () => {
+    const stock = devChronicleFixture("tts-tr");
+    const draft = {
+      ...emptyProjectDraft("Stake", "aishe"),
+      scope: 3,
+      launchAdvantage: "Influence|City Hall",
+      pcContributors: ["aishe", "rashid"] as const,
+    };
+    const eligible = { ...draft, pcContributors: [...draft.pcContributors] };
+    const result = withAutomaticLaunchStake(eligible, "aishe", 1, stock.advantages);
+    expect(result.stakeRows).toEqual([{ source: "aishe", name: "Influence", focus: "City Hall", qty: 2 }]);
+    expect(withAutomaticLaunchStake(result, "aishe", 1, stock.advantages)).toEqual(result);
+
+    const coterie = { ...eligible, launchAdvantage: "coterie|Allies" };
+    const selected = parseAdvantageOptionValue(coterie.launchAdvantage);
+    expect(withAutomaticLaunchStake(coterie, "aishe", 0, {
+      coterie: [{ name: selected.name, focus: selected.focus, label: "Allies", free: 1 }],
+    }).stakeRows).toEqual([{ source: "coterie", name: "Allies", focus: "", qty: 1 }]);
+
+    const record = buildDebugProjectFixtures(tokens()).find((row) => row.draft?.title === "Outcome Win")!.draft!;
+    expect(withAutomaticLaunchStake(record, "aishe", 1).stakeRows[0]?.qty).toBe(3);
+    expect(withAutomaticLaunchStake(record, "aishe", 1, {
+      aishe: [{ name: "Influence", focus: "City Hall", label: "Influence (City Hall)", free: 0 }],
+    }).stakeRows[0]?.qty).toBe(0);
   });
 });

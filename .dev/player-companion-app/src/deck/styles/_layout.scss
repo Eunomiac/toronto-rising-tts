@@ -151,38 +151,34 @@
 }
 
 .deck-results {
-  box-sizing: border-box;
   width: min(34rem, calc(100vw - 2rem));
   max-height: min(84dvh, 40rem);
-  padding: clamp(1rem, 4vw, 1.75rem);
-  border: 1px solid var(--gold);
-  background: var(--ink);
-  color: var(--cream);
+  margin: auto;
   text-align: center;
 
-  &::backdrop { background: rgb(0 0 0 / 60%); }
-  h2, h3 { color: var(--gold); }
+  &::backdrop {
+    background: rgb(4 1 2 / 72%);
+    backdrop-filter: blur(10px) saturate(0.75);
+  }
 
-  &__totals, &__actions {
+  .project-modal__header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.65rem 1rem 0;
+  }
+
+  dl, p, ul { margin-block: 0; }
+
+  &__totals {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 0.75rem 1.25rem;
+    gap: var(--modal-row-gap) 1.25rem;
+    margin-bottom: 0.5rem;
   }
 
-  dd { margin: 0; font-size: 1.35rem; }
-  &__effects { max-height: 32dvh; overflow: auto; text-align: left; }
-  &__actions { margin-top: 1.25rem; }
-
-  button {
-    padding: 0.55rem 1rem;
-    min-height: 44px;
-    background: var(--gold);
-    color: var(--ink);
-    font: inherit;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
+  dt { color: var(--modal-gold); font-family: 'Penumbra Flare', Georgia, serif; }
+  dd { margin: 0; font: 1.35rem Caudex, Georgia, serif; }
+  &__effects { overflow: auto; text-align: left; font-family: Caudex, Georgia, serif; }
 }
 
 .deck-exit-fade {
@@ -354,15 +350,7 @@
     background: var(--ink);
     color: var(--gold);
 
-    span { position: relative; }
-    .float-stop__fill {
-      position: absolute;
-      inset: 0;
-      background: color-mix(in srgb, var(--gold) 30%, transparent);
-      transform: scaleX(0);
-      transform-origin: left;
-      pointer-events: none;
-    }
+    &.hold-btn .hold-btn__fill { z-index: 2; }
   }
 
   .float-cancel {
@@ -415,6 +403,118 @@
   }
 }
 
+.game:has(.playmat-banner[data-banner-active]) {
+  .float-score-cluster {
+    top: auto;
+    bottom: calc(max(1%, var(--safe-bottom, 0px)) + 3rem);
+    pointer-events: none;
+  }
+
+  .float-score { font-size: clamp(1.6rem, 5vmin, 2.6rem); }
+}
+
 .inspect-overlay {
   display: none;
+}
+.deck-player-prompt {
+  display: grid;
+  row-gap: var(--modal-row-gap);
+  width: min(34rem, calc(100vw - 1.5rem));
+  overflow: auto;
+  margin: auto;
+
+  &::backdrop {
+    background: rgb(4 1 2 / 72%);
+    backdrop-filter: blur(10px) saturate(0.75);
+  }
+
+  &--with-card {
+    width: min(48rem, calc(100vw - 1.5rem));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  &__card {
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-height: min(65dvh, 25rem);
+    object-fit: contain;
+    padding: 0.85rem;
+    box-sizing: border-box;
+  }
+
+  &__body {
+    align-self: center;
+    min-width: 0;
+  }
+
+  h2 {
+    color: white;
+    font-family: Caudex, Georgia, serif;
+    font-weight: 700;
+    text-align: left;
+    margin: 0;
+  }
+
+  &__detail {
+    margin: 0 0 0.45rem;
+    line-height: 1.35;
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--modal-row-gap) 0.55rem;
+
+    .project-modal__btn {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border: 1px solid #dbc772;
+      background: rgb(219 199 114 / 17%);
+      color: #f0dfa0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+
+      &:not([aria-pressed="true"]):hover:not(:disabled) { background: rgb(219 199 114 / 27%); }
+
+      &[aria-pressed="true"] {
+        color: #000;
+        background: #f0dfa0;
+        text-shadow: none;
+      }
+    }
+  }
+
+  @media (orientation: portrait) and (max-width: 700px) {
+    &--with-card { grid-template-columns: minmax(0, 1fr); }
+    &__card {
+      order: 1;
+      max-height: min(27dvh, 13rem);
+    }
+  }
+}
+
+.deck-modal {
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #f7cd64 #000;
+
+  &:not([open]) { display: none; }
+  &[open] { animation: deck-modal-in 0.25s ease-out both; }
+  &[open]::backdrop { animation: deck-modal-in 0.25s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    &[open], &[open]::backdrop { animation: none; }
+  }
+}
+
+.deck-results__effects, .deck-player-prompt__body {
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #f7cd64 #000;
+}
+
+@keyframes deck-modal-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

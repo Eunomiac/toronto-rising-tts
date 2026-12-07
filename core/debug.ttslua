@@ -33,10 +33,6 @@ require("lib.workspace_ndjson_log")
 -- timer/listener/scan/coroutine and installs no trace wrappers until DEBUG.verifyPavStart is called.
 local PavVerification = require("core.pav_verification")
 
-function DEBUG.SortMasterDecks()
-    return require("core.complications_decks").sortMasters()
-end
-
 --- Stash every loose DisciplineCard into owning storage (`HeldCard`), wait for absorption, then
 --- deal those tagged cards back only to connected seats and snap facing to hand+180° yaw.
 function DEBUG.ResetDisciplineHands()
@@ -2428,7 +2424,11 @@ function DEBUG.rollTest(color, difficulty, rollType, label, hungerLevel)
         return
     end
     if opts.skipOpen ~= true and not RC.shouldSkipSetupForRollType(rType) then
-        RC.openRoll(color)
+        local openPid = S.getPlayerID(color)
+        local openPhase = openPid and S.getStateVal("playerData", openPid, "hud", "rollData", "active", "phase")
+        if openPhase == C.RollPhase.SETUP then
+            RC.openRoll(color)
+        end
     end
     RC.setDifficulty(color, diff)
     rollE2eSpawnDefaultPoolIfNeeded(color, rType)
@@ -2477,7 +2477,11 @@ function DEBUG.rollTestNoDiff(color, rollType, label, hungerLevel)
         return
     end
     if opts.skipOpen ~= true and not RC.shouldSkipSetupForRollType(rType) then
-        RC.openRoll(color)
+        local openPid = S.getPlayerID(color)
+        local openPhase = openPid and S.getStateVal("playerData", openPid, "hud", "rollData", "active", "phase")
+        if openPhase == C.RollPhase.SETUP then
+            RC.openRoll(color)
+        end
     end
     rollE2eSpawnDefaultPoolIfNeeded(color, rType)
 

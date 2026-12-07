@@ -159,6 +159,18 @@ test("character sheet condition and resonance jobs register the filename without
   assert.deepEqual(registeredName(backgrounds, "resonance_acutelyCholeric.webp"), []);
 });
 
+test("a Full build can record missing save objects and report them after script injection", () => {
+  const { formatMissingSaveObjects, clearDeferredMissingObjects, writeDeferredMissingObjects, readDeferredMissingObjects } = require("./cloud-asset-sync.js");
+  clearDeferredMissingObjects();
+  try {
+    assert.deepEqual(readDeferredMissingObjects(), []);
+    writeDeferredMissingObjects([{ job: "soundscapeBundles", guid: "9fb097" }]);
+    assert.equal(formatMissingSaveObjects(readDeferredMissingObjects()), 'Job "soundscapeBundles": object 9fb097 is not in the save.');
+  } finally {
+    clearDeferredMissingObjects();
+  }
+});
+
 test("parseCli accepts job lists and push flags", () => {
   const cli = parseCli(["--job", "a,b", "--dry-run", "--no-push"]);
   assert.deepEqual(cli.jobFilter, ["a", "b"]);

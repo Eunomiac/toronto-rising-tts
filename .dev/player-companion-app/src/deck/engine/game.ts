@@ -5,10 +5,12 @@ import {
   afterEnhance,
   afterNegate,
   afterReveal,
-  applyProjectEffects,
   emptyPlay,
+  refreshCategoryValues,
 } from "./effects";
-import { buildDeckInstances } from "./rarity";
+import { buildDeckInstances, newPublicId } from "./rarity";
+import { immediateRule } from "./cardRules";
+import { recordCardMotion, recordDeal } from "./motionSteps";
 import type {
   CatalogCard,
   CardInstance,
@@ -118,8 +120,8 @@ export function totals(g: GameState): PublicTotals {
     const id = g.slots[i];
     if (!id) continue;
     const c = g.cards[id];
-    if (c && c.zone === "slot" && c.up) {
-      total += Number.isFinite(c.value) ? c.value : 0;
+    if (c && c.zone === "slot" && c.up && !isDeferred(g, id)) {
+      total += currentCardValue(g, c);
       if ((c.index === 9 || g.play?.marginCap === 0) && !c.negated) capped = true;
     }
   }
@@ -134,7 +136,11 @@ export function totals(g: GameState): PublicTotals {
 }
 
 export function draw(g: GameState, slot: number, rng: Rng = Math.random): string | null {
-  if (g.ended) return null;
+  if (g.ended || g.slots[slot] || !Number.isInteger(slot) || slot < 1) return null;
+  if (slot > 14) {
+    checkAutoEnd(g, true);
+    return null;
+  }
   const pool = deckIds(g);
   if (pool.length === 0) {
     g.exhausted = true;
@@ -142,14 +148,19 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
     touch(g);
     return null;
   }
-  if (pool.length === 1) g.exhausted = true;
+  g.exhausted = pool.length === 1;
   const id = pickRandom(pool, rng);
   const c = g.cards[id];
   c.zone = "slot";
   c.up = false;
   c.enhanced = false;
   c.negated = false;
+  c.categoryRemoved = false;
+  c.revalued = false;
+  c.value = c.printedValue === "X" ? 0 : c.printedValue;
   g.slots[slot] = id;
+  if (slot > 10) g.play.lastDealtSpillSlot = Math.max(slot, g.play.lastDealtSpillSlot ?? 10);
+  recordDeal(g, slot);
   touch(g);
   return id;
 }
@@ -157,6 +168,7 @@ export function draw(g: GameState, slot: number, rng: Rng = Math.random): string
 function clearSlotOf(g: GameState, id: string): number | null {
   for (let i = 1; i <= 14; i++) {
     if (g.slots[i] === id) {
+      if (i > 10) g.play.lastDealtSpillSlot = Math.max(i, g.play.lastDealtSpillSlot ?? 10);
       g.slots[i] = undefined;
       return i;
     }
@@ -174,15 +186,7 @@ export function move(g: GameState, id: string, zone: "deck" | "discard") {
 }
 
 export function redeal(g: GameState, rng: Rng = Math.random) {
-  const slots: number[] = [];
-  for (let i = 1; i <= 14; i++) {
-    const id = g.slots[i];
-    if (!id || !g.cards[id].up) {
-      slots.push(i);
-      if (id) move(g, id, "deck");
-    }
-  }
-  for (const i of slots) draw(g, i, rng);
+  refreshBoard(g, true, requiredFlipCount(g), rng);
 }
 
 export function restrictCategory(
@@ -213,36 +217,11 @@ export function restrictCategory(
     const c = g.cards[id];
     c.zone = "discard";
     c.up = false;
+    c.categoryRemoved = true;
   }
   slots.sort((a, b) => a - b);
   for (const i of slots) draw(g, i, rng);
   touch(g);
-}
-
-function passEnhancement(g: GameState, fromId: string, rng: Rng) {
-  const from = g.cards[fromId];
-  if (!from?.enhanced) return;
-  from.enhanced = false;
-  const targets = Object.values(g.cards).filter(
-    (c) =>
-      c.id !== fromId &&
-      c.zone === "slot" &&
-      c.up &&
-      !c.enhanced &&
-      !c.negated,
-  );
-  if (targets.length === 0) {
-    g.enhanceNext = true;
-  } else {
-    pickRandom(targets, rng).enhanced = true;
-  }
-}
-
-function newPublicId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID().replace(/-/g, "");
-  }
-  return `p${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 }
 
 /** Fill missing opaque ids on cards loaded from older persisted rooms. */
@@ -278,13 +257,15 @@ export function reveal(
   catalog: CatalogCard[],
   rng: Rng = Math.random,
 ): { ok: boolean; pause: boolean } {
-  if (g.ended || g.exhausted || g.mode !== "stop") return { ok: false, pause: false };
+  if (g.ended || g.mode !== "stop") return { ok: false, pause: false };
   const id = resolveClientCardId(g, clientId);
   if (!id) return { ok: false, pause: false };
   const c = g.cards[id];
   if (!c || c.zone !== "slot" || c.up) return { ok: false, pause: false };
   const pause = catalogPause(catalog, c.index);
+  g.play.firstFlipId ??= g.last ?? id;
   c.up = true;
+  c.hasFlipped = true;
   g.last = id;
   if (g.enhanceNext) {
     c.enhanced = true;
@@ -294,7 +275,7 @@ export function reveal(
   g.selectedIds = [];
   g.mode = "stop";
   g.highlightId = null;
-  if (!g.play?.suspendCategories) restrictCategory(g, c.category, rng);
+  recordCardMotion(g, "reveal", id);
   afterReveal(g, id, catalog, rng);
   touch(g);
   return { ok: true, pause };
@@ -309,47 +290,110 @@ export function discardCard(
   g: GameState,
   cardId: string,
   rng: Rng = Math.random,
+  sourceId?: string,
 ): boolean {
   const c = g.cards[cardId];
-  if (!c || c.zone !== "slot" || !c.up) return false;
-  const slot = clearSlotOf(g, cardId);
-  if (c.enhanced) passEnhancement(g, cardId, rng);
+  if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
+  recordCardMotion(g, "discard", cardId, sourceId);
+  clearSlotOf(g, cardId);
   c.zone = "discard";
   c.up = false;
-  c.negated = false;
+  c.categoryRemoved = false;
   removeFromSelection(g, cardId);
   g.mode = "stop";
-  if (c.category !== "") {
-    const matching = Object.keys(g.cards)
-      .filter(
-        (other) =>
-          other !== cardId &&
-          g.cards[other].zone === "discard" &&
-          g.cards[other].category === c.category,
-      )
-      .sort();
-    for (const other of matching) {
-      g.cards[other].zone = "deck";
-      g.cards[other].up = false;
-    }
-    redeal(g, rng);
-  } else if (slot != null) {
-    draw(g, slot, rng);
-  }
-  // Never leave a primary slot empty while the deck still has cards.
-  fillEmptyPrimarySlots(g, rng);
-  afterDiscard(g, cardId);
+  afterDiscard(g, cardId, rng);
   touch(g);
   return true;
 }
 
 /** Fill any empty primary slots (1–10) from the deck. */
 export function fillEmptyPrimarySlots(g: GameState, rng: Rng = Math.random) {
-  for (let i = 1; i <= 10; i++) {
-    if (!g.slots[i] && deckIds(g).length > 0) {
-      draw(g, i, rng);
+  refreshBoard(g, false, requiredFlipCount(g), rng);
+}
+
+export function isDeferred(g: GameState, cardId: string) {
+  const step = g.play?.sequence;
+  return Boolean(g.play?.deferredCards?.includes(cardId) ||
+    (step?.kind === "watch" && step.defer && step.seen.includes(cardId)));
+}
+
+export function requiredFlipCount(g: GameState) {
+  const step = g.play?.sequence;
+  return step?.kind === "watch" ? Math.max(0, step.need - step.seen.length) : 0;
+}
+
+export function faceDownCount(g: GameState) {
+  return Object.values(g.slots).filter((id) => id && !g.cards[id]?.up).length;
+}
+
+export function currentCardValue(g: GameState, card: CardInstance) {
+  const value = Number.isFinite(card.value) ? card.value : 0;
+  if (g.play?.zeroedCategories?.includes(card.id)) return 0;
+  if (card.enhanced && !card.negated && !isDeferred(g, card.id) && immediateRule(card)?.kind === "flipValue") {
+    return Math.min(value, 0);
+  }
+  return value;
+}
+
+export function refreshBoard(
+  g: GameState,
+  isRefreshingFacedown = false,
+  minFaceDown = requiredFlipCount(g),
+  rng: Rng = Math.random,
+): boolean {
+  if (g.ended) return false;
+  if (faceUpCount(g) + minFaceDown > 14) return checkAutoEnd(g, true);
+  const occupied = Object.keys(g.slots).filter((slot) => g.slots[Number(slot)]).map(Number);
+  const lastDealtSlot = Math.min(14, Math.max(10, g.play.lastDealtSpillSlot ?? 10, ...occupied));
+  if (isRefreshingFacedown) {
+    for (const id of Object.values(g.slots)) {
+      if (id && !g.cards[id]?.up) move(g, id, "deck");
     }
   }
+  if (deckIds(g).length <= 20) {
+    for (const card of Object.values(g.cards)) {
+      if (card.zone === "discard" && !card.category) card.zone = "deck";
+    }
+  }
+  for (let slot = 1; slot <= lastDealtSlot; slot++) {
+    if (!g.slots[slot] && !draw(g, slot, rng)) break;
+  }
+  let remaining = minFaceDown - faceDownCount(g);
+  for (let slot = lastDealtSlot + 1; slot <= 14 && remaining > 0; slot++) {
+    if (g.slots[slot]) continue;
+    if (!draw(g, slot, rng)) break;
+    remaining--;
+  }
+  g.exhausted = deckIds(g).length === 0;
+  refreshCategoryValues(g);
+  touch(g);
+  return !g.ended;
+}
+
+export function checkCategories(g: GameState, rng: Rng = Math.random) {
+  if (g.ended) return false;
+  const blocked = new Set<string>();
+  if (g.autoDiscard && !g.play?.suspendCategories) {
+    for (const id of Object.values(g.slots)) {
+      const card = id && g.cards[id];
+      if (card?.up && card.category && !isDeferred(g, id)) blocked.add(card.category);
+    }
+  }
+  let returned = false;
+  for (const card of Object.values(g.cards)) {
+    if (card.categoryRemoved && !blocked.has(card.category)) {
+      card.zone = "deck";
+      card.categoryRemoved = false;
+      returned = true;
+    }
+  }
+  for (const card of Object.values(g.cards)) {
+    if (blocked.has(card.category) && (card.zone === "deck" || (card.zone === "slot" && !card.up))) {
+      move(g, card.id, "discard");
+      card.categoryRemoved = true;
+    }
+  }
+  return refreshBoard(g, returned, requiredFlipCount(g), rng);
 }
 
 /** @deprecated use discardCard */
@@ -462,10 +506,16 @@ export function selectCard(g: GameState, id: string | null) {
  * Off path clears only — does not pass enhancement to another card.
  */
 export function toggleEnhance(g: GameState, cardId: string): boolean {
+  return enhanceCard(g, cardId, true);
+}
+
+export function enhanceCard(g: GameState, cardId: string, isReversing = false, rng: Rng = Math.random): boolean {
   const c = g.cards[cardId];
-  if (!c || c.zone !== "slot" || !c.up) return false;
+  if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
+  if (c.enhanced && !isReversing) return true;
   c.enhanced = !c.enhanced;
-  if (c.enhanced) afterEnhance(g, cardId, g.catalog || [], Math.random);
+  recordCardMotion(g, "change", cardId);
+  afterEnhance(g, cardId, g.catalog || [], rng);
   touch(g);
   return true;
 }
@@ -475,13 +525,16 @@ export function toggleNegate(
   cardId: string,
   rng: Rng = Math.random,
 ): boolean {
+  return negateCard(g, cardId, true, rng);
+}
+
+export function negateCard(g: GameState, cardId: string, isReversing = false, rng: Rng = Math.random): boolean {
   const c = g.cards[cardId];
-  if (!c || c.zone !== "slot" || !c.up) return false;
-  const next = !c.negated;
-  if (next && c.enhanced) passEnhancement(g, cardId, rng);
-  c.negated = next;
-  if (next && (c.index === 9 || g.play?.marginCap === 0)) g.play.marginCap = null;
-  afterNegate(g, cardId, g.catalog || []);
+  if (g.ended || !c || c.zone !== "slot" || !c.up) return false;
+  if (c.negated && !isReversing) return true;
+  c.negated = !c.negated;
+  recordCardMotion(g, "change", cardId);
+  afterNegate(g, cardId, g.catalog || [], rng);
   touch(g);
   return true;
 }
@@ -521,6 +574,18 @@ export function setCardValue(
     c.value = value;
     c.revalued = true;
   }
+  recordCardMotion(g, "change", cardId);
+  touch(g);
+  return true;
+}
+
+export function revalueCard(g: GameState, cardId: string, value: number | null): boolean {
+  const card = g.cards[cardId];
+  if (g.ended || !card || card.zone !== "slot" || !card.up ||
+      (value !== null && !Number.isFinite(value))) return false;
+  card.revalued = value !== null || card.printedValue === "X";
+  card.value = value ?? (card.printedValue === "X" ? 0 : card.printedValue);
+  recordCardMotion(g, "change", cardId);
   touch(g);
   return true;
 }
@@ -551,15 +616,26 @@ export function requestStop(g: GameState) {
 }
 
 export function confirmEnd(g: GameState): PublicTotals {
-  if (g.projects?.length && g.play?.queue) {
-    g.projects = applyProjectEffects(g.projects, g.play.queue);
-  }
+  if (g.ended) return totals(g);
   const t = totals(g);
   g.ended = true;
   g.mode = "ended";
   g.finalTotal = t.complicationsTotal;
   g.selectedIds = [];
   g.highlightId = null;
+  if (g.play) {
+    const step = g.play.sequence;
+    if (step?.kind === "watch" && step.defer) {
+      g.play.deferredCards = [...new Set([...(g.play.deferredCards ?? []), ...step.seen])];
+    }
+    g.play.sequence = null;
+    g.play.prompt = null;
+    g.play.pendingResolutions = [];
+    g.play.suspendedSequences = [];
+    g.play.deferActive = false;
+    g.play.spotlight = [];
+    g.play.locks = { endGame: false, flip: false };
+  }
   touch(g);
   return t;
 }
@@ -581,7 +657,7 @@ export function resumePlay(g: GameState) {
 
 export function faceUpCount(g: GameState): number {
   let n = 0;
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 14; i++) {
     const id = g.slots[i];
     if (id && g.cards[id].up) n++;
   }
@@ -589,11 +665,36 @@ export function faceUpCount(g: GameState): number {
 }
 
 /** After tenth face-up card, game must end. */
-export function maybeAutoEnd(g: GameState) {
-  if (g.play?.locks.endGame) return;
-  if (!g.ended && faceUpCount(g) >= 10) {
+export function checkAutoEnd(g: GameState, isForcing = false): boolean {
+  if (g.ended) return false;
+  const play = g.play;
+  const settling = play?.sequence || play?.prompt || play?.locks.endGame || play?.deferActive ||
+    play?.deferredCards?.length || play?.pendingResolutions?.length || play?.suspendedSequences?.length;
+  if (isForcing || (!settling && faceUpCount(g) >= 10)) {
     confirmEnd(g);
   }
+  return !g.ended;
+}
+
+export const maybeAutoEnd = checkAutoEnd;
+
+export function publicCard(g: GameState, slot: number) {
+  const card = g.cards[g.slots[slot]];
+  if (!card) return null;
+  const up = card.up;
+  const value = up ? currentCardValue(g, card) : 0;
+  return {
+    slot, id: card.publicId, up,
+    index: up ? card.index : 0,
+    name: up ? card.name : "",
+    category: up ? card.category : "",
+    value,
+    printedValue: (up ? card.printedValue : 0) as number | "X",
+    enhanced: up && card.enhanced,
+    negated: up && card.negated,
+    revalued: up && (card.revalued || value !== card.value),
+    imageStem: up ? card.imageStem : "",
+  };
 }
 
 export function publicView(g: GameState) {
@@ -614,69 +715,17 @@ export function publicView(g: GameState) {
     ended: g.ended,
     finalTotal: g.finalTotal,
     totals: t,
-    queue: g.play?.queue || [],
+    queue: (g.play?.queue ?? []).map(({ effectData: _private, postGame: _postGame, ...entry }) => entry),
     prompt: g.play?.prompt || null,
     locks: g.play?.locks || { endGame: false, flip: false },
     spotlight: g.play?.spotlight || [],
-    storytellerPrompts: g.play?.storytellerPrompts || [],
+    flipSource: toPublicCardId(g, g.play?.sequence?.sourceId || null),
+    requiredFlips: !g.ended ? requiredFlipCount(g) : 0,
     deckCount: deckIds(g).length,
     discardCount: Object.values(g.cards).filter((c) => c.zone === "discard")
       .length,
-    tempSlots: Array.from({ length: 4 }, (_, i) => {
-      const id = g.slots[i + 11];
-      if (!id) return null;
-      const c = g.cards[id];
-      return {
-        slot: i + 11,
-        id: c.publicId,
-        up: c.up,
-        index: c.up ? c.index : 0,
-        name: c.up ? c.name : "",
-        category: c.up ? c.category : "",
-        value: c.up ? c.value : 0,
-        printedValue: (c.up ? c.printedValue : 0) as number | "X",
-        enhanced: c.up && c.enhanced,
-        negated: c.up && c.negated,
-        revalued: c.up && c.revalued,
-        imageStem: c.up ? c.imageStem : "",
-      };
-    }),
-    slots: Array.from({ length: 10 }, (_, i) => {
-      const id = g.slots[i + 1];
-      if (!id) return null;
-      const c = g.cards[id];
-      // Face-down: no name / stem / index / value — HTML and network must not leak the face.
-      if (!c.up) {
-        return {
-          slot: i + 1,
-          id: c.publicId,
-          up: false,
-          index: 0,
-          name: "",
-          category: "",
-          value: 0,
-          printedValue: 0 as number | "X",
-          enhanced: false,
-          negated: false,
-          revalued: false,
-          imageStem: "",
-        };
-      }
-      return {
-        slot: i + 1,
-        id: c.publicId,
-        up: true,
-        index: c.index,
-        name: c.name,
-        category: c.category,
-        value: c.value,
-        printedValue: c.printedValue,
-        enhanced: c.enhanced,
-        negated: c.negated,
-        revalued: c.revalued,
-        imageStem: c.imageStem,
-      };
-    }),
+    tempSlots: Array.from({ length: 4 }, (_, i) => publicCard(g, i + 11)),
+    slots: Array.from({ length: 10 }, (_, i) => publicCard(g, i + 1)),
     createdAt: g.createdAt,
     updatedAt: g.updatedAt,
   };

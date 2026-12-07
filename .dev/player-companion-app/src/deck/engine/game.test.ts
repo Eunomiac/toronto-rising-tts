@@ -183,7 +183,7 @@ describe("totals", () => {
 });
 
 describe("enhance / negate / discard", () => {
-  it("passes enhancement when negated", () => {
+  it("retains enhancement through negation without enhancing another card", () => {
     const g = createGame(target, catalog, seqRng([0, 0, 0, 0]));
     const a = Object.values(g.cards).find((c) => c.index === 40)!;
     const b = Object.values(g.cards).find(
@@ -204,8 +204,11 @@ describe("enhance / negate / discard", () => {
     g.mode = "select";
     toggleNegate(g, a.id, () => 0);
     expect(a.negated).toBe(true);
-    expect(a.enhanced).toBe(false);
-    expect(b.enhanced).toBe(true);
+    expect(a.enhanced).toBe(true);
+    expect(b.enhanced).toBe(false);
+    expect(g.enhanceNext).toBe(false);
+    toggleNegate(g, a.id, () => 0);
+    expect(a).toMatchObject({ enhanced: true, negated: false });
   });
 
   it("discard replaces the slot", () => {

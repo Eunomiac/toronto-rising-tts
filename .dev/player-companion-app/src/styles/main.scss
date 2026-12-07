@@ -10,6 +10,10 @@ $mobile-portrait: '(orientation: portrait) and (max-width: #{$mobile-max-width})
 $mobile-landscape: '(orientation: landscape) and (max-width: #{$mobile-max-width})';
 $desktop-viewport: '(min-width: #{$mobile-max-width})';
 
+:root {
+  --modal-row-gap: 0.25rem;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -48,7 +52,7 @@ input,
 select,
 .maplibregl-ctrl button {
   &:focus-visible {
-    outline: 3px solid $blood-bright;
+    outline: 2px solid #dbc772;
     outline-offset: 3px;
   }
 }

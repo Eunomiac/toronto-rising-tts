@@ -19,7 +19,7 @@ Verification:
 - Dashboard Playwright assign smoke (drop → confirm → Unassign)
 - After inject: File → Load `TS_Save_230`; five HiddenObject NPC sheets at Y −200 follow seat moves
 
-Status: in progress (foundations)
+Status: world swap shipped, pending Save & Play. Memoriam roster-drop and map-pin last-seen are still open.
 
 ---
 
@@ -71,6 +71,7 @@ Assignments are **per-scene** (and Memoriam payload). They do not survive a norm
 - Scene switch (non-fork)
 - Memoriam exit
 - Dashboard **Unassign** on the NPC tracker popup when that NPC is played by a PC
+- **Themselves** on that PC's live Scenes seat (same `clearPlayAsNpc` command)
 
 ## Map pins
 
@@ -111,6 +112,8 @@ Same park protocol as an unoccupied pile for these objects only:
 - Any other `<Color>Object` not listed under Keep
 
 Frozen role lists for tests: `.tools/pc-as-npc/selective-hide.json`.
+
+Live apply is `core/pc_as_npc.ttslua` (`O.hideObject` / `O.restoreObject` only). The dashboard runs `.tools/pc-as-npc/fill.js` and sends the element map with the assign, and again when a scene that already has the assignment is played. The real PC `characterKey` is not changed.
 
 ### Show
 

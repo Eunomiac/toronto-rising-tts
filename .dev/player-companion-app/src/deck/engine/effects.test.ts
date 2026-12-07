@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { confirmEnd, createGame, reveal, toggleEnhance, toggleNegate } from "./game";
-import { answerPlayerPrompt, applyProjectEffects } from "./effects";
+import { checkAutoEnd, checkCategories, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
+import { answerPlayerPrompt, restoreQueuedStakeEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
+import catalogFile from "../../../public/data/catalog.json";
+import { immediateRule } from "./cardRules";
+import { queueFace } from "./queueRules";
+import { prepareQueuedResolution } from "./queuedResolution";
+import { recordDeckMove } from "./motionSteps";
+import { deckNoticeDrafts } from "../../../worker/storytellerNotices";
+
+it("defines explicit resolution rules for every card in the Companion catalog", () => {
+  const missing = catalogFile.cards.filter((definition) => !immediateRule(definition) &&
+    !(queueFace(definition.name, "base") && queueFace(definition.name, "enhanced")));
+  expect(missing.map(({ name }) => name)).toEqual([]);
+});
 
 const rolls = {
   standard: true,
@@ -26,18 +38,6 @@ const pride = card({
   index: 1,
   name: "A Matter of Pride",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["queueTracker"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: '"A Matter of Pride: Aggravated WP Damage" | Deal one point of aggravated Willpower damage.',
-    baseBroadcast: '"A Matter of Pride: Lord Lucien suffers one point of aggravated Willpower damage."',
-    enhancedQueued: '"A Matter of Pride (Enhanced): Aggravated WP Damage" | Deal two points.',
-    enhancedBroadcast: '"A Matter of Pride (Enhanced): Lord Lucien suffers two points of aggravated Willpower damage."',
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const filler = card({ index: 40, name: "Powderkeg", rarity: "Very Common" });
@@ -46,18 +46,6 @@ const doom = card({
   index: 28,
   name: "Impending Doom",
   rarity: "Rare",
-  automation: {
-    helpers: ["cloneRares"],
-    isImmediate: true,
-    baseImmediate: "Add two copies of each Rare, then redeal face-down cards.",
-    enhancedImmediate: "Add two more copies of each Rare, then redeal face-down cards.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const target: TargetRoll = {
@@ -78,24 +66,77 @@ function place(g: ReturnType<typeof createGame>, index: number) {
 }
 
 describe("queued effects", () => {
+  it("queues owner and coterie-mate stake for both faces without applying it during play", () => {
+    const red = card({ index: 30, name: "In the Red", rarity: "Common" });
+    const bind = card({ index: 29, name: "In A Bind", rarity: "Common" });
+    const g = createGame({ ...target, rollType: "launch" }, [red, bind], () => 0);
+    g.projects = [{
+      id: "p1", title: "Watch", current: true, ownerKey: "lordLucien", die: 5, dieMod: 0,
+      incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const redInstance = place(g, red.index);
+    expect(prepareQueuedResolution(g, redInstance, undefined, () => 0).entry?.postGame).toEqual({
+      project: { id: "p1", op: "addStake", additions: { lordLucien: 1 } }, notice: undefined,
+    });
+    redInstance.enhanced = true;
+    expect(prepareQueuedResolution(g, redInstance, undefined, () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { lordLucien: 2 },
+    });
+    const bindInstance = place(g, bind.index);
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { rashid: 1 },
+    });
+    bindInstance.enhanced = true;
+    const pending = prepareQueuedResolution(g, bindInstance, undefined, () => 0);
+    expect(pending.prompt?.options).toHaveLength(10);
+    expect(pending.entry?.postGame).toBeUndefined();
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { rashid: 2 },
+    });
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid+aishe"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { aishe: 1, rashid: 1 },
+    });
+    expect(prepareQueuedResolution(g, bindInstance, ["lordLucien"], () => 0).entry?.postGame?.project).toBeUndefined();
+  });
+
+  it("reopens a saved manual stake notice as a choice in an in-progress Project deck", () => {
+    const definition = card({ index: 29, name: "In A Bind", rarity: "Common" });
+    const g = createGame({ ...target, rollType: "launch" }, [definition, filler], () => 0);
+    g.projects = [{
+      id: "p1", title: "Watch", current: true, die: 5, dieMod: 0, incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const instance = place(g, definition.index);
+    instance.up = instance.enhanced = true;
+    g.play.queue = [{ id: instance.publicId, isProjectEffect: false, styles: ["enhanced"],
+      listDisplay: "Other Coterie-Mates Must Stake Two Advantages", helper: "queueNote",
+      postGame: { notice: "Record the two-Advantage stake requirement for other coterie-mates." },
+    }];
+    expect(restoreQueuedStakeEffects(g)).toBe(true);
+    expect(restoreQueuedStakeEffects(g)).toBe(false);
+    expect(g.play.prompt?.options.some(({ id }) => id === "rashid")).toBe(true);
+    answerPlayerPrompt(g, "rashid");
+    expect(g.play.queue[0]?.postGame?.project).toMatchObject({ id: "p1", additions: { rashid: 2 } });
+  });
+
   it("registers, replaces, and clears a line without dropping the card value", () => {
     const g = createGame(target, [filler, pride], () => 0);
     const card = place(g, 1);
     reveal(g, card.publicId, g.catalog || []);
     expect(g.play.queue).toHaveLength(1);
-    expect(g.play.queue[0].listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
+    expect(g.play.queue[0].listDisplay).toBe("Suffer Aggravated Willpower Damage");
     expect(g.play.queue[0].broadcastMsg).toMatch(/one point/);
     card.enhanced = true;
     toggleEnhance(g, card.id);
     toggleEnhance(g, card.id);
     expect(g.play.queue).toHaveLength(1);
-    expect(g.play.queue[0].listDisplay).toMatch(/Enhanced/);
+    expect(g.play.queue[0].styles).toContain("enhanced");
     expect(g.play.queue[0].broadcastMsg).toMatch(/two points/);
     const value = card.value;
     toggleNegate(g, card.id);
     expect(card.value).toBe(value);
-    expect(g.play.queue[0].broadcastMsg).toBe("");
-    expect(g.play.queue[0].styles).toContain("negated");
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, card.id);
+    expect(g.play.queue[0]?.styles).toContain("enhanced");
   });
 });
 
@@ -132,76 +173,11 @@ describe("Impending Doom", () => {
   });
 });
 
-describe("project effects", () => {
-  it("steps the increment and records a rush without moving that project", () => {
-    const projects = [
-      { id: "p", title: "Watch", die: 8, dieMod: 0, incrementNum: 1, incrementUnit: "Weeks" },
-    ];
-    const next = applyProjectEffects(projects, [
-      {
-        id: "a",
-        isProjectEffect: true,
-        styles: ["base"],
-        listDisplay: "Breakthrough",
-        helper: "queueProjectMod",
-        effectData: { projectId: "p", op: "stepUnit" },
-      },
-      {
-        id: "b",
-        isProjectEffect: true,
-        styles: ["enhanced"],
-        listDisplay: "Crisis",
-        helper: "queueRush",
-        effectData: { projectId: "p" },
-      },
-    ]);
-    expect(next[0].incrementUnit).toBe("Days");
-    expect(next[0].die).toBe(8);
-    expect(projects[0].incrementUnit).toBe("Weeks");
-  });
-
-  it("applies project changes when the deck ends", () => {
-    const g = createGame(target, [filler, pride], () => 0);
-    g.projects = [{ id: "p", title: "Watch", die: 4, dieMod: 0, incrementNum: 1, incrementUnit: "Days" }];
-    g.play.queue = [
-      {
-        id: "x",
-        isProjectEffect: true,
-        styles: ["base"],
-        listDisplay: "halve",
-        helper: "queueProjectMod",
-        effectData: { projectId: "p", op: "halve" },
-      },
-    ];
-    confirmEnd(g);
-    expect(g.projects[0].die).toBe(2);
-  });
-});
-
-const faithText = `• LOCK UNTIL RESOLVED: "End Game"
-• DEFER UNTIL RESOLVED: All effects of newly-flipped cards.
-• If this card is revealed in Slot #11 or Slot #12, end the game immediately.
-• If this is the tenth Complication flipped, deal a face-down Complication into Slot #11.
-• When the player flips their next card, prompt them with the option to discard it.
-• If there are ten or more Complications face-up on the board, end the game immediately.`;
-
 const faith = card({
   index: 18,
   name: "Faith",
   rarity: "Common",
   value: 0,
-  automation: {
-    helpers: ["endGame", "forceAvailableCard", "lock", "defer", "promptOnFlip", "discardCard", "enhanceCard", "unlock", "unDefer"],
-    isImmediate: true,
-    baseImmediate: faithText,
-    enhancedImmediate: "• If the player chose to keep the card, Enhance it.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const buzz = card({
@@ -209,18 +185,313 @@ const buzz = card({
   name: "Buzzkill",
   rarity: "Common",
   value: 0,
-  automation: {
-    helpers: ["capMargin", "endGame"],
-    isImmediate: true,
-    baseImmediate: "Cap the adjusted margin of the Deck of Complications game to a maximum of +0.",
-    enhancedImmediate: "Cap the adjusted margin to a maximum of +0 AND immediately end the Deck of Complications game.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
+});
+
+const ruleOfThree = card({
+  ...faith, index: 60, name: "The Rule of Three",
+});
+
+function putInSlot(g: ReturnType<typeof createGame>, index: number, slot: number) {
+  const next = Object.values(g.cards).find((candidate) => candidate.index === index && candidate.zone === "deck")!;
+  expect(next).toBeDefined();
+  const previous = g.slots[slot];
+  if (previous) g.cards[previous].zone = "deck";
+  g.slots[slot] = next.id;
+  next.zone = "slot";
+  return next;
+}
+
+describe("revised immediate card rules", () => {
+  const tunnel = card({ index: 63, name: "Tunnel Vision", rarity: "Rare" });
+  const low = card({ index: 200, name: "Low value", value: 2, rarity: "Very Common" });
+  const high = card({ index: 201, name: "High value", value: 5, rarity: "Very Common" });
+
+  it("applies Tunnel Vision to both targets and reverses only the Enhanced revalue", () => {
+    const g = createGame(target, [tunnel, low, high], () => 0);
+    const random = putInSlot(g, low.index, 1);
+    const highest = putInSlot(g, high.index, 2);
+    const source = putInSlot(g, tunnel.index, 3);
+    reveal(g, random.publicId, g.catalog!);
+    reveal(g, highest.publicId, g.catalog!);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, g.catalog!, () => 0);
+    expect([random.value, highest.value]).toEqual([0, 0]);
+    toggleEnhance(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 5]);
+    toggleNegate(g, source.id);
+    expect([random.value, highest.value]).toEqual([2, 5]);
+    toggleNegate(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 5]);
+    toggleEnhance(g, source.id);
+    expect([random.value, highest.value]).toEqual([0, 0]);
+  });
+
+  it.each([false, true])("discards Reverie on resolution with enhanced = %s", (enhanced) => {
+    const reverie = card({ index: 46, name: "Reverie", rarity: "Rare" });
+    const g = createGame(target, [reverie, low, high, { ...low, index: 202 }], () => 0);
+    const source = putInSlot(g, reverie.index, 1);
+    g.enhanceNext = enhanced;
+    reveal(g, source.publicId, g.catalog!);
+    expect(source.zone).toBe("discard");
+    expect(g.slots[1]).not.toBe(source.id);
+    expect(g.play.queue).toEqual([]);
+  });
+
+  it.each([false, true])("uses the negated card’s Value to filter Triage with enhanced = %s", (enhanced) => {
+    const triage = card({ index: 62, name: "Triage", rarity: "Rare" });
+    const catalog = [triage, low, high];
+    const g = createGame(target, catalog, () => 0);
+    const tooLow = putInSlot(g, low.index, 1);
+    const negated = putInSlot(g, high.index, 2);
+    const same = putInSlot(g, high.index, 3);
+    const eligible = putInSlot(g, high.index, 4);
+    const source = putInSlot(g, triage.index, 5);
+    reveal(g, tooLow.publicId, catalog);
+    reveal(g, negated.publicId, catalog);
+    reveal(g, same.publicId, catalog);
+    reveal(g, eligible.publicId, catalog);
+    expect(revalueCard(g, negated.id, 4)).toBe(true);
+    expect(revalueCard(g, same.id, 4)).toBe(true);
+    g.enhanceNext = enhanced;
+    reveal(g, source.publicId, catalog);
+    expect(g.play.prompt?.subtext).toBe("to negate its effects.");
+    expect(answerPlayerPrompt(g, negated.publicId)).toBe(true);
+    expect(g.play.prompt?.options.map(({ id }) => id)).toEqual([negated.publicId, same.publicId, eligible.publicId]);
+    expect(g.play.prompt?.subtext).toContain("Value must be at least 4");
+    expect(answerPlayerPrompt(g, tooLow.publicId)).toBe(false);
+    expect(answerPlayerPrompt(g, eligible.publicId)).toBe(true);
+    expect(eligible.value).toBe(0);
+    expect(eligible.enhanced).toBe(enhanced);
+  });
+
+  it("adds the Enhanced effect to a saved Tunnel Vision replay without replaying it again", () => {
+    const unfinished = card({ index: 65, name: "Unfinished Business", rarity: "Rare" });
+    const catalog = [tunnel, low, high, unfinished];
+    const g = createGame(target, catalog, () => 0);
+    const random = putInSlot(g, low.index, 1);
+    const highest = putInSlot(g, high.index, 2);
+    const original = putInSlot(g, tunnel.index, 3);
+    const source = putInSlot(g, unfinished.index, 4);
+    for (const played of [random, highest, original, source]) {
+      expect(reveal(g, played.publicId, catalog, () => 0).ok).toBe(true);
+    }
+    expect(answerPlayerPrompt(g, original.publicId, () => 0)).toBe(true);
+    const replay = Object.values(g.play.replays ?? {})[0]!;
+    expect(replay.effect.version).toBe("base");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base"]);
+
+    const upgrade = recordDeckMove(g, () => toggleEnhance(g, source.id));
+    expect(Object.values(g.play.replays ?? {})).toEqual([replay]);
+    expect(upgrade.steps.some((step) => step.kind === "flash")).toBe(false);
+    expect(replay.effect.version).toBe("enhanced");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base", "enhanced"]);
+
+    toggleEnhance(g, source.id);
+    expect(replay.effect.version).toBe("base");
+    expect(replay.effect.contributions?.map(({ version }) => version)).toEqual(["base"]);
+    expect(highest.value).toBe(5);
+  });
+});
+
+describe("revised queued effects", () => {
+  const plain = card({ index: 200, name: "Plain card", rarity: "Very Common" });
+
+  it("queues a timed suppression when Prolonged Absence chooses a Minor benefit", () => {
+    const source = card({ index: 42, name: "Prolonged Absence", rarity: "Rare" });
+    const g = createGame(target, [plain, source], () => 0);
+    g.sheet = { status: [], convictions: [], tenets: [], disciplines: [], sessionNum: 5,
+      domainBenefits: [{ id: "Parkdale", label: "Parkdale", tier: "minor" }] };
+    reveal(g, place(g, source.index).publicId, g.catalog!);
+    expect(g.play.queue[0]).toMatchObject({
+      helper: "queueConditions",
+      broadcastMsg: "Lord Lucien's Domain Control benefit in Parkdale is suppressed until the end of Session Seven.",
+      effectData: { endsAtSession: 7, domainControl: { district: "Parkdale" } },
+    });
+  });
+
+  it("queues the Enhanced Willpower damage privately", () => {
+    const catalog = [plain, pride];
+    const g = createGame(target, catalog, () => 0);
+    const source = place(g, pride.index);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, catalog);
+    expect(g.play.queue[0]).toMatchObject({
+      helper: "queueTracker",
+      effectData: { tracker: "willpower", amount: 2, damageType: "aggravated" },
+    });
+    expect(publicView(g).queue[0]).not.toHaveProperty("effectData");
+  });
+
+  it("reuses Crisis Management's chosen Project across enhancement and negation", () => {
+    const crisis = card({ index: 14, name: "Crisis Management", rarity: "Rare" });
+    const catalog = [plain, crisis];
+    const g = createGame(target, catalog, () => 0);
+    g.projects = ["first", "second"].map((id) => ({
+      id, title: id, owner: "Rashid", die: 5, dieMod: 0, incrementNum: 1, incrementUnit: "Days",
+    }));
+    const source = place(g, crisis.index);
+    reveal(g, source.publicId, catalog);
+    expect(answerPlayerPrompt(g, "second")).toBe(true);
+    expect(g.play.queue[0]?.postGame).toMatchObject({
+      project: { id: "second", op: "halveDie" },
+      notice: expect.stringContaining("'second'"),
+    });
+    toggleEnhance(g, source.id);
+    expect(g.play.queue[0]?.postGame?.project).toBeUndefined();
+    expect(g.play.queue[0]?.postGame?.notice).toContain("'second'");
+    toggleNegate(g, source.id);
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, source.id);
+    expect(g.play.prompt).toBeNull();
+    expect(g.play.queue[0]?.postGame?.notice).toContain("'second'");
+  });
+
+  it("reverses a repeated effect independently from the original after a save and reload", () => {
+    const unfinished = card({ index: 65, name: "Unfinished Business", rarity: "Rare" });
+    const catalog = [plain, pride, unfinished];
+    let g = createGame(target, catalog, () => 0.4);
+    const original = place(g, pride.index);
+    const repeat = putInSlot(g, unfinished.index, 2);
+    reveal(g, original.publicId, catalog);
+    reveal(g, repeat.publicId, catalog);
+    expect(answerPlayerPrompt(g, original.publicId)).toBe(true);
+    expect(g.play.queue.map((entry) => entry.effectData?.amount)).toEqual([1, 1]);
+    g = JSON.parse(JSON.stringify(g)) as typeof g;
+    toggleNegate(g, repeat.id);
+    expect(g.play.queue.map((entry) => entry.id)).toEqual([original.publicId]);
+    toggleNegate(g, repeat.id);
+    expect(g.play.queue.map((entry) => entry.effectData?.amount)).toEqual([1, 1]);
+  });
+});
+
+describe("board refresh and automatic sealing", () => {
+  const plainCards = [10, 11, 12, 13].map((index) => card({ index, name: "Plain card", rarity: "Very Common" }));
+
+  it("presents a Powderkeg flip on its base face before the enhancement, with both card slots identified", () => {
+    const catalog = [...plainCards, filler, pride];
+    const g = createGame(target, catalog, () => 0);
+    const source = putInSlot(g, filler.index, 1);
+    const targetCard = putInSlot(g, pride.index, 2);
+    reveal(g, source.publicId, catalog);
+    const { steps } = recordDeckMove(g, () => reveal(g, targetCard.publicId, catalog));
+    expect(steps).toMatchObject([
+      { kind: "reveal", card: { slot: 2, up: true, enhanced: false } },
+      { kind: "change", source: 1, card: { slot: 2, up: true, enhanced: true } },
+    ]);
+  });
+
+  it("deals only the needed ghost slots and keeps those slots in board refreshes", () => {
+    const g = createGame(target, plainCards, () => 0);
+    expect(g.slots[11]).toBeUndefined();
+    refreshBoard(g, false, 11, () => 0);
+    expect(g.slots[11]).toBeDefined();
+    expect(g.slots[12]).toBeUndefined();
+    refreshBoard(g, true, 0, () => 0);
+    expect(g.slots[11]).toBeDefined();
+    expect(g.slots[12]).toBeUndefined();
+  });
+
+  it("waits for the tenth card's required flips and resolves only the survivor", () => {
+    const g = createGame(target, [...plainCards, pride, ruleOfThree], () => 0.25);
+    for (let slot = 1; slot <= 9; slot++) g.cards[g.slots[slot]!].up = true;
+    const source = putInSlot(g, 60, 10);
+    expect(reveal(g, source.publicId, g.catalog!, () => 0.5).ok).toBe(true);
+    expect(checkAutoEnd(g)).toBe(true);
+    expect([11, 12, 13].every((slot) => g.slots[slot])).toBe(true);
+    expect(g.slots[14]).toBeUndefined();
+    const survivor = putInSlot(g, 1, 13);
+    const initial = totals(g);
+    const flipIds = [11, 12, 13].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of flipIds) expect(reveal(g, id, g.catalog!, () => 0).ok).toBe(true);
+    expect(g.play.prompt?.selectCount).toBe(2);
+    expect(totals(g)).toEqual(initial);
+    expect(g.play.queue).toHaveLength(0);
+    expect(g.ended).toBe(false);
+    const { result, steps } = recordDeckMove(g, () => answerPlayerPrompt(g, flipIds.slice(0, 2).join("\n"), () => 0));
+    expect(result).toBe(true);
+    const discards = steps.flatMap((step) => step.kind === "discard" ? [step.slot] : []);
+    expect(discards).toEqual([11, 12]);
+    for (const slot of discards) {
+      expect(steps.findIndex((step) => step.kind === "deal" && step.cards.some((dealt) => dealt.slot === slot)))
+        .toBeGreaterThan(steps.findIndex((step) => step.kind === "discard" && step.slot === slot));
+    }
+    expect(survivor.enhanced).toBe(true);
+    expect(g.play.queue[0]?.styles).toContain("enhanced");
+    expect(g.ended).toBe(true);
+  });
+
+  it("seals immediately when an outstanding request would need slot 15", () => {
+    const g = createGame(target, [...plainCards, ruleOfThree], () => 0);
+    for (let slot = 1; slot <= 13; slot++) {
+      if (!g.slots[slot]) putInSlot(g, 11, slot);
+      g.cards[g.slots[slot]!].up = true;
+    }
+    const source = putInSlot(g, 60, 14);
+    expect(reveal(g, source.publicId, g.catalog!, () => 0).ok).toBe(true);
+    expect(g.ended).toBe(true);
+    expect(g.play.sequence).toBeNull();
+    expect(g.play.prompt).toBeNull();
+    expect(g.slots[15]).toBeUndefined();
+  });
+
+  it("settles an enhanced follow-up before treating ten face-up cards as a natural end", () => {
+    const g = createGame(target, [...plainCards, ruleOfThree], () => 0);
+    for (let slot = 1; slot <= 9; slot++) g.cards[g.slots[slot]!].up = true;
+    const source = putInSlot(g, 60, 10);
+    g.enhanceNext = true;
+    reveal(g, source.publicId, g.catalog!, () => 0);
+    const first = [11, 12, 13].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of first) reveal(g, id, g.catalog!, () => 0);
+    answerPlayerPrompt(g, first.slice(0, 2).join("\n"), () => 0);
+    expect(g.ended).toBe(false);
+    expect(g.play.sequence).toMatchObject({ kind: "watch", continuation: true, need: 2 });
+    const next = [11, 12].map((slot) => g.cards[g.slots[slot]!].publicId);
+    for (const id of next) reveal(g, id, g.catalog!, () => 0);
+    expect(g.ended).toBe(false);
+    answerPlayerPrompt(g, next[0]!, () => 0);
+    expect(g.ended).toBe(true);
+  });
+
+  it("recycles uncategorized discards at exactly 20 and retains categorized discards", () => {
+    const g = createGame(target, [...plainCards, pride, ruleOfThree], () => 0);
+    const deck = Object.values(g.cards).filter((c) => c.zone === "deck");
+    expect(deck.length).toBeGreaterThan(20);
+    for (const candidate of deck.slice(20)) {
+      candidate.zone = "discard";
+      candidate.category = "Consequence";
+    }
+    const uncategorized = deck.at(-1)!;
+    uncategorized.category = "";
+    refreshBoard(g, false, 0, () => 0);
+    expect(uncategorized.zone).toBe("deck");
+    expect(deck[20]?.zone).toBe("discard");
+  });
+
+  it("only returns category exclusions when a face-up category leaves the board", () => {
+    const g = createGame(target, [filler, pride, ruleOfThree], () => 0);
+    const category = "Consequence";
+    const active = g.cards[g.slots[1]!]!;
+    const excluded = g.cards[g.slots[2]!]!;
+    const explicitlyDiscarded = Object.values(g.cards).find((c) => c.zone === "deck")!;
+    for (const c of [active, excluded, explicitlyDiscarded]) c.category = category;
+    explicitlyDiscarded.zone = "discard";
+    active.up = true;
+    checkCategories(g, () => 0);
+    expect(excluded).toMatchObject({ zone: "discard", categoryRemoved: true });
+    discardCard(g, active.id, () => 0);
+    expect(excluded.zone).not.toBe("discard");
+    expect(explicitlyDiscarded.zone).toBe("discard");
+    expect(active.zone).toBe("discard");
+  });
+
+  it("clears an X card to an explicit zero overlay", () => {
+    const g = createGame(target, [filler, pride], () => 0);
+    const selected = g.cards[g.slots[1]!]!;
+    Object.assign(selected, { up: true, printedValue: "X" });
+    expect(revalueCard(g, selected.id, 2)).toBe(true);
+    expect(revalueCard(g, selected.id, null)).toBe(true);
+    expect(selected).toMatchObject({ value: 0, revalued: true });
+  });
 });
 
 const rocky = card({
@@ -228,18 +499,6 @@ const rocky = card({
   name: "Rocky Start",
   rarity: "Common",
   value: 1,
-  automation: {
-    helpers: ["discardCard", "revalueCard"],
-    isImmediate: true,
-    baseImmediate: "• If this is NOT the first Complication flipped by the player, immediately discard it.",
-    enhancedImmediate: "• Revalue this Complication to -4.",
-    baseQueued: "",
-    baseBroadcast: "",
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("instant cards", () => {
@@ -260,7 +519,7 @@ describe("instant cards", () => {
     expect(g.play.queue).toHaveLength(0);
     answerPlayerPrompt(g, "keep");
     expect(g.play.prompt).toBeNull();
-    expect(g.play.queue[0]?.listDisplay).toBe("A Matter of Pride: Aggravated WP Damage");
+    expect(g.play.queue[0]?.listDisplay).toBe("Suffer Aggravated Willpower Damage");
     expect(g.play.locks.endGame).toBe(false);
   });
 
@@ -273,7 +532,8 @@ describe("instant cards", () => {
   });
 
   it("discards Rocky Start when it is not the first card", () => {
-    const g = createGame(target, [filler, rocky], () => 0);
+    const spares = [90, 91].map((index) => ({ ...filler, index }));
+    const g = createGame(target, [filler, rocky, ...spares], () => 0);
     const first = place(g, 40);
     reveal(g, first.publicId, g.catalog || []);
     const second = Object.values(g.cards).find((c) => c.index === 48 && c.zone !== "discard");
@@ -281,7 +541,7 @@ describe("instant cards", () => {
     g.slots[2] = second!.id;
     second!.zone = "slot";
     second!.up = false;
-    reveal(g, second!.publicId, g.catalog || []);
+    reveal(g, second!.publicId, g.catalog || [], () => 0);
     expect(second!.zone).toBe("discard");
   });
 });
@@ -290,40 +550,12 @@ const breakthrough = card({
   index: 8,
   name: "Breakthrough",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getActiveProjects", "promptPlayer", "queueProjectMod"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `**IF there are no active PC Projects**
-(Queue nothing.)
-
-**ELSE**
-"Breakthrough: Accelerate PC Project" | <PLAYER PROMPT> "Choose a PC Project:" <BUTTON-ROW: Active PC Projects> <THEN> Reduce that Project's increment.`,
-    baseBroadcast: `"Breakthrough: <PC> advanced <PROJECT TITLE>."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const bus = card({
   index: 64,
   name: "Under the Bus",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getOtherPcs", "promptPlayer", "queueNote"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Under the Bus: Complication for a Coterie-Mate" | <PLAYER PROMPT:OTHER PC> "Choose another coterie-mate:" <BUTTON-ROW: Other PCs> <THEN> That coterie-mate draws a Complication.`,
-    baseBroadcast: `"Under the Bus: <OTHER PC> will draw a Complication."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("queue text", () => {
@@ -339,17 +571,23 @@ describe("queue text", () => {
     const g = createGame(target, [filler, bus], () => 0);
     const opened = place(g, 64);
     reveal(g, opened.publicId, g.catalog || []);
-    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus: Complication for a Coterie-Mate");
+    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus");
     expect(g.play.prompt?.input).toBe("select");
+    expect(g.play.prompt?.subtext).toBe("Their player draws and resolves a Complication with Value zero.");
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
       "Rashid",
       "Aishe",
       "Fomórach",
       "Black Caesar",
     ]);
-    answerPlayerPrompt(g, "Rashid");
-    expect(g.play.queue[0]?.broadcastMsg).toBe("Under the Bus: Rashid will draw a Complication.");
+    answerPlayerPrompt(g, "rashid");
+    expect(g.play.queue[0]?.broadcastMsg).toBe("Rashid will draw and resolve a zero-value Complication in Tabletop Simulator.");
+    expect(deckNoticeDrafts(g)[0]?.text).toBe("Have Rashid draw and resolve a zero-value Base Complication in Tabletop Simulator.");
     expect(g.play.prompt).toBeNull();
+
+    const oldEntry = g.play.queue[0]!;
+    oldEntry.postGame = { notice: "Have the selected coterie-mate draw and resolve a zero-value Base Complication." };
+    expect(deckNoticeDrafts(g)[0]?.text).toBe("Have Rashid draw and resolve a zero-value Base Complication.");
   });
 });
 
@@ -357,65 +595,18 @@ const guilt = card({
   index: 27,
   name: "Guilt By Association",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getStatusAdvantages", "promptPlayer", "queueConditions"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `**IF <PC> has no Status Advantages**
-(Queue nothing.)
-
-**IF one Status Advantage is strictly highest**
-"Guilt By Association: −1 Status" | Apply Base CONDITION to that Status Advantage.
-
-**IF several Status Advantages are tied for highest**
-"Guilt By Association: −1 Status" | <PLAYER PROMPT:STATUSFOCUS> "Which Status Advantage is reduced?" <BUTTON-ROW: <PC>'s tied Status Advantages> <THEN> Apply Base CONDITION to the chosen Advantage.`,
-    baseBroadcast: `**IF <PC> has no Status Advantages**
-(Broadcast nothing.)
-
-**ELSE**
-"Guilt By Association: <PC>'s Status (<STATUSFOCUS>) is reduced by one until the end of Session <SESSION NUM>."`,
-    enhancedQueued: "",
-    enhancedBroadcast: "",
-    baseMechanics: "StatMod:Status:<STATUSFOCUS>:-1",
-    enhancedMechanics: "StatMod:Status:<STATUSFOCUS>:-2",
-  },
 });
 
 const clay = card({
   index: 32,
   name: "Immortal Clay",
   rarity: "Rare",
-  automation: {
-    helpers: ["getConvictions", "getChronicleTenets", "promptPlayer"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Immortal Clay: Discard a Conviction" | <PLAYER PROMPT> "Choose a Conviction to discard:" <DROPDOWN: <PC>'s Convictions>`,
-    baseBroadcast: `"Immortal Clay: <PC> discards the Conviction <CONVICTION>."`,
-    enhancedQueued: `"Immortal Clay (Enhanced): Discard a Tenet" | <PLAYER PROMPT> "Choose a Chronicle Tenet to discard:" <DROPDOWN: Chronicle Tenets>`,
-    enhancedBroadcast: `"Immortal Clay (Enhanced): The Chronicle Tenet <TENET> is discarded."`,
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 const block = card({
   index: 36,
   name: "Mental Block",
   rarity: "Uncommon",
-  automation: {
-    helpers: ["getDisciplines", "promptPlayer"],
-    isImmediate: false,
-    baseImmediate: "",
-    enhancedImmediate: "",
-    baseQueued: `"Mental Block: Blocked Power" | <PLAYER PROMPT> "Choose a Discipline Power you cannot use:" <BUTTON-ROW: <PC>'s Discipline Powers>`,
-    baseBroadcast: "",
-    enhancedQueued: `"Mental Block (Enhanced): Blocked Discipline" | <PLAYER PROMPT> "Choose a Discipline you cannot use:" <BUTTON-ROW: <PC>'s Disciplines>`,
-    enhancedBroadcast: "",
-    baseMechanics: "",
-    enhancedMechanics: "",
-  },
 });
 
 describe("character lists", () => {
@@ -433,9 +624,9 @@ describe("character lists", () => {
     const opened = place(g, 27);
     reveal(g, opened.publicId, g.catalog || []);
     expect(g.play.prompt).toBeNull();
-    expect(g.play.queue[0]?.listDisplay).toBe("Guilt By Association: −1 Status");
+    expect(g.play.queue[0]?.listDisplay).toBe("−1 Status: Clan Malkavian");
     expect(g.play.queue[0]?.broadcastMsg).toBe(
-      "Guilt By Association: Lord Lucien's Status (Clan Malkavian) is reduced by one until the end of Session <SESSION NUM>.",
+      "Lord Lucien's Status (Clan Malkavian) is reduced by one until the end of the Session after next.",
     );
     expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Malkavian:-1");
   });
@@ -456,6 +647,11 @@ describe("character lists", () => {
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual(["Camarilla", "Clan Tremere"]);
     answerPlayerPrompt(g, "Clan Tremere");
     expect(g.play.queue[0]?.broadcastMsg).toContain("Status (Clan Tremere)");
+    expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Tremere:-1");
+    toggleNegate(g, opened.id);
+    expect(g.play.queue).toHaveLength(0);
+    toggleNegate(g, opened.id);
+    expect(g.play.prompt).toBeNull();
     expect(g.play.queue[0]?.effectData?.mechanics).toBe("StatMod:Status:Clan Tremere:-1");
   });
 

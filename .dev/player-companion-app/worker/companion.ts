@@ -1,26 +1,26 @@
 import { routePartykitRequest } from "partyserver";
 import pinWorker from "./index.js";
-import { handleChronicleRequest } from "./chronicleStore.js";
+import { handleChronicleRequest, readChronicle } from "./chronicleStore.js";
+import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
 import {
   buildDebugProjectFixtures,
   DEBUG_COMPLICATIONS_TITLE,
 } from "./projectDebugFixtures";
+import { withAutomaticLaunchStake } from "./projectStake";
 import {
-  addsDuplicateStakeAdvantage,
   approveComplete,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
   coerceLaunchOutcome,
-  coerceStakeRows,
+  DEFAULT_SESSION_CODE,
   emptyProjectDraft,
   isCharacterKey,
   mergeProjectDraft,
   normalizeSession,
   publicForRole,
   publicSessions,
-  stakeRequirementsMet,
   type LibraryViewer,
   type ProjectDraft,
   type SessionRecord,
@@ -60,7 +60,7 @@ function json(body: unknown, status = 200): Response {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers":
         "Content-Type, Authorization, x-host-secret, x-project-token, x-project-role",
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     },
   });
 }
@@ -98,6 +98,21 @@ export default {
 
     if (url.pathname === "/api/projects/debug-seed" && request.method === "POST") {
       return seedDebugProjects(request, env, url.origin);
+    }
+
+    const noticeMatch = url.pathname.match(/^\/api\/projects\/([^/]+)\/notices\/([^/]+)$/);
+    if (noticeMatch && request.method === "DELETE") {
+      const project = decodeURIComponent(noticeMatch[1] ?? "");
+      const noticeId = decodeURIComponent(noticeMatch[2] ?? "");
+      const session = await readRegistrySession(env, project);
+      if (!session || session.kind !== "project-launch") return json({ error: "Unknown project" }, 404);
+      const role = authorizeProject(request, session, env);
+      if (role !== "storyteller" && role !== "host") return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch("https://registry/delete-storyteller-notice", {
+        method: "POST",
+        body: JSON.stringify({ project, noticeId }),
+      });
+      return json(await response.json(), response.status);
     }
 
     const projectMatch = url.pathname.match(
@@ -159,11 +174,11 @@ export default {
       return json(await response.json(), response.status);
     }
 
-    const ack = url.pathname.match(/^\/api\/sessions\/([^/]+)\/(?:ack|discard)$/);
+    const ack = url.pathname.match(/^\/api\/sessions\/([^/]+)\/(ack|discard)$/);
     if (ack && request.method === "POST") {
       if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
       const response = await registry(env).fetch(
-        new Request("https://registry/remove", {
+        new Request(ack[2] === "ack" ? "https://registry/ack" : "https://registry/remove", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: decodeURIComponent(ack[1] ?? "") }),
@@ -388,6 +403,23 @@ async function writeRegistryPatch(
   return body.session ?? null;
 }
 
+async function writeProjectStake(
+  env: Env, sessionId: string, auth: NonNullable<ReturnType<typeof authorizeProject>>, origin: string,
+  update: { patch: Record<string, unknown> } | { launch: true },
+): Promise<Response> {
+  const response = await registry(env).fetch("https://registry/stake", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sessionId, ...update,
+      canAddNpc: auth === "storyteller" || auth === "host", canEditOwnerExtra: auth !== "contributor",
+    }),
+  });
+  if (!response.ok) return response;
+  const { session } = await response.json() as { session: SessionRecord };
+  return json({ session: publicAuthSession(session, auth), ...projectUrls(env.PUBLIC_ORIGIN || origin, session) });
+}
+
 function projectUrls(publicOrigin: string, session: SessionRecord) {
   const hub = `${publicOrigin}/projects?user=${session.charKey}`;
   return {
@@ -460,12 +492,13 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
   }
 
   const stToken = randomToken();
+  const chronicle = await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null;
   const fixtures = buildDebugProjectFixtures({
     stToken,
     nextId: () => randomToken().slice(0, 12),
     nextPlayerToken: () => randomToken(),
     nextObserverToken: () => randomToken(),
-  });
+  }, chronicle);
 
   const complications = fixtures.find(
     (row) => row.stage === "complications" && row.draft?.title === DEBUG_COMPLICATIONS_TITLE,
@@ -632,15 +665,8 @@ async function patchProjectSession(
   }
 
   const draft = session.draft ?? emptyProjectDraft("", session.charKey);
-  if (session.stage === "stake" && body.stakeRows !== undefined) {
-    const next = coerceStakeRows(body.stakeRows);
-    if (addsDuplicateStakeAdvantage(draft.stakeRows, next)) {
-      return json({ error: "An Advantage can only be staked once per project." }, 400);
-    }
-    const nextDraft = { ...draft, stakeRows: next };
-    const updated = await writeRegistryPatch(env, sessionId, { draft: nextDraft });
-    if (!updated) return json({ error: "Failed to update" }, 500);
-    return json({ session: publicAuthSession(updated, auth), ...projectUrls(env.PUBLIC_ORIGIN || origin, updated) });
+  if (session.stage === "stake" && (body.stakeRows !== undefined || body.latePc !== undefined || body.lateNpc !== undefined)) {
+    return writeProjectStake(env, sessionId, auth, origin, { patch: body });
   }
   if (auth === "player") {
     if (session.stage === "draft" || session.stage === "returned") {
@@ -779,7 +805,7 @@ async function projectAction(
     return respond({
       stage: "abandoned",
       status: "abandoned",
-      draft: { ...draft, launchOutcome: null },
+      draft: { ...draft, reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome, launchOutcome: null },
     });
   }
 
@@ -825,6 +851,8 @@ async function projectAction(
     // Clear the roll but keep any prior retryDifficultyBonus (do not increment).
     return respond({
       stage: "ready",
+      subject: { ...session.subject, margin: 0, result: undefined },
+      finalTotal: null,
       draft: { ...draft, launchOutcome: null },
     });
   }
@@ -846,7 +874,8 @@ async function projectAction(
     }
     const outcome = coerceLaunchOutcome(body.outcome);
     if (!outcome) return json({ error: "Invalid launch outcome" }, 400);
-    const nextDraft = { ...draft, launchOutcome: outcome };
+    const pool = draft.launchOutcome?.pool;
+    const nextDraft = { ...draft, launchOutcome: pool ? { ...outcome, pool } : outcome };
     if (typeof body.difficulty === "number" && Number.isFinite(body.difficulty)) {
       nextDraft.difficulty = Math.max(0, Math.floor(body.difficulty));
     }
@@ -878,6 +907,8 @@ async function projectAction(
     }
     return respond({
       stage: "ready",
+      subject: { ...session.subject, margin: 0, result: undefined },
+      finalTotal: null,
       draft: {
         ...draft,
         launchOutcome: null,
@@ -908,26 +939,23 @@ async function projectAction(
       margin,
       result: resultLabel || session.subject.result,
     };
+    const confirmedDraft = {
+      ...draft,
+      reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome,
+      launchOutcome: null,
+    };
+    const chronicle = subject.result === "Win"
+      ? await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null
+      : null;
     // Critical Win skips Stake and goes straight to Ongoing; Win goes to Stake.
-    if (/critical/i.test(resultLabel)) {
-      return respond({
-        stage: "ongoing",
-        status: "open",
-        subject,
-        finalTotal: margin,
-        draft: { ...draft, launchOutcome: null },
-      });
-    }
     return respond({
-      stage: "stake",
+      stage: /critical/i.test(resultLabel) ? "ongoing" : "stake",
       status: "open",
       subject,
       finalTotal: margin,
-      draft: {
-        ...draft,
-        launchOutcome: null,
-        stakeRows: draft.stakeRows ?? [],
-      },
+      draft: subject.result === "Win"
+        ? withAutomaticLaunchStake(confirmedDraft, session.charKey, margin, chronicle?.advantages)
+        : confirmedDraft,
     });
   }
 
@@ -938,14 +966,7 @@ async function projectAction(
     if (session.stage !== "stake") {
       return json({ error: "Launch only after Stake is complete" }, 400);
     }
-    const margin =
-      typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
-        ? session.finalTotal
-        : session.subject.margin || 0;
-    if (!stakeRequirementsMet(draft, margin)) {
-      return json({ error: "Stake requirements are not met yet" }, 400);
-    }
-    return respond({ stage: "ongoing", status: "open" });
+    return writeProjectStake(env, sessionId, auth, origin, { launch: true });
   }
 
   if (action === "complicate") {
@@ -953,7 +974,6 @@ async function projectAction(
     if (session.stage !== "ready" && session.stage !== "roll" && session.stage !== "outcome") {
       return json({ error: "Complicate only after a failed Launch roll" }, 400);
     }
-    // Clear pending Launch outcome once the project leaves the roll decision.
     let body: { resultLabel?: string; margin?: number } = {};
     try {
       body = (await request.json()) as { resultLabel?: string; margin?: number };

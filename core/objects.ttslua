@@ -1214,14 +1214,19 @@ function O.SetSignalFireState(color, state, duration)
     end
 
     if state == "off" then
-        local onPos = signalFireOnPositionForColor(color)
-        if onPos ~= nil then
-            return O.hideObject(fire, {
-                snapshotPosition = onPos,
-                refreshSnapshotPosition = true,
-            })
+        -- Remember the flame where it is showing. Figurine math is several units off the
+        -- pose the first click used, and the next show prefers this snapshot.
+        local live = copyPosition(fire.getPosition and fire.getPosition() or nil)
+        local showing = live ~= nil and not yLooksParked(live.y) and not O.isHiddenObject(fire)
+        if not showing then
+            return O.hideObject(fire)
         end
-        return O.hideObject(fire)
+        local onY = signalFireThresholdY()
+        local snapY = isScatterSeatLayoutActive() and live.y or onY
+        return O.hideObject(fire, {
+            snapshotPosition = { x = live.x, y = snapY, z = live.z },
+            refreshSnapshotPosition = true,
+        })
     end
     if state ~= "on" then
         U.AlertGM(string.format("O.SetSignalFireState: Invalid state: %s", tostring(state)))
@@ -1361,7 +1366,12 @@ function O.hideGuid(guid, opts)
     return false
 end
 
+--- One takeObject per GUID. A second show while the first is still leaving the bag waits for that object.
+local showGuidWaiters = {}
+
 --- Show a GUID, taking it out of hidden storage when that is where it is waiting.
+--- A bagged object is taken out even when getObjectFromGUID can still see it. Restoring that
+--- reference does not remove it from the bag, so the early in-world path must not win.
 --- During onboarding, before step 2, a stored object stays in the bag.
 --- @param guid string
 --- @param opts table|nil
@@ -1378,50 +1388,71 @@ function O.showGuid(guid, opts, callback)
     if type(guid) ~= "string" or guid == "" then
         return finish(nil, false)
     end
+    local waiting = showGuidWaiters[guid]
+    if waiting ~= nil then
+        if callback ~= nil then
+            waiting[#waiting + 1] = callback
+        end
+        return true
+    end
+    local Staged = require("core.staged_objects")
+    if Staged.isContained(guid) then
+        if Staged.deferExtraction() then
+            return finish(nil, true)
+        end
+        local occupant = Staged.seatIdentity(guid)
+        -- A disconnected PC stays packed. The startup layout still seats every color, so the
+        -- real client is what matters, not that temporary seating.
+        if type(occupant) == "string"
+            and require("core.player_connection").keepStoredSeatObjects(occupant) then
+            return finish(nil, true)
+        end
+        local bag = getObjectFromGUID(G.GUIDS.HIDDEN_STORAGE)
+        if bag == nil or bag.takeObject == nil then
+            return finish(nil, false)
+        end
+        local snap = Staged.snapshot(guid) or {}
+        local position = opts.position or snap.position
+        local rotation = opts.rotation or snap.rotation
+        local waiters = {}
+        if callback ~= nil then
+            waiters[1] = callback
+        end
+        showGuidWaiters[guid] = waiters
+        bag.takeObject({
+            guid = guid,
+            position = position,
+            rotation = rotation,
+            smooth = false,
+            callback_function = function(obj)
+                local pending = showGuidWaiters[guid] or {}
+                showGuidWaiters[guid] = nil
+                if not U.isGameObject(obj) then
+                    error("[O.showGuid] Hidden storage returned no object for " .. guid)
+                end
+                local restoreOpts = {
+                    position = opts.position or position,
+                    rotation = opts.rotation or rotation,
+                    locked = opts.locked,
+                    interactable = opts.interactable,
+                    keepWorldPose = opts.keepWorldPose,
+                    invisibleTo = opts.invisibleTo,
+                }
+                O.restoreObject(obj, restoreOpts)
+                Staged.forget(guid)
+                for i = 1, #pending do
+                    pending[i](obj)
+                end
+            end,
+        })
+        return true
+    end
     local live = getObjectFromGUID(guid)
     if U.isGameObject(live) then
         O.restoreObject(live, opts)
         return finish(live, true)
     end
-    local Staged = require("core.staged_objects")
-    if not Staged.isContained(guid) then
-        return finish(nil, false)
-    end
-    if Staged.deferExtraction() then
-        return finish(nil, true)
-    end
-    local bag = getObjectFromGUID(G.GUIDS.HIDDEN_STORAGE)
-    if bag == nil or bag.takeObject == nil then
-        return finish(nil, false)
-    end
-    local snap = Staged.snapshot(guid) or {}
-    local position = opts.position or snap.position
-    local rotation = opts.rotation or snap.rotation
-    bag.takeObject({
-        guid = guid,
-        position = position,
-        rotation = rotation,
-        smooth = false,
-        callback_function = function(obj)
-            if not U.isGameObject(obj) then
-                error("[O.showGuid] Hidden storage returned no object for " .. guid)
-            end
-            local restoreOpts = {
-                position = opts.position or position,
-                rotation = opts.rotation or rotation,
-                locked = opts.locked,
-                interactable = opts.interactable,
-                keepWorldPose = opts.keepWorldPose,
-                invisibleTo = opts.invisibleTo,
-            }
-            O.restoreObject(obj, restoreOpts)
-            Staged.forget(guid)
-            if callback ~= nil then
-                callback(obj)
-            end
-        end,
-    })
-    return true
+    return finish(nil, false)
 end
 
 return O

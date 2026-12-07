@@ -40,7 +40,7 @@ function parseExport(csv, spec) {
   return rows;
 }
 
-function validateSnapshot(snapshot) {
+function validateSnapshot(snapshot, { includeComplications = true } = {}) {
   if (snapshot.version !== 1 || !snapshot.tables) throw new Error("Unsupported spreadsheet snapshot");
   const expected = new Set(contract.exports.map(spec => spec.name));
   for (const name of Object.keys(snapshot.tables)) {
@@ -48,6 +48,7 @@ function validateSnapshot(snapshot) {
   }
   // Revalidate saved snapshots as strictly as downloads; never trust an old cache.
   for (const spec of contract.exports) {
+    if (!includeComplications && spec.name === "EXPORT_COMPLICATIONS") continue;
     const rows = snapshot.tables[spec.name];
     if (!Array.isArray(rows)) throw new Error(`Snapshot missing ${spec.name}`);
     parseExport(rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n"), spec);
@@ -129,9 +130,10 @@ function validateSnapshot(snapshot) {
 function exportUrl(name) {
   return `https://docs.google.com/spreadsheets/d/${contract.spreadsheetId}/export?format=csv&gid=${contract.sheetId}&range=${encodeURIComponent(name)}`;
 }
-async function fetchSnapshot() {
+async function fetchSnapshot(options = {}) {
   await require("./locations_soundscape_map.js").loadSoundscapeLabelMap();
-  const entries = await Promise.all(contract.exports.map(async spec => {
+  const exports = contract.exports.filter(spec => options.includeComplications !== false || spec.name !== "EXPORT_COMPLICATIONS");
+  const entries = await Promise.all(exports.map(async spec => {
     let csv;
     if (process.env.TR_EXPORT_CSV_DIR) csv = fs.readFileSync(path.join(process.env.TR_EXPORT_CSV_DIR, `${spec.name}.csv`), "utf8");
     else {
@@ -141,25 +143,34 @@ async function fetchSnapshot() {
     }
     return [spec.name, parseExport(csv, spec)];
   }));
-  const snapshot = validateSnapshot({ version: 1, fetchedAt: new Date().toISOString(), spreadsheetId: contract.spreadsheetId, tables: Object.fromEntries(entries) });
-  require("./validate_export_data.js").validateExportData(snapshot);
+  const snapshot = validateSnapshot({ version: 1, fetchedAt: new Date().toISOString(), spreadsheetId: contract.spreadsheetId, tables: Object.fromEntries(entries) }, options);
+  require("./validate_export_data.js").validateExportData(snapshot, options);
   return snapshot;
 }
-let pending;
+const pendingSnapshots = new Map();
 function loadSnapshot() {
-  return pending ||= (async () => {
+  return loadExportSnapshot(true);
+}
+
+function loadDashboardSnapshot() {
+  return loadExportSnapshot(false);
+}
+
+function loadExportSnapshot(includeComplications) {
+  const existing = pendingSnapshots.get(includeComplications);
+  if (existing) return existing;
+  const options = { includeComplications };
+  const pending = (async () => {
     await require("./locations_soundscape_map.js").loadSoundscapeLabelMap();
     if (process.env.TR_EXPORT_SNAPSHOT) {
-      return validateSnapshot(JSON.parse(fs.readFileSync(process.env.TR_EXPORT_SNAPSHOT, "utf8")));
+      const snapshot = validateSnapshot(JSON.parse(fs.readFileSync(process.env.TR_EXPORT_SNAPSHOT, "utf8")), options);
+      require("./validate_export_data.js").validateExportData(snapshot, options);
+      return snapshot;
     }
-    return fetchSnapshot();
-  })().then(snapshot => {
-    // fetchSnapshot already validated; snapshot-replay path still needs preflight.
-    if (process.env.TR_EXPORT_SNAPSHOT) {
-      require("./validate_export_data.js").validateExportData(snapshot);
-    }
-    return snapshot;
-  });
+    return fetchSnapshot(options);
+  })();
+  pendingSnapshots.set(includeComplications, pending);
+  return pending;
 }
 const q = value => `"${escapeLuaString(String(value))}"`;
 function uniqueCharacters(snapshot) {
@@ -238,4 +249,4 @@ function compulsions(snapshot) {
   for (const [key, value] of Object.entries(out)) { if (value.variants.length !== 4) throw new Error(`${key}: needs cards 1–4`); value.variants.sort((a,b) => a.card-b.card); }
   return out;
 }
-module.exports = { contract, root, defaultSnapshotPath, list, bool, namedRows, portraitOwners, rowsOf, dataOf, csvOf, parseExport, validateSnapshot, fetchSnapshot, loadSnapshot, exportUrl, uniqueCharacters, renderUniqueLua, renderGenericLua, renderPortraitLua, genericFigures, memoriamFigures, compulsions, writeAtomic };
+module.exports = { contract, root, defaultSnapshotPath, list, bool, namedRows, portraitOwners, rowsOf, dataOf, csvOf, parseExport, validateSnapshot, fetchSnapshot, loadSnapshot, loadDashboardSnapshot, exportUrl, uniqueCharacters, renderUniqueLua, renderGenericLua, renderPortraitLua, genericFigures, memoriamFigures, compulsions, writeAtomic };

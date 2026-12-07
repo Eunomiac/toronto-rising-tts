@@ -59,6 +59,19 @@ test('reads helper names and message columns from the authoring tab', () => {
   assert.equal(cards[0].requiresPause, false);
   assert.match(render(cards), /queueTracker/);
 });
+test('resolution export keeps catalog pause flags and drops the removed helper note', () => {
+  const header = ['Index','Name','Category','Rarity','Value','Standard','Discipline','Willpower','Launch','Goal','Condition Title','Base Resolution - Immediate Effect'];
+  const rush = ['7','Blood Rush','Beast, the','Rare','2','TRUE','TRUE','TRUE','TRUE','TRUE','','<NIL>'];
+  const pride = ['1','A Matter of Pride','','Uncommon','1','TRUE','TRUE','FALSE','FALSE','FALSE','','<NIL>'];
+  const cards = parseCards([header, rush, pride]);
+  assert.equal(cards[0].requiresPause, false);
+  assert.equal(cards[0].dashboardPrompt, false);
+  assert.equal(cards[0].automation, null);
+  assert.equal(cards[1].requiresPause, true);
+  assert.equal(cards[1].dashboardPrompt, true);
+  assert.doesNotMatch(render(cards), /queueTracker|baseMechanics|isImmediate/);
+  assert.throws(() => parseCards([header, ['99','New Card','','Common','1','TRUE','TRUE','TRUE','TRUE','TRUE','','']]), /no longer says whether this card pauses/);
+});
 test('parses duration and style helpers', () => {
   assert.deepEqual(parseDuration('Session:+1', 'd', 'x'), { kind: 'EndOfSession', offset: 1 });
   assert.deepEqual(parseDuration('Manual', 'd', 'x'), { kind: 'Manual', offset: null });

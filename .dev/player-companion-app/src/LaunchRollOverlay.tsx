@@ -99,6 +99,7 @@ export function LaunchRollOverlay({
   const [outcome, setOutcome] = useState<LaunchRollOutcome | null>(initialOutcome);
   const [recording, setRecording] = useState(false);
   const [stBusy, setStBusy] = useState(false);
+  const unsavedStOutcome = useRef<{ outcome: LaunchRollOutcome; difficulty: number; retryDifficultyBonus: number } | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
@@ -176,14 +177,16 @@ export function LaunchRollOverlay({
     nextBase: number,
     nextRetry: number,
   ) => {
-    if (!onStSetOutcome) return;
+    if (!onStSetOutcome) return true;
+    const payload = { outcome: nextOutcome, difficulty: nextBase, retryDifficultyBonus: nextRetry };
+    unsavedStOutcome.current = payload;
     setStBusy(true);
     try {
-      await onStSetOutcome({
-        outcome: nextOutcome,
-        difficulty: nextBase,
-        retryDifficultyBonus: nextRetry,
-      });
+      await onStSetOutcome(payload);
+      unsavedStOutcome.current = null;
+      return true;
+    } catch {
+      return false;
     } finally {
       setStBusy(false);
     }
@@ -438,8 +441,14 @@ export function LaunchRollOverlay({
   const showTrayRoll = allowPlayerActions && (phase === "idle" || phase === "rolling");
   const trayInteractive =
     allowPlayerActions && phase === "idle" && !busy && !recording;
-  // Keep the close X mounted (hidden after settle) so the header never loses height.
-  const closeInteractive = phase === "idle" && !recording;
+  const closeVisible = phase === "idle" || storytellerControls;
+  const closeInteractive = closeVisible && !busy && !recording && !stBusy;
+  const close = async () => {
+    if (!closeInteractive) return;
+    const pending = unsavedStOutcome.current;
+    if (pending && !await persistStOutcome(pending.outcome, pending.difficulty, pending.retryDifficultyBonus)) return;
+    onClose();
+  };
   const trayLit = phase === "done";
   const actionsBusy = busy || recording || phase === "rolling" || stBusy;
 
@@ -459,13 +468,13 @@ export function LaunchRollOverlay({
             ref={closeBtnRef}
             type="button"
             className={`project-modal__close${
-              phase === "done" ? " launch-roll__close--hidden" : ""
+              !closeVisible ? " launch-roll__close--hidden" : ""
             }`}
             aria-label="Close"
-            aria-hidden={phase !== "idle"}
+            aria-hidden={!closeVisible}
             tabIndex={closeInteractive ? 0 : -1}
             disabled={!closeInteractive}
-            onClick={onClose}
+            onClick={() => void close()}
           >
             ×
           </button>

@@ -47,7 +47,7 @@ Status:
 | `targets` | ObjectCustomUIAssets | Target group name, GUID, or a list mixing both. |
 | `ownsAllRows` | no (ObjectCustomUIAssets) | Purge every row on the target that no job wrote. |
 | `purgePatterns` | no (save-row jobs) | Extra regexps of names this job owns. `[]` is rejected. |
-| `field` + `objects` | ObjectImage | Dotted save field (e.g. `CustomImage.ImageURL` or `CustomAssetbundle.AssetbundleURL`) and `{ assetName: GUID \| list \| group }`. |
+| `field` + `objects` | ObjectImage | Dotted save field (e.g. `CustomImage.ImageURL` or `CustomAssetbundle.AssetbundleURL`) and `{ assetName: GUID \| list \| group }`. A missing GUID stops a direct sync. FULL records it, injects scripts, then stops before the session-start copy. |
 | `module` | LuaModule | `lib/cloud_<name>.ttslua`, returning `{ [name] = { filename, URL } }`. |
 
 `targetGroups` (top of the config) names reusable GUID lists, such as `csheetPage1` and `pcSeatFigurines`.

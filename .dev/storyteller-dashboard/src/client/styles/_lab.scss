@@ -700,6 +700,25 @@ $signal-fire: #ff9a1f;
       color: #f2f2f4;
     }
   }
+
+  &-self {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    z-index: 4;
+    transform: translateX(-50%);
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid #f6a3ff;
+    border-radius: 9px;
+    background: #2a1228;
+    color: #f6a3ff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
 }
 
 .lab-board {
@@ -1150,6 +1169,7 @@ body:has(.tab-panel.pin-adding) :not(.app-tabs, .app-tabs *, .lab-pins *) {
     border: 1px solid $lab-pin;
     background: #1d1a14;
     pointer-events: auto;
+    overflow: auto;
 
     textarea {
       min-height: 90px;

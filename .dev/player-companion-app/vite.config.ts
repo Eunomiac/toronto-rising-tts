@@ -106,6 +106,11 @@ export default defineConfig(({ command }) => ({
     // covers MapLibre itself so the full build stays quiet.
     chunkSizeWarningLimit: 1100,
     rolldownOptions: {
+      // Emptying dist is most of this build. Rolldown's timing report then
+      // lands in the Full build review even though the build succeeded.
+      checks: {
+        bundlerTimings: false,
+      },
       output: {
         codeSplitting: {
           groups: [

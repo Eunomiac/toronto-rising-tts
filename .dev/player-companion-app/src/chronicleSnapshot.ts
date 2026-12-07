@@ -104,6 +104,7 @@ export type ChronicleTenet = {
 export type ChronicleSnapshot = {
   readonly schemaVersion: 1;
   readonly sessionCode: string;
+  readonly sessionNum?: number;
   readonly updatedAt: string;
   readonly source: 'live' | 'offline';
   readonly presentDay: ChroniclePresentDay | null;
@@ -257,8 +258,9 @@ function validatePcSlice(value: unknown, where: string): string | null {
 /** Returns an error string, or null when the body is a valid ChronicleSnapshot for the URL session. */
 export function validateChronicleSnapshot(body: unknown, sessionCode: string): string | null {
   if (!isRecord(body)) return 'Body must be an object';
-  const topErr = expectKeys('snapshot', body, TOP_KEYS);
+  const topErr = expectKeys('snapshot', body, Object.hasOwn(body, 'sessionNum') ? [...TOP_KEYS, 'sessionNum'] : TOP_KEYS);
   if (topErr) return topErr;
+  if (body.sessionNum !== undefined && !Number.isSafeInteger(body.sessionNum)) return 'sessionNum must be an integer';
   if (body.schemaVersion !== 1) return 'schemaVersion must be 1';
   if (body.sessionCode !== sessionCode) return 'sessionCode mismatch';
   if (typeof body.updatedAt !== 'string' || !body.updatedAt) return 'updatedAt is required';

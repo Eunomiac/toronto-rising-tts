@@ -23,6 +23,7 @@ import {
   type ProjectSection,
   type ProjectStakeRow,
   type SessionStage,
+  type StorytellerNotice,
 } from "../worker/sessions";
 
 export type {
@@ -30,6 +31,7 @@ export type {
   ProjectSection,
   ProjectStakeRow,
   SessionStage,
+  StorytellerNotice,
 };
 
 export {
@@ -60,10 +62,19 @@ export type LibrarySession = {
   status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
+  storytellerNotices?: StorytellerNotice[];
 };
 
+export async function deleteStorytellerNotice(projectId: string, token: string, noticeId: string): Promise<void> {
+  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/notices/${encodeURIComponent(noticeId)}`, {
+    method: "DELETE",
+    headers: { "x-project-role": "storyteller", "x-project-token": token },
+  });
+  if (!response.ok) throw new Error("Could not delete the notice.");
+}
+
 export async function fetchLibrary(asKey: CompanionUser): Promise<LibrarySession[]> {
-  const response = await fetch(`/api/sessions?as=${encodeURIComponent(asKey)}`);
+  const response = await fetch(`/api/sessions?as=${encodeURIComponent(asKey)}`, { cache: "no-store" });
   if (!response.ok) throw new Error("Could not load the project dashboard.");
   const body = (await response.json()) as { sessions?: LibrarySession[] };
   const list = (body.sessions ?? []).map((row) => {

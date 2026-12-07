@@ -1084,12 +1084,77 @@ local function layoutOccupantSatellites(occupantKey, figFrame, figObj, helpers)
         for guid, row in pairs(staged) do
             if type(row) == "table" and Staged.isContained(guid) then
                 local occupant, roleKey = Staged.seatIdentity(guid)
-                if occupant == occupantKey and type(roleKey) == "string"
-                    and FSL.lookupOffset(occupantKey, roleKey) ~= nil then
-                    O.showGuid(guid, nil, function(obj)
+                local offset = occupant == occupantKey and type(roleKey) == "string"
+                    and FSL.lookupOffset(occupantKey, roleKey) or nil
+                if offset ~= nil then
+                    -- The stored pose is the parked bag height. Seat lights must leave the bag
+                    -- at the chair, or they come out still under the table.
+                    local showOpts = nil
+                    if roleKey == "SEAT_LIGHT_1" or roleKey == "SEAT_LIGHT_2" then
+                        local world = worldFromFigurineLocal(figFrame, figObj, offset.localXZ or { x = 0, z = 0 })
+                        local rot = addRot(figFrame.rotation, offset.localRotation)
+                        showOpts = {
+                            position = { x = world.x, y = tonumber(offset.defaultY) or world.y, z = world.z },
+                            rotation = { x = rot.x, y = rot.y, z = rot.z },
+                            locked = true,
+                            interactable = false,
+                        }
+                    end
+                    O.showGuid(guid, showOpts, function(obj)
                         handle(obj, roleKey)
                     end)
                 end
+            end
+        end
+    end
+end
+
+--- Take an NPC seat's two workshop lights out of hidden storage and put them beside the figurine.
+--- Layout asks for the same lights; a second call waits on the take that is already in flight.
+--- The light mode is applied only after the object is in the world.
+--- @param occupantKey string
+function FSL.bringOutNpcSeatLights(occupantKey)
+    if type(occupantKey) ~= "string" or occupantKey == "" then
+        return
+    end
+    local fig = findFigurine(occupantKey)
+    local frame = nil
+    if fig ~= nil and fig.getPosition ~= nil and fig.getRotation ~= nil then
+        frame = { position = fig.getPosition(), rotation = fig.getRotation() }
+    else
+        local anchors = S.getStateVal("seatLayout", "virtualFigurineAnchors")
+        local anchor = type(anchors) == "table" and anchors[occupantKey] or nil
+        if type(anchor) == "table" and type(anchor.position) == "table" then
+            frame = { position = anchor.position, rotation = anchor.rotation }
+        end
+    end
+    if frame == nil then
+        return
+    end
+    local Staged = require("core.staged_objects")
+    for _, roleKey in ipairs({ "SEAT_LIGHT_1", "SEAT_LIGHT_2" }) do
+        local guid = G.GUIDS[roleKey .. "_" .. string.upper(occupantKey)]
+        local offset = FSL.lookupOffset(occupantKey, roleKey)
+        if type(guid) == "string" and guid ~= "" and offset ~= nil then
+            local live = getObjectFromGUID(guid)
+            local parked = false
+            if live ~= nil and live.getPosition ~= nil then
+                local y = tonumber(live.getPosition().y)
+                parked = y ~= nil and y <= HIDE_Y_FLOOR
+            end
+            if Staged.isContained(guid) or live == nil or parked then
+                local world = worldFromFigurineLocal(frame, fig, offset.localXZ or { x = 0, z = 0 })
+                local rot = addRot(frame.rotation, offset.localRotation)
+                O.showGuid(guid, {
+                    position = { x = world.x, y = tonumber(offset.defaultY) or world.y, z = world.z },
+                    rotation = { x = rot.x, y = rot.y, z = rot.z },
+                    locked = true,
+                    interactable = false,
+                }, function(obj)
+                    if obj ~= nil then
+                        require("core.lighting").reconcileForPlayer(occupantKey, { force = true })
+                    end
+                end)
             end
         end
     end

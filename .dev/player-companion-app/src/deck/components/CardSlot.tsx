@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PublicGameView } from "../engine/game";
+import { CCLib } from "../CCLib";
 import {
-  enhancePulse,
   holdToFlip,
   negateFlash,
   physicalFlip,
   releaseFlipHold,
+  startHeldTurn,
 } from "../motion";
 
 type Slot = NonNullable<PublicGameView["slots"][number]>;
@@ -21,8 +22,10 @@ function overlaySrc(value: number): string {
 
 export function CardSlot({
   slot,
+  position,
   highlighted,
   spotlighted,
+  chosen,
   canFlip,
   playerChrome,
   onFlip,
@@ -30,8 +33,10 @@ export function CardSlot({
   flipError,
 }: {
   slot: Slot | null;
+  position: CSSProperties;
   highlighted?: boolean;
   spotlighted?: boolean;
+  chosen?: boolean;
   canFlip: boolean;
   playerChrome: boolean;
   onFlip: () => void;
@@ -40,8 +45,7 @@ export function CardSlot({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const wasUp = useRef(slot?.up ?? false);
-  const wasEnhanced = useRef(!!slot?.enhanced);
-  const wasNegated = useRef(!!slot?.negated);
+  const previousSlot = useRef(slot);
   const hold = useRef<ReturnType<typeof holdToFlip> | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const awaitingReveal = useRef(false);
@@ -53,11 +57,12 @@ export function CardSlot({
     pointer.current = null;
     if (awaitingReveal.current && !cancelRequest) return;
     if (!hold.current && !awaitingReveal.current) return;
+    const turning = awaitingReveal.current;
     hold.current?.kill();
     hold.current = null;
     awaitingReveal.current = false;
     window.clearTimeout(revealTimeout.current);
-    if (ref.current) releaseFlipHold(ref.current);
+    if (ref.current) releaseFlipHold(ref.current, turning);
   }
 
   function startHold() {
@@ -65,6 +70,7 @@ export function CardSlot({
     hold.current = holdToFlip(ref.current, () => {
       hold.current = null;
       awaitingReveal.current = true;
+      if (ref.current) startHeldTurn(ref.current);
       revealTimeout.current = window.setTimeout(() => cancelHold(true), 5000);
       onFlip();
     });
@@ -91,10 +97,13 @@ export function CardSlot({
       hold.current?.kill();
       hold.current = null;
       window.clearTimeout(revealTimeout.current);
-      physicalFlip(ref.current, faceSrcFor(slot), () => {
-        flipping.current = false;
-        setFaceUpChrome(true);
-      }, raised);
+      CCLib.TrackMotion(new Promise<void>((resolve) => {
+        physicalFlip(ref.current, faceSrcFor(slot), () => {
+          flipping.current = false;
+          setFaceUpChrome(true);
+          resolve();
+        }, raised);
+      }));
       return;
     }
     if (slot.up && wasUp.current && !flipping.current) {
@@ -108,23 +117,14 @@ export function CardSlot({
   }, [slot]);
 
   useEffect(() => {
-    if (!slot) return;
-    if (slot.enhanced && !wasEnhanced.current) {
-      enhancePulse(ref.current);
-    }
-    wasEnhanced.current = slot.enhanced;
-  }, [slot?.id, slot?.enhanced]);
-
-  useEffect(() => {
-    if (!slot) return;
-    if (slot.negated && !wasNegated.current) {
-      negateFlash(ref.current);
-    }
-    wasNegated.current = slot.negated;
-  }, [slot?.id, slot?.negated]);
+    const before = previousSlot.current;
+    previousSlot.current = slot;
+    if (!before?.up || !slot?.up) return;
+    if (slot.negated && !before.negated) negateFlash(ref.current);
+  }, [slot]);
 
   if (!slot) {
-    return <div className="card-slot empty" aria-hidden />;
+    return <div className="card-slot empty" style={position} aria-hidden />;
   }
 
   // Art is allowed in the DOM only after the public view includes imageStem (face-up).
@@ -140,12 +140,15 @@ export function CardSlot({
     <button
       ref={ref}
       type="button"
+      data-card-slot={slot.slot}
+      style={position}
       className={[
         "card-slot",
         faceUpChrome ? "face-up" : "face-down",
         faceUpChrome ? "is-flipped" : "",
         highlighted ? "highlight-pick" : "",
         spotlighted ? "is-spotlight" : "",
+        chosen ? "is-chosen" : "",
         canFlip ? "flippable" : "",
         playerChrome ? "player-chrome" : "",
       ]
@@ -183,6 +186,7 @@ export function CardSlot({
         cancelHold();
       }}
       disabled={faceUpChrome ? false : !canFlip}
+      aria-pressed={chosen}
       aria-label={
         faceUpChrome && slot.name
           ? `${slot.name}${slot.enhanced ? " (enhanced)" : ""}${slot.negated ? " (negated)" : ""}`

@@ -1,40 +1,44 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { createPortal } from "react-dom";
+import { CCLib } from "../CCLib";
 import type { ClientRole } from "../engine/types";
 import { playSfx, unlockAudio } from "../audio/sfx";
 import { useGameRoom } from "../hooks/useGameRoom";
-import { Board } from "./Board";
+import { useDeckModal } from "../hooks/useDeckModal";
+import { Board, isCardSelection } from "./Board";
 import { FloatingHud } from "./FloatingHud";
-import { PromptModal } from "./PromptModal";
+import { PromptModal, promptKey } from "./PromptModal";
 import { QueuePanel, QueuedEffects } from "./QueuePanel";
 import { prefersReducedMotion } from "../motion";
 import type { PublicGameView } from "../engine/game";
 
-function DeckResults({ view, onReview, onConfirm }: {
+const FINAL_CARD_READ_MS = 1900;
+
+function DeckResults({ view, sourceSlot, onReview, onConfirm }: {
   view: PublicGameView;
+  sourceSlot?: number;
   onReview: () => void;
   onConfirm: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const dialog = useDeckModal(sourceSlot);
   return (
-    <dialog ref={dialog} className="deck-results" aria-labelledby="deck-results-title"
+    <dialog ref={dialog} className="project-modal deck-modal deck-results" data-note-surface="deck-results" aria-labelledby="deck-results-title"
       onCancel={(event) => { event.preventDefault(); onReview(); }}>
-      <h2 id="deck-results-title">Complications Results</h2>
-      <dl className="deck-results__totals">
-        <div><dt>Original margin</dt><dd>{view.totals.originalMargin}</dd></div>
-        <div><dt>Complications</dt><dd>{view.finalTotal ?? view.totals.complicationsTotal}</dd></div>
-        <div><dt>Final margin</dt><dd>{view.totals.adjustedMargin}</dd></div>
-      </dl>
-      <h3>Queued effects</h3>
-      <div className="deck-results__effects"><QueuedEffects view={view} full /></div>
-      <div className="deck-results__actions">
-        <button type="button" onClick={onConfirm}>Confirm</button>
-        <button type="button" onClick={onReview}>View Board</button>
+      <header className="project-modal__header project-modal__header--solo"><h2 id="deck-results-title">Complications Results</h2></header>
+      <div className="project-modal__body">
+        <dl className="deck-results__totals">
+          <div><dt>Original margin</dt><dd>{view.totals.originalMargin}</dd></div>
+          <div><dt>Complications</dt><dd>{view.finalTotal ?? view.totals.complicationsTotal}</dd></div>
+          <div><dt>Final margin</dt><dd>{view.totals.adjustedMargin}</dd></div>
+        </dl>
+        <h3 className="project-modal__section-title">Queued effects</h3>
+        <div className="deck-results__effects"><QueuedEffects view={view} full broadcastFirst /></div>
       </div>
+      <footer className="project-modal__actions">
+        <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onConfirm}>Confirm</button>
+        <button type="button" className="project-modal__btn project-modal__btn--hold-gold" onClick={onReview}>View Board</button>
+      </footer>
     </dialog>
   );
 }
@@ -52,18 +56,32 @@ export function GameView({
   playerUrl?: string;
   onConfirmed: (sessionId: string | null) => void;
 }) {
-  const { view, sessionId, error, connected, sendIntent } = useGameRoom(roomId, role, token);
+  const { view, sessionId, error, connected, sendIntent, runHelper } = useGameRoom(roomId, role, token);
   const [reviewingBoard, setReviewingBoard] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [readingFinalCard, setReadingFinalCard] = useState(false);
+  const previousView = useRef<PublicGameView | null>(null);
   const exitFade = useRef<HTMLDivElement>(null);
   const exitTween = useRef<gsap.core.Tween | null>(null);
   const confirming = useRef(false);
   const pendingChoice = useRef(false);
   useEffect(() => () => { exitTween.current?.kill(); }, []);
+  useEffect(() => {
+    if (import.meta.env.DEV && role === "player") return CCLib.BindRoomHelpers(runHelper);
+  }, [role, runHelper]);
 
   useEffect(() => {
     pendingChoice.current = false;
   }, [view?.prompt, error, connected]);
+
+  useLayoutEffect(() => {
+    const previous = previousView.current;
+    previousView.current = view;
+    if (!view?.ended || previous?.ended !== false || !view.last || previous.last === view.last) return;
+    setReadingFinalCard(true);
+    const timer = window.setTimeout(() => setReadingFinalCard(false), FINAL_CARD_READ_MS);
+    return () => window.clearTimeout(timer);
+  }, [view?.id, view?.ended, view?.last]);
 
   if (error && !view) {
     return (
@@ -83,10 +101,11 @@ export function GameView({
   }
 
   const prompt = view.prompt;
-  const onBoard = !view.ended && prompt?.purpose === "board" && prompt.input === "select" &&
-    prompt.selectCount === 1 && !prompt.error && prompt.options.length > 0;
-  const choiceIds = onBoard && role === "player" ? prompt.options.map((option) => option.id) : undefined;
-  const resultAvailable = view.ended && role === "player";
+  const promptCard = prompt && [...view.slots, ...(view.tempSlots ?? [])]
+    .find((slot) => slot?.id === prompt.cardId);
+  const onBoard = isCardSelection(view);
+  const choiceIds = onBoard && role === "player" ? prompt?.options.map((option) => option.id) : undefined;
+  const resultAvailable = view.ended && role === "player" && !readingFinalCard;
   const confirm = () => {
     if (confirming.current || !exitFade.current) return;
     confirming.current = true;
@@ -114,7 +133,11 @@ export function GameView({
       )}
       {!connected && <p className="reconnect-pill">Reconnecting…</p>}
       <QueuePanel view={view} />
-      {!onBoard && !view.ended && <PromptModal view={view} onIntent={sendIntent} />}
+      {!onBoard && !view.ended && role === "player" && prompt && (
+        <PromptModal key={promptKey(prompt)}
+          prompt={prompt} card={promptCard} connected={connected} error={error}
+          onAnswer={(text) => sendIntent({ op: "answer", text })} />
+      )}
       <FloatingHud role={role} view={view} onIntent={sendIntent} connected={connected} error={error}
         onContinue={resultAvailable && reviewingBoard && !leaving ? () => setReviewingBoard(false) : undefined} />
       <Board
@@ -134,7 +157,8 @@ export function GameView({
         }}
       />
       {resultAvailable && !reviewingBoard && !leaving && (
-        <DeckResults view={view} onReview={() => setReviewingBoard(true)} onConfirm={confirm} />
+        <DeckResults view={view} sourceSlot={[...view.slots, ...view.tempSlots].find((card) => card?.up && card.id === view.last)?.slot}
+          onReview={() => setReviewingBoard(true)} onConfirm={confirm} />
       )}
       {createPortal(<div className="deck-exit-fade" ref={exitFade} aria-hidden />, document.body)}
       {error && <p className="banner error">{error}</p>}

@@ -20,6 +20,7 @@ export type ChroniclePresentDay = {
 export type ChronicleSnapshot = {
   readonly schemaVersion: 1;
   readonly sessionCode: string;
+  readonly sessionNum?: number;
   readonly updatedAt: string;
   readonly source: "live" | "offline";
   readonly presentDay: ChroniclePresentDay | null;
@@ -211,8 +212,21 @@ const touchstones = (seat: Record<string, unknown>, charKey: string) =>
   });
 
 const parsePcDomainControl = (seat: Record<string, unknown>, playerData: Record<string, unknown>) => {
-  if (Array.isArray(seat.domainControl)) return parseDomainControl(seat.domainControl);
-  return parseDomainControl(playerData.domainControl);
+  const claims = parseDomainControl(Array.isArray(seat.domainControl) ? seat.domainControl : playerData.domainControl);
+  const reductions = new Map<string, number>();
+  let suppressAll = false;
+  for (const card of asArray(seat.personalCards)) {
+    if (!isRecord(card) || !isRecord(card.domainControl)) continue;
+    const { all, district } = card.domainControl;
+    if (all === true) suppressAll = true;
+    if (typeof district === "string") reductions.set(district, (reductions.get(district) ?? 0) + 1);
+  }
+  const tiers = ["minor", "major", "full"] as const;
+  return claims.map((claim) => {
+    if (claim.isSuspended) return claim;
+    const tier = tiers[tiers.indexOf(claim.tier) - (reductions.get(claim.district) ?? 0)];
+    return suppressAll || tier === undefined ? { ...claim, isSuspended: true } : { ...claim, tier };
+  });
 };
 
 export type BuildChronicleInput = {
@@ -223,6 +237,7 @@ export type BuildChronicleInput = {
   readonly pcs: unknown;
   readonly compulsions: Compulsions | unknown;
   readonly worldPresentDay?: unknown;
+  readonly worldSessionNum?: unknown;
 };
 
 /** Assemble a companion-ready chronicle document from Dashboard snapshot payloads. */
@@ -234,6 +249,9 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
   const presentDay = parseDay(projectsRaw.presentDay)
     ?? parseDay(input.worldPresentDay)
     ?? null;
+  const sessionNum = [input.worldSessionNum, pcsRaw.sessionNum].find(
+    (value): value is number => typeof value === "number" && Number.isSafeInteger(value),
+  );
 
   const sources = asArray(projectsRaw.sources).flatMap((row) => {
     if (!isRecord(row) || typeof row.key !== "string") return [];
@@ -337,6 +355,7 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
   return {
     schemaVersion: 1,
     sessionCode: input.sessionCode,
+    ...(sessionNum !== undefined ? { sessionNum } : {}),
     updatedAt: input.updatedAt ?? new Date().toISOString(),
     source: input.source,
     presentDay,

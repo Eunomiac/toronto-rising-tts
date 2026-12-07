@@ -1,6 +1,8 @@
 --[[
     Objects the session-start save packs into G.GUIDS.HIDDEN_STORAGE.
     gameState.stagedObjects[guid] remembers where each one was, and whether it was hidden.
+    A disconnected PC's objects stay in the bag until that player connects.
+    A connected player who is only out of the scene still gets theirs.
 ]]
 
 local S = require("core.state")
@@ -48,6 +50,26 @@ function Staged.guidKey(guid)
     return guidKeys[guid] or ""
 end
 
+--- Lua patterns have no alternation, so each seat suffix is matched on its own.
+--- @param key string
+--- @return string|nil role
+--- @return string|nil suffix
+local function splitSeatKey(key)
+    local npcRole, npcNum = string.match(key, "^(.*)_NPC([1-4])$")
+    if npcRole ~= nil and npcRole ~= "" then
+        return npcRole, "NPC" .. npcNum
+    end
+    local suffixes = { "BROWN", "ORANGE", "RED", "PINK", "PURPLE" }
+    for i = 1, #suffixes do
+        local suffix = suffixes[i]
+        local role = string.match(key, "^(.*)_" .. suffix .. "$")
+        if role ~= nil and role ~= "" then
+            return role, suffix
+        end
+    end
+    return nil
+end
+
 --- Seat layout identity for a packed satellite, or nil for tables, decks, and spotlight pieces.
 --- @return string|nil occupantKey
 --- @return string|nil roleKey
@@ -58,7 +80,7 @@ function Staged.seatIdentity(guid)
         or string.find(key, "SPOTLIGHT_", 1, true) == 1 then
         return nil
     end
-    local role, suffix = string.match(key, "^(.*)_((?:NPC[1-4])|(?:BROWN|ORANGE|RED|PINK|PURPLE))$")
+    local role, suffix = splitSeatKey(key)
     if role == nil or role == "" then
         return nil
     end
@@ -248,8 +270,8 @@ local function remountSheetUi(obj, done)
 end
 
 --- Page 4 gets its XML put back after the HUD refresh, once its portrait files have downloaded.
---- Page 1 dots are painted later, at the session-start willpower refresh, when a real
---- stat change is what makes a blank sheet draw. Returns a wait test for U.chain.
+--- Every sheet, including page 1 dots, is rewritten on Seat Players (onboarding step 4).
+--- Returns a wait test for U.chain.
 --- @return function
 function Staged.remountReleasedOnboardingSheets()
     local pending = {}
@@ -276,14 +298,21 @@ function Staged.remountReleasedOnboardingSheets()
 end
 
 --- Take out objects that step 2 should place. Returns a wait test for U.chain.
+--- Objects owned by a disconnected PC stay in the bag. A connected player who is only
+--- out of the scene still gets theirs.
 --- @return function
 function Staged.beginRelease()
     local map = S.getStateVal("stagedObjects")
     local pending = {}
+    local held = 0
     local container = bag()
+    local PC = require("core.player_connection")
     if type(map) == "table" then
         for guid, row in pairs(map) do
-            if type(guid) == "string" and type(row) == "table" and (row.wasHidden ~= true or row.releaseHidden == true) then
+            local occupant = Staged.seatIdentity(guid)
+            if type(occupant) == "string" and PC.keepStoredSeatObjects(occupant) then
+                held = held + 1
+            elseif type(guid) == "string" and type(row) == "table" and (row.wasHidden ~= true or row.releaseHidden == true) then
                 if getObjectFromGUID(guid) ~= nil then
                     Staged.forget(guid)
                 elseif Staged.isContained(guid) then
@@ -319,7 +348,11 @@ function Staged.beginRelease()
     for _ in pairs(pending) do
         count = count + 1
     end
-    print(string.format("[StagedObjects] Releasing %d stored objects.", count))
+    print(string.format(
+        "[StagedObjects] Releasing %d stored objects. Left %d in the bag for disconnected seats.",
+        count,
+        held
+    ))
     return function()
         return next(pending) == nil
     end

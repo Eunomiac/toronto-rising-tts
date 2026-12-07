@@ -1,0 +1,35 @@
+
+.project-stake-meter {
+    --stake-total-width: min(35%, 8rem);
+}
+
+.project-stake-meter__total {
+    padding: 0 0.4rem;
+    background: var(--modal-gold);
+}
+
+span.project-stake-meter__min-value,
+span.project-stake-meter__committed-value {
+    position: relative;
+    top: -2px;
+    color: #000000;
+}
+
+
+.project-stake-meter__min-label,
+.project-stake-meter__committed-label {
+    font-size: 1rem;
+    color: black;
+}
+
+footer.project-modal__actions {
+    min-height: 2.75rem;
+}
+
+ul.project-stake-contributors__list {
+    padding-left: 2rem;
+}
+
+p.project-stake-warning {
+    color: #FF0000;
+}

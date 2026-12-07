@@ -24,6 +24,28 @@ const pcSeats = (seats: readonly SeatSketch[]): readonly PcSeat[] => {
 
 const seedColor = (pcs: readonly PcSeat[]): SeatColor => pcs[0]?.color ?? "Brown";
 
+/**
+ * Provided Feedback lists every PC on the sheet, including a disconnected one.
+ * The chair strip omits them (`absentFromSession` takes them off the table), so the
+ * sheet is the list. Until the sheet has loaded, the chairs are the fallback.
+ */
+export const feedbackPcs = (
+  chairs: readonly SeatSketch[],
+  sheets: readonly Pick<SeatSnapshot, "color" | "charName">[] | undefined
+): readonly PcSeat[] => {
+  if (sheets?.some((seat) => isSeatColor(seat.color))) {
+    return SEAT_ORDER.flatMap((color) => {
+      const sheet = sheets.find((seat) => seat.color === color);
+      if (!sheet) {
+        return [];
+      }
+      const name = sheet.charName.trim();
+      return [{ color, name: name !== "" ? name : color, connected: true }];
+    });
+  }
+  return pcSeats(chairs);
+};
+
 const clickKey = (description: string, color: SeatColor): string => `${description}|${color}`;
 
 /** Seats whose latest Experience Log line is this award, plus seats clicked this visit. */
@@ -99,11 +121,12 @@ export const XpAwardPanel = ({
 }: {
   phase: "End" | "Feedback";
   seats: readonly SeatSketch[];
-  /** Live sheet seats, so a button stays lit when that XP is already on the character. */
-  sheetSeats?: readonly Pick<SeatSnapshot, "color" | "lastXpEntry">[];
+  /** Live sheet seats: every PC, so Feedback can include a disconnected one, and a button stays lit when that XP is already on the character. */
+  sheetSeats?: readonly Pick<SeatSnapshot, "color" | "charName" | "lastXpEntry">[];
   apply: (command: ApplyCommand) => void;
 }): ReactElement => {
   const pcs = useMemo(() => pcSeats(seats), [seats]);
+  const feedback = useMemo(() => feedbackPcs(seats, sheetSeats), [seats, sheetSeats]);
   const seed = seedColor(pcs);
   const [amountText, setAmountText] = useState("1");
   const [description, setDescription] = useState("");
@@ -131,7 +154,7 @@ export const XpAwardPanel = ({
         <h3 className="lab-xp-title">Session XP</h3>
         <SeatRow
           label="Provided Feedback"
-          pcs={pcs}
+          pcs={feedback}
           requireConnected={false}
           awarded={awarded("Provided Feedback")}
           onAward={(color) => {

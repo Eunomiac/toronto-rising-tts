@@ -342,6 +342,16 @@ const PC_POOL_ACTIONS: Readonly<Partial<Record<PoolKind, readonly [PoolDieAction
   normal: ["addStandardDie", "remStandardDie"]
 };
 
+/** The 0–10 strip stays up until a difficulty is chosen. After the dice land the pool can
+ * still be changed (`canModifyPool`); that is not a difficulty, so it must not hide the strip.
+ */
+export const difficultyStripEditable = (roll: {
+  readonly done: boolean;
+  readonly canModifyPool: boolean;
+  readonly phase?: string;
+  readonly difficulty?: number | null;
+}): boolean => !roll.done && roll.phase !== "resolved" && (roll.difficulty == null || !roll.canModifyPool);
+
 const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlight, onNpcDrop, onDifficulty }: {
   roll: PcRoll;
   send: RollsSend;
@@ -357,7 +367,9 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
   const charKey = useWorldState().seats?.seats.find((row) => row.kind === "pc" && row.seat === color)?.charKey;
   const style = { "--seat-color": SEAT_ACCENT[color] ?? "#888" } as CSSProperties;
   const setup = roll.phase === "setup";
-  const resolved = roll.phase === "resolved";
+  const difficultyUnset = roll.difficulty == null;
+  const standardWaiting = !roll.done && difficultyUnset && roll.rollType === "standard"
+    && (roll.phase === "preRoll" || roll.phase === "rolling" || roll.phase === "postRoll");
   const waiting = pendingText(roll.pending);
   const title = roll.done
     ? "Finished: shown here until this player rolls again. Broadcast it again, or fold it and double-click to dismiss it."
@@ -459,8 +471,12 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
       <div className="roll-line">
         <Difficulty
           value={roll.difficulty}
-          editable={!roll.done && !roll.canModifyPool && !resolved}
-          title={setup ? "Pick a difficulty to approve the roll and open it to the player" : "Difficulty"}
+          editable={difficultyStripEditable(roll)}
+          title={setup
+            ? "Pick a difficulty to approve the roll and open it to the player"
+            : standardWaiting
+              ? "Set the difficulty. Take Half and the table announcement wait for it."
+              : "Difficulty"}
           highlight={highlight}
           onPick={(value) => {
             onDifficulty();
@@ -474,6 +490,13 @@ const PcRollRow = ({ roll, send, collapsed, onToggle, onOptions, onPool, highlig
         <div className="roll-sub">No difficulties in that NPC's Stats.</div>
       )}
       {waiting && <div className="roll-sub warn">{waiting}</div>}
+      {standardWaiting && (
+        <div className="roll-sub warn">
+          {roll.phase === "preRoll"
+            ? "The player can roll now. Take Half and the announcement wait for a difficulty."
+            : "Set a difficulty to score this roll and announce it."}
+        </div>
+      )}
     </RollCard>
   );
 };
@@ -1027,39 +1050,22 @@ function FinishedDeckGames(): ReactElement | null {
       return;
     }
     setBusy(row.sessionId);
-    void fetch(`/api/complications/room/${encodeURIComponent(row.roomId)}`)
-      .then((response) => response.json())
-      .then((state: { queue?: { id?: string; broadcastMsg?: string; listDisplay?: string }[]; storytellerPrompts?: { text?: string; cardId?: string }[] }) => {
-        const queue = Array.isArray(state.queue) ? state.queue.map((item) => ({ ...item })) : [];
-        for (const prompt of state.storytellerPrompts || []) {
-          const answer = window.prompt(prompt.text || "Storyteller choice");
-          if (!answer) continue;
-          const line = queue.find((item) => item.id === prompt.cardId);
-          if (!line) continue;
-          line.listDisplay = `${line.listDisplay || ""} — ${answer}`;
-          line.broadcastMsg = `${line.broadcastMsg || ""} ${answer}`.trim();
-        }
-        return fetch("/api/complications/apply", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            roomId: row.roomId,
-            color: row.subject.color,
-            rollId: row.subject.rollId,
-            finalTotal: row.finalTotal,
-            queue,
-            margin: row.subject.margin,
-            rollType: row.subject.rollType,
-            result: row.subject.result,
-            playerLabel: row.subject.playerLabel,
-          }),
-        });
-      })
+    void fetch("/api/complications/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roomId: row.roomId,
+        color: row.subject.color,
+        rollId: row.subject.rollId,
+        finalTotal: row.finalTotal,
+      }),
+    })
       .then(async (response) => {
         const body = (await response.json()) as {
           error?: string;
           warning?: string;
           timedOut?: boolean;
+          notices?: string[];
           returnValue?: string | { ok?: boolean; error?: string | null };
         };
         let applied = typeof body.returnValue === "object" && body.returnValue
@@ -1079,6 +1085,7 @@ function FinishedDeckGames(): ReactElement | null {
               || (body.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the total."),
           );
         }
+        if (body.notices?.length) window.alert(body.notices.join("\n\n"));
         if (body.warning) window.alert(body.warning);
         setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
       })

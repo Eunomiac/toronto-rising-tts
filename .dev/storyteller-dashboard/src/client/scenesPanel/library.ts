@@ -268,16 +268,22 @@ export const applyToDraft = (scene: LibraryScene, command: ScenesCommand): Libra
       return withSession(scene, { clock: { ...command.datetime, isPresentDay: false } });
     case "seatPresence": {
       // Same pair TTS keeps: `seatSlots[seat].isPresent` wins, `seatPresent` mirrors it.
+      // A seated NPC may stand on the stage only while their seat is dark, so lighting the seat takes them off it.
       const slots = draftSeatSlots(scene);
       const row = slots[command.seat];
       const charKey = isRecord(row) ? str(row.characterKey) : undefined;
-      const next = withSession(scene, {
+      let next = withSession(scene, {
         seatSlots: { ...slots, [command.seat]: { ...(isRecord(row) ? row : {}), isPresent: command.present } },
         seatPresent: { ...draftSeatPresent(scene), [command.seat]: command.present }
       });
-      const saved = syncScatterPcPresence(next, charKey, command.present);
-      logNpcSeatFlags(`toggle ${command.seat} present=${command.present}`, saved);
-      return saved;
+      if (command.present && NPC_SEATS.includes(command.seat) && charKey !== undefined) {
+        const placements: Record<string, unknown> = { ...draftPlacements(next) };
+        if (charKey in placements) {
+          delete placements[charKey];
+          next = withNpcWorld(next, { placements });
+        }
+      }
+      return syncScatterPcPresence(next, charKey, command.present);
     }
     case "seatMove": {
       const slots = draftSeatSlots(scene);
@@ -578,44 +584,48 @@ export const draftSeatRows = (scene: LibraryScene, live: readonly SeatRow[]): re
   });
 };
 
-/** Seated NPC presence as stored on a library row. Pin 2 traces whether a preview save keeps this. */
-export const npcSeatFlags = (scene: LibraryScene): readonly {
-  readonly seat: string;
-  readonly characterKey: string;
-  readonly isPresent?: boolean;
-  readonly seatPresent?: boolean;
-  readonly onStage: boolean;
-}[] => {
-  const slots = isRecord(scene.sessionScene.seatSlots) ? scene.sessionScene.seatSlots : {};
-  const mirror = isRecord(scene.sessionScene.seatPresent) ? scene.sessionScene.seatPresent : {};
-  const placements = draftPlacements(scene);
-  return NPC_SEATS.flatMap((seat) => {
-    const row = slots[seat];
-    if (!isRecord(row) || row.slotEmpty === true) {
-      return [];
-    }
-    const characterKey = str(row.characterKey);
-    if (!characterKey) {
-      return [];
-    }
-    const isPresent = row.isPresent;
-    const seatPresent = mirror[seat];
-    return [{
-      seat,
-      characterKey,
-      ...(typeof isPresent === "boolean" ? { isPresent } : {}),
-      ...(typeof seatPresent === "boolean" ? { seatPresent } : {}),
-      onStage: isRecord(placements[characterKey])
-    }];
-  });
+/** Stored presence for one seat. Missing `isPresent` follows the `seatPresent` mirror; no row means unknown. */
+const storedPresent = (scene: LibraryScene, seat: string): boolean | undefined => {
+  const row = draftSeatSlots(scene)[seat];
+  if (!isRecord(row)) {
+    return undefined;
+  }
+  if (typeof row.isPresent === "boolean") {
+    return row.isPresent;
+  }
+  return draftSeatPresent(scene)[seat] !== false;
 };
 
-/** Browser console line for the pin 2 repro. Quiet in unit tests. */
-export const logNpcSeatFlags = (label: string, scene: LibraryScene, extra?: string): void => {
-  if (typeof window === "undefined" || import.meta.env.VITEST) {
-    return;
+/** True when this NPC seat's character is still standing on the stage in the row. */
+const npcSeatOnStage = (scene: LibraryScene, seat: string): boolean => {
+  const characterKey = npcOf(draftSeatSlots(scene)[seat]);
+  return characterKey !== undefined && isRecord(draftPlacements(scene)[characterKey]);
+};
+
+/**
+ * Presence commands that make the live table match a saved preview of the scene currently on it.
+ * Lighting an NPC seat also takes them off the stage; the table's `seatPresence` handler does that removal.
+ * Seats whose presence did not change, and who were not taken off the stage, are left alone.
+ */
+export const livePresenceCommands = (before: LibraryScene | undefined, after: LibraryScene): readonly ScenesCommand[] => {
+  if (!before) {
+    return [];
   }
-  console.info(`[pin2 seats] ${label} key=${scene.key} linked=${scene.linked === true}${extra ? ` ${extra}` : ""}`, npcSeatFlags(scene));
+  const seats = new Set([...Object.keys(draftSeatSlots(before)), ...Object.keys(draftSeatSlots(after))]);
+  const commands: ScenesCommand[] = [];
+  for (const seat of seats) {
+    const now = storedPresent(after, seat);
+    if (now === undefined) {
+      continue;
+    }
+    const was = storedPresent(before, seat);
+    const leftStage = now === true && npcSeatOnStage(before, seat) && !npcSeatOnStage(after, seat);
+    if (was === now && !leftStage) {
+      continue;
+    }
+    commands.push({ op: "seatPresence", seat, present: now });
+  }
+  return commands;
 };
 
 /** A preview is authored for a later session, so the live table's connection flag must not hide the seat. */

@@ -1,3 +1,5 @@
+import type { QueuedEffect } from "../src/deck/engine/types";
+
 /**
  * Hard-coded chronicle pin + snapshot bucket for the live Toronto Rising table.
  * Companion and Dashboard always use this; `?session=` is not part of the product URL.
@@ -61,11 +63,29 @@ export type ProjectStakeRow = {
   name: string;
   focus: string;
   qty: number;
-  /** Storyteller spoofed label for otherContributors rows. */
+  /** A separate Advantage committed to the owner's card-imposed stake. */
+  extra?: true;
+  /** Storyteller-entered Advantage for an NPC stake. */
   customLabel?: string;
 };
 
+export type ProjectLateContributors = {
+  pcContributors: CharacterKey[];
+  otherContributors: string[];
+};
+
+export type ProjectStakeMods = Partial<Record<CharacterKey, number>>;
+
 export type ProjectLaunchDieFace = "blank" | "success" | "crit";
+
+export type ProjectLaunchPool = {
+  skillName: string;
+  skillDots: number;
+  specialty: boolean;
+  advLabel: string;
+  advDots: number;
+  launchModifier: number;
+};
 
 export type ProjectLaunchOutcome = {
   dice: { value: number; face: ProjectLaunchDieFace }[];
@@ -77,6 +97,7 @@ export type ProjectLaunchOutcome = {
   margin: number;
   label: "Critical Win" | "Win" | "Failure" | "Total Failure";
   hasCriticalPair: boolean;
+  pool?: ProjectLaunchPool;
 };
 
 /** Full project fields (From Project Start to Roll). */
@@ -91,7 +112,7 @@ export type ProjectDraft = {
   incrementUnit: IncrementUnit | "";
   incrementNum: number;
   startDate: ProjectDate | null;
-  projectDie: number;
+  readonly projectDie: number;
   projectDieModifier: number;
   scope: number | null;
   difficulty: number | null;
@@ -101,6 +122,8 @@ export type ProjectDraft = {
   launchModifier: number;
   pcContributors: CharacterKey[];
   otherContributors: string[];
+  lateContributors: ProjectLateContributors;
+  requiredStakeMods: ProjectStakeMods;
   rewards: string;
   reviewNotes: string;
   isFinalDecision: boolean;
@@ -109,6 +132,8 @@ export type ProjectDraft = {
   stakeRows: ProjectStakeRow[];
   /** Persisted Launch roll result while awaiting Confirm / Retry / etc. */
   launchOutcome: ProjectLaunchOutcome | null;
+  /** Original roll used by the review after the pending decision is cleared. */
+  reviewLaunchOutcome?: ProjectLaunchOutcome;
 };
 
 export type SessionStage =
@@ -145,6 +170,17 @@ export type SessionRecord = {
   status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
   createdAt: number;
+  storytellerNotices?: StorytellerNotice[];
+  awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
+  finalizedDeckQueue?: { roomId?: string; queue: QueuedEffect[] };
+};
+
+export type StorytellerNotice = {
+  id: string;
+  player: CharacterKey;
+  project: string;
+  notice: string;
+  createdAt: number;
 };
 
 export type LibraryViewer = CharacterKey | "storyteller";
@@ -160,6 +196,7 @@ export type PublicSession = {
   status: SessionRecord["status"];
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
+  storytellerNotices?: StorytellerNotice[];
 };
 
 export const PROJECT_DASHBOARD_TITLES: Record<CharacterKey, string> = {
@@ -231,6 +268,8 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey): ProjectDraf
     launchModifier: 0,
     pcContributors: owner ? [owner] : [],
     otherContributors: [],
+    lateContributors: { pcContributors: [], otherContributors: [] },
+    requiredStakeMods: {},
     rewards: "",
     reviewNotes: "",
     isFinalDecision: false,
@@ -249,6 +288,16 @@ const LAUNCH_RESULT_LABELS = new Set([
 ]);
 
 const LAUNCH_DIE_FACES = new Set(["blank", "success", "crit"]);
+
+function coerceLaunchPool(raw: unknown): ProjectLaunchPool | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const { skillName, skillDots, specialty, advLabel, advDots, launchModifier } = raw as Record<string, unknown>;
+  if (typeof skillName !== "string" || typeof advLabel !== "string" || typeof specialty !== "boolean" ||
+      typeof skillDots !== "number" || !Number.isSafeInteger(skillDots) || skillDots < 0 ||
+      typeof advDots !== "number" || !Number.isSafeInteger(advDots) || advDots < 0 ||
+      typeof launchModifier !== "number" || !Number.isSafeInteger(launchModifier)) return undefined;
+  return { skillName, skillDots, specialty, advLabel, advDots, launchModifier };
+}
 
 export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
   if (!raw || typeof raw !== "object") return null;
@@ -278,6 +327,7 @@ export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
     : 0;
   const tens = typeof o.tens === "number" && Number.isFinite(o.tens) ? Math.floor(o.tens) : 0;
   const margin = typeof o.margin === "number" && Number.isFinite(o.margin) ? Math.floor(o.margin) : 0;
+  const pool = coerceLaunchPool(o.pool);
   return {
     dice: dice as ProjectLaunchOutcome["dice"],
     pairedCrit,
@@ -288,6 +338,7 @@ export function coerceLaunchOutcome(raw: unknown): ProjectLaunchOutcome | null {
     margin,
     label: o.label as ProjectLaunchOutcome["label"],
     hasCriticalPair: Boolean(o.hasCriticalPair),
+    ...(pool && { pool }),
   };
 }
 
@@ -312,6 +363,7 @@ function coerceStakeRow(raw: unknown): ProjectStakeRow | null {
     name,
     focus,
     qty,
+    ...(row.extra === true ? { extra: true } : {}),
     ...(customLabel !== undefined ? { customLabel } : {}),
   };
 }
@@ -350,6 +402,40 @@ export function contributorCount(draft: Pick<ProjectDraft, "pcContributors" | "o
   return Math.max(1, n);
 }
 
+type StakeContributors = Pick<ProjectDraft, "pcContributors" | "otherContributors"> &
+  Partial<Pick<ProjectDraft, "lateContributors" | "requiredStakeMods" | "launchOutcome">>;
+
+export function coerceStakeMods(raw: unknown): ProjectStakeMods {
+  const mods: ProjectStakeMods = {};
+  if (raw && typeof raw === "object") {
+    for (const key of CHARACTER_KEYS) {
+      const value = (raw as Record<string, unknown>)[key];
+      if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) mods[key] = value;
+    }
+  }
+  return mods;
+}
+
+export function lockedProjectPc(draft: StakeContributors, key: CharacterKey): boolean {
+  return draft.pcContributors.includes(key) || Boolean(draft.requiredStakeMods?.[key]);
+}
+
+function skipStandardStake(draft: StakeContributors): boolean {
+  return draft.launchOutcome?.hasCriticalPair === true && Object.keys(draft.requiredStakeMods ?? {}).length > 0;
+}
+
+export function projectContributorStake(draft: StakeContributors): Map<string, number> {
+  const required = new Map<string, number>();
+  if (!skipStandardStake(draft)) {
+    for (const source of [...draft.pcContributors, ...draft.otherContributors]) required.set(source, 1);
+  }
+  for (const key of CHARACTER_KEYS) {
+    const extra = draft.requiredStakeMods?.[key] ?? 0;
+    if (extra > 0) required.set(key, (required.get(key) ?? 0) + extra);
+  }
+  return required;
+}
+
 /** Margin-based floor from Lua `computeRequiredStake` (before contributor floor). */
 export function baseRequiredStake(scope: number | null | undefined, margin: number): number {
   const s = Math.max(0, Math.floor(scope ?? 0));
@@ -358,13 +444,13 @@ export function baseRequiredStake(scope: number | null | undefined, margin: numb
 }
 
 export function requiredStake(
-  draft: Pick<ProjectDraft, "scope" | "pcContributors" | "otherContributors">,
+  draft: StakeContributors & Pick<ProjectDraft, "scope">,
   margin: number,
+  waiveStandard = skipStandardStake(draft),
 ): number {
-  const base = baseRequiredStake(draft.scope, margin);
-  const contributors = contributorCount(draft);
-  // Always at least 1 — a repaired Win after Complications still requires Stake.
-  return Math.max(1, base, contributors);
+  const base = waiveStandard ? 0 : Math.max(1, baseRequiredStake(draft.scope, margin), contributorCount(draft));
+  // A Critical Win waives ordinary stake, including when a card adds its own requirement.
+  return base + Object.values(draft.requiredStakeMods ?? {}).reduce((total, value) => total + value, 0);
 }
 
 /**
@@ -415,7 +501,8 @@ export function applyComplicationsFinish(
 
   return {
     ...session,
-    stage: resolution.stage,
+    stage: resolution.stage === "ongoing" && Object.keys(session.draft?.requiredStakeMods ?? {}).length > 0
+      ? "stake" : resolution.stage,
     status: "open",
     finalTotal: resolution.adjustedMargin,
     subject: {
@@ -447,25 +534,40 @@ export function sourcePaid(rows: readonly ProjectStakeRow[], source: string): bo
   return sourceStakeQty(rows, source) >= 1;
 }
 
+type StakeDraft = StakeContributors & Pick<ProjectDraft, "scope" | "stakeRows">;
+
+export function projectCommittedStake(draft: StakeDraft, owner = draft.pcContributors[0]): number {
+  const standard = sumStake(draft.stakeRows.filter((row) => !row.extra));
+  if (!owner) return standard;
+  const extra = sourceStakeQty(draft.stakeRows.filter((row) => row.extra), owner);
+  return standard + Math.min(extra, draft.requiredStakeMods?.[owner] ?? 0);
+}
+
+export function committedContributorStake(draft: StakeDraft, source: string, owner?: CharacterKey): number {
+  const separate = source === owner && Boolean(draft.requiredStakeMods?.[owner]);
+  return sourceStakeQty(draft.stakeRows.filter((row) => separate ? row.extra : !row.extra), source);
+}
+
 export function stakeRequirementsMet(
-  draft: Pick<ProjectDraft, "scope" | "pcContributors" | "otherContributors" | "stakeRows">,
+  draft: StakeDraft,
   margin: number,
+  owner = draft.pcContributors[0],
 ): boolean {
-  if (sumStake(draft.stakeRows) < requiredStake(draft, margin)) return false;
-  for (const key of draft.pcContributors) {
-    if (!sourcePaid(draft.stakeRows, key)) return false;
-  }
-  for (const other of draft.otherContributors) {
-    if (!sourcePaid(draft.stakeRows, other)) return false;
-  }
-  return true;
+  if (projectCommittedStake(draft, owner) < requiredStake(draft, margin)) return false;
+  const standardRows = draft.stakeRows.filter((row) => !row.extra);
+  return [...projectContributorStake(draft)].every(([source, required]) => {
+    const extra = owner !== undefined && source === owner ? draft.requiredStakeMods?.[owner] ?? 0 : 0;
+    return sourceStakeQty(standardRows, source) >= required - extra &&
+      (!extra || committedContributorStake(draft, source, owner) >= extra);
+  });
 }
 
 export function isProjectContributor(
-  draft: Pick<ProjectDraft, "pcContributors"> | undefined,
+  draft: Pick<ProjectDraft, "pcContributors"> & Partial<Pick<ProjectDraft, "requiredStakeMods" | "lateContributors">> | undefined,
   charKey: CharacterKey,
 ): boolean {
-  return Boolean(draft?.pcContributors?.includes(charKey));
+  return Boolean(draft?.pcContributors.includes(charKey) || draft?.requiredStakeMods?.[charKey] ||
+    draft?.lateContributors?.pcContributors.includes(charKey));
 }
 
 /**
@@ -483,34 +585,33 @@ export function stakeNeedsAttention(
     typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
       ? session.finalTotal
       : session.subject.margin || 0;
-  if (stakeRequirementsMet(draft, margin)) return false;
+  if (stakeRequirementsMet(draft, margin, session.charKey)) return false;
 
   const rows = draft.stakeRows;
-  const base = baseRequiredStake(draft.scope, margin);
-  const sum = sumStake(rows);
+  const base = skipStandardStake(draft) ? 0 : baseRequiredStake(draft.scope, margin);
+  const sum = projectCommittedStake(draft, session.charKey);
+  const unpaid = [...projectContributorStake(draft)].filter(([source, required]) => {
+    const extra = source === session.charKey ? draft.requiredStakeMods?.[session.charKey] ?? 0 : 0;
+    return sourceStakeQty(rows.filter((row) => !row.extra), source) < required - extra ||
+      (extra > 0 && committedContributorStake(draft, source, session.charKey) < extra);
+  });
 
   if (viewer === "storyteller") {
-    return draft.otherContributors.some((name) => !sourcePaid(rows, name));
+    return unpaid.some(([source]) => draft.otherContributors.includes(source));
   }
 
   if (!isCharacterKey(viewer)) return false;
 
   if (viewer === session.charKey) {
     // Owner owes their own mandatory dot, or the margin minimum is still short.
-    if (!sourcePaid(rows, viewer)) return true;
+    if (unpaid.some(([source]) => source === viewer)) return true;
     if (sum < base) return true;
     // Base met and owner paid — waiting only on other contributors' mandatory dots.
-    const othersUnpaid =
-      draft.pcContributors.some((key) => key !== viewer && !sourcePaid(rows, key)) ||
-      draft.otherContributors.some((name) => !sourcePaid(rows, name));
-    if (othersUnpaid) return false;
+    if (unpaid.length) return false;
     return sum < requiredStake(draft, margin);
   }
 
-  if (draft.pcContributors.includes(viewer)) {
-    return !sourcePaid(rows, viewer);
-  }
-  return false;
+  return unpaid.some(([source]) => source === viewer);
 }
 
 export function normalizeSession(session: SessionRecord): SessionRecord {
@@ -525,6 +626,12 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
 function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): ProjectDraft {
   const base = emptyProjectDraft("", owner);
   if (!raw || typeof raw !== "object") return base;
+  const pcContributors = Array.isArray(raw.pcContributors) && raw.pcContributors.length > 0
+    ? raw.pcContributors.filter(isCharacterKey) : [owner];
+  const otherContributors = Array.isArray(raw.otherContributors) ? raw.otherContributors.map(String) : [];
+  const requiredStakeMods = coerceStakeMods(raw.requiredStakeMods);
+  const latePcs = raw.lateContributors?.pcContributors;
+  const lateOthers = raw.lateContributors?.otherContributors;
   return {
     ...base,
     ...raw,
@@ -546,10 +653,16 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     specialty: Boolean(raw.specialty),
     launchAdvantage: typeof raw.launchAdvantage === "string" ? raw.launchAdvantage : "",
     launchModifier: Number.isFinite(raw.launchModifier) ? raw.launchModifier : 0,
-    pcContributors: Array.isArray(raw.pcContributors) && raw.pcContributors.length > 0
-      ? raw.pcContributors.filter(isCharacterKey)
-      : [owner],
-    otherContributors: Array.isArray(raw.otherContributors) ? raw.otherContributors.map(String) : [],
+    pcContributors,
+    otherContributors,
+    lateContributors: {
+      pcContributors: Array.isArray(latePcs) ? [...new Set(latePcs.filter((key) =>
+        isCharacterKey(key) && key !== owner && !pcContributors.includes(key) && !requiredStakeMods[key]))] : [],
+      otherContributors: Array.isArray(lateOthers) ? [...new Set(lateOthers
+        .filter((name) => typeof name === "string").map((name) => name.trim())
+        .filter((name) => name && !isCharacterKey(name) && !otherContributors.includes(name)))] : [],
+    },
+    requiredStakeMods,
     rewards: typeof raw.rewards === "string" ? raw.rewards : "",
     reviewNotes: typeof raw.reviewNotes === "string" ? raw.reviewNotes : "",
     isFinalDecision: Boolean(raw.isFinalDecision),
@@ -557,6 +670,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     retryDifficultyBonus: Number.isFinite(raw.retryDifficultyBonus) ? raw.retryDifficultyBonus : 0,
     stakeRows: coerceStakeRows(raw.stakeRows),
     launchOutcome: coerceLaunchOutcome(raw.launchOutcome),
+    reviewLaunchOutcome: coerceLaunchOutcome(raw.reviewLaunchOutcome) ?? undefined,
   };
 }
 
@@ -638,20 +752,23 @@ export function countElapsedIncrements(
   return elapsed;
 }
 
-/**
- * How many of the ten ongoing banner slots should be filled (0–10), from present day.
- * Mirrors TTS `deriveDieAndEnd` elapsed vs duration.
- */
+type ProjectTiming = Pick<ProjectDraft, "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier">;
+
+export function effectiveProjectDie(draft: Pick<ProjectTiming, "projectDie" | "projectDieModifier">): number {
+  return draft.projectDie + (draft.projectDieModifier ?? 0);
+}
+
+export function remainingProjectDie(draft: ProjectTiming, present?: ProjectDate | null): number {
+  return Math.max(0, effectiveProjectDie(draft) - (present ? countElapsedIncrements(draft, present) : 0));
+}
+
+/** A lower remaining Project Die fills more of the ten ongoing banner slots. */
 export function ongoingProgressFilled(
-  draft: Pick<
-    ProjectDraft,
-    "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
-  >,
+  draft: ProjectTiming,
   present: ProjectDate | null | undefined,
 ): number {
   if (!present || !draft.startDate || !draft.incrementUnit) return 0;
-  const elapsed = countElapsedIncrements(draft, present);
-  return Math.max(0, Math.min(10, elapsed));
+  return Math.max(0, 10 - remainingProjectDie(draft, present));
 }
 
 /** True when the derived end date is on or before the present-day clock. */
@@ -673,7 +790,7 @@ export function endDateFrom(draft: Pick<
   "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
 >): ProjectDate | null {
   if (!draft.startDate || !draft.incrementUnit) return null;
-  const blocks = draft.projectDie + draft.projectDieModifier;
+  const blocks = effectiveProjectDie(draft);
   if (!Number.isFinite(blocks)) return null;
   let date = { ...draft.startDate };
   const steps = blocks;
@@ -781,6 +898,9 @@ function toPublic(
     subject: normalized.subject,
     ...(normalized.deckRoomId ? { deckRoomId: normalized.deckRoomId } : {}),
     ...(normalized.draft ? { draft: normalized.draft } : {}),
+    ...(role === "storyteller" && normalized.storytellerNotices?.length
+      ? { storytellerNotices: normalized.storytellerNotices }
+      : {}),
     status: normalized.status,
     finalTotal: normalized.finalTotal,
     join: { role, token },
@@ -801,16 +921,22 @@ export function publicForRole(
 }
 
 export function finishedSessions(list: readonly SessionRecord[]) {
-  return list
-    .filter((session) => session.status === "finished" && session.kind === "table-roll")
-    .map((session) => ({
+  return list.flatMap((session) => {
+    if (session.kind === "project-launch") {
+      return (session.awaitingDeckEffects ?? []).map((game) => ({
+        ...game, sessionId: game.roomId, charKey: session.charKey, kind: session.kind,
+      }));
+    }
+    if (session.status !== "finished") return [];
+    return [{
       sessionId: session.id,
       roomId: session.deckRoomId ?? session.id,
       charKey: session.charKey,
       kind: session.kind,
       subject: session.subject,
       finalTotal: session.finalTotal,
-    }));
+    }];
+  });
 }
 
 export function sortLibraryForPlayer(
@@ -896,9 +1022,6 @@ export function mergeProjectDraft(
   }
   if (patch.startDate === null) next.startDate = null;
   else if (patch.startDate !== undefined) next.startDate = parseDate(patch.startDate);
-  if (typeof patch.projectDie === "number" && Number.isFinite(patch.projectDie)) {
-    next.projectDie = Math.floor(patch.projectDie);
-  }
   if (typeof patch.projectDieModifier === "number" && Number.isFinite(patch.projectDieModifier)) {
     next.projectDieModifier = Math.floor(patch.projectDieModifier);
   }

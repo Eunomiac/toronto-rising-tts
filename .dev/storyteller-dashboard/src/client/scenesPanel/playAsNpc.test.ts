@@ -3,6 +3,7 @@ import {
   clearPlayAsNpcCommand,
   colorPlayingNpc,
   playAsNpcCommand,
+  playAsSheetRequests,
 } from "./playAsNpc";
 
 describe("playAsNpc commands", () => {
@@ -35,6 +36,17 @@ describe("playAsNpc commands", () => {
       displayName: "Thug",
       tier: "gifted",
     });
+  });
+
+  it("lists seats that are already playing an NPC", () => {
+    expect(playAsSheetRequests({
+      seatSlots: {
+        Pink: { isPlayingNPC: true, npcCharacterKey: "drake", playAsRoleplayNotes: "Quiet" },
+        Red: { isPlayingNPC: false, npcCharacterKey: "other" },
+        Brown: { characterKey: "aishe" },
+      },
+    })).toEqual([{ color: "Pink", key: "drake", roleplayNotes: "Quiet" }]);
+    expect(playAsSheetRequests(undefined)).toEqual([]);
   });
 
   it("builds clearPlayAsNpc", () => {
