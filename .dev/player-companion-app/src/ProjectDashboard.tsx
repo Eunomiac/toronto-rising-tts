@@ -59,7 +59,7 @@ import {
   advantageOptionValue, buildLaunchPoolSize, formatSkillLabel, parseAdvantageOptionValue,
   projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
 } from "./launchRoll";
-import { committedContributorStake, contributorStakeQty, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
+import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
@@ -2055,7 +2055,10 @@ function ProjectStakeModal({
   }
 
   const lockedPcs = [
-    ...new Set([ownerKey, ...draft.pcContributors, ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key])]),
+    ...new Set([
+      ...draft.pcContributors.filter((key) => key !== ownerKey),
+      ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key]),
+    ]),
   ].filter((key) => key !== viewerKey || (key === ownerKey && ownerExtra > 0));
   const contributorEntries = [
     ...lockedPcs,
@@ -2063,21 +2066,21 @@ function ProjectStakeModal({
     ...latePcs.filter((key) => key !== viewerKey),
     ...draft.lateContributors.otherContributors,
   ].map((source) => {
-    const ownerSummary = source === ownerKey && viewerKey !== ownerKey;
-    const extraEditor = source === ownerKey && !ownerSummary;
+    const extraEditor = source === ownerKey && viewerKey === ownerKey;
     const owed = requirements.get(source) ?? 0;
-    const extraPaid = source === ownerKey && ownerExtra > 0 ? committedContributorStake(stakeDraft, source, ownerKey) : 0;
-    const covered = contributorStakeQty(rows.filter((stake) => !stake.extra), source, ownerKey);
-    const remaining = ownerSummary
-      ? Math.max(0, owed - ownerExtra - covered) + Math.max(0, ownerExtra - extraPaid)
-      : extraEditor ? Math.max(0, ownerExtra - extraPaid) : Math.max(0, owed - committedContributorStake(stakeDraft, source, ownerKey));
+    const paidHere = committedContributorStake(stakeDraft, source, ownerKey);
+    const remaining = source === ownerKey
+      ? Math.max(0, ownerExtra - paidHere)
+      : Math.max(0, owed - paidHere);
     const pc = isCharacterKey(source);
     return {
       source,
       label: pc ? characterLabel(source) : source,
       pc,
       remaining,
-      stakes: rows.filter((stake) => stakeCreditedTo(stake, ownerKey) === source && (ownerSummary || Boolean(stake.extra) === extraEditor) && stake.qty >= 1),
+      extraEditor,
+      stakes: rows.filter((stake) => stake.qty >= 1 && stakeCreditedTo(stake, ownerKey) === source &&
+        Boolean(stake.extra) === (source === ownerKey)),
     };
   });
   const hasContributors = draft.pcContributors.some((key) => key !== ownerKey) ||
@@ -2125,7 +2128,15 @@ function ProjectStakeModal({
 
           <ProjectStakeTotals required={required} committed={paid} />
 
-          {viewerKey && stakeEditor()}
+          {viewerKey === ownerKey ? stakeEditor() : (
+            <>
+              {rows.filter((stake) => !stake.extra && stake.qty >= 1 && stakeCreditedTo(stake, ownerKey) === ownerKey)
+                .map((stake, index) => (
+                  <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} ownerRow />
+                ))}
+              {viewerKey && stakeEditor()}
+            </>
+          )}
 
           <div className={`project-ready-rewards-heading project-stake-contributors-heading${hasContributors ? "" : " is-empty"}`}>
             <span className="project-ready-rewards-label">Contributors</span>
@@ -2202,7 +2213,7 @@ function ProjectStakeModal({
                     >
                       {entry.label}:
                     </span>
-                    {entry.stakes.length > 0 && (entry.source !== ownerKey || viewerKey !== ownerKey) && (
+                    {entry.stakes.length > 0 && !entry.extraEditor && (
                       <span className="project-stake-contributors__stakes">
                         {entry.stakes.map((stake, stakeIndex) => (
                           <span

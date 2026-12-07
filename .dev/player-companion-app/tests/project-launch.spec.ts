@@ -483,11 +483,10 @@ test.describe("Project Dashboard hub", () => {
     await mockProjectApis(page, { draft, stage: "stake" });
     await page.goto("/projects?user=rashid&focus=proj-1");
     const modal = page.getByRole("dialog", { name: "Haven Watch" });
-    await expect(modal.locator(".project-stake-commit-row")).toHaveText(/Allies/);
-    const contributors = modal.locator(".project-stake-contributors__list");
-    await expect(contributors.getByRole("listitem")).toHaveCount(1);
-    await expect(contributors.getByRole("listitem")).toHaveText(/Aishe:.*Contacts/);
-    await expect(contributors.getByRole("group", { name: "2 of 2" })).toBeVisible();
+    await expect(modal.locator(".project-stake-commit-row").filter({ hasText: "Allies" })).toBeVisible();
+    await expect(modal.locator(".project-stake-commit-row").filter({ hasText: "Contacts" })).toBeVisible();
+    await expect(modal.locator(".project-stake-contributors__list")).toHaveCount(0);
+    await expect(modal.getByRole("group", { name: "2 of 2" })).toBeVisible();
   });
 
   test("Draft text fields and Ready goal get the requested styling", async ({ page }) => {
