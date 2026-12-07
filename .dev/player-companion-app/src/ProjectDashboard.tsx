@@ -59,7 +59,7 @@ import {
   advantageOptionValue, buildLaunchPoolSize, formatSkillLabel, parseAdvantageOptionValue,
   projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
 } from "./launchRoll";
-import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, sourceStakeQty, stakeAdvantageKey } from "../worker/sessions";
+import { committedContributorStake, contributorStakeQty, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey } from "../worker/sessions";
 
 const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
@@ -2058,8 +2058,9 @@ function ProjectStakeModal({
     const extraEditor = source === ownerKey && !ownerSummary;
     const owed = requirements.get(source) ?? 0;
     const extraPaid = source === ownerKey && ownerExtra > 0 ? committedContributorStake(stakeDraft, source, ownerKey) : 0;
+    const covered = contributorStakeQty(rows.filter((stake) => !stake.extra), source, ownerKey);
     const remaining = ownerSummary
-      ? Math.max(0, owed - ownerExtra - sourceStakeQty(rows.filter((stake) => !stake.extra), source)) + Math.max(0, ownerExtra - extraPaid)
+      ? Math.max(0, owed - ownerExtra - covered) + Math.max(0, ownerExtra - extraPaid)
       : extraEditor ? Math.max(0, ownerExtra - extraPaid) : Math.max(0, owed - committedContributorStake(stakeDraft, source, ownerKey));
     const pc = isCharacterKey(source);
     return {

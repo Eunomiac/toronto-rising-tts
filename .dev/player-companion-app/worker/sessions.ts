@@ -530,6 +530,17 @@ export function sourceStakeQty(rows: readonly ProjectStakeRow[], source: string)
   return sum;
 }
 
+/** Dots that cover one contributor's required stake. Coterie Advantages count for the owner. */
+export function contributorStakeQty(
+  rows: readonly ProjectStakeRow[],
+  source: string,
+  owner?: string,
+): number {
+  const own = sourceStakeQty(rows, source);
+  if (owner && source === owner) return own + sourceStakeQty(rows, "coterie");
+  return own;
+}
+
 export function sourcePaid(rows: readonly ProjectStakeRow[], source: string): boolean {
   return sourceStakeQty(rows, source) >= 1;
 }
@@ -557,7 +568,7 @@ export function stakeRequirementsMet(
   const standardRows = draft.stakeRows.filter((row) => !row.extra);
   return [...projectContributorStake(draft)].every(([source, required]) => {
     const extra = owner !== undefined && source === owner ? draft.requiredStakeMods?.[owner] ?? 0 : 0;
-    return sourceStakeQty(standardRows, source) >= required - extra &&
+    return contributorStakeQty(standardRows, source, owner) >= required - extra &&
       (!extra || committedContributorStake(draft, source, owner) >= extra);
   });
 }
@@ -592,7 +603,7 @@ export function stakeNeedsAttention(
   const sum = projectCommittedStake(draft, session.charKey);
   const unpaid = [...projectContributorStake(draft)].filter(([source, required]) => {
     const extra = source === session.charKey ? draft.requiredStakeMods?.[session.charKey] ?? 0 : 0;
-    return sourceStakeQty(rows.filter((row) => !row.extra), source) < required - extra ||
+    return contributorStakeQty(rows.filter((row) => !row.extra), source, session.charKey) < required - extra ||
       (extra > 0 && committedContributorStake(draft, source, session.charKey) < extra);
   });
 

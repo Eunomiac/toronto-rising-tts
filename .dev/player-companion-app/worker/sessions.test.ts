@@ -60,6 +60,14 @@ it("counts volunteered dots, enforces individual additions, and reserves the own
   expect(requiredStake(draft, 0)).toBe(7);
   expect(Object.fromEntries(projectContributorStake(draft))).toEqual({ aishe: 3, rashid: 2, lordLucien: 1 });
   expect(stakeRequirementsMet({ ...draft, stakeRows: rows }, 0, "aishe")).toBe(false);
+  const coterieOnly: ProjectDraft = {
+    ...emptyProjectDraft("Cameras", "aishe"),
+    scope: 3,
+    pcContributors: ["aishe"],
+    stakeRows: [{ source: "coterie", name: "Resources", focus: "", qty: 1 }],
+  };
+  expect(stakeRequirementsMet(coterieOnly, 3, "aishe")).toBe(true);
+  expect(stakeRequirementsMet({ ...coterieOnly, stakeRows: [] }, 3, "aishe")).toBe(false);
   const extra = { source: "aishe", name: "Influence", focus: "", qty: 2, extra: true as const };
   expect(stakeRequirementsMet({ ...draft, stakeRows: [...rows, extra] }, 0, "aishe")).toBe(true);
   const oversizedExtra = { ...draft, scope: 6, stakeRows: [...rows.slice(0, 3), { ...extra, qty: 10 }] };
