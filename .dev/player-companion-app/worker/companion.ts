@@ -704,6 +704,31 @@ async function patchProjectSession(
 
   // Storyteller
 
+  // Launched projects are locked in the dashboard. The host can still correct the
+  // card title and the reward text without reopening the rest of the draft.
+  if (auth === "host" && session.stage !== "submitted" && session.stage !== "for-review") {
+    const filtered: Record<string, unknown> = {};
+    if (typeof body.title === "string") {
+      const title = body.title.trim();
+      if (!title) return json({ error: "Title is required" }, 400);
+      filtered.title = title;
+    }
+    if (typeof body.rewards === "string") filtered.rewards = body.rewards;
+    if (Object.keys(filtered).length === 0) {
+      return json({ error: "Storyteller can only edit Submitted projects" }, 400);
+    }
+    const nextDraft = mergeProjectDraft(draft, filtered, { scopeResetsDifficulty: false });
+    const updated = await writeRegistryPatch(env, sessionId, {
+      draft: nextDraft,
+      stage: session.stage,
+    });
+    if (!updated) return json({ error: "Failed to update" }, 500);
+    return json({
+      session: publicAuthSession(updated, auth),
+      ...projectUrls(env.PUBLIC_ORIGIN || origin, updated),
+    });
+  }
+
   if (session.stage !== "submitted" && session.stage !== "for-review") {
     return json({ error: "Storyteller can only edit Submitted projects" }, 400);
   }
