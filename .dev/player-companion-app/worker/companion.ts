@@ -8,6 +8,7 @@ import {
   buildDebugProjectFixtures,
   DEBUG_COMPLICATIONS_TITLE,
 } from "./projectDebugFixtures";
+import { projectSnap } from "./deckProjects";
 import { withAutomaticLaunchStake } from "./projectStake";
 import {
   approveComplete,
@@ -503,7 +504,20 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
   const complications = fixtures.find(
     (row) => row.stage === "complications" && row.draft?.title === DEBUG_COMPLICATIONS_TITLE,
   );
-  if (complications) {
+  // Store the project before the room starts. The room reads the registry while it
+  // opens, and "In the Red" can only add a stake when this row is the current project.
+  const replaced = await registry(env).fetch(
+    new Request("https://registry/replace-projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessions: fixtures }),
+    }),
+  );
+  if (!replaced.ok) {
+    return json({ error: "Failed to replace project library", detail: await replaced.text() }, 500);
+  }
+
+  if (complications?.draft) {
     const roomId = randomToken().slice(0, 12);
     const roomPlayerToken = randomToken();
     const roomObserverToken = randomToken();
@@ -532,6 +546,7 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
           playerToken: roomPlayerToken,
           observerToken: roomObserverToken,
           sessionId: complications.id,
+          currentProject: projectSnap(complications, true),
         }),
       }),
     );
@@ -541,21 +556,17 @@ async function seedDebugProjects(request: Request, env: Env, origin: string): Pr
         detail: await init.text(),
       }, 500);
     }
+    const patched = await writeRegistryPatch(env, complications.id, {
+      deckRoomId: roomId,
+      playerToken: roomPlayerToken,
+      observerToken: roomObserverToken,
+      subject: target,
+    });
+    if (!patched) return json({ error: "Failed to attach the Complications deck" }, 500);
     complications.deckRoomId = roomId;
     complications.playerToken = roomPlayerToken;
     complications.observerToken = roomObserverToken;
     complications.subject = target;
-  }
-
-  const replaced = await registry(env).fetch(
-    new Request("https://registry/replace-projects", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessions: fixtures }),
-    }),
-  );
-  if (!replaced.ok) {
-    return json({ error: "Failed to replace project library", detail: await replaced.text() }, 500);
   }
 
   const publicOrigin = env.PUBLIC_ORIGIN || origin;

@@ -21,9 +21,11 @@ import {
   type PublicGameView,
 } from "../src/deck/engine/game";
 import type { CatalogCard, ClientRole, GameState, QueuedEffect, TargetRoll } from "../src/deck/engine/types";
+import { deckProjectsForRoom } from "./deckProjects";
 import { loadDeckSheet } from "./deckSheet";
 import { deckNoticeDrafts } from "./storytellerNotices";
-import { CHARACTER_LABEL, normalizeProjectStage, type SessionRecord } from "./sessions";
+import type { SessionRecord } from "./sessions";
+import type { ProjectSnap } from "../src/deck/engine/types";
 import type { ClientMessage, DeckHelper, DeckHelperResult, GameIntent, ServerMessage } from "../src/deck/protocol";
 
 const catalog = (catalogJson as { cards: CatalogCard[] }).cards;
@@ -164,6 +166,7 @@ export class GameRoom extends Server<RoomEnv> {
       playerToken: string;
       observerToken: string;
       sessionId: string;
+      currentProject?: ProjectSnap | null;
     };
     const game = createGame(body.target, catalog, Math.random, this.name);
     const registry = this.env.SessionRegistry.get(this.env.SessionRegistry.idFromName("registry-v3"));
@@ -176,22 +179,10 @@ export class GameRoom extends Server<RoomEnv> {
     }
     game.sheet = sheet;
     const { sessions } = await response.json() as { sessions: SessionRecord[] };
-    game.projects = sessions.flatMap((session) => {
-      const current = session.id === body.sessionId && body.target.rollType === "launch";
-      if (session.kind !== "project-launch" || !session.draft ||
-          (!current && normalizeProjectStage(session.stage) !== "ongoing")) return [];
-      return [{
-        id: session.id,
-        title: session.draft.title,
-        owner: CHARACTER_LABEL[session.charKey],
-        ownerKey: session.charKey,
-        die: session.draft.projectDie,
-        dieMod: session.draft.projectDieModifier,
-        incrementNum: session.draft.incrementNum,
-        incrementUnit: session.draft.incrementUnit,
-        scope: session.draft.scope,
-        current,
-      }];
+    game.projects = deckProjectsForRoom(sessions, {
+      sessionId: body.sessionId,
+      rollType: body.target.rollType,
+      current: body.currentProject,
     });
     if (this.game) return Response.json({ error: "Room already initialized" }, { status: 409 });
     this.game = game;

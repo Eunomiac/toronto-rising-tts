@@ -236,7 +236,7 @@ function fixtureOutcome(
 
 /**
  * Builds the full debug matrix. Complications fixture has no deckRoomId yet —
- * the seed endpoint fills it after GameRoom init (match by title "Complications").
+ * the seed endpoint stores the projects, then opens the Deck room against that row.
  */
 export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory, live?: DebugProjectChronicle | null): SessionRecord[] {
   const stock = devChronicleFixture(DEFAULT_SESSION_CODE);
