@@ -59,6 +59,18 @@ it("counts volunteered dots, enforces individual additions, and reserves the own
   ];
   expect(requiredStake(draft, 0)).toBe(7);
   expect(Object.fromEntries(projectContributorStake(draft))).toEqual({ aishe: 3, rashid: 2, lordLucien: 1 });
+  const forcedOnNewMate = {
+    ...emptyProjectDraft("Bind", "aishe"), scope: 3, pcContributors: ["aishe"],
+    requiredStakeMods: { rashid: 1 },
+  };
+  const before = requiredStake({ ...forcedOnNewMate, requiredStakeMods: {} }, 11);
+  expect(requiredStake(forcedOnNewMate, 11) - before).toBe(1);
+  expect(projectContributorStake(forcedOnNewMate).get("rashid")).toBe(1);
+  const alreadyIn = {
+    ...forcedOnNewMate, pcContributors: ["aishe", "rashid"], requiredStakeMods: { rashid: 1 },
+  };
+  expect(projectContributorStake(alreadyIn).get("rashid")).toBe(2);
+  expect(requiredStake(alreadyIn, 11) - requiredStake({ ...alreadyIn, requiredStakeMods: {} }, 11)).toBe(1);
   expect(stakeRequirementsMet({ ...draft, stakeRows: rows }, 0, "aishe")).toBe(false);
   const coterieOnly: ProjectDraft = {
     ...emptyProjectDraft("Cameras", "aishe"),

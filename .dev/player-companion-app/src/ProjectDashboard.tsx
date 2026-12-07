@@ -2059,7 +2059,7 @@ function ProjectStakeModal({
       ...draft.pcContributors.filter((key) => key !== ownerKey),
       ...CHARACTERS.map(({ key }) => key).filter((key) => draft.requiredStakeMods[key]),
     ]),
-  ].filter((key) => key !== viewerKey || (key === ownerKey && ownerExtra > 0));
+  ].filter((key) => key !== viewerKey || (key === ownerKey ? ownerExtra > 0 : Boolean(draft.requiredStakeMods[key])));
   const contributorEntries = [
     ...lockedPcs,
     ...draft.otherContributors,
@@ -2080,7 +2080,7 @@ function ProjectStakeModal({
       remaining,
       extraEditor,
       stakes: rows.filter((stake) => stake.qty >= 1 && stakeCreditedTo(stake, ownerKey) === source &&
-        Boolean(stake.extra) === (source === ownerKey)),
+        source !== viewerKey && Boolean(stake.extra) === (source === ownerKey)),
     };
   });
   const hasContributors = draft.pcContributors.some((key) => key !== ownerKey) ||
