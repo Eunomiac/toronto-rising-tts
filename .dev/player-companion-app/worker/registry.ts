@@ -187,7 +187,8 @@ export class SessionRegistryV2 implements DurableObject {
         }
         const list = updateSession(before, session.id, session);
         await storage.put("sessions", list);
-        if (body.launch && session.stage === "collected-pending") {
+        // Launch always applies markCollectedPending; Object.assign does not narrow stage for TS.
+        if (body.launch) {
           const notice = pendingCollectSessions(list).find((row) => row.sessionId === session.id);
           if (notice) this.broadcastCollect(notice);
         }
