@@ -993,7 +993,7 @@ function OpenProjectLaunches(): ReactElement | null {
   if (rows.length === 0 && !error) return null;
   return (
     <div className="roll-project-launches">
-      <p className="lab-note">Project Dashboard (companion)</p>
+      <p className="lab-note">Projects waiting for Storyteller</p>
       {error && <p className="lab-note">{error}</p>}
       {rows.map((row) => (
         <p key={row.sessionId}>

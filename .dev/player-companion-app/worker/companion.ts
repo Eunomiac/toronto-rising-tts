@@ -469,10 +469,10 @@ async function listProjectLaunches(request: Request, env: Env, origin: string): 
   const sessions = (body.sessions ?? [])
     .map(normalizeSession)
     .filter((session) => session.kind === "project-launch" && session.status === "open")
+    // Dashboard "Open hub" alerts: only when the Storyteller must act (not READY! / player roll).
     .filter((session) => (
       session.stage === "submitted"
       || session.stage === "for-review"
-      || session.stage === "ready"
     ))
     .map((session) => ({
       ...publicForRole(session, "storyteller"),
