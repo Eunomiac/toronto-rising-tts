@@ -1153,15 +1153,9 @@ async function projectAction(
 }
 
 async function createNpcProject(request: Request, env: Env, origin: string): Promise<Response> {
-  if (!hostOk(request, env)) {
-    // Allow ST token from any existing project, or empty library bootstrap.
-    const token = request.headers.get("x-project-token") || "";
-    const role = request.headers.get("x-project-role") || "";
-    if (!token || (role && role !== "storyteller")) {
-      if (!(await authorizeDebugSeed(request, env))) return json({ error: "Unauthorized" }, 401);
-    } else if (!(await authorizeDebugSeed(request, env))) {
-      return json({ error: "Unauthorized" }, 401);
-    }
+  // Host secret, matching ST token on any open project, or empty-library bootstrap.
+  if (!(await authorizeDebugSeed(request, env))) {
+    return json({ error: "Unauthorized" }, 401);
   }
 
   let body: {
