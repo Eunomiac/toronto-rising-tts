@@ -57,14 +57,19 @@ describe("visibleStageReminders", () => {
     expect(visibleStageReminders({ ...opening, sessionNum: 5 }, done).map((r) => r.id)).toEqual(["onboarding"]);
   });
 
-  it("shows the Desire reminder only on the opening Play downtime", () => {
+  it("shows the Desire reminder on End, not on opening Play downtime", () => {
     const store = emptyStore();
     const opening = { phase: "Play" as const, subPhase: "Downtime", sessionStartDowntime: true, sessionNum: 4 };
-    expect(visibleStageReminders(opening, store).map((r) => r.id)).toEqual(["setDesires"]);
-    expect(visibleStageReminders({ phase: "Play", subPhase: "Downtime", sessionNum: 4 }, store).map((r) => r.id)).toEqual([]);
-    const both = dismissStageReminder(store, "setDesires", opening);
-    expect(visibleStageReminders(opening, both).map((r) => r.id)).toEqual([]);
-    expect(visibleStageReminders({ ...opening, sessionNum: 5 }, both).map((r) => r.id)).toEqual(["setDesires"]);
+    expect(visibleStageReminders(opening, store).map((r) => r.id)).toEqual([]);
+    const end = { phase: "End" as const, sessionNum: 4 };
+    expect(visibleStageReminders(end, store).map((r) => r.id)).toEqual([
+      "setDesires",
+      "darkBetween",
+      "blackCaesar",
+    ]);
+    const both = dismissStageReminder(store, "setDesires", end);
+    expect(visibleStageReminders(end, both).map((r) => r.id)).toEqual(["darkBetween", "blackCaesar"]);
+    expect(visibleStageReminders({ ...end, sessionNum: 5 }, both).map((r) => r.id)).toContain("setDesires");
   });
 
   it("shows awakening on Downtime inside the night", () => {
@@ -107,18 +112,25 @@ describe("visibleStageReminders", () => {
     expect(ids).toEqual(["awakening"]);
   });
 
-  it("shows the three End reminders once per sessionNum and dismisses independently", () => {
+  it("shows End reminders once per sessionNum and dismisses independently", () => {
     const ctx = { phase: "End" as const, sessionNum: 12 };
     const store = emptyStore();
     expect(visibleStageReminders(ctx, store).map((r) => r.id)).toEqual([
+      "setDesires",
       "darkBetween",
-      "blackCaesar"
+      "blackCaesar",
     ]);
-    const afterOne = dismissStageReminder(store, "darkBetween", ctx);
+    const afterDesires = dismissStageReminder(store, "setDesires", ctx);
+    expect(visibleStageReminders(ctx, afterDesires).map((r) => r.id)).toEqual([
+      "darkBetween",
+      "blackCaesar",
+    ]);
+    const afterOne = dismissStageReminder(afterDesires, "darkBetween", ctx);
     expect(visibleStageReminders(ctx, afterOne).map((r) => r.id)).toEqual(["blackCaesar"]);
     expect(visibleStageReminders({ phase: "End", sessionNum: 13 }, afterOne).map((r) => r.id)).toEqual([
+      "setDesires",
       "darkBetween",
-      "blackCaesar"
+      "blackCaesar",
     ]);
   });
 
@@ -148,16 +160,18 @@ describe("visibleStageReminders", () => {
       ]
     };
     expect(visibleStageReminders(ctx, emptyStore()).map((row) => row.text)).toEqual([
+      "Tell the players to set their Desires.",
       "Ask Aishe for her 'Dark Between the Stars' question.",
       "Confirm Black Caesar has performed his nightly scourging.",
       "Click to initiate Aishe Tache's Remorse Roll",
-      "Click to initiate Lord Lucien's Remorse Roll"
+      "Click to initiate Lord Lucien's Remorse Roll",
     ]);
     const after = dismissStageReminder(emptyStore(), "remorse:Pink", ctx);
     expect(visibleStageReminders(ctx, after).map((row) => row.id)).toEqual([
+      "setDesires",
       "darkBetween",
       "blackCaesar",
-      "remorse:Red"
+      "remorse:Red",
     ]);
     expect(visibleStageReminders({ ...ctx, sessionNum: 5 }, after).map((row) => row.id)).toContain("remorse:Pink");
   });

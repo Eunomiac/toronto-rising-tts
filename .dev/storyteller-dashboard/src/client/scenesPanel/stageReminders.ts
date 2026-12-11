@@ -24,7 +24,7 @@ export type StageReminderContext = {
   readonly sessionNum?: number;
   /** Live session title from TTS; blank means the Storyteller still needs to type one. */
   readonly sessionName?: string;
-  /** Opening Play downtime after Intermission, before any scene is on the table. */
+  /** Opening Play downtime after Intermission, before any scene is on the table (awakening / XP idle). */
   readonly sessionStartDowntime?: boolean;
   /** Intermission reached by leaving End, rather than a fresh session-start save. */
   readonly closingIntermission?: boolean;
@@ -43,7 +43,7 @@ export type StageReminderStore = {
   readonly intermission: IntermissionFlags;
   /** Night keys (from dusk) the Storyteller has dismissed. */
   readonly awakeningDismissedNights: Readonly<Record<string, true>>;
-  /** Per sessionNum: the opening Downtime Desire reminder was dismissed. */
+  /** Per sessionNum: the End-phase Desire reminder was dismissed. */
   readonly desiresDismissedSessions: Readonly<Record<string, true>>;
   /** Per sessionNum: the Intermission onboarding reminder was dismissed. */
   readonly onboardingDismissedSessions: Readonly<Record<string, true>>;
@@ -315,9 +315,6 @@ export const visibleStageReminders = (
   }
 
   if (ctx.phase === "Play" && (ctx.subPhase ?? "Main") === "Downtime") {
-    if (ctx.sessionStartDowntime === true && ctx.sessionNum !== undefined && store.desiresDismissedSessions[String(ctx.sessionNum)] !== true) {
-      push("setDesires");
-    }
     const { now, dusk, dawn } = ctx;
     if (now && dusk && dawn && isInNight(now, dusk, dawn)) {
       const key = nightKey(dusk);
@@ -329,6 +326,9 @@ export const visibleStageReminders = (
   }
 
   if (ctx.phase === "End" && ctx.sessionNum !== undefined) {
+    if (store.desiresDismissedSessions[String(ctx.sessionNum)] !== true) {
+      push("setDesires");
+    }
     const flags = store.endBySession[String(ctx.sessionNum)] ?? END_DEFAULT;
     if (flags.darkBetween) {
       push("darkBetween");

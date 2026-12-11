@@ -469,7 +469,32 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 {outOfScene ? "Out" : "In"}
               </button>
             )}
-            {desire !== "" && <span className="lab-seat-desire">{desire}</span>}
+            {desire !== "" && seat.color && (
+              <span
+                className="lab-seat-desire"
+                title="Double-click to clear Desire and heal 1 Superficial Willpower (if any)"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (!liveSheet || !seat.color || !pcSheet) {
+                    return;
+                  }
+                  apply({ op: "desire", color: seat.color, text: "" });
+                  if (pcSheet.willpower.superficial > 0) {
+                    apply({
+                      op: "damage",
+                      color: seat.color,
+                      which: "willpower",
+                      mode: "removeSuper",
+                    });
+                  }
+                }}
+              >
+                {desire}
+              </span>
+            )}
             {pcSheet && (
               <HungerFrenzyDroplet
                 hunger={pcSheet.hunger}

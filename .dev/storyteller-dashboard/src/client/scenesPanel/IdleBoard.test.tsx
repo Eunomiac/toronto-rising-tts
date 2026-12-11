@@ -32,9 +32,14 @@ describe("IdleBoard stage reminders", () => {
     expect(screen.getByRole("button", { name: /title for this session/i })).toBeInTheDocument();
   });
 
-  it("does not ask to preload scenes on the opening Play downtime", () => {
+  it("does not ask to preload scenes or set Desires on the opening Play downtime", () => {
     mount({ phase: "Play", subPhase: "Downtime", sessionStartDowntime: true, sessionNum: 4 });
     expect(screen.queryByRole("button", { name: /scenes are preloaded/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /set their desires/i })).not.toBeInTheDocument();
+  });
+
+  it("asks to set Desires on End", () => {
+    mount({ phase: "End", sessionNum: 4 });
     expect(screen.getByRole("button", { name: /set their desires/i })).toBeInTheDocument();
   });
 

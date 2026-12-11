@@ -1,14 +1,1 @@
-{
-  "notes": [
-    {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 895,
-      "y": 427,
-      "text": "Move the reminder for PCs to set their Desires to the End Phase.  \n\nAdditionally, double-clicking on a player's Desire in the Dashboard should clear that Desire from their sheet, and heal a point of Superficial Willpower damage if they have damage to heal.",
-      "status": "open",
-      "createdAt": "2026-12-11T22:27:26.41Z",
-      "updatedAt": "2026-12-11T22:27:26.41Z"
-    }
-  ]
-}
+{"notes":[]}
