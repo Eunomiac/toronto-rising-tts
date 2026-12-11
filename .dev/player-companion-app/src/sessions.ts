@@ -296,12 +296,14 @@ export async function createNpcProject(
   token: string,
   payload: Record<string, unknown>,
 ): Promise<LibrarySession> {
-  const qs = new URLSearchParams({ role: "storyteller", token });
+  // Empty library bootstrap (and overview with no ?token=) still need a non-blank claim token.
+  const authToken = token.trim() || "storyteller";
+  const qs = new URLSearchParams({ role: "storyteller", token: authToken });
   const response = await fetch(`/api/projects/npc?${qs}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-project-token": token,
+      "x-project-token": authToken,
       "x-project-role": "storyteller",
     },
     body: JSON.stringify(payload),

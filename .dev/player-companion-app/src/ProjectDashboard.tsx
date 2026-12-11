@@ -1715,7 +1715,13 @@ export function ProjectDashboard({
               : "pc"
           }
           createMode={modal === "admin-npc-create"}
-          token={stToken || active?.join.token || ""}
+          token={
+            stToken
+            || active?.join.token
+            || rows?.find((row) => row.kind === "project-launch" && row.join.role === "storyteller")?.join.token
+            || rows?.[0]?.join.token
+            || ""
+          }
           user={user}
           npcOwners={npcOwners}
           busy={busy}

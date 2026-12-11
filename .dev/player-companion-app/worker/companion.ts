@@ -40,6 +40,7 @@ import {
   resolveNpcCreateStage,
   stepBackStage,
 } from "./projectAdmin";
+import { authorizeStorytellerMutation } from "./storytellerAuth";
 
 function seatColorForSession(session: SessionRecord): string {
   return isCharacterKey(session.charKey) ? CHARACTER_SEAT_COLOR[session.charKey] : "Black";
@@ -521,20 +522,23 @@ function authorizeProject(
 }
 
 async function authorizeDebugSeed(request: Request, env: Env): Promise<boolean> {
-  if (hostOk(request, env)) return true;
   const url = new URL(request.url);
   const token = request.headers.get("x-project-token")
     || url.searchParams.get("token")
     || "";
   const role = url.searchParams.get("role") || request.headers.get("x-project-role") || "";
-  if (!token || (role && role !== "storyteller")) return false;
   const response = await registry(env).fetch("https://registry/list-raw");
   if (!response.ok) return false;
   const body = (await response.json()) as { sessions?: SessionRecord[] };
-  const projects = (body.sessions ?? []).filter((session) => session.kind === "project-launch");
-  // Empty library: allow Storyteller bootstrap with any join token so the first seed works.
-  if (projects.length === 0) return true;
-  return projects.some((session) => session.stToken === token);
+  const projectStTokens = (body.sessions ?? [])
+    .filter((session) => session.kind === "project-launch")
+    .map((session) => session.stToken);
+  return authorizeStorytellerMutation({
+    hostOk: hostOk(request, env),
+    role,
+    token,
+    projectStTokens,
+  });
 }
 
 async function seedDebugProjects(request: Request, env: Env, origin: string): Promise<Response> {
