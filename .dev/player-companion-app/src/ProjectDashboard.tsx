@@ -1416,6 +1416,21 @@ export function ProjectDashboard({
       {overview && (
         <section className="project-dashboard-section project-dashboard-section-overview">
           <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
+            {overview ? (
+              <button
+                type="button"
+                className="project-card card-type-new"
+                disabled={busy}
+                onClick={() => {
+                  setActive(null);
+                  setModal("admin-npc-create");
+                }}
+              >
+                <span className="project-card-top-banner" />
+                <img src="/assets/icons/projects/project-new.svg" alt="" />
+                <h3>NEW<br />NPC PROJECT</h3>
+              </button>
+            ) : null}
             {overviewProjects.map((row) => {
               const props = cardPropsForProject(row, user, presentDay);
               const openDeck =
@@ -1438,21 +1453,6 @@ export function ProjectDashboard({
                 />
               );
             })}
-            {overview ? (
-              <button
-                type="button"
-                className="project-card card-type-new"
-                disabled={busy}
-                onClick={() => {
-                  setActive(null);
-                  setModal("admin-npc-create");
-                }}
-              >
-                <span className="project-card-top-banner" />
-                <img src="/assets/icons/projects/project-new.svg" alt="" />
-                <h3>NEW<br />NPC PROJECT</h3>
-              </button>
-            ) : null}
             {overviewProjects.length === 0 && (
               <p className="companion-muted">No projects yet.</p>
             )}
