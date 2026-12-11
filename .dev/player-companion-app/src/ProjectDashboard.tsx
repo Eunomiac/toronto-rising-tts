@@ -728,6 +728,29 @@ function noticePlayerName(player: CharacterKey) {
   return ST_STRIP_CHARACTERS.find((character) => character.key === player)?.label ?? characterLabel(player);
 }
 
+/** Full chronicle name for Project Owner subheaders (e.g. "Aishe Tache"). */
+function projectOwnerFullName(ownerKey: CharacterKey) {
+  return ST_STRIP_CHARACTERS.find((character) => character.key === ownerKey)?.label
+    ?? characterLabel(ownerKey);
+}
+
+/** Shown under the Project title when the viewer is not the Project owner. */
+function ProjectOwnerSubheader({
+  ownerKey,
+  viewer,
+}: {
+  ownerKey: string;
+  viewer: CompanionUser;
+}) {
+  if (!isCharacterKey(ownerKey)) return null;
+  if (!isStoryteller(viewer) && viewer === ownerKey) return null;
+  return (
+    <p className="project-modal__owner-subheader">
+      {`(Project Owner: ${projectOwnerFullName(ownerKey)})`}
+    </p>
+  );
+}
+
 function StorytellerNoticeModal({ notice, row, token, openProject, close, deleted }: {
   notice: StorytellerNotice;
   row: LibrarySession;
@@ -1561,6 +1584,7 @@ export function ProjectDashboard({
         <ProjectModal
           row={active}
           mode={modal}
+          user={user}
           storyteller={storyteller}
           join={joinFor(active)}
           snapshot={snapshot}
@@ -1589,6 +1613,8 @@ export function ProjectDashboard({
       {active && modal === "complications-failed" && (
         <ComplicationsFailedModal
           title={projectLabel(active)}
+          ownerKey={active.charKey}
+          viewer={user}
           margin={
             typeof active.finalTotal === "number" && Number.isFinite(active.finalTotal)
               ? active.finalTotal
@@ -1654,6 +1680,7 @@ export function ProjectDashboard({
         <ProjectReviewModal
           key={reviewRow.id}
           row={reviewRow}
+          user={user}
           storyteller={storyteller}
           showRush={user === reviewRow.charKey && reviewRow.status === "open" &&
             reviewRow.stage === "ongoing" && !isCompletedProject(reviewRow, presentDay)}
@@ -1728,8 +1755,9 @@ function ReadOnlyStake({ stake, ownerRow = false }: { stake: ProjectStakeRow; ow
   );
 }
 
-function ProjectReviewModal({ row, storyteller, showRush, onClose }: {
+function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
   row: LibrarySession;
+  user: CompanionUser;
   storyteller: boolean;
   showRush: boolean;
   onClose: () => void;
@@ -1768,7 +1796,10 @@ function ProjectReviewModal({ row, storyteller, showRush, onClose }: {
         aria-labelledby="project-review-title"
       >
         <header className="project-modal__header">
-          <h2 id="project-review-title">{projectLabel(row)}</h2>
+          <div className="project-modal__title-stack">
+            <h2 id="project-review-title">{projectLabel(row)}</h2>
+            <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
+          </div>
           <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
         </header>
         <div className="project-modal__body">
@@ -2088,7 +2119,10 @@ function ProjectStakeModal({
         aria-labelledby="stake-project-title"
       >
         <header className="project-modal__header">
-          <h2 id="stake-project-title">{projectLabel(row)}</h2>
+          <div className="project-modal__title-stack">
+            <h2 id="stake-project-title">{projectLabel(row)}</h2>
+            <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
+          </div>
           <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={onClose}>
             ×
           </button>
@@ -2385,6 +2419,11 @@ function ProjectLaunchRoll({
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
+      ownerSubheader={
+        isStoryteller(user) || user !== row.charKey
+          ? `(Project Owner: ${projectOwnerFullName(row.charKey)})`
+          : null
+      }
       skillName={pool.skillName}
       skillDots={pool.skillDots}
       specialty={pool.specialty}
@@ -2487,6 +2526,7 @@ function ProjectCard({
 function ProjectModal({
   row,
   mode,
+  user,
   storyteller,
   join,
   snapshot,
@@ -2499,6 +2539,7 @@ function ProjectModal({
 }: {
   row: LibrarySession;
   mode: "draft" | "submitted" | "ready";
+  user: CompanionUser;
   storyteller: boolean;
   join: {role: string; token: string;};
   snapshot: ChronicleSnapshot | null;
@@ -2661,35 +2702,38 @@ function ProjectModal({
         aria-labelledby="project-modal-title"
       >
         <header className="project-modal__header">
-          {canEditTitle && editingTitle ? (
-            <input
-              id="project-modal-title"
-              className="project-modal__title-input"
-              value={draft.title}
-              aria-label="Project title"
-              disabled={busy}
-              autoFocus
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-              onBlur={() => setEditingTitle(false)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === "Escape") {
-                  event.preventDefault();
-                  setEditingTitle(false);
-                }
-              }}
-            />
-          ) : (
-            <h2
-              id="project-modal-title"
-              className={canEditTitle ? "project-modal__title-editable" : undefined}
-              title={canEditTitle ? "Click to edit title" : undefined}
-              onClick={() => {
-                if (canEditTitle && !busy) setEditingTitle(true);
-              }}
-            >
-              {titleText}
-            </h2>
-          )}
+          <div className="project-modal__title-stack">
+            {canEditTitle && editingTitle ? (
+              <input
+                id="project-modal-title"
+                className="project-modal__title-input"
+                value={draft.title}
+                aria-label="Project title"
+                disabled={busy}
+                autoFocus
+                onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                onBlur={() => setEditingTitle(false)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === "Escape") {
+                    event.preventDefault();
+                    setEditingTitle(false);
+                  }
+                }}
+              />
+            ) : (
+              <h2
+                id="project-modal-title"
+                className={canEditTitle ? "project-modal__title-editable" : undefined}
+                title={canEditTitle ? "Click to edit title" : undefined}
+                onClick={() => {
+                  if (canEditTitle && !busy) setEditingTitle(true);
+                }}
+              >
+                {titleText}
+              </h2>
+            )}
+            <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
+          </div>
           <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={requestClose}>
             ×
           </button>

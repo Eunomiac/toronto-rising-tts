@@ -20,6 +20,8 @@ gsap.registerPlugin(useGSAP);
 
 export type LaunchRollOverlayProps = LaunchPoolInput & {
   title: string;
+  /** e.g. "(Project Owner: Aishe Tache)" when the viewer does not own the project. */
+  ownerSubheader?: string | null;
   skillName: string;
   advLabel: string;
   difficulty: number;
@@ -61,6 +63,7 @@ type LaunchPhase = "idle" | "rolling" | "done";
 
 export function LaunchRollOverlay({
   title,
+  ownerSubheader = null,
   skillName,
   skillDots,
   specialty,
@@ -463,7 +466,12 @@ export function LaunchRollOverlay({
         aria-labelledby="launch-roll-title"
       >
         <header className="launch-roll__header">
-          <h2 id="launch-roll-title">{title || "Launch Roll"}</h2>
+          <div className="project-modal__title-stack">
+            <h2 id="launch-roll-title">{title || "Launch Roll"}</h2>
+            {ownerSubheader ? (
+              <p className="project-modal__owner-subheader">{ownerSubheader}</p>
+            ) : null}
+          </div>
           <button
             ref={closeBtnRef}
             type="button"

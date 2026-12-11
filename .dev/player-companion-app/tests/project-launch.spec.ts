@@ -1026,6 +1026,21 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("heading", { name: "Draft Projects" })).toBeVisible();
   });
 
+  test("non-owner project modals show the Project Owner subheader", async ({ page }) => {
+    await mockProjectApis(page, {
+      draft: emptyProjectDraft("Haven Watch", "aishe"),
+      stage: "submitted",
+    });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+    const modal = page.getByRole("dialog", { name: "Haven Watch" });
+    await expect(modal.getByText("(Project Owner: Aishe Tache)")).toBeVisible();
+
+    await page.goto("/projects?user=aishe&focus=proj-1");
+    const ownerModal = page.getByRole("dialog", { name: "Haven Watch" });
+    await expect(ownerModal).toBeVisible();
+    await expect(ownerModal.getByText(/Project Owner:/)).toHaveCount(0);
+  });
+
   test("storyteller character board shows that player's draft projects", async ({ page }) => {
     await mockProjectApis(page, {
       draft: emptyProjectDraft("Secret Draft", "aishe"),

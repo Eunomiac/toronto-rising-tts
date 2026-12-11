@@ -1,5 +1,18 @@
+import {
+  characterLabel,
+  isCharacterKey,
+  isStoryteller,
+  ST_STRIP_CHARACTERS,
+  type CompanionUser,
+} from "./identity";
 import { LaunchHoldAbandon } from "./LaunchRollOverlay";
 import { formatLaunchResultHeadline, type LaunchRollOutcome } from "./launchRoll";
+
+function projectOwnerFullName(ownerKey: string) {
+  if (!isCharacterKey(ownerKey)) return ownerKey;
+  return ST_STRIP_CHARACTERS.find((character) => character.key === ownerKey)?.label
+    ?? characterLabel(ownerKey);
+}
 
 /**
  * Post-Complications failure: roll-result chrome without the dice tray.
@@ -7,12 +20,16 @@ import { formatLaunchResultHeadline, type LaunchRollOutcome } from "./launchRoll
  */
 export function ComplicationsFailedModal({
   title,
+  ownerKey,
+  viewer,
   margin,
   busy = false,
   onAbandon,
   onClose,
 }: {
   title: string;
+  ownerKey: string;
+  viewer: CompanionUser;
   margin: number;
   busy?: boolean;
   onAbandon: () => void;
@@ -41,7 +58,14 @@ export function ComplicationsFailedModal({
         aria-labelledby="complications-failed-title"
       >
         <header className="launch-roll__header">
-          <h2 id="complications-failed-title">{title || "Launch"}</h2>
+          <div className="project-modal__title-stack">
+            <h2 id="complications-failed-title">{title || "Launch"}</h2>
+            {isCharacterKey(ownerKey) && (isStoryteller(viewer) || viewer !== ownerKey) ? (
+              <p className="project-modal__owner-subheader">
+                {`(Project Owner: ${projectOwnerFullName(ownerKey)})`}
+              </p>
+            ) : null}
+          </div>
           <button
             type="button"
             className="project-modal__close"

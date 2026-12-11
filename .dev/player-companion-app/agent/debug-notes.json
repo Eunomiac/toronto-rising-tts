@@ -1,26 +1,4 @@
 {
   "nextId": 27,
-  "notes": [
-    {
-      "id": 26,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.2838541666666667,
-        "y": 0.1425800193986421
-      },
-      "text": "In every modal that contains a header, add a small subheader beneath the Project title that only appears when viewing a Project that the user doesn't own. This subheader should read: \"(Project Owner: <owner's full name>)\"",
-      "context": {
-        "url": "/projects?user=rashid",
-        "viewport": {
-          "width": 1920,
-          "height": 1031
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-11T09:35:13.728Z",
-      "updatedAt": "2026-12-11T09:35:13.728Z"
-    }
-  ]
+  "notes": []
 }
