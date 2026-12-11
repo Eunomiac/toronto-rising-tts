@@ -4,6 +4,11 @@ import {
   mergeFinished,
   type FinishedDeckSession,
 } from "./complicationsWeb.js";
+import {
+  ingestProjectCollectNotice,
+  syncPendingProjectCollects,
+} from "./projectCollectFeed.js";
+import type { CompanionCollectPayload } from "../shared/projectCollect.js";
 
 let finished: FinishedDeckSession[] = [];
 let started = false;
@@ -19,6 +24,9 @@ export function dropFinishedDeckSession(sessionId: string) {
 export async function checkFinishedDeckSessions(): Promise<readonly FinishedDeckSession[]> {
   const incoming = await fetchFinishedDeckSessions();
   finished = mergeFinished(finished, incoming);
+  void syncPendingProjectCollects({ tryLiveWrite: true }).catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+  });
   return finished;
 }
 
@@ -31,6 +39,9 @@ export function startComplicationsFeed() {
   void checkFinishedDeckSessions().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
   });
+  void syncPendingProjectCollects({ tryLiveWrite: true }).catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+  });
   connect(apiBase, secret);
 }
 
@@ -41,9 +52,18 @@ function connect(apiBase: string, secret: string) {
   const socket = new WebSocket(url);
   socket.addEventListener("message", (event) => {
     try {
-      const notice = JSON.parse(String(event.data)) as FinishedDeckSession & { type?: string };
+      const notice = JSON.parse(String(event.data)) as (
+        | (FinishedDeckSession & { type?: string })
+        | (CompanionCollectPayload & { type?: string })
+      );
+      if (notice.type === "project-collect" && "fields" in notice && notice.sessionId) {
+        void ingestProjectCollectNotice(notice).catch((error: unknown) => {
+          console.error(error instanceof Error ? error.message : String(error));
+        });
+        return;
+      }
       if (notice.type !== "finished" || !notice.sessionId) return;
-      finished = mergeFinished(finished, [notice]);
+      finished = mergeFinished(finished, [notice as FinishedDeckSession]);
     } catch {
       // A bad notice is recovered by Check for finished games.
     }

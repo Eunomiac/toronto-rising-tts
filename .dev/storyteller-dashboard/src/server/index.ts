@@ -42,12 +42,20 @@ import {
   fetchComplicationsRoomResult,
   type ComplicationsTarget
 } from "./complicationsWeb.js";
+import { buildComplicationsApplyPayload } from "./complicationsApplyPayload.js";
 import {
   acknowledgeAppliedDeck,
   checkFinishedDeckSessions,
   listFinishedDeckSessions,
   startComplicationsFeed,
 } from "./complicationsFeed.js";
+import { createProjectCollectStore } from "./projectCollectStore.js";
+import {
+  bindProjectCollectStore,
+  flushProjectCollectQueue,
+  listCollectedProjects,
+  syncPendingProjectCollects,
+} from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
@@ -122,6 +130,8 @@ const npcStats = dashboardBackupDir.then((backupDir) => createDataFileStore<NpcS
 }));
 const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
 const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
+const projectCollect = createProjectCollectStore(path.join(dashboardRoot, "data"));
+bindProjectCollectStore(projectCollect, ttsOffline);
 const chroniclePushConfig = chroniclePushConfigFromEnv();
 let lastWorldSessionNum: number | undefined;
 const publicDir = path.join(distDir, "public");
@@ -731,6 +741,44 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     return;
   }
 
+  if (request.method === "GET" && pathname === "/api/project-collect") {
+    try {
+      const queue = await listCollectedProjects();
+      sendJson(response, 200, queue);
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not read the project collect queue.",
+      });
+    }
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/project-collect/sync") {
+    try {
+      const result = await syncPendingProjectCollects({ tryLiveWrite: true });
+      const queue = await listCollectedProjects();
+      sendJson(response, 200, { ...result, queue });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not sync collected projects.",
+      });
+    }
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/project-collect/flush") {
+    try {
+      const result = await flushProjectCollectQueue();
+      const queue = await listCollectedProjects();
+      sendJson(response, 200, { ...result, queue });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not write collected projects to TTS.",
+      });
+    }
+    return;
+  }
+
   if (request.method === "POST" && pathname === "/api/complications/create") {
     try {
       const body = await readRequestJson(request);
@@ -800,17 +848,9 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 409, { error: "The finished game does not match this roll." });
         return;
       }
-      const notices = finished.effectsOnly ? [] :
-        finished.queue.flatMap(({ postGame }) => postGame?.notice ? [postGame.notice] : []);
       // The browser never supplies effect data or invokes the Lua entry directly.
-      const payloadJson = JSON.stringify({
-        ...finished.target,
-        finalTotal: finished.finalTotal,
-        appliedDelta: finished.adjustedMargin - finished.target.margin,
-        roomId: body.roomId,
-        effectsOnly: finished.effectsOnly,
-        queue: finished.queue.map(({ postGame: _private, ...item }) => item),
-      });
+      const { payload, notices } = buildComplicationsApplyPayload(finished, body.roomId);
+      const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardComplicationsApply([${delimiter}[${payloadJson}]${delimiter}])`;

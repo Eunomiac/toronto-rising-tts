@@ -16,8 +16,10 @@ import {
   finishedSessions,
   finishSession,
   isCharacterKey,
+  markCollectedPending,
   normalizeProjectStage,
   normalizeSession,
+  pendingCollectSessions,
   removeSession,
   sessionOwnerLabel,
   stakeRequirementsMet,
@@ -25,9 +27,11 @@ import {
   type SessionRecord,
   type ProjectDate,
   type TableRollSubject,
+  type TtsCollectPayload,
 } from "./sessions";
 
 type FinishNotice = ReturnType<typeof finishedSessions>[number];
+type CollectNotice = TtsCollectPayload & { type: "project-collect" };
 
 function applyQueuedProjectEffects(
   sessions: SessionRecord[],
@@ -124,6 +128,10 @@ export class SessionRegistryV2 implements DurableObject {
       return Response.json({ sessions: finishedSessions(await this.read()) });
     }
 
+    if (request.method === "GET" && url.pathname === "/pending-collect") {
+      return Response.json({ sessions: pendingCollectSessions(await this.read()) });
+    }
+
     if (request.method === "POST" && url.pathname === "/add") {
       const session = (await request.json()) as SessionRecord;
       const list = addSession(await this.read(), session);
@@ -143,6 +151,10 @@ export class SessionRegistryV2 implements DurableObject {
       const list = updateSession(before, body.sessionId, body.patch);
       await this.ctx.storage.put("sessions", list);
       const session = list.find((row) => row.id === body.sessionId) ?? null;
+      if (session && normalizeProjectStage(session.stage) === "collected-pending") {
+        const notice = pendingCollectSessions(list).find((row) => row.sessionId === session.id);
+        if (notice) this.broadcastCollect(notice);
+      }
       return Response.json({ ok: true, session });
     }
 
@@ -163,7 +175,7 @@ export class SessionRegistryV2 implements DurableObject {
           if (!stakeRequirementsMet(session.draft, margin, isCharacterKey(session.charKey) ? session.charKey : undefined)) {
             return Response.json({ error: "Stake requirements are not met yet." }, { status: 400 });
           }
-          session.stage = "ongoing";
+          Object.assign(session, markCollectedPending(session));
         } else {
           if (!isCharacterKey(session.charKey)) {
             return Response.json({ error: "NPC projects use Storyteller Admin for stake edits." }, { status: 400 });
@@ -173,7 +185,12 @@ export class SessionRegistryV2 implements DurableObject {
           if ("error" in result) return Response.json(result, { status: 400 });
           session.draft = result.draft;
         }
-        await storage.put("sessions", updateSession(before, session.id, session));
+        const list = updateSession(before, session.id, session);
+        await storage.put("sessions", list);
+        if (body.launch && session.stage === "collected-pending") {
+          const notice = pendingCollectSessions(list).find((row) => row.sessionId === session.id);
+          if (notice) this.broadcastCollect(notice);
+        }
         return Response.json({ session });
       });
     }
@@ -258,6 +275,10 @@ export class SessionRegistryV2 implements DurableObject {
         await this.ctx.storage.put("sessions", list);
         const finished = finishedSessions(list).find((session) => session.roomId === body.roomId);
         if (finished) this.broadcast(finished);
+        if (resolved.stage === "collected-pending") {
+          const notice = pendingCollectSessions(list).find((row) => row.sessionId === resolved.id);
+          if (notice) this.broadcastCollect(notice);
+        }
         return Response.json({ ok: true, session: resolved, queue });
       }
 
@@ -311,6 +332,21 @@ export class SessionRegistryV2 implements DurableObject {
       return Response.json({ ok: true });
     }
 
+    if (request.method === "POST" && url.pathname === "/ack-collected") {
+      const { sessionId } = await request.json() as { sessionId: string };
+      if (!sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
+      const before = await this.read();
+      const session = before.find((row) => row.id === sessionId);
+      if (!session || session.kind !== "project-launch") {
+        return Response.json({ error: "Unknown project" }, { status: 404 });
+      }
+      if (normalizeProjectStage(session.stage) !== "collected-pending") {
+        return Response.json({ error: "That project is not waiting for collection." }, { status: 400 });
+      }
+      await this.ctx.storage.put("sessions", removeSession(before, sessionId));
+      return Response.json({ ok: true });
+    }
+
     if (request.method === "POST" && url.pathname === "/remove") {
       const body = (await request.json()) as { sessionId?: string };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
@@ -344,8 +380,17 @@ export class SessionRegistryV2 implements DurableObject {
   }
 
   private broadcast(notice: FinishNotice) {
-    const message = JSON.stringify({ type: "finished", ...notice });
-    for (const socket of this.ctx.getWebSockets()) {
+    this.sendHost({ type: "finished", ...notice });
+  }
+
+  private broadcastCollect(notice: TtsCollectPayload) {
+    this.sendHost({ type: "project-collect", ...notice } satisfies CollectNotice);
+  }
+
+  private sendHost(payload: object) {
+    const message = JSON.stringify(payload);
+    const sockets = typeof this.ctx.getWebSockets === "function" ? this.ctx.getWebSockets() : [];
+    for (const socket of sockets) {
       try {
         socket.send(message);
       } catch {

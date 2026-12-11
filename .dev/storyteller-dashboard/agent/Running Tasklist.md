@@ -2,6 +2,8 @@
 
 - ✔️ Offline Dashboard: last-good TTS snapshots for world / PCs / projects; DATA vs ACTION gating; durable offline queue with gameState overlay; centered Send to TTS when the bridge returns; FULL build merges overlay into save 230 only (no load-time pending ops). Dashboard-only files stay on disk.
 
+- ✔️ Companion project collector: host APIs `pending-collect` / `ack-collected`; durable `data/tts-project-collect-queue.json`; Rolls strip + Check sync; live create→begin when TTS is up and the offline DATA queue is empty; otherwise Send to TTS / Write to TTS flushes the collect queue. Deck Apply remains live-only (effect queues still ride `GlobalDashboardComplicationsApply`).
+
 - ✔️ Pin 6. The roll column lists every project ending within seven days of the present-day clock. If that is fewer than five, it adds the next active projects to finish until five are shown, or until active projects run out.
 
 - ✔️ Pin 5. The Feedback, Team Play, Compulsion Roleplay, and Compulsion Resolution seat buttons stay on one line. A long name ellipsizes instead of wrapping the row.

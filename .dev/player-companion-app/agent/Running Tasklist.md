@@ -139,10 +139,7 @@ and data ownership during implementation.
 - Dashboard → companion chronicle snapshot push (`chronicleSnapshotPush` + host-secret POST): skills, advantages, present day, TTS projects snapshot for pickers.
 - Dashboard ↔ TTS sheet Page 5 projects (`projectsBridge` / Lua projects ops).
 - Companion project lifecycle in Worker KV; Dashboard Open hub for Submitted / For Review.
-
-**Not implemented yet (gap):**
-
-- Lock & Begin / `collected-pending` → Dashboard local project wait-queue → Send to TTS / FULL merge onto the sheet. Merger R19/KTD7 describe this path; there is no Dashboard collector or wait-queue code for companion project launches. Companion projects do not yet write into TTS on their own.
+- [x] Lock & Begin / Critical-Win skip-stake → `collected-pending` → Dashboard collect wait-queue (`tts-project-collect-queue.json`) → live create/begin or **Send to TTS** / Write to TTS; companion `ack-collected` removes the row (Merger R19/R22/KTD7). Deck Apply stays live-only with effect queues.
 
 ## Later Features — Not Yet Designed
 

@@ -118,6 +118,25 @@ export default {
       return listProjectLaunches(request, env, url.origin);
     }
 
+    if (url.pathname === "/api/projects/pending-collect" && request.method === "GET") {
+      if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch("https://registry/pending-collect");
+      return json(await response.json(), response.status);
+    }
+
+    const ackCollected = url.pathname.match(/^\/api\/projects\/([^/]+)\/ack-collected$/);
+    if (ackCollected && request.method === "POST") {
+      if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch(
+        new Request("https://registry/ack-collected", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: decodeURIComponent(ackCollected[1] ?? "") }),
+        }),
+      );
+      return json(await response.json(), response.status);
+    }
+
     if (url.pathname === "/api/projects/debug-seed" && request.method === "POST") {
       return seedDebugProjects(request, env, url.origin);
     }
@@ -1022,10 +1041,14 @@ async function projectAction(
     const chronicle = subject.result === "Win"
       ? await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null
       : null;
-    // Critical Win skips Stake and goes straight to Ongoing; Win goes to Stake.
+    // Critical Win with no card-imposed stake skips Stake and waits for Dashboard collect.
+    // Win (and Critical Win with requiredStakeMods) goes to Stake, then Lock & Begin.
+    const critical = /critical/i.test(resultLabel);
+    const needsStake = critical && Object.keys(confirmedDraft.requiredStakeMods ?? {}).length > 0;
+    const collected = critical && !needsStake;
     return respond({
-      stage: /critical/i.test(resultLabel) ? "ongoing" : "stake",
-      status: "open",
+      stage: collected ? "collected-pending" : "stake",
+      status: collected ? "finished" : "open",
       subject,
       finalTotal: margin,
       draft: subject.result === "Win" && isCharacterKey(session.charKey)

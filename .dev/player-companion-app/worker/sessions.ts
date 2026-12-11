@@ -611,10 +611,24 @@ export function applyComplicationsFinish(
     hasCriticalPair,
   });
 
+  const needsStake = resolution.stage === "ongoing"
+    && Object.keys(session.draft?.requiredStakeMods ?? {}).length > 0;
+  if (resolution.stage === "ongoing" && !needsStake) {
+    return {
+      ...session,
+      ...markCollectedPending(session),
+      finalTotal: resolution.adjustedMargin,
+      subject: {
+        ...session.subject,
+        margin: resolution.adjustedMargin,
+        result: resolution.resultLabel,
+      },
+    };
+  }
+
   return {
     ...session,
-    stage: resolution.stage === "ongoing" && Object.keys(session.draft?.requiredStakeMods ?? {}).length > 0
-      ? "stake" : resolution.stage,
+    stage: needsStake ? "stake" : resolution.stage,
     status: "open",
     finalTotal: resolution.adjustedMargin,
     subject: {
@@ -623,6 +637,139 @@ export function applyComplicationsFinish(
       result: resolution.resultLabel,
     },
   };
+}
+
+/** Lock & Begin / Critical-Win skip-stake: wait for the Dashboard to write into TTS. */
+export function markCollectedPending(session: SessionRecord): Pick<SessionRecord, "stage" | "status"> {
+  return { stage: "collected-pending", status: "finished" };
+}
+
+const TTS_INCREMENT: Record<IncrementUnit, string> = {
+  days: "daily",
+  weeks: "weekly",
+  fortnights: "biweekly",
+  months: "monthly",
+  seasons: "quarterly",
+  years: "yearly",
+  decades: "byDecade",
+};
+
+export type TtsCollectStakeRow = {
+  source: string;
+  name: string;
+  focus: string;
+  qty: number;
+};
+
+/** Sheet Page 5 fields the Dashboard turns into create → begin. */
+export type TtsCollectPayload = {
+  sessionId: string;
+  charKey: SessionCharKey;
+  label: string;
+  fields: {
+    owner: string;
+    goal: string;
+    scope: number | "";
+    increment: string;
+    startDate: ProjectDate | "";
+    launchRollSkill: string;
+    launchRollAdvantage: string;
+    launchRollDifficulty: number | "";
+    numContributors: number;
+    projectDieMod: number;
+    launchRollResult: string;
+    launchRollMargin: number | "";
+  };
+  stakeRows: TtsCollectStakeRow[];
+  warnings: string[];
+};
+
+function launchResultForTts(label: string | undefined): string {
+  if (!label) return "";
+  if (/critical/i.test(label)) return "criticalWin";
+  if (/^win$/i.test(label.trim())) return "win";
+  return "";
+}
+
+/** Build the TTS-shaped collect body for a locked-and-begun companion project. */
+export function buildTtsCollectPayload(session: SessionRecord): TtsCollectPayload | null {
+  if (session.kind !== "project-launch") return null;
+  if (normalizeProjectStage(session.stage) !== "collected-pending") return null;
+  if (!session.draft) return null;
+  if (!isCharacterKey(session.charKey)) {
+    // NPC projects stay on companion Admin until a later collector pass.
+    return null;
+  }
+
+  const draft = session.draft;
+  const warnings: string[] = [];
+  const margin = typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
+    ? session.finalTotal
+    : (typeof draft.reviewLaunchOutcome?.margin === "number"
+      ? draft.reviewLaunchOutcome.margin
+      : session.subject.margin);
+  const resultLabel = session.subject.result
+    || draft.reviewLaunchOutcome?.label
+    || draft.launchOutcome?.label
+    || "";
+  const launchRollResult = launchResultForTts(resultLabel);
+  if (!launchRollResult) {
+    warnings.push(`Launch result "${resultLabel || "(empty)"}" is not Win or Critical Win.`);
+  }
+
+  const increment = draft.incrementUnit ? TTS_INCREMENT[draft.incrementUnit] ?? "" : "";
+  if (draft.incrementUnit && !increment) {
+    warnings.push(`Unknown increment unit "${draft.incrementUnit}".`);
+  }
+
+  const stakeRows: TtsCollectStakeRow[] = [];
+  for (const row of draft.stakeRows) {
+    const source = row.coterie === true || row.source === "coterie" ? "coterie" : row.source;
+    if (source !== "coterie" && !isCharacterKey(source)) {
+      warnings.push(`Skipped stake from "${row.source}" — Tabletop Simulator only accepts PC or coterie sources.`);
+      continue;
+    }
+    const name = (row.customLabel || row.name || "").trim();
+    stakeRows.push({
+      source,
+      name,
+      focus: name ? (row.focus || "") : "",
+      qty: name ? Math.max(0, Math.floor(row.qty || 0)) : 0,
+    });
+  }
+
+  const title = draft.title.trim();
+  const goal = title || draft.goal.trim();
+  return {
+    sessionId: session.id,
+    charKey: session.charKey,
+    label: title || draft.goal.trim() || session.subject.playerLabel || "Project",
+    fields: {
+      owner: session.charKey,
+      goal,
+      scope: typeof draft.scope === "number" && Number.isFinite(draft.scope) ? draft.scope : "",
+      increment,
+      startDate: draft.startDate ?? "",
+      launchRollSkill: draft.launchSkill || "",
+      launchRollAdvantage: draft.launchAdvantage || "",
+      launchRollDifficulty: typeof draft.difficulty === "number" && Number.isFinite(draft.difficulty)
+        ? draft.difficulty
+        : "",
+      numContributors: Math.max(1, contributorCount(draft)),
+      projectDieMod: Math.floor(draft.projectDieModifier || 0),
+      launchRollResult,
+      launchRollMargin: Number.isFinite(margin) ? margin : "",
+    },
+    stakeRows,
+    warnings,
+  };
+}
+
+export function pendingCollectSessions(list: readonly SessionRecord[]): TtsCollectPayload[] {
+  return list.flatMap((session) => {
+    const payload = buildTtsCollectPayload(normalizeSession(session));
+    return payload ? [payload] : [];
+  });
 }
 
 export function sumStake(rows: readonly ProjectStakeRow[]): number {

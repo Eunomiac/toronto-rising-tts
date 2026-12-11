@@ -12,12 +12,14 @@ import {
   applyComplicationsFinish,
   approveComplete,
   baseRequiredStake,
+  buildTtsCollectPayload,
   coerceLaunchOutcome,
   emptyProjectDraft,
   endDateFrom,
   finishedSessions,
   finishSession,
   normalizeProjectStage,
+  pendingCollectSessions,
   projectDashboardTitle,
   projectCommittedStake,
   projectContributorStake,
@@ -207,7 +209,8 @@ describe("session registry", () => {
     expect((await request({ patch })).status).toBe(400);
     expect((await request({ patch, canEditOwnerExtra: true })).ok).toBe(true);
     expect((await request({ launch: true })).ok).toBe(true);
-    expect(stored[0]?.stage).toBe("ongoing");
+    expect(stored[0]?.stage).toBe("collected-pending");
+    expect(stored[0]?.status).toBe("finished");
     expect((await request({ patch: { stakeRows: [] } })).status).toBe(400);
   });
 
@@ -556,7 +559,7 @@ describe("post-Complications project finish", () => {
     });
   });
 
-  it("applies a deck finish onto a project without marking the session finished", () => {
+  it("marks a recovered Critical Win collected-pending for the Dashboard", () => {
     const project: SessionRecord = {
       id: "p1",
       charKey: "aishe",
@@ -600,9 +603,124 @@ describe("post-Complications project finish", () => {
       complicationsTotal: 5,
       adjustedMargin: 2,
     });
-    expect(next.status).toBe("open");
-    expect(next.stage).toBe("ongoing");
+    expect(next.status).toBe("finished");
+    expect(next.stage).toBe("collected-pending");
     expect(next.finalTotal).toBe(2);
     expect(next.subject.result).toBe("Critical Win");
+  });
+});
+
+describe("Dashboard collect payload", () => {
+  it("shapes a collected-pending project for TTS create → begin", () => {
+    const session: SessionRecord = {
+      id: "launch-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "collected-pending",
+      subject: {
+        rollId: "launch-1",
+        color: "Pink",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 2,
+        result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Spy Ring", "aishe"),
+        goal: "Watch the docks",
+        scope: 2,
+        incrementUnit: "weeks",
+        incrementNum: 2,
+        startDate: { year: 2026, month: 3, day: 1 },
+        difficulty: 4,
+        launchSkill: "Investigation",
+        launchAdvantage: "aishe:Contacts:",
+        projectDieModifier: 1,
+        rewards: "A safehouse",
+        stakeRows: [
+          { source: "aishe", name: "Resources", focus: "", qty: 2 },
+          { source: "npc-ally", name: "Influence", focus: "", qty: 1 },
+        ],
+        reviewLaunchOutcome: {
+          dice: [],
+          pairedCrit: [],
+          poolSize: 5,
+          difficulty: 4,
+          successes: 6,
+          tens: 0,
+          margin: 2,
+          label: "Win",
+          hasCriticalPair: false,
+        },
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "finished",
+      finalTotal: 2,
+      createdAt: 1,
+    };
+    const payload = buildTtsCollectPayload(session);
+    expect(payload).toMatchObject({
+      sessionId: "launch-1",
+      charKey: "aishe",
+      label: "Spy Ring",
+      fields: {
+        owner: "aishe",
+        goal: "Spy Ring",
+        scope: 2,
+        increment: "weekly",
+        launchRollSkill: "Investigation",
+        launchRollResult: "win",
+        launchRollMargin: 2,
+        projectDieMod: 1,
+      },
+    });
+    expect(payload?.stakeRows).toEqual([{ source: "aishe", name: "Resources", focus: "", qty: 2 }]);
+    expect(payload?.warnings.some((row) => row.includes("npc-ally"))).toBe(true);
+    expect(pendingCollectSessions([session])).toHaveLength(1);
+  });
+
+  it("acks collected-pending by removing the companion session", async () => {
+    let stored: SessionRecord[] = [{
+      id: "launch-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "collected-pending",
+      subject: {
+        rollId: "launch-1", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: 1, result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Spy Ring", "aishe"),
+        scope: 1,
+        incrementUnit: "days",
+        startDate: { year: 2026, month: 1, day: 1 },
+        difficulty: 2,
+        launchSkill: "Politics",
+        stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+        reviewLaunchOutcome: {
+          dice: [], pairedCrit: [], poolSize: 2, difficulty: 2, successes: 3, tens: 0,
+          margin: 1, label: "Win", hasCriticalPair: false,
+        },
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "finished", finalTotal: 1, createdAt: 1,
+    }];
+    const storage = {
+      get: async () => stored,
+      put: async (_: string, value: SessionRecord[]) => { stored = value; },
+    };
+    const registry = new SessionRegistryV2({
+      storage: { ...storage, transaction: async (run: (tx: typeof storage) => Promise<Response>) => run(storage) },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0]);
+    const pending = await registry.fetch(new Request("https://registry/pending-collect"));
+    expect((await pending.json() as { sessions: unknown[] }).sessions).toHaveLength(1);
+    const ack = await registry.fetch(new Request("https://registry/ack-collected", {
+      method: "POST",
+      body: JSON.stringify({ sessionId: "launch-1" }),
+    }));
+    expect(ack.ok).toBe(true);
+    expect(stored).toEqual([]);
   });
 });
