@@ -1,4 +1,68 @@
 {
-  "nextId": 23,
-  "notes": []
+  "nextId": 27,
+  "notes": [
+    {
+      "id": 24,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-dashboard",
+        "x": 0.4546875,
+        "y": 0.16197866149369544
+      },
+      "text": "For the Storyteller user, viewing player dashboards via the navigation strip at the top should show all of that player's projects (including draft projects)",
+      "context": {
+        "url": "/projects?user=storyteller&char=lordLucien",
+        "viewport": {
+          "width": 1920,
+          "height": 1031
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-11T08:18:54.013Z",
+      "updatedAt": "2026-12-11T08:18:54.013Z"
+    },
+    {
+      "id": 25,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-modal-stake",
+        "x": 0.4765625,
+        "y": 0.7265943012211669
+      },
+      "text": "The input fields for the Storyteller's NPC Stake controls should be styled like other input fields.  Also, upon entering the name of an Advantage, the number field should not automatically update to '1' but remain at '0'.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller&role=storyteller&token=ef641a4b0df7d634fc31e9e23bcee00c",
+        "viewport": {
+          "width": 1920,
+          "height": 1031
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-11T08:52:11.695Z",
+      "updatedAt": "2026-12-11T08:52:11.695Z"
+    },
+    {
+      "id": 26,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-dashboard",
+        "x": 0.2838541666666667,
+        "y": 0.1425800193986421
+      },
+      "text": "In every modal that contains a header, add a small subheader beneath the Project title that only appears when viewing a Project that the user doesn't own. This subheader should read: \"(Project Owner: <owner's full name>)\"",
+      "context": {
+        "url": "/projects?user=rashid",
+        "viewport": {
+          "width": 1920,
+          "height": 1031
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-11T09:35:13.728Z",
+      "updatedAt": "2026-12-11T09:35:13.728Z"
+    }
+  ]
 }

@@ -918,19 +918,16 @@ test.describe("Project Dashboard hub", () => {
     expect(darker!).toBeLessThan(neighbor! * 0.75);
   });
 
-  test("player creates a draft, submits, and clears dirty flash on mutate", async ({ page }) => {
+  test("player draft does not flash the map token; ready project does", async ({ page }) => {
     await mockProjectApis(page, {
       draft: emptyProjectDraft("Haven Watch", "aishe"),
       stage: "draft",
-    });
-    await page.addInitScript(() => {
-      localStorage.removeItem("tr-projects-baseline-aishe");
     });
 
     await page.goto("/?session=tts-tr&user=aishe");
     const token = page.getByRole("button", { name: "Project Dashboard" });
     await expect(token).toBeVisible();
-    await expect(token).toHaveClass(/project-dirty|awaiting-action/);
+    await expect(token).not.toHaveClass(/awaiting-action/);
 
     await token.click();
     await expect(page.getByRole("heading", { name: "Aishe's Ambitions" })).toBeVisible();
@@ -948,7 +945,8 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("heading", { name: "Submitted Projects" })).toBeVisible();
 
     await page.getByRole("button", { name: "Back to map" }).click();
-    await expect(page.getByRole("button", { name: "Project Dashboard" })).not.toHaveClass(/project-dirty/);
+    // Submitted is Storyteller's turn — player map token stays quiet.
+    await expect(page.getByRole("button", { name: "Project Dashboard" })).not.toHaveClass(/awaiting-action/);
   });
 
   test("storyteller Approve moves Submitted to Ready without auto-launch", async ({ page }) => {

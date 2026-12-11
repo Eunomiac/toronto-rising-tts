@@ -612,10 +612,6 @@
 
 /* Project modal chrome lives in styles/_project-dashboard.scss */
 
-.companion-token.project-dirty .companion-token__indicator {
-  animation: companion-token-flash 1.6s ease-in-out infinite;
-}
-
 .deck-row {
   display: flex;
   flex-wrap: wrap;

@@ -61,7 +61,6 @@ import {
 } from "./launchRoll";
 import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
 
-const DIRTY_KEY = (user: string) => `tr-projects-baseline-${user}`;
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
 
 const SHORT_MONTHS = [
@@ -722,13 +721,6 @@ function formatEndDate(row: LibrarySession): string | null {
   return `${months[end.month - 1] ?? end.month} ${end.day}, ${end.year}`;
 }
 
-function fingerprint(rows: LibrarySession[]): string {
-  return rows
-    .filter((row) => row.kind === "project-launch")
-    .map((row) => `${row.id}:${row.stage}:${row.status}:${row.draft?.title ?? ""}:${row.draft?.goal ?? ""}`)
-    .sort()
-    .join("|");
-}
 
 function noticePlayerName(player: CharacterKey) {
   return ST_STRIP_CHARACTERS.find((character) => character.key === player)?.label ?? characterLabel(player);
@@ -1120,7 +1112,6 @@ export function ProjectDashboard({
       setNewTitle("");
       setTitlePrompt(false);
       const list = await reload();
-      localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
       onMutated();
       const hit = list.find((row) => row.id === created.id) ?? created;
       setActive(hit);
@@ -1150,7 +1141,6 @@ export function ProjectDashboard({
         || "debug-seed";
       const seeded = await seedDebugProjects(authToken);
       const list = await reload();
-      localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
       onMutated();
       const charParam =
         overview || boardChar === STORYTELLER_KEY
@@ -1581,7 +1571,6 @@ export function ProjectDashboard({
           onError={setError}
           onRefresh={async () => {
             const list = await reload();
-            localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
             onMutated();
             const next = list.find((row) => row.id === active.id);
             if (next) setActive(next);
@@ -1617,7 +1606,6 @@ export function ProjectDashboard({
                 const join = joinFor(active);
                 await projectAction(active.id, join.role, join.token, "abandon");
                 const list = await reload();
-                localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
                 onMutated();
                 setModal(null);
                 setActive(null);
@@ -1648,7 +1636,6 @@ export function ProjectDashboard({
           }}
           onRefresh={async () => {
             const list = await reload();
-            localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
             onMutated();
             const next = list.find((row) => row.id === active.id);
             if (next) setActive(next);
@@ -1692,7 +1679,6 @@ export function ProjectDashboard({
           }}
           onRefresh={async () => {
             const list = await reload();
-            localStorage.setItem(DIRTY_KEY(String(user)), fingerprint(list));
             onMutated();
             const next = list.find((entry) => entry.id === active.id);
             if (next) setActive(next);
@@ -3677,11 +3663,5 @@ function ReadyLaunchPanel({
   );
 }
 
-export function readProjectDirty(user: CompanionUser, rows: LibrarySession[]): boolean {
-  const fp = fingerprint(rows);
-  if (!fp) return false;
-  const baseline = localStorage.getItem(DIRTY_KEY(String(user)));
-  return baseline !== fp;
-}
 
 export {hubHref};

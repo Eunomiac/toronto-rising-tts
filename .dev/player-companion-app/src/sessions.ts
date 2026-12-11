@@ -97,7 +97,10 @@ export async function roomNeedsPlayer(roomId: string): Promise<boolean> {
   return waitingOnPlayer(body);
 }
 
-/** Whether this library row should flash the map Project Dashboard token for `viewer`. */
+/**
+ * Whether this library row should flash the map Project Dashboard token for `viewer`.
+ * Must match Project Dashboard card attention for that viewer (plus live unfinished decks).
+ */
 export function libraryRowNeedsPlayerAction(
   row: LibrarySession,
   viewer: CompanionUser,
@@ -105,23 +108,32 @@ export function libraryRowNeedsPlayerAction(
   if (row.status !== "open") return false;
   if (row.kind === "project-launch") {
     const stage = row.stage;
-    if (stage === "ready" || stage === "roll" || stage === "outcome") return true;
-    if (stage === "returned") {
-      return !isStoryteller(viewer) && row.charKey === viewer;
+    const storyteller = isStoryteller(viewer);
+    // Submitted / For Review: Storyteller turn — same as card attention.
+    if (stage === "submitted" || stage === "for-review") {
+      return storyteller;
     }
-    if (stage === "for-review") {
-      return isStoryteller(viewer);
+    // Returned drafts: owning player only.
+    if (stage === "returned") {
+      return !storyteller && row.charKey === viewer;
+    }
+    // Ready / Launch / outcome: player turn — never Storyteller.
+    if (stage === "ready" || stage === "roll" || stage === "outcome") {
+      return !storyteller;
+    }
+    if (stage === "complications-failed") {
+      return !storyteller;
     }
     if (stage === "stake" || stage === "storyteller-finish") {
       return stakeNeedsAttention(row, viewer);
     }
     // Open Complications decks are player-owned — never Storyteller-actionable.
     if (stage === "complications" && row.deckRoomId) {
-      return !isStoryteller(viewer) && row.charKey === viewer;
+      return !storyteller && row.charKey === viewer;
     }
     return false;
   }
-  // Table-roll / standalone decks: flash for the owning player only.
+  // Table-roll / standalone decks: flash for the owning player only (not Storyteller).
   if (!row.deckRoomId) return false;
   return !isStoryteller(viewer) && row.charKey === viewer;
 }

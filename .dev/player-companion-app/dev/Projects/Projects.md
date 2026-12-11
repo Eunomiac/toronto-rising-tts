@@ -51,11 +51,10 @@ The Storyteller uses the same companion project dashboards (for example with tab
 
 The **Project Dashboard token** on the map:
 
-- Flashes while **this character’s project dashboard has changed** and the player has **not yet made a change of their own** on that dashboard (merely opening it does **not** clear the flash). Clearing happens when they perform an edit/action there (save, submit, launch, withdraw, start/continue a deck from the hub, etc.—exact set = any mutating control).
-- Uses stronger **awaiting-action** flash when this character’s **own** Deck of Complications game is waiting on them (card flip / stop / confirm as today). A later, even stronger “someone is waiting on you right now” style may be added; not required yet.
-- Uses milder **observer** flash when another player has a live deck in progress (those decks also appear as the top-right token row on the dashboard once that UI exists).
+- Uses **awaiting-action** flash only when **this viewer’s Project Dashboard would show an attention-flashing project card**, or when **this player** has a live unfinished Deck of Complications game waiting on them. The Storyteller never flashes for player-owned decks.
+- Uses milder **observer** flash when another player has a live deck in progress (those decks also appear as the top-right Watch token row on the dashboard).
 
-(When more than one applies, prefer the strongest: awaiting-action over observer; project-dirty can combine with existing companion CSS classes.)
+(When more than one applies, prefer awaiting-action over observer.)
 
 ## Project Lifecycle
 

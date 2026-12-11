@@ -10,7 +10,7 @@ import {
   type CompanionUser,
 } from "./identity";
 import { LoginView } from "./LoginView";
-import { ProjectDashboard, readProjectDirty } from "./ProjectDashboard";
+import { ProjectDashboard } from "./ProjectDashboard";
 import {
   fetchLibrary,
   hubHref,
@@ -75,7 +75,9 @@ function parseRoute(pathname: string, search: string): Route {
 
 async function rowNeedsPlayer(row: LibrarySession, viewer: CompanionUser): Promise<boolean> {
   if (!libraryRowNeedsPlayerAction(row, viewer)) return false;
+  // Project cards (including Complications) match dashboard attention without a room poll.
   if (row.kind === "project-launch") return true;
+  // Standalone / table-roll decks: only while the live game still needs the player.
   if (!row.deckRoomId) return false;
   return roomNeedsPlayer(row.deckRoomId);
 }
@@ -87,7 +89,6 @@ export function CompanionShell() {
   }));
   const [awaitingAction, setAwaitingAction] = useState(false);
   const [observerGame, setObserverGame] = useState(false);
-  const [projectDirty, setProjectDirty] = useState(false);
   const [flashTick, setFlashTick] = useState(0);
 
   useEffect(() => {
@@ -122,27 +123,19 @@ export function CompanionShell() {
       fetchLibrary(user)
         .then(async (rows) => {
           if (!active) return;
-          setProjectDirty(readProjectDirty(user, rows));
           const open = rows.filter((row) => row.status === "open");
-          if (isStoryteller(user)) {
-            const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row, user)));
-            if (!active) return;
-            setAwaitingAction(flags.some(Boolean));
-            setObserverGame(false);
-            return;
-          }
-          const mine = open.filter((row) => row.charKey === user && row.join.role === "player");
-          const watching = open.some((row) => row.join.role === "observer");
-          const flags = await Promise.all(mine.map((row) => rowNeedsPlayer(row, user)));
+          // Check every visible library row — includes contributor stake projects, not only owned ones.
+          const flags = await Promise.all(open.map((row) => rowNeedsPlayer(row, user)));
           if (!active) return;
           setAwaitingAction(flags.some(Boolean));
-          setObserverGame(watching);
+          setObserverGame(
+            !isStoryteller(user) && open.some((row) => row.join.role === "observer" && Boolean(row.deckRoomId)),
+          );
         })
         .catch(() => {
           if (!active) return;
           setAwaitingAction(false);
           setObserverGame(false);
-          setProjectDirty(false);
         });
     };
     tick();
@@ -230,8 +223,7 @@ export function CompanionShell() {
   const tokenClass = [
     "companion-token",
     observerGame ? "observer-game" : null,
-    awaitingAction || projectDirty ? "awaiting-action" : null,
-    projectDirty && !awaitingAction ? "project-dirty" : null,
+    awaitingAction ? "awaiting-action" : null,
   ].filter(Boolean).join(" ");
 
   return (
