@@ -132,6 +132,18 @@ and data ownership during implementation.
 - [x] Deck of Complications effects queue undo from Admin (remove entry + inverse project effect).
 - [x] Vitest + Playwright coverage; Projects.md Master Control section.
 
+## Projects — companion ↔ Dashboard ↔ TTS (Dashboard pin 3, 2026-12-11)
+
+**Confirmed working (code-backed):**
+
+- Dashboard → companion chronicle snapshot push (`chronicleSnapshotPush` + host-secret POST): skills, advantages, present day, TTS projects snapshot for pickers.
+- Dashboard ↔ TTS sheet Page 5 projects (`projectsBridge` / Lua projects ops).
+- Companion project lifecycle in Worker KV; Dashboard Open hub for Submitted / For Review.
+
+**Not implemented yet (gap):**
+
+- Lock & Begin / `collected-pending` → Dashboard local project wait-queue → Send to TTS / FULL merge onto the sheet. Merger R19/KTD7 describe this path; there is no Dashboard collector or wait-queue code for companion project launches. Companion projects do not yet write into TTS on their own.
+
 ## Later Features — Not Yet Designed
 
 - [ ] Hunting difficulty and resonance visualization.

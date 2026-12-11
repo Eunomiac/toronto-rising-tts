@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 1791,
-      "y": 539,
-      "text": "Projects on the Player Companion app need to be synchronized with Projects in the Dashboard _and_ in TTS via the existing pipeline for communicating data from the companion, to the dashboard, and ultimately into TTS.\n\nPlease confirm that this pipeline is fully implemented and functional, as it has yet to be tested.",
-      "status": "open",
-      "createdAt": "2026-12-11T22:19:07.611Z",
-      "updatedAt": "2026-12-11T22:19:07.611Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 895,
