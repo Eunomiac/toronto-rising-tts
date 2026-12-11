@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkAutoEnd, checkCategories, createGame, discardCard, publicView, refreshBoard, reveal, revalueCard, totals, toggleEnhance, toggleNegate } from "./game";
-import { answerPlayerPrompt, restoreQueuedStakeEffects } from "./effects";
+import { answerPlayerPrompt, registerQueued, restoreQueuedStakeEffects } from "./effects";
 import type { CatalogCard, TargetRoll } from "./types";
 import catalogFile from "../../../public/data/catalog.json";
 import { immediateRule } from "./cardRules";
@@ -88,15 +88,22 @@ describe("queued effects", () => {
     });
     bindInstance.enhanced = true;
     const pending = prepareQueuedResolution(g, bindInstance, undefined, () => 0);
-    expect(pending.prompt?.options).toHaveLength(10);
+    expect(pending.prompt?.options).toHaveLength(4);
+    expect(pending.prompt?.selectCount).toBe(2);
+    expect(pending.prompt?.rowLabels).toEqual(["First staked dot", "Second staked dot"]);
+    expect(pending.prompt?.allowDuplicateSelections).toBe(true);
     expect(pending.entry?.postGame).toBeUndefined();
-    expect(prepareQueuedResolution(g, bindInstance, ["rashid"], () => 0).entry?.postGame?.project).toMatchObject({
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid", "rashid"], () => 0).entry?.postGame?.project).toMatchObject({
       additions: { rashid: 2 },
     });
+    expect(prepareQueuedResolution(g, bindInstance, ["rashid", "aishe"], () => 0).entry?.postGame?.project).toMatchObject({
+      additions: { aishe: 1, rashid: 1 },
+    });
+    // Legacy combo id still resolves.
     expect(prepareQueuedResolution(g, bindInstance, ["rashid+aishe"], () => 0).entry?.postGame?.project).toMatchObject({
       additions: { aishe: 1, rashid: 1 },
     });
-    expect(prepareQueuedResolution(g, bindInstance, ["lordLucien"], () => 0).entry?.postGame?.project).toBeUndefined();
+    expect(prepareQueuedResolution(g, bindInstance, ["lordLucien", "lordLucien"], () => 0).entry?.postGame?.project).toBeUndefined();
   });
 
   it("reopens a saved manual stake notice as a choice in an in-progress Project deck", () => {
@@ -114,8 +121,29 @@ describe("queued effects", () => {
     expect(restoreQueuedStakeEffects(g)).toBe(true);
     expect(restoreQueuedStakeEffects(g)).toBe(false);
     expect(g.play.prompt?.options.some(({ id }) => id === "rashid")).toBe(true);
-    answerPlayerPrompt(g, "rashid");
+    expect(g.play.prompt?.selectCount).toBe(2);
+    answerPlayerPrompt(g, "rashid\nrashid");
     expect(g.play.queue[0]?.postGame?.project).toMatchObject({ id: "p1", additions: { rashid: 2 } });
+  });
+
+  it("keeps the first enhanced stake pick as the base face when In A Bind is unenhanced", () => {
+    const definition = card({ index: 29, name: "In A Bind", rarity: "Common" });
+    const g = createGame({ ...target, rollType: "launch" }, [definition, filler], () => 0);
+    g.projects = [{
+      id: "p1", title: "Watch", current: true, ownerKey: "lordLucien", die: 5, dieMod: 0,
+      incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const instance = place(g, definition.index);
+    instance.up = instance.enhanced = true;
+    registerQueued(g, instance.id, () => 0);
+    expect(g.play.prompt?.selectCount).toBe(2);
+    expect(answerPlayerPrompt(g, "rashid\naishe")).toBe(true);
+    expect(g.play.queue[0]?.postGame?.project).toMatchObject({ additions: { rashid: 1, aishe: 1 } });
+    instance.enhanced = false;
+    registerQueued(g, instance.id, () => 0);
+    expect(g.play.queue[0]?.styles).toContain("base");
+    expect(g.play.queue[0]?.postGame?.project).toMatchObject({ additions: { rashid: 1 } });
+    expect(g.play.prompt).toBeNull();
   });
 
   it("registers, replaces, and clears a line without dropping the card value", () => {

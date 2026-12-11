@@ -461,6 +461,19 @@
     line-height: 1.35;
   }
 
+  &__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  &__row-label {
+    margin: 0 0 0.35rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f0dfa0;
+  }
+
   &__choices {
     display: flex;
     flex-wrap: wrap;

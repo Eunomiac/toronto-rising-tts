@@ -69,6 +69,10 @@ export interface DeckPrompt {
   tokens: string[];
   error?: string;
   replayId?: string;
+  /** When set, render one labeled row per entry with the same option set (e.g. In A Bind stake dots). */
+  rowLabels?: readonly string[];
+  /** Allow the same option id in more than one selected answer (stakeTwo duplicate PC). */
+  allowDuplicateSelections?: boolean;
 }
 
 export interface WatchStep {

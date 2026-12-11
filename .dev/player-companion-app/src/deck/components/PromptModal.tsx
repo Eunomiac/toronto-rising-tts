@@ -3,7 +3,10 @@ import type { PublicCard, DeckPrompt } from "../engine/types";
 import { useDeckModal } from "../hooks/useDeckModal";
 
 export function promptKey(prompt: DeckPrompt) {
-  return prompt.id ?? JSON.stringify([prompt.cardId, prompt.purpose, prompt.text, prompt.subtext, prompt.selectCount, prompt.options]);
+  return prompt.id ?? JSON.stringify([
+    prompt.cardId, prompt.purpose, prompt.text, prompt.subtext, prompt.selectCount,
+    prompt.options, prompt.rowLabels, prompt.allowDuplicateSelections,
+  ]);
 }
 
 export function PromptModal({ prompt, card, connected, error, onAnswer }: {
@@ -18,15 +21,23 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
   const detailId = prompt.subtext ? `${promptId}-detail` : undefined;
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
+  const [rowPicks, setRowPicks] = useState<(string | null)[]>([]);
   const [sending, setSending] = useState(false);
   const isText = prompt.input === "text";
-  const isMulti = !isText && prompt.selectCount > 1;
+  const rowLabels = prompt.rowLabels;
+  const useRows = !isText && Array.isArray(rowLabels) && rowLabels.length === prompt.selectCount;
+  const isMulti = !isText && !useRows && prompt.selectCount > 1;
   const hasArt = Boolean(card?.up && card.imageStem);
   const disabled = sending || !connected || Boolean(prompt.error);
 
   useEffect(() => {
     if (error || !connected) setSending(false);
   }, [error, connected]);
+
+  useEffect(() => {
+    if (useRows) setRowPicks(Array.from({ length: prompt.selectCount }, () => null));
+    else setPicked([]);
+  }, [useRows, prompt.selectCount, prompt.cardId, prompt.text]);
 
   function send(answer: string) {
     if (disabled || !answer.trim()) return;
@@ -43,6 +54,19 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
     setPicked((current) => current.includes(value)
       ? current.filter((id) => id !== value)
       : current.length < prompt.selectCount ? [...current, value] : current);
+  }
+
+  function chooseRow(rowIndex: number, value: string) {
+    setRowPicks((current) => {
+      const next = current.length === prompt.selectCount
+        ? [...current]
+        : Array.from({ length: prompt.selectCount }, (_, i) => current[i] ?? null);
+      next[rowIndex] = value;
+      if (next.every((pick): pick is string => typeof pick === "string" && pick !== "")) {
+        send(next.join("\n"));
+      }
+      return next;
+    });
   }
 
   return (
@@ -64,7 +88,10 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
         onSubmit={(event) => {
           event.preventDefault();
           if (isText) send(text);
-          else if (isMulti && picked.length === prompt.selectCount) send(picked.join("\n"));
+          else if (useRows) {
+            const ready = rowPicks.every((pick): pick is string => typeof pick === "string" && pick !== "");
+            if (ready) send(rowPicks.join("\n"));
+          } else if (isMulti && picked.length === prompt.selectCount) send(picked.join("\n"));
         }}
       >
         <h2 id={promptId}>{prompt.text}</h2>
@@ -77,6 +104,30 @@ export function PromptModal({ prompt, card, connected, error, onAnswer }: {
             <input aria-labelledby={promptId} value={text} onChange={(event) => setText(event.target.value)}
               disabled={disabled} autoFocus />
           </label>
+        ) : useRows ? (
+          <div className="deck-player-prompt__rows" role="group" aria-labelledby={promptId}>
+            {rowLabels!.map((label, rowIndex) => {
+              const rowId = `${promptId}-row-${rowIndex}`;
+              const selected = rowPicks[rowIndex] ?? null;
+              return (
+                <div key={rowId} className="deck-player-prompt__row" role="group" aria-labelledby={rowId}>
+                  <p id={rowId} className="deck-player-prompt__row-label">{label}</p>
+                  <div className="deck-player-prompt__choices">
+                    {prompt.options.map((option) => (
+                      <button
+                        key={`${rowId}-${option.id}`}
+                        type="button"
+                        className="project-modal__btn project-modal__btn--gold"
+                        aria-pressed={selected === option.id}
+                        disabled={disabled}
+                        onClick={() => chooseRow(rowIndex, option.id)}
+                      >{option.label}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="deck-player-prompt__choices" role="group" aria-labelledby={promptId}>
             {prompt.options.map((option) => {

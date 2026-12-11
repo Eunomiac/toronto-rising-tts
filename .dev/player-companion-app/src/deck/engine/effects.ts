@@ -10,7 +10,7 @@ import { answerInstant, applyEffectVersion, beginInstant, noteInstantFlip, requi
 import { immediateRule } from "./cardRules";
 import { recordCardMotion } from "./motionSteps";
 import { queueFace } from "./queueRules";
-import { prepareQueuedResolution } from "./queuedResolution";
+import { baseAnswersFromEnhancedStakeTwo, prepareQueuedResolution } from "./queuedResolution";
 import { newPublicId } from "./rarity";
 import {
   checkAutoEnd,
@@ -257,7 +257,11 @@ export function registerQueued(g: GameState, cardId: string, rng: Rng = Math.ran
   const enhanced = queueFace(card.name, "enhanced");
   const other = version === "base" ? "enhanced" : "base";
   const shared = base?.choice === enhanced?.choice;
-  const saved = effect.answers?.[version] ?? (shared ? effect.answers?.[other] : undefined);
+  let saved = effect.answers?.[version] ?? (shared ? effect.answers?.[other] : undefined);
+  // In A Bind: unenhance keeps the first stake-dot pick as the base "one PC" stake.
+  if (!saved && version === "base" && enhanced?.choice === "stakeTwo" && effect.answers?.enhanced?.length) {
+    saved = baseAnswersFromEnhancedStakeTwo(effect.answers.enhanced);
+  }
   if (!replayId && !saved && effect.legacyQueue?.styles.includes(version)) {
     // Persisted lines that predate answer tracking already contain the player's
     // choices. Preserve the line when restoring that face.
@@ -622,8 +626,9 @@ export function answerPlayerPrompt(g: GameState, text: string, rng: Rng = Math.r
   if (!answer) return false;
   const answers = answer.split("\n").map((part) => part.trim()).filter(Boolean);
   if (prompt.input !== "text" && (
-    answers.length !== prompt.selectCount || new Set(answers).size !== answers.length ||
-    answers.some((value) => !prompt.options.some((option) => option.id === value))
+    answers.length !== prompt.selectCount
+    || (!prompt.allowDuplicateSelections && new Set(answers).size !== answers.length)
+    || answers.some((value) => !prompt.options.some((option) => option.id === value))
   )) return false;
   if (prompt.purpose === "helper") {
     if (!state.helperPrompt || (prompt.input === "text" && /[\r\n]/.test(answer))) return false;
