@@ -1006,6 +1006,17 @@ test.describe("Project Dashboard hub", () => {
     await expect(page.getByRole("heading", { name: "Draft Projects" })).toBeVisible();
   });
 
+  test("storyteller character board shows that player's draft projects", async ({ page }) => {
+    await mockProjectApis(page, {
+      draft: emptyProjectDraft("Secret Draft", "aishe"),
+      stage: "draft",
+    });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe");
+    await expect(page.getByRole("heading", { name: "Draft Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Secret Draft" })).toBeVisible();
+    await expect(page.locator("button.project-card.card-type-new")).toHaveCount(0);
+  });
+
   test("storyteller chronicle inspector shows the fixture snapshot", async ({ page }) => {
     await page.route("**/api/sessions?as=*", async (route: Route) => {
       await route.fulfill({

@@ -2,27 +2,6 @@
   "nextId": 27,
   "notes": [
     {
-      "id": 24,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.4546875,
-        "y": 0.16197866149369544
-      },
-      "text": "For the Storyteller user, viewing player dashboards via the navigation strip at the top should show all of that player's projects (including draft projects)",
-      "context": {
-        "url": "/projects?user=storyteller&char=lordLucien",
-        "viewport": {
-          "width": 1920,
-          "height": 1031
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-11T08:18:54.013Z",
-      "updatedAt": "2026-12-11T08:18:54.013Z"
-    },
-    {
       "id": 25,
       "anchor": {
         "kind": "interface",

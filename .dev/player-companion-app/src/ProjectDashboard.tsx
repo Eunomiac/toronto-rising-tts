@@ -1172,8 +1172,8 @@ export function ProjectDashboard({
     onOpen(hubHref(next));
   };
 
-  // Storyteller only sees actionable work — never drafts, completed, or abandoned piles.
-  const showDraftSection = !overview && !storyteller;
+  // Storyteller overview is actionable-only; character boards show that player's drafts too.
+  const showDraftSection = !overview && (!storyteller || drafts.length > 0);
   const showSubmittedSection = !overview && (submittedBand.length > 0 || (!storyteller && ownDecks.length > 0));
   const showProgressSection = !overview && inProgress.length > 0;
   const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
