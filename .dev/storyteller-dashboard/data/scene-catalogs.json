@@ -5925,6 +5925,10 @@
       "displayName": "Blindfold"
     },
     {
+      "id": "HungerSensitivity",
+      "displayName": "Hunger Sensitivity"
+    },
+    {
       "id": "bonusWPReroll",
       "displayName": "Bonus WP Reroll"
     },

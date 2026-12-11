@@ -12,6 +12,7 @@ import { LIGHTING_PRESETS, SEAT_COLORS, lightingLabel, type LightingPreset } fro
 import type { NpcTier } from "../../shared/npcStats";
 import { GenericTiersContext, useScenesCommand, type StageChanges } from "./commands";
 import { CompulsionBadge } from "./compulsionBadge";
+import { HungerFrenzyDroplet } from "./hungerFrenzyDroplet";
 import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
@@ -469,6 +470,12 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               </button>
             )}
             {desire !== "" && <span className="lab-seat-desire">{desire}</span>}
+            {pcSheet && (
+              <HungerFrenzyDroplet
+                hunger={pcSheet.hunger}
+                hungerSensitivity={pcSheet.hungerSensitivity}
+              />
+            )}
             {pcSheet?.compulsion && <CompulsionBadge active={pcSheet.compulsion} clan={pcSheet.clan} />}
             {seat.signal && seat.color && (
               <button

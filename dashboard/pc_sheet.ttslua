@@ -587,6 +587,8 @@ local function snapshotSeat(color, includePlayerData)
     torpor = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "torpor") ~= nil,
     hudFrenzy = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "hudFrenzy") ~= nil,
     hudBlindfold = type(pid) == "string" and S.getStateVal("playerData", pid, "mechanics", "hudBlindfold") ~= nil,
+    hungerSensitivity = type(pid) == "string"
+      and S.getStateVal("playerData", pid, "mechanics", "HungerSensitivity") ~= nil,
     huntResonance = type(pid) == "string" and S.getStateVal("playerData", pid, "huntResonance") or nil,
     compulsion = require("core.compulsions").activeForColor(color),
     domainControl = type(pid) == "string" and S.getStateVal("playerData", pid, "domainControl") or {},

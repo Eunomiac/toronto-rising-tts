@@ -84,6 +84,8 @@ export type SeatSnapshot = {
   readonly torpor: boolean;
   readonly hudFrenzy: boolean;
   readonly hudBlindfold: boolean;
+  /** True when the HungerSensitivity mechanic is active for this PC. */
+  readonly hungerSensitivity?: boolean;
   /** Advantage dots held by holding-phase projects, keyed `${name}|${focus}`. */
   readonly projectStakes: Record<string, number>;
   /** Page 4 entries from `gameState.relationships` linked to this PC, sorted by key. */

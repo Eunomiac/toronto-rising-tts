@@ -368,6 +368,76 @@ $signal-fire: #ff9a1f;
   }
 }
 
+// Hunger frenzy cue droplet on the portrait's top-left; hovering lists the vs. difficulty cues.
+.lab-hunger-frenzy {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 120 120 / 55%), transparent 45%),
+    linear-gradient(180deg, #c62828 0%, #7a1014 70%, #4a0608 100%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 70%);
+  cursor: help;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 0 0 6px 6px;
+    background: #4a0608;
+    transform: translateX(-50%);
+  }
+
+  &__digit {
+    position: relative;
+    z-index: 1;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 85%);
+  }
+
+  &__tip {
+    position: absolute;
+    left: -4px;
+    bottom: calc(100% + 8px);
+    z-index: 23;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 10px;
+    border: 2px solid #b3262b;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: #e8e2d6;
+    background: rgb(16 12 12 / 97%);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 75%);
+    cursor: default;
+  }
+
+  &:hover > .lab-hunger-frenzy__tip {
+    display: flex;
+  }
+
+  &__line {
+    display: block;
+  }
+}
+
 // The PC's selected Compulsion on the portrait's top-right corner; hovering opens the card text above the seat.
 .lab-compulsion {
   position: absolute;

@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Hunger Sensitivity mechanic + seat hunger-frenzy droplet
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38).
+
+**How to verify:** Save & Play so the new HungerSensitivity mechanic is registered. On the Storyteller Dashboard Scenes seat strip, set a PC's Hunger to 4 — a red droplet with a white **4** should sit above the top-left of that seat portrait; hover it and you should see the three wound/smell/taste cues. Raise Hunger to 5 (or set Hunger to 4 and turn on HungerSensitivity for that PC) — the droplet should show the four-line list that also includes Fail a Rouse Check. At Hunger 3 with HungerSensitivity on, the three-line droplet should appear; without that mechanic at Hunger 3, the droplet should stay hidden.
+
 #### 🟡 Rewrite character sheets on Seat Players, not after the intro
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-38 (character sheets).

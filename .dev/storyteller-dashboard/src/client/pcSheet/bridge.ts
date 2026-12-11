@@ -224,6 +224,7 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
     torpor: asBool(value.torpor),
     hudFrenzy: asBool(value.hudFrenzy),
     hudBlindfold: asBool(value.hudBlindfold),
+    hungerSensitivity: asBool(value.hungerSensitivity),
     projectStakes,
     portraitOptions: portraitOptions(value.portraitOptions),
     relationships: parseRelationshipRows(value.relationships)

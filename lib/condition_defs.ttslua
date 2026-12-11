@@ -372,6 +372,15 @@ CD.Defs = {
     statChanges = {},
     hud = { overlay = "overlay_frenzy" },
   },
+  -- Dashboard seat cue: lowers hunger thresholds for the hunger-frenzy droplet tooltips.
+  HungerSensitivity = {
+    id = "HungerSensitivity",
+    type = "ui",
+    displayName = "Hunger Sensitivity",
+    canApplyManually = true,
+    priority = 30,
+    statChanges = {},
+  },
   hudBlindfold = {
     id = "hudBlindfold",
     type = "ui",
