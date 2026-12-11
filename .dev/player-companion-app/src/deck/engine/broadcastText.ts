@@ -16,9 +16,18 @@ export function sessionName(sessionNum: number): string {
   return `${sessionNum < 0 ? "Pre-Session" : "Session"} ${numberInWords(Math.abs(sessionNum))}`;
 }
 
+/**
+ * Replace relative session durations with the exact named session
+ * (e.g. "until the end of the Session after next" → "until the end of Session Four").
+ */
 export function resolveBroadcastSession(text: string, sessionNum?: number): string {
   if (sessionNum === undefined) return text;
-  return text.replace(/\bthe Session after next\b|\bthe next Session\b/gi, (duration) => (
-    sessionName(sessionNum + (/after next/i.test(duration) ? 2 : 1))
-  ));
+  return text.replace(
+    /\buntil the end of the Session after next\b|\buntil the end of the next Session\b|\bthe Session after next\b|\bthe next Session\b/gi,
+    (match) => {
+      const offset = /after next/i.test(match) ? 2 : 1;
+      const name = sessionName(sessionNum + offset);
+      return /^until the end of/i.test(match) ? `until the end of ${name}` : name;
+    },
+  );
 }
