@@ -2,27 +2,6 @@
   "nextId": 32,
   "notes": [
     {
-      "id": 28,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.6270833333333333,
-        "y": 0.34626576139670223
-      },
-      "text": "Dots available to PCs for staking on Projects and rolling for Launch rolls should be updated as soon as dots are committed to any Project on the Companion app. Otherwise, a player can stake a few dots of an Advantage, then immediately stake those same dots on another Project (or Launch a project using the full Advantage pool) because the dots committed have not been reflected in the Player Companion app.",
-      "context": {
-        "url": "/projects?user=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1031
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-11T22:34:22.814Z",
-      "updatedAt": "2026-12-11T22:34:22.814Z"
-    },
-    {
       "id": 29,
       "anchor": {
         "kind": "interface",

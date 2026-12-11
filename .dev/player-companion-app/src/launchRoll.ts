@@ -1,6 +1,12 @@
 /** Project Launch roll math (R21). Normal dice only — no hunger. */
 
-import type { ProjectDraft, ProjectLaunchPool } from "../worker/sessions";
+import {
+  effectiveAdvantageFree,
+  sumCommittedAdvantageDots,
+  type OpenProjectStakeSession,
+  type ProjectDraft,
+  type ProjectLaunchPool,
+} from "../worker/sessions";
 import type { ChronicleAdvantage, ChroniclePcSlice, ChronicleSnapshot } from "./chronicleSnapshot";
 
 export type LaunchDieFace = "blank" | "success" | "crit";
@@ -86,17 +92,31 @@ export function projectLaunchPool(
   snapshot: Pick<ChronicleSnapshot, "advantages"> & {
     pcs: Readonly<Record<string, Pick<ChroniclePcSlice, "skills">>>;
   } | null,
+  opts?: {
+    readonly sessions?: readonly OpenProjectStakeSession[];
+    readonly excludeSessionId?: string;
+  },
 ): ProjectLaunchPool {
   const selected = parseAdvantageOptionValue(draft.launchAdvantage);
   const coterie = selected.source === "coterie";
   const advantage = matchLaunchAdvantage(selected, snapshot?.advantages[coterie ? "coterie" : owner] ?? []);
   const focus = selected.focus.trim();
   const name = titleCaseWords(selected.name || "Advantage");
+  const chronicleFree = advantage?.free ?? 0;
+  const reserved = opts?.sessions
+    ? sumCommittedAdvantageDots(opts.sessions, {
+      name: selected.name,
+      focus,
+      coterie,
+      stakerKey: owner,
+      excludeSessionId: opts.excludeSessionId,
+    })
+    : 0;
   return {
     skillName: formatSkillLabel(draft.launchSkill || "etiquette"),
     skillDots: snapshot?.pcs[owner]?.skills[draft.launchSkill] ?? 0,
     advLabel: `${coterie ? "Coterie " : ""}${name}${focus ? `: ${titleCaseWords(focus)}` : ""}`,
-    advDots: advantage?.free ?? 0,
+    advDots: effectiveAdvantageFree(chronicleFree, reserved),
     specialty: draft.specialty,
     launchModifier: draft.launchModifier,
   };

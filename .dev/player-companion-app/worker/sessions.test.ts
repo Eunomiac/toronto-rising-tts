@@ -29,9 +29,48 @@ import {
   sortLibraryForPlayer,
   stakeNeedsAttention,
   stakeRequirementsMet,
+  sumCommittedAdvantageDots,
+  effectiveAdvantageFree,
   type ProjectDraft,
   type SessionRecord,
 } from "./sessions";
+
+it("reserves Advantage dots already committed on other open projects", () => {
+  const sessions = [
+    {
+      id: "a",
+      kind: "project-launch" as const,
+      status: "open" as const,
+      charKey: "aishe",
+      draft: {
+        ...emptyProjectDraft("One", "aishe"),
+        stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 2 }],
+      },
+    },
+    {
+      id: "b",
+      kind: "project-launch" as const,
+      status: "open" as const,
+      charKey: "aishe",
+      draft: emptyProjectDraft("Two", "aishe"),
+    },
+  ];
+  expect(sumCommittedAdvantageDots(sessions, {
+    name: "Resources",
+    focus: "",
+    coterie: false,
+    stakerKey: "aishe",
+    excludeSessionId: "b",
+  })).toBe(2);
+  expect(effectiveAdvantageFree(3, 2)).toBe(1);
+  expect(sumCommittedAdvantageDots(sessions, {
+    name: "Resources",
+    focus: "",
+    coterie: false,
+    stakerKey: "rashid",
+    excludeSessionId: "b",
+  })).toBe(0);
+});
 
 it("rejects newly duplicated stake Advantages while allowing existing rows to be repaired", () => {
   const personal = { source: "aishe", name: "Contacts", focus: "Media", qty: 0 };

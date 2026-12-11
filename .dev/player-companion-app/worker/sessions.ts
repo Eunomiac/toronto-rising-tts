@@ -442,6 +442,53 @@ export function stakeAdvantageKey(row: Pick<ProjectStakeRow, "source" | "name" |
   return JSON.stringify([row.source, row.name, row.focus, row.coterie ? "coterie" : ""].map((value) => value.trim().toLowerCase()));
 }
 
+/** Cross-project Advantage identity (name + focus + coterie vs personal), ignoring which PC row. */
+export function advantagePoolKey(name: string, focus: string, coterie: boolean): string {
+  return JSON.stringify([coterie ? "coterie" : "pc", name.trim().toLowerCase(), focus.trim().toLowerCase()]);
+}
+
+export type OpenProjectStakeSession = Pick<SessionRecord, "id" | "kind" | "status" | "charKey" | "draft">;
+
+/**
+ * Dots already committed to this Advantage on other open companion projects.
+ * Personal stakes only reserve for the staker's PC pool; coterie stakes reserve the shared pool.
+ */
+export function sumCommittedAdvantageDots(
+  sessions: readonly OpenProjectStakeSession[],
+  opts: {
+    readonly name: string;
+    readonly focus: string;
+    readonly coterie: boolean;
+    /** Whose personal Advantage pool is being spent (ignored for coterie). */
+    readonly stakerKey: string;
+    readonly excludeSessionId?: string;
+  },
+): number {
+  const want = advantagePoolKey(opts.name, opts.focus, opts.coterie);
+  let sum = 0;
+  for (const session of sessions) {
+    if (session.kind !== "project-launch" || session.status !== "open") continue;
+    if (opts.excludeSessionId && session.id === opts.excludeSessionId) continue;
+    const owner = isCharacterKey(session.charKey) ? session.charKey : "";
+    for (const row of session.draft?.stakeRows ?? []) {
+      if (!rowCommitsStake(row) || !row.name.trim()) continue;
+      const coterie = stakeIsCoterie(row);
+      if (advantagePoolKey(row.name, row.focus, coterie) !== want) continue;
+      if (coterie) {
+        if (!opts.coterie) continue;
+      } else if (opts.coterie || stakeCreditedTo(row, owner) !== opts.stakerKey) {
+        continue;
+      }
+      sum += Math.max(0, Math.floor(row.qty));
+    }
+  }
+  return sum;
+}
+
+export function effectiveAdvantageFree(chronicleFree: number, committedElsewhere: number): number {
+  return Math.max(0, Math.floor(chronicleFree) - Math.max(0, Math.floor(committedElsewhere)));
+}
+
 export function addsDuplicateStakeAdvantage(current: readonly ProjectStakeRow[], next: readonly ProjectStakeRow[]): boolean {
   const counts = (rows: readonly ProjectStakeRow[]) => {
     const result = new Map<string, number>();

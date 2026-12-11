@@ -64,7 +64,19 @@ import {
   advantageOptionValue, buildLaunchPoolSize, formatSkillLabel, parseAdvantageOptionValue,
   projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
 } from "./launchRoll";
-import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
+import {
+  committedContributorStake,
+  effectiveAdvantageFree,
+  effectiveProjectDie,
+  lockedProjectPc,
+  projectCommittedStake,
+  projectContributorStake,
+  rowCommitsStake,
+  stakeAdvantageKey,
+  stakeCreditedTo,
+  stakeIsCoterie,
+  sumCommittedAdvantageDots,
+} from "../worker/sessions";
 
 const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "0" };
 
@@ -252,13 +264,24 @@ function resolveStakeAdvantageFree(
   row: ProjectStakeRow,
   pcAdvantages: readonly ChronicleAdvantage[],
   coterieAdvantages: readonly ChronicleAdvantage[],
+  librarySessions: readonly LibrarySession[],
+  excludeSessionId: string,
+  stakerKey: string,
 ): number | null {
   const pool = stakeIsCoterie(row) ? coterieAdvantages : pcAdvantages;
   const focus = row.focus.trim();
   const entry = pool.find(
     (adv) => adv.name === row.name && (adv.focus || "").trim() === focus,
   );
-  return entry ? Math.max(0, Math.floor(entry.free)) : null;
+  if (!entry) return null;
+  const reserved = sumCommittedAdvantageDots(librarySessions, {
+    name: row.name,
+    focus,
+    coterie: stakeIsCoterie(row),
+    stakerKey,
+    excludeSessionId,
+  });
+  return effectiveAdvantageFree(entry.free, reserved);
 }
 
 function StakeDotLine({
@@ -886,11 +909,14 @@ function AdvantageSelectOptions({
   coterieAdvantages,
   isDisabled,
   placeholder = "—",
+  freeFor,
 }: {
   pcAdvantages: readonly ChronicleAdvantage[];
   coterieAdvantages: readonly ChronicleAdvantage[];
   isDisabled?: (value: string) => boolean;
   placeholder?: string;
+  /** Override displayed free dots (chronicle minus other projects). */
+  freeFor?: (entry: ChronicleAdvantage, coterie: boolean) => number;
 }) {
   const sortedPc = sortAdvantagesForSelect(pcAdvantages);
   const sortedCoterie = sortAdvantagesForSelect(coterieAdvantages);
@@ -928,15 +954,16 @@ function AdvantageSelectOptions({
       {ordered.map(({ entry, source }) => {
         const value = advantageOptionValue(entry, source === "coterie");
         const cat = advantageCategoryOf(entry);
+        const free = freeFor ? freeFor(entry, source === "coterie") : entry.free;
         const label =
           source === "coterie"
-            ? `Coterie: ${entry.label || entry.name} (${entry.free})`
-            : `${entry.label || entry.name} (${entry.free})`;
+            ? `Coterie: ${entry.label || entry.name} (${free})`
+            : `${entry.label || entry.name} (${free})`;
         return (
           <option
             key={`${source}:${value}`}
             value={value}
-            disabled={isDisabled?.(value)}
+            disabled={isDisabled?.(value) || free <= 0}
             className={advantageOptionClass(source, cat)}
           >
             {label}
@@ -1655,6 +1682,7 @@ export function ProjectDashboard({
           storyteller={storyteller}
           join={joinFor(active)}
           snapshot={snapshot}
+          librarySessions={rows ?? []}
           busy={busy}
           onClose={() => {
             setModal(null);
@@ -1758,6 +1786,7 @@ export function ProjectDashboard({
           npcStakeDrafts={npcStakeDrafts.current}
           join={joinFor(active)}
           snapshot={snapshot}
+          librarySessions={rows ?? []}
           busy={busy}
           onBusy={setBusy}
           onError={setError}
@@ -1799,6 +1828,7 @@ export function ProjectDashboard({
           key={active.id}
           row={active}
           snapshot={snapshot}
+          librarySessions={rows ?? []}
           user={user}
           join={joinFor(active)}
           busy={busy}
@@ -2001,6 +2031,7 @@ function ProjectStakeModal({
   npcStakeDrafts,
   join,
   snapshot,
+  librarySessions,
   busy,
   onBusy,
   onError,
@@ -2013,6 +2044,7 @@ function ProjectStakeModal({
   npcStakeDrafts: Map<string, typeof EMPTY_NPC_STAKE>;
   join: { role: string; token: string };
   snapshot: ChronicleSnapshot | null;
+  librarySessions: readonly LibrarySession[];
   busy: boolean;
   onBusy: (value: boolean) => void;
   onError: (message: string | null) => void;
@@ -2150,7 +2182,11 @@ function ProjectStakeModal({
     return (
       <div className="project-stake-editor">
         {viewerRows.map(({ rowItem, index }) => {
-          const free = resolveStakeAdvantageFree(rowItem, pcAdvantages, coterieAdvantages);
+          const free = viewerKey
+            ? resolveStakeAdvantageFree(
+              rowItem, pcAdvantages, coterieAdvantages, librarySessions, row.id, viewerKey,
+            )
+            : null;
           const limit = extra ? Math.max(rowItem.qty, rowItem.qty + extraRemaining) : Number.POSITIVE_INFINITY;
           const available = Math.min(free ?? Math.max(1, rowItem.qty), limit);
           const maxDots = Math.max(available, rowItem.qty, 1);
@@ -2174,8 +2210,25 @@ function ProjectStakeModal({
         <select className="project-stake-select" value="" disabled={busy || extra && extraRemaining <= 0}
           aria-label={extra ? "Add extra Advantage stake" : "Add advantage stake"}
           onChange={(event) => addAdvantageRow(event.target.value, extra)}>
-          <AdvantageSelectOptions pcAdvantages={pcAdvantages} coterieAdvantages={extra ? [] : coterieAdvantages}
-            isDisabled={advantageAlreadyUsed} placeholder={extra ? "Add extra stake" : undefined} />
+          <AdvantageSelectOptions
+            pcAdvantages={pcAdvantages}
+            coterieAdvantages={extra ? [] : coterieAdvantages}
+            isDisabled={advantageAlreadyUsed}
+            placeholder={extra ? "Add extra stake" : undefined}
+            freeFor={(entry, coterie) => {
+              if (!viewerKey) return entry.free;
+              return effectiveAdvantageFree(
+                entry.free,
+                sumCommittedAdvantageDots(librarySessions, {
+                  name: entry.name,
+                  focus: (entry.focus || "").trim(),
+                  coterie,
+                  stakerKey: viewerKey,
+                  excludeSessionId: row.id,
+                }),
+              );
+            }}
+          />
         </select>
       </div>
     );
@@ -2408,6 +2461,7 @@ function ProjectStakeModal({
 function ProjectLaunchRoll({
   row,
   snapshot,
+  librarySessions,
   user,
   join,
   busy,
@@ -2420,6 +2474,7 @@ function ProjectLaunchRoll({
 }: {
   row: LibrarySession;
   snapshot: ChronicleSnapshot | null;
+  librarySessions: readonly LibrarySession[];
   user: CompanionUser;
   join: { role: string; token: string };
   busy: boolean;
@@ -2434,7 +2489,10 @@ function ProjectLaunchRoll({
   const allowPlayerActions = isCharacterKey(user) && user === row.charKey;
   const storytellerControls =
     isStoryteller(user) && !allowPlayerActions && draft.launchOutcome != null;
-  const pool = projectLaunchPool(draft, row.charKey, snapshot);
+  const pool = projectLaunchPool(draft, row.charKey, snapshot, {
+    sessions: librarySessions,
+    excludeSessionId: row.id,
+  });
   const draftDifficulty = draft.difficulty ?? 0;
   const retryDifficultyBonus = draft.retryDifficultyBonus ?? 0;
   const difficulty = draftDifficulty + retryDifficultyBonus;
@@ -2635,6 +2693,7 @@ function ProjectModal({
   storyteller,
   join,
   snapshot,
+  librarySessions,
   busy,
   onClose,
   onBusy,
@@ -2649,6 +2708,7 @@ function ProjectModal({
   storyteller: boolean;
   join: {role: string; token: string;};
   snapshot: ChronicleSnapshot | null;
+  librarySessions: readonly LibrarySession[];
   busy: boolean;
   onClose: () => void;
   onBusy: (value: boolean) => void;
@@ -2725,8 +2785,21 @@ function ProjectModal({
       return { skill, value, label: formatSkillLabel(skill), specialties };
     })
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-  const advantages = snapshot?.advantages?.[row.charKey] ?? [];
-  const coterieAdvantages = snapshot?.advantages?.coterie ?? [];
+  const mapFree = <T extends ChronicleAdvantage>(entry: T, coterie: boolean): T => ({
+    ...entry,
+    free: effectiveAdvantageFree(
+      entry.free,
+      sumCommittedAdvantageDots(librarySessions, {
+        name: entry.name,
+        focus: (entry.focus || "").trim(),
+        coterie,
+        stakerKey: row.charKey,
+        excludeSessionId: row.id,
+      }),
+    ),
+  });
+  const advantages = (snapshot?.advantages?.[row.charKey] ?? []).map((entry) => mapFree(entry, false));
+  const coterieAdvantages = (snapshot?.advantages?.coterie ?? []).map((entry) => mapFree(entry, true));
   const hasChronicleLists = Boolean(snapshot && (pcSkills || advantages.length > 0 || snapshot.presentDay));
   const end = endDateFrom(draft);
 
