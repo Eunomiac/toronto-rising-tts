@@ -1,0 +1,457 @@
+{
+  "generatedBy": "scene-catalogs.namedNpcs",
+  "owners": [
+    {
+      "key": "abbasFaruk",
+      "fullName": "Abbas Faruk"
+    },
+    {
+      "key": "adrianGerrard",
+      "fullName": "Adrian Gerrard"
+    },
+    {
+      "key": "adrianVarga",
+      "fullName": "Adrian Varga"
+    },
+    {
+      "key": "agnesBellanger",
+      "fullName": "Agnes Bellanger"
+    },
+    {
+      "key": "ahmadAlMasri",
+      "fullName": "Ahmad Al-Masri"
+    },
+    {
+      "key": "alexandra",
+      "fullName": "Alexandra"
+    },
+    {
+      "key": "alexisHoltt",
+      "fullName": "Alexis Hoitt"
+    },
+    {
+      "key": "alistairEtrata",
+      "fullName": "Alistair Etrata"
+    },
+    {
+      "key": "anast",
+      "fullName": "Anast"
+    },
+    {
+      "key": "anitaMorris",
+      "fullName": "Anita Morris"
+    },
+    {
+      "key": "anitaMorrisDaeva",
+      "fullName": "Daeva: Anita Morris"
+    },
+    {
+      "key": "averyInnis",
+      "fullName": "Avery Innis"
+    },
+    {
+      "key": "bacchusGiovanni",
+      "fullName": "Bacchus Giovanni"
+    },
+    {
+      "key": "bee",
+      "fullName": "Bee"
+    },
+    {
+      "key": "benedictKincaid",
+      "fullName": "Benedict Kincaid"
+    },
+    {
+      "key": "bertrice",
+      "fullName": "Bertrice"
+    },
+    {
+      "key": "calvinWallace",
+      "fullName": "Calvin Wallace"
+    },
+    {
+      "key": "carol",
+      "fullName": "Carol"
+    },
+    {
+      "key": "chokesOnMoonlight",
+      "fullName": "Chokes-On-Moonlight"
+    },
+    {
+      "key": "chokesOnMoonlight_Garou",
+      "fullName": "Chokes-On-Moonlight"
+    },
+    {
+      "key": "christianne",
+      "fullName": "Christianne"
+    },
+    {
+      "key": "christopherGiovanniJr",
+      "fullName": "Christopher Giovanni Jr."
+    },
+    {
+      "key": "damienAbanda",
+      "fullName": "Damien Abanda"
+    },
+    {
+      "key": "damienKline",
+      "fullName": "Damien Kline"
+    },
+    {
+      "key": "deaconReal",
+      "fullName": "Deacon Lucenzo Reál"
+    },
+    {
+      "key": "drake",
+      "fullName": "Drake"
+    },
+    {
+      "key": "drIrenaVoss",
+      "fullName": "Dr. Irena Voss"
+    },
+    {
+      "key": "eddie",
+      "fullName": "Eddie"
+    },
+    {
+      "key": "emilyTheDuskRose",
+      "fullName": "Emily, the Dusk Rose"
+    },
+    {
+      "key": "enzoCaruso",
+      "fullName": "Enzo Caruso"
+    },
+    {
+      "key": "evanescentBlue",
+      "fullName": "Evanescent Blue"
+    },
+    {
+      "key": "evangelineDupont",
+      "fullName": "Evangeline Dupont"
+    },
+    {
+      "key": "fangsAtTheCradle",
+      "fullName": "Fangs-at-the-Cradle"
+    },
+    {
+      "key": "fangsAtTheCradle_Garou",
+      "fullName": "Fangs-at-the-Cradle"
+    },
+    {
+      "key": "fatherDiaz",
+      "fullName": "Father Emiliano Diaz"
+    },
+    {
+      "key": "frederikScheer",
+      "fullName": "Frederik Scheer"
+    },
+    {
+      "key": "gabrielCollard",
+      "fullName": "Gabriel Collard"
+    },
+    {
+      "key": "gabrielCollardDaeva",
+      "fullName": "Daeva: Gabriel Collard"
+    },
+    {
+      "key": "georgieStJames",
+      "fullName": "Georgie St. James"
+    },
+    {
+      "key": "ianRammond",
+      "fullName": "Ian Rammond"
+    },
+    {
+      "key": "iq",
+      "fullName": "I.Q."
+    },
+    {
+      "key": "jackBeNimble",
+      "fullName": "Jack-be-Nimble"
+    },
+    {
+      "key": "jeanDucheskiI",
+      "fullName": "Jean Ducheski-Francois I"
+    },
+    {
+      "key": "jeanDucheskiIII",
+      "fullName": "Jean Ducheski-Francois III"
+    },
+    {
+      "key": "jervaisDeLaCroix",
+      "fullName": "Jervais de la Croix"
+    },
+    {
+      "key": "jesseSharp",
+      "fullName": "Jesse Sharp"
+    },
+    {
+      "key": "jezdimirDucheski",
+      "fullName": "Jezdimir Ducheski"
+    },
+    {
+      "key": "kadePhillips",
+      "fullName": "Kade Phillips"
+    },
+    {
+      "key": "kai",
+      "fullName": "Kai"
+    },
+    {
+      "key": "kieraVaughan",
+      "fullName": "Kiera Vaughan"
+    },
+    {
+      "key": "kingstonBlack",
+      "fullName": "Kingston Black"
+    },
+    {
+      "key": "ladyAvelineDubois",
+      "fullName": "Lady Aveline Dubois"
+    },
+    {
+      "key": "lalehBintSaif",
+      "fullName": "Laleh bint Saif"
+    },
+    {
+      "key": "laz",
+      "fullName": "Laz"
+    },
+    {
+      "key": "lexiMadi",
+      "fullName": "Lexi Madi"
+    },
+    {
+      "key": "lorenzaGiovanni",
+      "fullName": "Lorenza Giovanni"
+    },
+    {
+      "key": "lucasMerrow",
+      "fullName": "Lucas Merrow"
+    },
+    {
+      "key": "mamboAbigail",
+      "fullName": "Mambo Abigail"
+    },
+    {
+      "key": "mara",
+      "fullName": "Mara"
+    },
+    {
+      "key": "marieBouschard",
+      "fullName": "Marie Bouschard"
+    },
+    {
+      "key": "masonSchmidt",
+      "fullName": "Mason Schmidt"
+    },
+    {
+      "key": "maxFloyd",
+      "fullName": "Maxwell 'Max' Floyd"
+    },
+    {
+      "key": "merrickSingh",
+      "fullName": "Merrick Singh"
+    },
+    {
+      "key": "michaelTheArchangel",
+      "fullName": "Michael the Archangel"
+    },
+    {
+      "key": "miriamRavenscroft",
+      "fullName": "Miriam Ravenscroft"
+    },
+    {
+      "key": "moltsInShadow",
+      "fullName": "Molts-in-Shadow"
+    },
+    {
+      "key": "moltsInShadow_Garou",
+      "fullName": "Molts-in-Shadow"
+    },
+    {
+      "key": "mrEasy",
+      "fullName": "Mr. Easy"
+    },
+    {
+      "key": "myleneHamelin",
+      "fullName": "Mylene 'the Puck' Hamelin"
+    },
+    {
+      "key": "nasirKhan",
+      "fullName": "Nasir Khan"
+    },
+    {
+      "key": "nasirKhanDaeva",
+      "fullName": "Daeva: Nasir Khan"
+    },
+    {
+      "key": "niccoloGiovanni",
+      "fullName": "Niccolo Giovanni"
+    },
+    {
+      "key": "oldQuentin",
+      "fullName": "Old Quentin"
+    },
+    {
+      "key": "oliverGagnon",
+      "fullName": "Oliver Gagnon"
+    },
+    {
+      "key": "osborneLowell",
+      "fullName": "Osborne Lowell"
+    },
+    {
+      "key": "palis",
+      "fullName": "Palis"
+    },
+    {
+      "key": "percivalCavendish",
+      "fullName": "Percival Cavendish"
+    },
+    {
+      "key": "ponticulus",
+      "fullName": "Ponticulus"
+    },
+    {
+      "key": "profEthanKeen",
+      "fullName": "Professor Ethan Keen"
+    },
+    {
+      "key": "raduIancu",
+      "fullName": "Radu Iancu"
+    },
+    {
+      "key": "razorWhit",
+      "fullName": "Razor Whit"
+    },
+    {
+      "key": "rebeccaRossellini",
+      "fullName": "Rebecca Rossellini"
+    },
+    {
+      "key": "ren",
+      "fullName": "Ren"
+    },
+    {
+      "key": "robin",
+      "fullName": "Robin"
+    },
+    {
+      "key": "rosie",
+      "fullName": "Rosie"
+    },
+    {
+      "key": "rotInTheRiver",
+      "fullName": "Rot-in-the-River"
+    },
+    {
+      "key": "rotInTheRiver_Garou",
+      "fullName": "Rot-in-the-River"
+    },
+    {
+      "key": "rubyRouge",
+      "fullName": "Ruby Rouge"
+    },
+    {
+      "key": "sageSam",
+      "fullName": "Sage Sam"
+    },
+    {
+      "key": "scarlett",
+      "fullName": "Scarlett"
+    },
+    {
+      "key": "scottTempo",
+      "fullName": "Scott Tempo"
+    },
+    {
+      "key": "severinKoslov",
+      "fullName": "Severin Koslov"
+    },
+    {
+      "key": "sisterCicione",
+      "fullName": "Sister Genoveva Cicione"
+    },
+    {
+      "key": "stalksTheTangle",
+      "fullName": "Stalks-The-Tangle"
+    },
+    {
+      "key": "stalksTheTangle_Garou",
+      "fullName": "Stalks-The-Tangle"
+    },
+    {
+      "key": "stirlingSiskin",
+      "fullName": "Stirling Siskin"
+    },
+    {
+      "key": "suyin",
+      "fullName": "Suyin"
+    },
+    {
+      "key": "sylvain",
+      "fullName": "Sylvain"
+    },
+    {
+      "key": "terry",
+      "fullName": "Terry"
+    },
+    {
+      "key": "theAristocrat",
+      "fullName": "The Aristocrat"
+    },
+    {
+      "key": "theBleakBokor",
+      "fullName": "The Baron's Bleak Bokor"
+    },
+    {
+      "key": "theIslandDevil",
+      "fullName": "The Island Devil"
+    },
+    {
+      "key": "theUnshadowedThrone",
+      "fullName": "The Unshadowed Throne"
+    },
+    {
+      "key": "tommy",
+      "fullName": "Tommy"
+    },
+    {
+      "key": "twist",
+      "fullName": "Twist"
+    },
+    {
+      "key": "tyler",
+      "fullName": "Tyler"
+    },
+    {
+      "key": "ulyssesCelaj",
+      "fullName": "Ulysses Celaj"
+    },
+    {
+      "key": "uwuByteMe",
+      "fullName": "UwU_byte_me"
+    },
+    {
+      "key": "vanceVogel",
+      "fullName": "Vance Vogel"
+    },
+    {
+      "key": "victorVex",
+      "fullName": "Victor Vex"
+    },
+    {
+      "key": "xavierWhitchurch",
+      "fullName": "Xavier Whitchurch"
+    },
+    {
+      "key": "yusefShamsin",
+      "fullName": "Yusef Shamsin"
+    },
+    {
+      "key": "zuriOluwusi",
+      "fullName": "Zuri Oluwusi"
+    }
+  ]
+}

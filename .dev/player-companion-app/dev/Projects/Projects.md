@@ -12,7 +12,16 @@ Source of truth:
 - chronicle lists / present day: Merger R18 / U7a companion store
 
 Status:
-- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll + Stake shipped:** 2D theater, result branches, Stake modal (PC/coterie + ST freeform), Launch → Ongoing card. **Does not** replace U7a. **Next:** Ongoing mechanics + Deck of Complications polish for project-sourced rooms.
+- **Hub visual convert shipped:** portrait project cards (no `mockup-` prefix); Draft + merged Submitted band (submitted / ready / own complications); In Progress + RESOLVED; map-back control; ST character strip (active tab top rail uses that PC’s seat color); **Storyteller** strip tab = flat All Projects board (owner-colored card outlines, Storyteller-action first, no section headers); player Logged In As dropdown; WATCH token stack. **Launch roll + Stake shipped:** 2D theater, result branches, Stake modal (PC/coterie + ST freeform), Launch → Ongoing card. **Storyteller Admin Modal + NPC Projects shipped:** ST left-click on stake / ongoing / complete / abandoned opens Admin (autosave + open-time Revert, Step Back, Delete, Data Editor); earlier phases keep stage modals with **Open Admin**; New NPC Project on the Storyteller board with per-PC HIDDEN/PARTIAL/VISIBLE; Deck queue X undoes applied project effects. Authoring notes: [`Storyteller Master Control Modals & NPC Projects.md`](Storyteller%20Master%20Control%20Modals%20%26%20NPC%20Projects.md). **Does not** replace U7a. **Next:** Ongoing mechanics + Deck of Complications polish for project-sourced rooms.
+
+### Storyteller Admin & NPC Projects
+
+- **Default open:** ST opens Admin for `stake`, `ongoing`, completed, and `abandoned` (and all NPC-owned projects). Draft / returned / submitted / for-review / ready keep today’s modals and gain **Open Admin**. Launch Roll overlay is unchanged.
+- **Persistence:** field edits auto-save; **Save** / **X** flush then close; hold **Revert** restores the open-time server snapshot.
+- **Step Back:** completed|ongoing → stake → ready (clears Launch + Deck room + `finalizedDeckQueue`) → submitted → draft. NPC projects cannot step before `stake`.
+- **Data Editor:** Admin-only monospace JSON editor (Sync / Apply / Revert / Return).
+- **NPC create:** **NEW NPC PROJECT** on the Storyteller overview; Owner matches Dashboard catalog keys from `public/data/npc-owners.json` (`npm run npc-owners`); Result + Margin required; visibility defaults HIDDEN per PC.
+- **Queue undo:** ST Admin lists `finalizedDeckQueue` with × that removes the entry and inverse-applies `postGame.project` (addStake / timing ops).
 
 ### Debug project library (Storyteller)
 

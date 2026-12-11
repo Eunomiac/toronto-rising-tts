@@ -108,7 +108,8 @@ export interface ProjectSnap {
   incrementNum: number;
   incrementUnit: string;
   owner?: string;
-  ownerKey?: CharacterKey;
+  /** PC character key, or NPC catalog/freeform key for NPC-owned projects. */
+  ownerKey?: string;
   scope?: number | null;
   current?: boolean;
 }

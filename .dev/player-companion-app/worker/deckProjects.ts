@@ -1,5 +1,5 @@
 import type { ProjectSnap } from "../src/deck/engine/types";
-import { CHARACTER_LABEL, isCharacterKey, normalizeProjectStage, type SessionRecord } from "./sessions";
+import { isCharacterKey, normalizeProjectStage, sessionOwnerLabel, type SessionRecord } from "./sessions";
 
 /** Projects a Deck room can name. The launch session is the current project even when it is not Ongoing. */
 export function deckProjectsForRoom(
@@ -22,8 +22,8 @@ export function projectSnap(session: SessionRecord, current: boolean): ProjectSn
   return {
     id: session.id,
     title: draft.title,
-    owner: CHARACTER_LABEL[session.charKey],
-    ownerKey: session.charKey,
+    owner: sessionOwnerLabel(session),
+    ownerKey: isCharacterKey(session.charKey) ? session.charKey : (session.npcOwnerKey || "npc"),
     die: draft.projectDie,
     dieMod: draft.projectDieModifier,
     incrementNum: draft.incrementNum,

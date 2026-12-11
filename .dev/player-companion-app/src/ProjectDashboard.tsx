@@ -44,6 +44,11 @@ import {
   type ProjectStakeRow,
   type StorytellerNotice,
 } from "./sessions";
+import { StorytellerAdminModal } from "./StorytellerAdminModal";
+import {
+  isNpcLibrarySession,
+  type NpcOwnerOption,
+} from "./storytellerAdminTypes";
 import {
   fetchChronicleSnapshot,
   type ChronicleAdvantage,
@@ -694,7 +699,7 @@ function cardPropsForProject(
       icon: "/assets/icons/projects/project-ongoing.svg",
       attention: false,
       progress: ongoingProgressFilled(
-        row.draft ?? emptyProjectDraft("", row.charKey),
+        row.draft ?? emptyProjectDraft("", isCharacterKey(row.charKey) ? row.charKey : null),
         presentDay,
       ),
     };
@@ -717,21 +722,27 @@ function cardPropsForProject(
 }
 
 function formatEndDate(row: LibrarySession): string | null {
-  const end = endDateFrom(row.draft ?? emptyProjectDraft("", row.charKey));
+  const end = endDateFrom(row.draft ?? emptyProjectDraft("", isCharacterKey(row.charKey) ? row.charKey : null));
   if (!end) return null;
   const months = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
   return `${months[end.month - 1] ?? end.month} ${end.day}, ${end.year}`;
 }
 
 
-function noticePlayerName(player: CharacterKey) {
+function noticePlayerName(player: CharacterKey | "npc") {
+  if (player === "npc") return "NPC";
   return ST_STRIP_CHARACTERS.find((character) => character.key === player)?.label ?? characterLabel(player);
 }
 
 /** Full chronicle name for Project Owner subheaders (e.g. "Aishe Tache"). */
-function projectOwnerFullName(ownerKey: CharacterKey) {
+function projectOwnerFullName(ownerKey: CharacterKey | string) {
+  if (!isCharacterKey(ownerKey)) return ownerKey || "NPC";
   return ST_STRIP_CHARACTERS.find((character) => character.key === ownerKey)?.label
     ?? characterLabel(ownerKey);
+}
+
+function draftForRow(row: Pick<LibrarySession, "charKey" | "draft">): ProjectDraft {
+  return row.draft ?? emptyProjectDraft("", isCharacterKey(row.charKey) ? row.charKey : null);
 }
 
 /** Shown under the Project title when the viewer is not the Project owner. */
@@ -814,9 +825,22 @@ type ModalMode =
   | "stake"
   | "review"
   | "complications-failed"
+  | "admin"
+  | "admin-npc-create"
   | null;
 
+/** ST left-click opens Admin for stake / ongoing / complete / abandoned (and all NPC projects). */
+function storytellerOpensAdmin(row: LibrarySession): boolean {
+  if (!row || row.kind !== "project-launch") return false;
+  if (isNpcLibrarySession(row)) return true;
+  if (row.status === "abandoned" || row.stage === "abandoned") return true;
+  if (row.status === "finished") return true;
+  const stage = row.stage;
+  return stage === "stake" || stage === "storyteller-finish" || stage === "ongoing" || stage === "collected-pending";
+}
+
 function projectModalMode(row: LibrarySession, storyteller: boolean): Exclude<ModalMode, null> {
+  if (storyteller && storytellerOpensAdmin(row)) return "admin";
   const section = projectSection(row);
   if (section === "abandoned" || row.status === "finished" || row.stage === "ongoing" || row.stage === "collected-pending") {
     return "review";
@@ -828,6 +852,12 @@ function projectModalMode(row: LibrarySession, storyteller: boolean): Exclude<Mo
   }
   if (section === "draft" || section === "submitted") return section;
   return "ready";
+}
+
+function ownerTint(row: LibrarySession): string | undefined {
+  if (isNpcLibrarySession(row) || row.charKey === "npc") return "#9a9a9a";
+  if (isCharacterKey(row.charKey)) return characterSeatHex(row.charKey);
+  return undefined;
 }
 
 /** True when the Advantage select shows a real option (not a stale / unmatched draft string). */
@@ -953,6 +983,7 @@ export function ProjectDashboard({
   const npcStakeDrafts = useRef(new Map<string, typeof EMPTY_NPC_STAKE>());
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
   const [noticeId, setNoticeId] = useState<string | null>(null);
+  const [npcOwners, setNpcOwners] = useState<NpcOwnerOption[]>([]);
   const reloadVersion = useRef(0);
 
   const listAs: CompanionUser = storyteller ? "storyteller" : user;
@@ -1029,6 +1060,22 @@ export function ProjectDashboard({
     };
   }, []);
 
+  useEffect(() => {
+    if (!storyteller) return;
+    let alive = true;
+    fetch("/data/npc-owners.json", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { owners?: NpcOwnerOption[] } | null) => {
+        if (alive && body?.owners) setNpcOwners(body.owners);
+      })
+      .catch(() => {
+        if (alive) setNpcOwners([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [storyteller]);
+
   const boardCharKey: CharacterKey | null = overview
     ? null
     : storyteller
@@ -1048,6 +1095,8 @@ export function ProjectDashboard({
     if (overview) return true;
     if (boardCharKey == null) return false;
     if (row.charKey === boardCharKey) return true;
+    // Visible NPC projects already filtered by the library response for this viewer.
+    if (isNpcLibrarySession(row) || row.charKey === "npc") return !storyteller;
     // Stake / ongoing: also show on each contributor's board.
     return isProjectContributor(row.draft, boardCharKey);
   });
@@ -1232,7 +1281,8 @@ export function ProjectDashboard({
           close={() => setNoticeId(null)}
           openProject={() => {
             setNoticeId(null);
-            setBoardChar(openNotice.row.charKey);
+            if (isCharacterKey(openNotice.row.charKey)) setBoardChar(openNotice.row.charKey);
+            else setBoardChar(STORYTELLER_KEY);
             openProject(openNotice.row);
           }}
           deleted={() => {
@@ -1292,7 +1342,7 @@ export function ProjectDashboard({
                   type="button"
                   className="project-dashboard-watch-token"
                   style={{ ["--watch-color" as string]: watchColorFor(row, index) }}
-                  title={`${characterLabel(row.charKey)} · ${row.subject.playerLabel}`}
+                  title={`${isCharacterKey(row.charKey) ? characterLabel(row.charKey) : (row.npcOwnerLabel || "NPC")} · ${row.subject.playerLabel}`}
                   onClick={() => onOpen(deckHref(row, user))}
                 >
                   <img src="/assets/icons/projects/watch-token-bg.svg" alt="" />
@@ -1356,11 +1406,26 @@ export function ProjectDashboard({
                   progress={props.cardType === "ongoing" ? props.progress : undefined}
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
                   retryBonus={props.retryBonus}
-                  ownerColor={characterSeatHex(row.charKey)}
+                  ownerColor={ownerTint(row)}
                   onClick={openDeck}
                 />
               );
             })}
+            {overview ? (
+              <button
+                type="button"
+                className="project-card card-type-new"
+                disabled={busy}
+                onClick={() => {
+                  setActive(null);
+                  setModal("admin-npc-create");
+                }}
+              >
+                <span className="project-card-top-banner" />
+                <img src="/assets/icons/projects/project-new.svg" alt="" />
+                <h3>NEW<br />NPC PROJECT</h3>
+              </button>
+            ) : null}
             {overviewProjects.length === 0 && (
               <p className="companion-muted">No projects yet.</p>
             )}
@@ -1396,7 +1461,7 @@ export function ProjectDashboard({
                   icon={props.icon}
                   attention={props.attention}
                   title={projectLabel(row)}
-                  ownerColor={characterSeatHex(row.charKey)}
+                  ownerColor={ownerTint(row)}
                   onClick={() => openProject(row)}
                 />
               );
@@ -1471,26 +1536,26 @@ export function ProjectDashboard({
                   attention={props.attention}
                   title={projectLabel(row)}
                   retryBonus={props.retryBonus}
-                  ownerColor={characterSeatHex(row.charKey)}
+                  ownerColor={ownerTint(row)}
                   onClick={() => openProject(row)}
                 />
               );
             })}
             {ownDecks.map((row) => (
-                <ProjectCard
-                  key={row.id}
-                  cardType="complications"
-                  banner="COMPLICATIONS"
-                  icon="/assets/icons/projects/project-complications.svg"
-                  attention={!storyteller}
-                  title={
-                    row.kind === "project-launch"
-                      ? projectLabel(row)
-                      : row.subject.playerLabel || "Complications"
-                  }
-                  ownerColor={characterSeatHex(row.charKey)}
-                  onClick={() => onOpen(deckHref(row, user))}
-                />
+              <ProjectCard
+                key={row.id}
+                cardType="complications"
+                banner="COMPLICATIONS"
+                icon="/assets/icons/projects/project-complications.svg"
+                attention={!storyteller}
+                title={
+                  row.kind === "project-launch"
+                    ? projectLabel(row)
+                    : row.subject.playerLabel || "Complications"
+                }
+                ownerColor={ownerTint(row)}
+                onClick={() => onOpen(deckHref(row, user))}
+              />
             ))}
           </div>
         </section>
@@ -1514,7 +1579,7 @@ export function ProjectDashboard({
                   title={projectLabel(row)}
                   progress={props.cardType === "ongoing" ? props.progress : undefined}
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
-                  ownerColor={characterSeatHex(row.charKey)}
+                  ownerColor={ownerTint(row)}
                   onClick={() => openProject(row)}
                 />
               );
@@ -1580,7 +1645,9 @@ export function ProjectDashboard({
         modal !== "launch-roll" &&
         modal !== "stake" &&
         modal !== "review" &&
-        modal !== "complications-failed" && (
+        modal !== "complications-failed" &&
+        modal !== "admin" &&
+        modal !== "admin-npc-create" && (
         <ProjectModal
           row={active}
           mode={modal}
@@ -1607,6 +1674,42 @@ export function ProjectDashboard({
             return next ?? null;
           }}
           onLaunchRoll={() => setModal("launch-roll")}
+          onOpenAdmin={storyteller ? () => setModal("admin") : undefined}
+        />
+      )}
+
+      {(modal === "admin" || modal === "admin-npc-create") && storyteller && (
+        <StorytellerAdminModal
+          session={modal === "admin" ? (rows?.find((row) => row.id === active?.id) ?? active) : null}
+          mode={
+            modal === "admin-npc-create" || (active && isNpcLibrarySession(active))
+              ? (modal === "admin-npc-create" ? "npc-create" : "npc")
+              : "pc"
+          }
+          createMode={modal === "admin-npc-create"}
+          token={stToken || active?.join.token || ""}
+          user={user}
+          npcOwners={npcOwners}
+          busy={busy}
+          onBusy={setBusy}
+          onError={setError}
+          onClose={() => {
+            setModal(null);
+            setActive(null);
+          }}
+          onCreated={(created) => setActive(created)}
+          onRefresh={async () => {
+            const list = await reload();
+            onMutated();
+            if (!active) return null;
+            const next = list.find((row) => row.id === active.id);
+            if (next) setActive(next);
+            else {
+              setModal(null);
+              setActive(null);
+            }
+            return next ?? null;
+          }}
         />
       )}
 
@@ -1763,8 +1866,8 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
   onClose: () => void;
 }) {
   const rushDialog = useRef<HTMLDialogElement>(null);
-  const owner = row.charKey;
-  const draft = row.draft ?? emptyProjectDraft("", owner);
+  const owner = isCharacterKey(row.charKey) ? row.charKey : undefined;
+  const draft = draftForRow(row);
   const launch = draft.reviewLaunchOutcome ?? draft.launchOutcome;
   const result = row.subject.result?.trim() || launch?.label || "";
   const margin = row.finalTotal ?? row.subject.margin;
@@ -1773,16 +1876,17 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
     ? requiredStake(draft, margin, true)
     : resultClass === "win" ? requiredStake(draft, margin, false) : null;
   const stakeRows = draft.stakeRows.filter(rowCommitsStake);
-  const ownerStakes = stakeRows.filter((stake) => stakeCreditedTo(stake, owner) === owner);
+  const ownerToken = owner ?? "";
+  const ownerStakes = stakeRows.filter((stake) => stakeCreditedTo(stake, ownerToken) === ownerToken);
   const contributorSources = new Set([
     ...draft.pcContributors,
     ...Object.keys(draft.requiredStakeMods ?? {}),
     ...draft.otherContributors,
     ...(draft.lateContributors?.pcContributors ?? []),
     ...(draft.lateContributors?.otherContributors ?? []),
-    ...stakeRows.map((stake) => stakeCreditedTo(stake, owner)),
+    ...stakeRows.map((stake) => stakeCreditedTo(stake, ownerToken)),
   ]);
-  contributorSources.delete(owner);
+  if (ownerToken) contributorSources.delete(ownerToken);
   contributorSources.delete("coterie");
   const pool = launch?.pool;
 
@@ -1836,7 +1940,7 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
             )}
             <ProjectStakeTotals required={required} committed={projectCommittedStake(draft, owner)} />
             {ownerStakes.length > 0 && (
-              <div className="project-stake-editor" role="group" aria-label={`${characterLabel(owner)}'s stake`}>
+              <div className="project-stake-editor" role="group" aria-label={`${owner ? characterLabel(owner) : "Owner"}'s stake`}>
                 {ownerStakes.map((stake, index) => (
                   <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} ownerRow />
                 ))}
@@ -1852,7 +1956,7 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
                         {isCharacterKey(source) ? characterLabel(source) : source}
                       </span>
                       <span className="project-stake-contributors__stakes">
-                        {stakeRows.filter((stake) => stakeCreditedTo(stake, owner) === source).map((stake, index) => (
+                        {stakeRows.filter((stake) => stakeCreditedTo(stake, ownerToken) === source).map((stake, index) => (
                           <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} />
                         ))}
                       </span>
@@ -1915,7 +2019,7 @@ function ProjectStakeModal({
   onClose: () => void;
   onRefresh: () => Promise<LibrarySession | null>;
 }) {
-  const draft = row.draft ?? emptyProjectDraft("", row.charKey);
+  const draft = row.draft ?? draftForRow(row);
   const margin =
     typeof row.finalTotal === "number" && Number.isFinite(row.finalTotal)
       ? row.finalTotal
@@ -1930,7 +2034,7 @@ function ProjectStakeModal({
   useEffect(() => {
     setRows([...(row.draft?.stakeRows ?? [])]);
   }, [row.draft?.stakeRows]);
-  const ownerKey = row.charKey;
+  const ownerKey = isCharacterKey(row.charKey) ? row.charKey : undefined;
   const stakeDraft = { ...draft, stakeRows: rows };
   const required = requiredStake(draft, margin);
   const paid = projectCommittedStake(stakeDraft, ownerKey);
@@ -1943,7 +2047,7 @@ function ProjectStakeModal({
   const resultLabel = String(row.subject.result || "Win").trim() || "Win";
   const resultLine = `${resultLabel.toUpperCase()} ${margin >= 0 ? `+${margin}` : String(margin)}`;
   const goalText = draft.goal.trim() || "—";
-  const ownerExtra = draft.requiredStakeMods[ownerKey] ?? 0;
+  const ownerExtra = ownerKey ? draft.requiredStakeMods[ownerKey] ?? 0 : 0;
   const requirements = projectContributorStake(draft);
   const latePcs = draft.lateContributors.pcContributors;
   const hasIndividualRequirements = ownerExtra > 0 || [...requirements.values()].some((amount) => amount > 1);
@@ -2039,9 +2143,10 @@ function ProjectStakeModal({
   };
 
   function stakeEditor(extra = false) {
+    const ownerForStake = ownerKey ?? "";
     const viewerRows = rows.map((rowItem, index) => ({ rowItem, index })).filter(({ rowItem }) =>
-      Boolean(rowItem.extra) === extra && stakeCreditedTo(rowItem, ownerKey) === viewerKey);
-    const extraRemaining = ownerExtra - committedContributorStake(stakeDraft, ownerKey, ownerKey);
+      Boolean(rowItem.extra) === extra && stakeCreditedTo(rowItem, ownerForStake) === viewerKey);
+    const extraRemaining = ownerExtra - committedContributorStake(stakeDraft, ownerForStake, ownerKey);
     return (
       <div className="project-stake-editor">
         {viewerRows.map(({ rowItem, index }) => {
@@ -2101,7 +2206,7 @@ function ProjectStakeModal({
       pc,
       remaining,
       extraEditor,
-      stakes: rows.filter((stake) => stake.qty >= 1 && stakeCreditedTo(stake, ownerKey) === source &&
+      stakes: rows.filter((stake) => stake.qty >= 1 && stakeCreditedTo(stake, ownerKey ?? "") === source &&
         source !== viewerKey && Boolean(stake.extra) === (source === ownerKey)),
     };
   });
@@ -2155,7 +2260,7 @@ function ProjectStakeModal({
 
           {viewerKey === ownerKey ? stakeEditor() : (
             <>
-              {rows.filter((stake) => !stake.extra && stake.qty >= 1 && stakeCreditedTo(stake, ownerKey) === ownerKey)
+              {rows.filter((stake) => !stake.extra && stake.qty >= 1 && stakeCreditedTo(stake, ownerKey ?? "") === ownerKey)
                 .map((stake, index) => (
                   <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} ownerRow />
                 ))}
@@ -2325,7 +2430,7 @@ function ProjectLaunchRoll({
   onRefresh: () => Promise<LibrarySession | null>;
   onOpenDeck: (href: string) => void;
 }) {
-  const draft = row.draft ?? emptyProjectDraft("", row.charKey);
+  const draft = row.draft ?? draftForRow(row);
   const allowPlayerActions = isCharacterKey(user) && user === row.charKey;
   const storytellerControls =
     isStoryteller(user) && !allowPlayerActions && draft.launchOutcome != null;
@@ -2536,6 +2641,7 @@ function ProjectModal({
   onError,
   onRefresh,
   onLaunchRoll,
+  onOpenAdmin,
 }: {
   row: LibrarySession;
   mode: "draft" | "submitted" | "ready";
@@ -2549,14 +2655,15 @@ function ProjectModal({
   onError: (value: string | null) => void;
   onRefresh: () => Promise<LibrarySession | null>;
   onLaunchRoll: () => void;
+  onOpenAdmin?: () => void;
 }) {
   const [draft, setDraft] = useState<ProjectDraft>(
-    () => row.draft ?? emptyProjectDraft("", row.charKey),
+    () => row.draft ?? draftForRow(row),
   );
   const [editingTitle, setEditingTitle] = useState(false);
   const [goalPulse, setGoalPulse] = useState(false);
   const [otherContributorsText, setOtherContributorsText] = useState(() =>
-    (row.draft ?? emptyProjectDraft("", row.charKey)).otherContributors.join(", "),
+    (row.draft ?? draftForRow(row)).otherContributors.join(", "),
   );
   const stEdit = storyteller && mode === "submitted";
   const canEditTitle = (mode === "draft" && !storyteller) || stEdit;
@@ -2564,7 +2671,7 @@ function ProjectModal({
   const contributorCount = draft.pcContributors.length + draft.otherContributors.length;
 
   useEffect(() => {
-    let next = row.draft ?? emptyProjectDraft("", row.charKey);
+    let next = row.draft ?? draftForRow(row);
     const day = snapshot?.presentDay;
     // ST submitted form: default Start to the chronicle present-day clock when unset.
     // Never keep a start after present day — projects cannot begin in the future.
@@ -2633,10 +2740,10 @@ function ProjectModal({
       proposedRewards: value.proposedRewards,
       launchNotes: value.launchNotes,
     });
-  const baselineRef = useRef(draftFingerprint(row.draft ?? emptyProjectDraft("", row.charKey)));
+  const baselineRef = useRef(draftFingerprint(row.draft ?? draftForRow(row)));
 
   useEffect(() => {
-    baselineRef.current = draftFingerprint(row.draft ?? emptyProjectDraft("", row.charKey));
+    baselineRef.current = draftFingerprint(row.draft ?? draftForRow(row));
   }, [row]);
 
   const draftDirty =
@@ -2669,7 +2776,7 @@ function ProjectModal({
 
   const requestClose = () => {
     if (busy) return;
-    if (stEdit && JSON.stringify(draft) !== JSON.stringify(row.draft ?? emptyProjectDraft("", row.charKey))) {
+    if (stEdit && JSON.stringify(draft) !== JSON.stringify(row.draft ?? draftForRow(row))) {
       void run(saveStorytellerDraft, onClose);
       return;
     }
@@ -3342,6 +3449,16 @@ function ProjectModal({
               }
             />
           )}
+          {storyteller && onOpenAdmin ? (
+            <button
+              type="button"
+              className="project-modal__btn project-modal__btn--gold"
+              disabled={busy}
+              onClick={onOpenAdmin}
+            >
+              Open Admin
+            </button>
+          ) : null}
         </footer>
       </div>
     </div>
@@ -3516,7 +3633,7 @@ function ReadyContributorsStrip({
   ownerKey,
 }: {
   draft: ProjectDraft;
-  ownerKey: CharacterKey;
+  ownerKey: CharacterKey | string;
 }) {
   const pcs = draft.pcContributors
     .filter(isCharacterKey)
@@ -3632,7 +3749,7 @@ function ReadyLaunchPanel({
   onForReviewChange,
 }: {
   draft: ProjectDraft;
-  ownerKey: CharacterKey;
+  ownerKey: CharacterKey | string;
   end: ReturnType<typeof endDateFrom>;
   skills: readonly { skill: string; value: number; label: string }[];
   advantages: readonly { name: string; focus: string; label: string; free: number }[];

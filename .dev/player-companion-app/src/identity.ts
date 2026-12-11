@@ -55,8 +55,8 @@ export function characterSeatHex(key: CharacterKey): string {
 
 const USER_KEY = "tr-companion-user";
 
-export function isCharacterKey(value: string | null): value is CharacterKey {
-  return CHARACTERS.some((character) => character.key === value);
+export function isCharacterKey(value: string | null | undefined): value is CharacterKey {
+  return value != null && CHARACTERS.some((character) => character.key === value);
 }
 
 export function isCompanionUser(value: string | null): value is CompanionUser {

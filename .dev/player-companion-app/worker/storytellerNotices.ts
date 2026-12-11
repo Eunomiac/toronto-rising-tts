@@ -1,5 +1,12 @@
 import type { GameState } from "../src/deck/engine/types";
-import { CHARACTER_LABEL, isCharacterKey, type CharacterKey, type SessionRecord, type StorytellerNotice } from "./sessions";
+import {
+  CHARACTER_LABEL,
+  isCharacterKey,
+  sessionOwnerLabel,
+  type CharacterKey,
+  type SessionRecord,
+  type StorytellerNotice,
+} from "./sessions";
 
 export type NoticeDraft = { id: string; text: string; chosenProject?: string; literal?: boolean };
 
@@ -60,10 +67,15 @@ export function createStorytellerNotice(
     ? projects.find((project) => project.id === draft.chosenProject && project.kind === "project-launch")
     : undefined;
   if (draft.chosenProject && !chosen?.draft) return null;
-  const fullName = (key: CharacterKey) => key === "aishe" ? "Aishe Tache" : CHARACTER_LABEL[key];
+  const fullName = (row: SessionRecord) => {
+    if (isCharacterKey(row.charKey)) {
+      return row.charKey === "aishe" ? "Aishe Tache" : CHARACTER_LABEL[row.charKey];
+    }
+    return sessionOwnerLabel(row);
+  };
   const notice = (draft.literal ? draft.text : draft.text
-    .replace(/<PC(?:\.fullName)?>/gi, () => fullName(session.charKey))
-    .replace(/<CHOSEN_PROJECT\.owner\.fullName>/gi, () => chosen ? fullName(chosen.charKey) : "")
+    .replace(/<PC(?:\.fullName)?>/gi, () => fullName(session))
+    .replace(/<CHOSEN_PROJECT\.owner\.fullName>/gi, () => chosen ? fullName(chosen) : "")
     .replace(/<CHOSEN_PROJECT\.title>/gi, () => chosen?.draft?.title || "")).trim();
   if (!notice) return null;
   return { id: draft.id, player: session.charKey, project: session.id, notice, createdAt };

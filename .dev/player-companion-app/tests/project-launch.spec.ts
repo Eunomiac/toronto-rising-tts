@@ -194,18 +194,51 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
       return;
     }
+    if (path.endsWith("/step-back") && request.method() === "POST") {
+      if (store.stage === "stake" || store.stage === "ongoing" || store.status === "finished") {
+        store.stage = store.stage === "stake" ? "ready" : "stake";
+        store.status = "open";
+        if (store.draft) store.draft = { ...store.draft, launchOutcome: null };
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, "storyteller") }),
+      });
+      return;
+    }
+    if (path.endsWith("/replace") && request.method() === "POST") {
+      const body = request.postDataJSON() as { draft?: ProjectDraft; stage?: SessionStage };
+      if (body.draft) store.draft = { ...store.draft, ...body.draft };
+      if (body.stage) store.stage = body.stage;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, "storyteller") }),
+      });
+      return;
+    }
+    if (path.includes("/queue/") && request.method() === "DELETE") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ session: publicRow(store, "storyteller") }),
+      });
+      return;
+    }
     if (request.method() === "PATCH") {
       const patch = request.postDataJSON() as Record<string, unknown>;
-      if (store.stage === "stake") {
-        const role = url.searchParams.get("role");
-        const result = patchProjectStake(store.draft, "aishe", patch, role === "storyteller", role === "player" || role === "storyteller");
+      const role = url.searchParams.get("role");
+      // Storyteller Admin may PATCH full draft fields at any stage.
+      if (store.stage === "stake" && role !== "storyteller") {
+        const result = patchProjectStake(store.draft, "aishe", patch, false, role === "player");
         if ("error" in result) {
           await route.fulfill({ status: 400, json: result });
           return;
         }
         store.draft = result.draft;
       } else {
-        store.draft = { ...store.draft, ...patch };
+        store.draft = { ...store.draft, ...patch } as ProjectDraft;
       }
       await route.fulfill({
         status: 200,
@@ -372,65 +405,74 @@ test.describe("Project Dashboard hub", () => {
     await expect(select.locator('option[value="Resources"]')).toBeEnabled();
   });
 
-  test("the Stake footer advances from missing dots to unpaid contributors to Launch", async ({ page }) => {
-    const draft = {
-      ...emptyProjectDraft("Haven Watch", "aishe"),
-      scope: 2,
-      otherContributors: ["Contact", "Mentor"],
-      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
-    };
-    await mockProjectApis(page, { draft, stage: "stake" });
-    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
-    const modal = page.getByRole("dialog", { name: "Haven Watch" });
-    const footer = modal.locator("footer");
-    const warning = footer.getByRole("status");
-    const launch = footer.getByRole("button", { name: "Launch", exact: true });
-    const amount = (contributor: string) => modal.locator(".project-stake-row")
-      .filter({ hasText: contributor }).locator('input[inputmode="numeric"]');
-    await expect(warning).toHaveText("Stake 2 more Advantage dots");
-    await expect(warning).toHaveCSS("text-align", "center");
-    await expect(footer).toHaveCSS("height", "44px");
-    await expect(launch).toHaveCount(0);
+  test.describe("Storyteller Admin Modal (desktop)", () => {
+    test.beforeEach(({}, testInfo) => {
+      test.skip(testInfo.project.name !== "desktop-chromium", "Storyteller Admin is desktop-only");
+    });
 
-    await amount("Contact").fill("1");
-    await expect(warning).toHaveText("Stake 1 more Advantage dot");
-    await expect(footer).toHaveCSS("height", "44px");
+    test("Storyteller stake opens Admin Modal with autosave controls", async ({ page }) => {
+      const draft = {
+        ...emptyProjectDraft("Haven Watch", "aishe"),
+        scope: 2,
+        otherContributors: ["Contact", "Mentor"],
+        stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+      };
+      await mockProjectApis(page, { draft, stage: "stake" });
+      await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+      const modal = page.locator('[data-note-surface="project-modal-admin"]');
+      await expect(modal).toBeVisible();
+      await expect(modal.getByRole("button", { name: "Open Data Editor" })).toBeVisible();
+      await expect(modal.getByRole("button", { name: "Step Back" })).toBeVisible();
+      await expect(modal.getByRole("button", { name: "Delete" })).toBeVisible();
+      await expect(modal.getByText("Required:")).toBeVisible();
+      await expect(modal.getByText("Committed:")).toBeVisible();
+    });
 
-    await amount("Contact").fill("2");
-    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("3");
-    await expect(warning).toHaveText("All Contributors must stake at least once");
-    await expect(footer).toHaveCSS("height", "44px");
-    await expect(launch).toHaveCount(0);
+    test("Storyteller Admin can edit goal and open the Data Editor", async ({ page }) => {
+      const draft = {
+        ...emptyProjectDraft("Haven Watch", "aishe"),
+        scope: 2,
+        goal: "Watch the haven",
+        stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+      };
+      const store = await mockProjectApis(page, { draft, stage: "stake" });
+      await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+      const modal = page.locator('[data-note-surface="project-modal-admin"]');
+      await modal.locator(".project-modal__field--goal-ready input").fill("Keep the haven watched");
+      await modal.locator(".project-modal__field--goal-ready input").blur();
+      await expect.poll(() => store.draft.goal).toBe("Keep the haven watched");
+      await modal.getByRole("button", { name: "Open Data Editor" }).click();
+      const editor = page.locator('[data-note-surface="project-modal-admin-editor"]');
+      await expect(editor).toBeVisible();
+      await expect(editor.getByRole("button", { name: "Return" })).toBeEnabled();
+      await editor.getByRole("button", { name: "Return" }).click();
+      await expect(modal).toBeVisible();
+    });
 
-    await amount("Mentor").fill("1");
-    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("4");
-    await expect(warning).toHaveCount(0);
-    await expect(launch).toBeEnabled();
-    await expect(footer).toHaveCSS("height", "44px");
+    test("Storyteller submitted modal offers Open Admin", async ({ page }) => {
+      await mockProjectApis(page, {
+        draft: emptyProjectDraft("Haven Watch", "aishe"),
+        stage: "submitted",
+      });
+      await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+      const modal = page.getByRole("dialog", { name: "Haven Watch" });
+      await expect(modal.getByRole("button", { name: "Open Admin" })).toBeVisible();
+      await modal.getByRole("button", { name: "Open Admin" }).click();
+      await expect(page.locator('[data-note-surface="project-modal-admin"]')).toBeVisible();
+    });
 
-    await amount("Contact").fill("1");
-    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("3");
-    await expect(launch).toBeEnabled();
-  });
-
-  test("naming an NPC Advantage does not auto-set stake dots to 1", async ({ page }) => {
-    const draft = {
-      ...emptyProjectDraft("Haven Watch", "aishe"),
-      scope: 2,
-      otherContributors: ["Contact"],
-      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
-    };
-    await mockProjectApis(page, { draft, stage: "stake" });
-    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
-    const modal = page.getByRole("dialog", { name: "Haven Watch" });
-    const row = modal.locator(".project-stake-row").filter({ hasText: "Contact" });
-    const advantage = row.getByPlaceholder("Advantage / note");
-    const qty = row.locator('input[inputmode="numeric"]');
-    await expect(qty).toHaveValue("0");
-    await advantage.fill("Safehouse");
-    await advantage.blur();
-    await expect(qty).toHaveValue("0");
-    await expect(advantage).toHaveValue("Safehouse");
+    test("Storyteller overview shows New NPC Project", async ({ page }) => {
+      await mockProjectApis(page, {
+        draft: emptyProjectDraft("Haven Watch", "aishe"),
+        stage: "submitted",
+      });
+      await page.goto("/projects?user=storyteller&token=st-token");
+      await expect(page.getByRole("button", { name: /NEW\s+NPC PROJECT/i })).toBeVisible();
+      await page.getByRole("button", { name: /NEW\s+NPC PROJECT/i }).click();
+      const admin = page.locator('[data-note-surface="project-modal-admin"]');
+      await expect(admin).toBeVisible();
+      await expect(admin.getByRole("combobox", { name: "NPC owner" })).toBeVisible();
+    });
   });
 
   test("volunteers stay optional while card-imposed stake is locked and separately editable", async ({ page }) => {
@@ -468,30 +510,6 @@ test.describe("Project Dashboard hub", () => {
     await volunteer.click();
     await expect(volunteer).toHaveAttribute("aria-pressed", "false");
     await expect(contributors.getByText("Fomorach:")).toHaveCount(0);
-  });
-
-  test("the Storyteller can name a late NPC and commit their Advantage", async ({ page }) => {
-    const draft = { ...emptyProjectDraft("Haven Watch", "aishe"), scope: 2 };
-    const store = await mockProjectApis(page, { draft, stage: "stake" });
-    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
-    const modal = page.getByRole("dialog", { name: "Haven Watch" });
-    await modal.getByRole("textbox", { name: "Late NPC name" }).fill("Courier");
-    await modal.getByRole("textbox", { name: "Late NPC Advantage" }).fill("Safe transport");
-    await modal.getByRole("spinbutton", { name: "Late NPC stake dots" }).fill("2");
-    await modal.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(modal).toHaveCount(0);
-    await page.locator("button.project-card").filter({ hasText: "Haven Watch" }).click();
-    await expect(modal.getByRole("textbox", { name: "Late NPC name" })).toHaveValue("Courier");
-    await expect(modal.getByRole("textbox", { name: "Late NPC Advantage" })).toHaveValue("Safe transport");
-    await expect(modal.getByRole("spinbutton", { name: "Late NPC stake dots" })).toHaveValue("2");
-    await modal.getByRole("button", { name: "Add NPC" }).click();
-    const entry = modal.getByRole("listitem").filter({ hasText: "Courier:" });
-    await expect(entry.getByText("Safe transport")).toBeVisible();
-    await expect(entry.getByRole("group", { name: "2 of 2" })).toBeVisible();
-    await expect(entry.locator(".project-stake-contributors__empty")).toHaveCount(0);
-    expect(store.draft.lateContributors.otherContributors).toEqual(["Courier"]);
-    await expect(modal.locator(".project-stake-meter__min-value")).toHaveText("3");
-    await expect(modal.locator(".project-stake-meter__committed-value")).toHaveText("2");
   });
 
   test("a contributor edits their own stakes and sees the owner's summary", async ({ page }) => {

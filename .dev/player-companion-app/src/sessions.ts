@@ -22,6 +22,7 @@ import {
   type ProjectDraft,
   type ProjectSection,
   type ProjectStakeRow,
+  type ProjectVisibilityMap,
   type SessionStage,
   type StorytellerNotice,
 } from "../worker/sessions";
@@ -30,6 +31,7 @@ export type {
   ProjectDraft,
   ProjectSection,
   ProjectStakeRow,
+  ProjectVisibilityMap,
   SessionStage,
   StorytellerNotice,
 };
@@ -46,7 +48,7 @@ export {
 
 export type LibrarySession = {
   id: string;
-  charKey: CharacterKey;
+  charKey: CharacterKey | "npc";
   kind: "table-roll" | "project-launch";
   stage: SessionStage;
   subject: {
@@ -63,6 +65,11 @@ export type LibrarySession = {
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
   storytellerNotices?: StorytellerNotice[];
+  ownerKind?: "pc" | "npc";
+  npcOwnerKey?: string;
+  npcOwnerLabel?: string;
+  visibilityByPc?: ProjectVisibilityMap;
+  finalizedDeckQueue?: import("../worker/sessions").SessionRecord["finalizedDeckQueue"];
 };
 
 export async function deleteStorytellerNotice(projectId: string, token: string, noticeId: string): Promise<void> {
@@ -257,7 +264,9 @@ export type ProjectActionName =
   | "launch"
   | "record-roll"
   | "st-reset-roll"
-  | "st-set-outcome";
+  | "st-set-outcome"
+  | "step-back"
+  | "replace";
 
 export async function projectAction(
   sessionId: string,
@@ -281,6 +290,38 @@ export async function projectAction(
     token,
     body: JSON.stringify(body),
   });
+}
+
+export async function createNpcProject(
+  token: string,
+  payload: Record<string, unknown>,
+): Promise<LibrarySession> {
+  const qs = new URLSearchParams({ role: "storyteller", token });
+  const response = await fetch(`/api/projects/npc?${qs}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-project-token": token,
+      "x-project-role": "storyteller",
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await readApiJson<{ session?: LibrarySession; error?: string }>(response);
+  if (!response.ok || !body.session) {
+    throw new Error(body.error || "Could not create the NPC project.");
+  }
+  return body.session;
+}
+
+export async function removeProjectQueueEffect(
+  sessionId: string,
+  token: string,
+  effectId: string,
+): Promise<LibrarySession> {
+  return projectJson(
+    `/api/projects/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(effectId)}`,
+    { method: "DELETE", role: "storyteller", token },
+  );
 }
 
 /** Wipe every project-launch session and load the Storyteller debug fixture matrix. */

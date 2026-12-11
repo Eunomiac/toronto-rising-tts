@@ -124,6 +124,14 @@ and data ownership during implementation.
 - [x] Stop repeated District and Region names with generated one-point-per-feature label sources rather than automatic labels from tiled multipart polygons.
 - [x] Keep a partly visible District's single label onscreen by recalculating from the largest intersection with the visible viewport; choose a valid on-surface point, throttle while the map moves, finalize on movement end, and retain the generated point as a fallback. Verify the dynamic approach on mobile.
 
+## Projects — Storyteller Admin & NPC
+
+- [x] Storyteller Admin Modal for PC projects (autosave, Revert snapshot, Step Back, Delete, Open Data Editor).
+- [x] JSON Data Editor with blur validation colors (Sync / Apply / Revert / Return).
+- [x] NPC Projects create/edit with Owner catalog (`npm run npc-owners` → `public/data/npc-owners.json`), Result+Margin, and per-PC HIDDEN/PARTIAL/VISIBLE redaction.
+- [x] Deck of Complications effects queue undo from Admin (remove entry + inverse project effect).
+- [x] Vitest + Playwright coverage; Projects.md Master Control section.
+
 ## Later Features — Not Yet Designed
 
 - [ ] Hunting difficulty and resonance visualization.

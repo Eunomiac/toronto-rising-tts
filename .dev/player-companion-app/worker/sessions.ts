@@ -16,6 +16,23 @@ export const CHARACTER_KEYS = [
 
 export type CharacterKey = (typeof CHARACTER_KEYS)[number];
 
+/** Sentinel `charKey` for Storyteller-created NPC-owned projects. */
+export const NPC_PROJECT_CHAR_KEY = "npc" as const;
+export type SessionCharKey = CharacterKey | typeof NPC_PROJECT_CHAR_KEY;
+
+export type NpcVisibility = "HIDDEN" | "PARTIAL" | "VISIBLE";
+export type ProjectVisibilityMap = Record<CharacterKey, NpcVisibility>;
+
+export function emptyVisibilityByPc(fill: NpcVisibility = "HIDDEN"): ProjectVisibilityMap {
+  return {
+    aishe: fill,
+    blackCaesar: fill,
+    fomorach: fill,
+    lordLucien: fill,
+    rashid: fill,
+  };
+}
+
 /** TTS seat color name per PC — used when opening an embedded Deck of Complications. */
 export const CHARACTER_SEAT_COLOR: Record<CharacterKey, string> = {
   lordLucien: "Red",
@@ -122,6 +139,10 @@ export type ProjectDraft = {
   specialty: boolean;
   launchAdvantage: string;
   launchModifier: number;
+  /** NPC launch freeform skill dots (PC launches resolve dots from the chronicle). */
+  launchSkillDots: number | null;
+  /** NPC launch freeform Advantage dots. */
+  launchAdvantageDots: number | null;
   pcContributors: CharacterKey[];
   otherContributors: string[];
   lateContributors: ProjectLateContributors;
@@ -160,7 +181,8 @@ export type SessionStage =
 
 export type SessionRecord = {
   id: string;
-  charKey: CharacterKey;
+  /** PC owner, or `npc` sentinel for Storyteller NPC-owned projects. */
+  charKey: SessionCharKey;
   kind: "table-roll" | "project-launch";
   stage: SessionStage;
   subject: TableRollSubject;
@@ -175,11 +197,19 @@ export type SessionRecord = {
   storytellerNotices?: StorytellerNotice[];
   awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
   finalizedDeckQueue?: { roomId?: string; queue: QueuedEffect[] };
+  /** Defaults to `pc` when omitted (legacy rows). */
+  ownerKind?: "pc" | "npc";
+  /** Catalog key when the NPC owner matched `npc-owners.json`. */
+  npcOwnerKey?: string;
+  /** Display name for an NPC-owned project. */
+  npcOwnerLabel?: string;
+  /** Per-PC visibility for NPC projects (defaults HIDDEN). */
+  visibilityByPc?: ProjectVisibilityMap;
 };
 
 export type StorytellerNotice = {
   id: string;
-  player: CharacterKey;
+  player: SessionCharKey;
   project: string;
   notice: string;
   createdAt: number;
@@ -189,7 +219,7 @@ export type LibraryViewer = CharacterKey | "storyteller";
 
 export type PublicSession = {
   id: string;
-  charKey: CharacterKey;
+  charKey: SessionCharKey;
   kind: SessionRecord["kind"];
   stage: SessionStage;
   subject: TableRollSubject;
@@ -199,6 +229,12 @@ export type PublicSession = {
   finalTotal: number | null;
   join: { role: "player" | "observer" | "storyteller"; token: string };
   storytellerNotices?: StorytellerNotice[];
+  ownerKind?: "pc" | "npc";
+  npcOwnerKey?: string;
+  npcOwnerLabel?: string;
+  visibilityByPc?: ProjectVisibilityMap;
+  /** Storyteller-only: finalized Deck effects for Admin Modal cancel/undo. */
+  finalizedDeckQueue?: SessionRecord["finalizedDeckQueue"];
 };
 
 export const PROJECT_DASHBOARD_TITLES: Record<CharacterKey, string> = {
@@ -244,11 +280,25 @@ export function isCharacterKey(value: string): value is CharacterKey {
   return (CHARACTER_KEYS as readonly string[]).includes(value);
 }
 
+/** PC owner for stake math; `npc` sentinel projects have no PC owner key. */
+export function pcCharKey(key: SessionCharKey | null | undefined): CharacterKey | undefined {
+  return key && isCharacterKey(key) ? key : undefined;
+}
+
+export function sessionOwnerLabel(
+  session: Pick<SessionRecord, "charKey" | "npcOwnerLabel" | "ownerKind">,
+): string {
+  if (session.ownerKind === "npc" || session.charKey === NPC_PROJECT_CHAR_KEY) {
+    return session.npcOwnerLabel?.trim() || "NPC";
+  }
+  return CHARACTER_LABEL[session.charKey as CharacterKey] ?? String(session.charKey);
+}
+
 export function projectDashboardTitle(charKey: CharacterKey): string {
   return PROJECT_DASHBOARD_TITLES[charKey] ?? charKey;
 }
 
-export function emptyProjectDraft(title = "", owner?: CharacterKey): ProjectDraft {
+export function emptyProjectDraft(title = "", owner?: CharacterKey | null): ProjectDraft {
   return {
     title,
     notes: "",
@@ -268,7 +318,9 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey): ProjectDraf
     specialty: false,
     launchAdvantage: "",
     launchModifier: 0,
-    pcContributors: owner ? [owner] : [],
+    launchSkillDots: null,
+    launchAdvantageDots: null,
+    pcContributors: owner && isCharacterKey(owner) ? [owner] : [],
     otherContributors: [],
     lateContributors: { pcContributors: [], otherContributors: [] },
     requiredStakeMods: {},
@@ -560,11 +612,15 @@ export function sourcePaid(rows: readonly ProjectStakeRow[], source: string): bo
 
 type StakeDraft = StakeContributors & Pick<ProjectDraft, "scope" | "stakeRows">;
 
-export function projectCommittedStake(draft: StakeDraft, owner = draft.pcContributors[0]): number {
+export function projectCommittedStake(
+  draft: StakeDraft,
+  owner: CharacterKey | string | undefined = draft.pcContributors[0],
+): number {
   const standard = sumStake(draft.stakeRows.filter((row) => !row.extra));
-  if (!owner) return standard;
-  const extra = sourceStakeQty(draft.stakeRows.filter((row) => row.extra), owner);
-  return standard + Math.min(extra, draft.requiredStakeMods?.[owner] ?? 0);
+  const pcOwner = owner && isCharacterKey(owner) ? owner : undefined;
+  if (!pcOwner) return standard;
+  const extra = sourceStakeQty(draft.stakeRows.filter((row) => row.extra), pcOwner);
+  return standard + Math.min(extra, draft.requiredStakeMods?.[pcOwner] ?? 0);
 }
 
 export function committedContributorStake(draft: StakeDraft, source: string, owner?: CharacterKey): number {
@@ -575,14 +631,15 @@ export function committedContributorStake(draft: StakeDraft, source: string, own
 export function stakeRequirementsMet(
   draft: StakeDraft,
   margin: number,
-  owner = draft.pcContributors[0],
+  owner: CharacterKey | string | undefined = draft.pcContributors[0],
 ): boolean {
-  if (projectCommittedStake(draft, owner) < requiredStake(draft, margin)) return false;
+  const pcOwner = owner && isCharacterKey(owner) ? owner : undefined;
+  if (projectCommittedStake(draft, pcOwner) < requiredStake(draft, margin)) return false;
   const standardRows = draft.stakeRows.filter((row) => !row.extra);
   return [...projectContributorStake(draft)].every(([source, required]) => {
-    const extra = owner !== undefined && source === owner ? draft.requiredStakeMods?.[owner] ?? 0 : 0;
-    return contributorStakeQty(standardRows, source, owner) >= required - extra &&
-      (!extra || committedContributorStake(draft, source, owner) >= extra);
+    const extra = pcOwner !== undefined && source === pcOwner ? draft.requiredStakeMods?.[pcOwner] ?? 0 : 0;
+    return contributorStakeQty(standardRows, source, pcOwner) >= required - extra &&
+      (!extra || committedContributorStake(draft, source, pcOwner) >= extra);
   });
 }
 
@@ -604,20 +661,21 @@ export function stakeNeedsAttention(
   if (session.status !== "open") return false;
   const stage = normalizeProjectStage(session.stage);
   if (stage !== "stake") return false;
-  const draft = session.draft ?? emptyProjectDraft("", session.charKey);
+  const owner = pcCharKey(session.charKey);
+  const draft = session.draft ?? emptyProjectDraft("", owner ?? null);
   const margin =
     typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
       ? session.finalTotal
       : session.subject.margin || 0;
-  if (stakeRequirementsMet(draft, margin, session.charKey)) return false;
+  if (stakeRequirementsMet(draft, margin, owner)) return false;
 
   const rows = draft.stakeRows;
   const base = skipStandardStake(draft) ? 0 : baseRequiredStake(draft.scope, margin);
-  const sum = projectCommittedStake(draft, session.charKey);
+  const sum = projectCommittedStake(draft, owner);
   const unpaid = [...projectContributorStake(draft)].filter(([source, required]) => {
-    const extra = source === session.charKey ? draft.requiredStakeMods?.[session.charKey] ?? 0 : 0;
-    return contributorStakeQty(rows.filter((row) => !row.extra), source, session.charKey) < required - extra ||
-      (extra > 0 && committedContributorStake(draft, source, session.charKey) < extra);
+    const extra = owner && source === owner ? draft.requiredStakeMods?.[owner] ?? 0 : 0;
+    return contributorStakeQty(rows.filter((row) => !row.extra), source, owner) < required - extra ||
+      (extra > 0 && committedContributorStake(draft, source, owner) < extra);
   });
 
   if (viewer === "storyteller") {
@@ -626,7 +684,7 @@ export function stakeNeedsAttention(
 
   if (!isCharacterKey(viewer)) return false;
 
-  if (viewer === session.charKey) {
+  if (owner && viewer === owner) {
     // Owner owes their own mandatory dot, or the margin minimum is still short.
     if (unpaid.some(([source]) => source === viewer)) return true;
     if (sum < base) return true;
@@ -641,17 +699,32 @@ export function stakeNeedsAttention(
 export function normalizeSession(session: SessionRecord): SessionRecord {
   if (session.kind !== "project-launch") return session;
   const stage = normalizeProjectStage(session.stage);
-  const draft = coerceDraft(session.draft, session.charKey);
-  return stage === session.stage && draft === session.draft
-    ? session
-    : { ...session, stage, draft };
+  const owner = isCharacterKey(session.charKey) ? session.charKey : null;
+  const draft = coerceDraft(session.draft, owner);
+  const ownerKind = session.ownerKind === "npc" || session.charKey === NPC_PROJECT_CHAR_KEY
+    ? "npc" as const
+    : (session.ownerKind ?? "pc");
+  const visibilityByPc = ownerKind === "npc"
+    ? (session.visibilityByPc
+      ? { ...emptyVisibilityByPc(), ...session.visibilityByPc }
+      : emptyVisibilityByPc())
+    : session.visibilityByPc;
+  return {
+    ...session,
+    stage,
+    draft,
+    ownerKind,
+    ...(visibilityByPc ? { visibilityByPc } : {}),
+    ...(ownerKind === "npc" ? { charKey: NPC_PROJECT_CHAR_KEY } : {}),
+  };
 }
 
-function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): ProjectDraft {
+function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey | null): ProjectDraft {
   const base = emptyProjectDraft("", owner);
   if (!raw || typeof raw !== "object") return base;
   const pcContributors = Array.isArray(raw.pcContributors) && raw.pcContributors.length > 0
-    ? raw.pcContributors.filter(isCharacterKey) : [owner];
+    ? raw.pcContributors.filter(isCharacterKey)
+    : (owner ? [owner] : []);
   const otherContributors = Array.isArray(raw.otherContributors) ? raw.otherContributors.map(String) : [];
   const requiredStakeMods = coerceStakeMods(raw.requiredStakeMods);
   const latePcs = raw.lateContributors?.pcContributors;
@@ -677,6 +750,12 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey): Projec
     specialty: Boolean(raw.specialty),
     launchAdvantage: typeof raw.launchAdvantage === "string" ? raw.launchAdvantage : "",
     launchModifier: Number.isFinite(raw.launchModifier) ? raw.launchModifier : 0,
+    launchSkillDots: typeof raw.launchSkillDots === "number" && Number.isFinite(raw.launchSkillDots)
+      ? Math.max(0, Math.floor(raw.launchSkillDots))
+      : null,
+    launchAdvantageDots: typeof raw.launchAdvantageDots === "number" && Number.isFinite(raw.launchAdvantageDots)
+      ? Math.max(0, Math.floor(raw.launchAdvantageDots))
+      : null,
     pcContributors,
     otherContributors,
     lateContributors: {
@@ -884,6 +963,18 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
     return normalized.map((session) => toPublic(session, "storyteller", session.stToken));
   }
   return normalized.flatMap((session) => {
+    const npcOwned = session.ownerKind === "npc" || session.charKey === NPC_PROJECT_CHAR_KEY;
+    if (npcOwned) {
+      if (session.status === "abandoned") return [];
+      if (session.status !== "open" && session.status !== "finished") return [];
+      const visibility = session.visibilityByPc?.[asKey] ?? "HIDDEN";
+      if (visibility === "HIDDEN") return [];
+      const pub = toPublic(session, "observer", session.observerToken);
+      if (visibility === "PARTIAL" && pub.draft) {
+        return [redactPublicSessionPartial(pub, asKey)];
+      }
+      return [redactPublicSessionVisible(pub)];
+    }
     const own = session.charKey === asKey;
     if (session.status === "abandoned" && !own) return [];
     if (!own && session.status !== "open") return [];
@@ -908,6 +999,49 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
   });
 }
 
+function redactPublicSessionVisible(session: PublicSession): PublicSession {
+  if (!session.draft) return session;
+  const draft = { ...session.draft, launchOutcome: session.draft.launchOutcome
+    ? { ...session.draft.launchOutcome, pool: undefined, dice: [], pairedCrit: [] }
+    : null };
+  return { ...session, draft };
+}
+
+/** PARTIAL NPC visibility: one stake label (no dots), hide dates/die/pool/result; keep viewer required stake. */
+export function redactDraftForPartial(draft: ProjectDraft, viewer: CharacterKey): ProjectDraft {
+  const rows = draft.stakeRows ?? [];
+  const first = rows[0];
+  const viewerRows = rows.filter((row) => row.source === viewer);
+  const shown: ProjectStakeRow[] = [];
+  if (first && first.source !== viewer) {
+    shown.push({
+      ...first,
+      qty: 0,
+      name: first.customLabel || first.name || "Stake",
+      focus: "",
+    });
+  }
+  for (const row of viewerRows) shown.push(row);
+  if (shown.length === 0 && first) shown.push({ ...first, qty: 0 });
+  return {
+    ...draft,
+    startDate: null,
+    projectDieModifier: 0,
+    launchOutcome: null,
+    reviewLaunchOutcome: undefined,
+    stakeRows: shown,
+  };
+}
+
+function redactPublicSessionPartial(session: PublicSession, viewer: CharacterKey): PublicSession {
+  if (!session.draft) return session;
+  return {
+    ...session,
+    draft: redactDraftForPartial(session.draft, viewer),
+    subject: { ...session.subject, result: undefined },
+  };
+}
+
 function toPublic(
   session: SessionRecord,
   role: "player" | "observer" | "storyteller",
@@ -924,6 +1058,13 @@ function toPublic(
     ...(normalized.draft ? { draft: normalized.draft } : {}),
     ...(role === "storyteller" && normalized.storytellerNotices?.length
       ? { storytellerNotices: normalized.storytellerNotices }
+      : {}),
+    ...(normalized.ownerKind ? { ownerKind: normalized.ownerKind } : {}),
+    ...(normalized.npcOwnerKey ? { npcOwnerKey: normalized.npcOwnerKey } : {}),
+    ...(normalized.npcOwnerLabel ? { npcOwnerLabel: normalized.npcOwnerLabel } : {}),
+    ...(normalized.visibilityByPc ? { visibilityByPc: normalized.visibilityByPc } : {}),
+    ...(role === "storyteller" && normalized.finalizedDeckQueue
+      ? { finalizedDeckQueue: normalized.finalizedDeckQueue }
       : {}),
     status: normalized.status,
     finalTotal: normalized.finalTotal,
@@ -1063,6 +1204,17 @@ export function mergeProjectDraft(
   if (typeof patch.specialty === "boolean") next.specialty = patch.specialty;
   if (typeof patch.launchModifier === "number" && Number.isFinite(patch.launchModifier)) {
     next.launchModifier = Math.floor(patch.launchModifier);
+  }
+  if (patch.launchSkillDots === null) next.launchSkillDots = null;
+  else if (typeof patch.launchSkillDots === "number" && Number.isFinite(patch.launchSkillDots)) {
+    next.launchSkillDots = Math.max(0, Math.floor(patch.launchSkillDots));
+  }
+  if (patch.launchAdvantageDots === null) next.launchAdvantageDots = null;
+  else if (typeof patch.launchAdvantageDots === "number" && Number.isFinite(patch.launchAdvantageDots)) {
+    next.launchAdvantageDots = Math.max(0, Math.floor(patch.launchAdvantageDots));
+  }
+  if (patch.requiredStakeMods !== undefined && typeof patch.requiredStakeMods === "object") {
+    next.requiredStakeMods = coerceStakeMods(patch.requiredStakeMods);
   }
   if (Array.isArray(patch.pcContributors)) {
     next.pcContributors = patch.pcContributors.filter((k): k is CharacterKey =>

@@ -15,9 +15,11 @@ import {
   DEFAULT_SESSION_CODE,
   finishedSessions,
   finishSession,
+  isCharacterKey,
   normalizeProjectStage,
   normalizeSession,
   removeSession,
+  sessionOwnerLabel,
   stakeRequirementsMet,
   updateSession,
   type SessionRecord,
@@ -66,7 +68,14 @@ function applyQueuedProjectEffects(
       }
       return {
         ...finalized,
-        broadcastMsg: projectTimingBroadcast(session.draft, draft, effect, actor, CHARACTER_LABEL[session.charKey], finalized.broadcastMsg),
+        broadcastMsg: projectTimingBroadcast(
+          session.draft,
+          draft,
+          effect,
+          actor,
+          sessionOwnerLabel(session),
+          finalized.broadcastMsg,
+        ),
       };
     }
     if (normalizeProjectStage(session.stage) !== "complications") return { ...finalized, broadcastMsg: undefined };
@@ -151,11 +160,14 @@ export class SessionRegistryV2 implements DurableObject {
         }
         if (body.launch) {
           const margin = session.finalTotal ?? session.subject.margin;
-          if (!stakeRequirementsMet(session.draft, margin, session.charKey)) {
+          if (!stakeRequirementsMet(session.draft, margin, isCharacterKey(session.charKey) ? session.charKey : undefined)) {
             return Response.json({ error: "Stake requirements are not met yet." }, { status: 400 });
           }
           session.stage = "ongoing";
         } else {
+          if (!isCharacterKey(session.charKey)) {
+            return Response.json({ error: "NPC projects use Storyteller Admin for stake edits." }, { status: 400 });
+          }
           const result = patchProjectStake(session.draft, session.charKey, body.patch ?? {},
             body.canAddNpc === true, body.canEditOwnerExtra === true);
           if ("error" in result) return Response.json(result, { status: 400 });
@@ -208,7 +220,7 @@ export class SessionRegistryV2 implements DurableObject {
           return Response.json({ ok: true, session: existing });
         }
         const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
-          CHARACTER_LABEL[existing.charKey], body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
+          sessionOwnerLabel(existing), body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
           body.sessionNum ?? chronicle?.sessionNum);
         const current = updated.find((session) => session.id === existing.id) ?? existing;
         const resolved = applyComplicationsFinish(current, {
@@ -216,8 +228,18 @@ export class SessionRegistryV2 implements DurableObject {
           adjustedMargin: body.adjustedMargin ?? null,
         });
         resolved.finalizedDeckQueue = { roomId: body.roomId, queue };
-        if (resolved.draft && resolved.stage === "stake" && resolved.subject.result === "Win") {
-          resolved.draft = withAutomaticLaunchStake(resolved.draft, resolved.charKey, resolved.subject.margin, chronicle?.advantages);
+        if (
+          resolved.draft
+          && resolved.stage === "stake"
+          && resolved.subject.result === "Win"
+          && isCharacterKey(resolved.charKey)
+        ) {
+          resolved.draft = withAutomaticLaunchStake(
+            resolved.draft,
+            resolved.charKey,
+            resolved.subject.margin,
+            chronicle?.advantages,
+          );
         }
         if (body.target && body.roomId && queue.some((entry) => entry.effectData || entry.broadcastMsg)) {
           resolved.awaitingDeckEffects = [...(existing.awaitingDeckEffects ?? []), {
@@ -242,7 +264,7 @@ export class SessionRegistryV2 implements DurableObject {
       const already = existing.status === "finished";
       if (already) return Response.json({ ok: true });
       const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
-        CHARACTER_LABEL[existing.charKey], body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
+        sessionOwnerLabel(existing), body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
         body.sessionNum ?? chronicle?.sessionNum);
       const list = updateSession(finishSession(updated, body.sessionId, body.finalTotal ?? null), body.sessionId, {
         finalizedDeckQueue: { roomId: body.roomId, queue },
