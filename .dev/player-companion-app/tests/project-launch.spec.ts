@@ -413,6 +413,26 @@ test.describe("Project Dashboard hub", () => {
     await expect(launch).toBeEnabled();
   });
 
+  test("naming an NPC Advantage does not auto-set stake dots to 1", async ({ page }) => {
+    const draft = {
+      ...emptyProjectDraft("Haven Watch", "aishe"),
+      scope: 2,
+      otherContributors: ["Contact"],
+      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+    };
+    await mockProjectApis(page, { draft, stage: "stake" });
+    await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+    const modal = page.getByRole("dialog", { name: "Haven Watch" });
+    const row = modal.locator(".project-stake-row").filter({ hasText: "Contact" });
+    const advantage = row.getByPlaceholder("Advantage / note");
+    const qty = row.locator('input[inputmode="numeric"]');
+    await expect(qty).toHaveValue("0");
+    await advantage.fill("Safehouse");
+    await advantage.blur();
+    await expect(qty).toHaveValue("0");
+    await expect(advantage).toHaveValue("Safehouse");
+  });
+
   test("volunteers stay optional while card-imposed stake is locked and separately editable", async ({ page }) => {
     const draft: ProjectDraft = {
       ...emptyProjectDraft("Haven Watch", "aishe"), scope: 1,

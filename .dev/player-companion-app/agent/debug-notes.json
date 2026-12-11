@@ -2,27 +2,6 @@
   "nextId": 27,
   "notes": [
     {
-      "id": 25,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-modal-stake",
-        "x": 0.4765625,
-        "y": 0.7265943012211669
-      },
-      "text": "The input fields for the Storyteller's NPC Stake controls should be styled like other input fields.  Also, upon entering the name of an Advantage, the number field should not automatically update to '1' but remain at '0'.",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller&role=storyteller&token=ef641a4b0df7d634fc31e9e23bcee00c",
-        "viewport": {
-          "width": 1920,
-          "height": 1031
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-11T08:52:11.695Z",
-      "updatedAt": "2026-12-11T08:52:11.695Z"
-    },
-    {
       "id": 26,
       "anchor": {
         "kind": "interface",

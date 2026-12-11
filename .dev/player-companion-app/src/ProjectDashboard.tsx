@@ -61,7 +61,7 @@ import {
 } from "./launchRoll";
 import { committedContributorStake, effectiveProjectDie, lockedProjectPc, projectCommittedStake, projectContributorStake, rowCommitsStake, stakeAdvantageKey, stakeCreditedTo, stakeIsCoterie } from "../worker/sessions";
 
-const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "1" };
+const EMPTY_NPC_STAKE = { name: "", advantage: "", qty: "0" };
 
 const SHORT_MONTHS = [
   "Jan.",
@@ -342,12 +342,14 @@ function OtherContributorStakeRow({
         value={label}
         onChange={(event) => setLabel(event.target.value)}
         onBlur={() => {
-          if (label !== customLabel) onCommit(contributor, label, Math.max(1, localQty || 1));
+          // Naming an Advantage must not auto-bump dots from 0 to 1.
+          if (label !== customLabel) onCommit(contributor, label, Math.max(0, localQty));
         }}
       />
       <SignedIntInput
         value={localQty}
         disabled={busy}
+        min={0}
         onChange={(next) => {
           const safe = Math.max(0, next);
           setLocalQty(safe);
@@ -1980,9 +1982,12 @@ function ProjectStakeModal({
 
   const setOtherStake = (contributor: string, customLabel: string, qty: number) => {
     const without = rows.filter((rowItem) => rowItem.source !== contributor);
+    const label = customLabel.trim();
+    const dots = Math.max(0, Math.trunc(qty));
+    // Keep a zero-dot row when the Storyteller has named an Advantage, so blur does not wipe it.
     const next =
-      qty >= 1
-        ? [...without, { source: contributor, name: "", focus: "", qty, customLabel }]
+      dots >= 1 || label
+        ? [...without, { source: contributor, name: "", focus: "", qty: dots, customLabel: label }]
         : without;
     void saveRows(next);
   };
