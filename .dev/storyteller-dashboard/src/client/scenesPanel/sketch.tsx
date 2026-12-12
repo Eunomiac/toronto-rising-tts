@@ -16,6 +16,7 @@ import { HungerFrenzyDroplet } from "./hungerFrenzyDroplet";
 import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
+import { SeatBroadcastComposer } from "./SeatBroadcastComposer";
 import { GENERIC_SKY, presentConnectedPcSeats, stageName, tableUsesRandomSeating } from "./liveScene";
 import { clearPlayAsNpcCommand } from "./playAsNpc";
 import { SignalFlame } from "./signal";
@@ -250,8 +251,8 @@ export type SeatDrops = {
  * left out rather than drawn, and the rest stay centred. The figurine headshot fills the cell above the name.
  * PC seats are bordered in the player's colour, NPC seats in muted grey; absent (out of the scene) and
  * disconnected seats are told apart by border style and image treatment. Clicking a PC seat opens that PC's
- * tracker controls; clicking anywhere else closes them. Double-clicking it (or Open sheet in the controls) shows
- * the PC's sheet on the PCs tab. Right-clicking an occupied seat hands it to `onMenu`
+ * Broadcast composer stacked above the tracker controls; clicking anywhere else closes them. Double-clicking
+ * it (or Open sheet in the controls) shows the PC's sheet on the PCs tab. Right-clicking an occupied seat hands it to `onMenu`
  * (the wide board's roll ring, which also takes the character out of the scene or brings them back). With
  * `onPresence` (scene drafts) a click on an occupied, connected seat toggles presence instead. With
  * `onTogglePresence` (a live scene) each occupied seat shows an In / Out button that does the same,
@@ -296,7 +297,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
       return undefined;
     }
     const onPointerDown = (event: PointerEvent): void => {
-      if (!(event.target as HTMLElement).closest(".lab-seat-slot.open, .pc-ring-layer")) {
+      if (!(event.target as HTMLElement).closest(".lab-seat-slot.open, .lab-seat-stack, .pc-ring-layer")) {
         setOpenColor(null);
         setRing(null);
       }
@@ -419,7 +420,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 npcTrackers(event, seat.characterKey, seat.name ?? seat.characterKey);
                 return;
               }
-              if (!controllable || (event.target as HTMLElement).closest(".lab-seat-pop")) {
+              if (!controllable || (event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
                 return;
               }
               setRing(null);
@@ -529,22 +530,34 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               </div>
             )}
             {open && openSeat && (
-              <TrackerPopup
-                seat={openSeat}
-                sessionNum={sheet.sessionNum ?? 1}
-                manualConditions={sheet.manualConditions ?? []}
-                onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
-                onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
-                onApply={apply}
-                onOpenSheet={openPcSheet ? () => {
-                  setOpenColor(null);
-                  openPcSheet(openSeat.color);
-                } : undefined}
-              />
+              <div className="lab-seat-stack">
+                <SeatBroadcastComposer
+                  seat={openSeat}
+                  apply={apply}
+                  onCancel={() => {
+                    setOpenColor(null);
+                    setRing(null);
+                  }}
+                />
+                <TrackerPopup
+                  seat={openSeat}
+                  sessionNum={sheet.sessionNum ?? 1}
+                  manualConditions={sheet.manualConditions ?? []}
+                  onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
+                  onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
+                  onApply={apply}
+                  onOpenSheet={openPcSheet ? () => {
+                    setOpenColor(null);
+                    openPcSheet(openSeat.color);
+                  } : undefined}
+                />
+              </div>
             )}
             {open && !openSeat && liveSheet && (
-              <div className="lab-seat-pop" {...swallowClicks}>
-                <span className="lab-note">{liveSheet.error ?? "Reading the sheet…"}</span>
+              <div className="lab-seat-stack">
+                <div className="lab-seat-pop" {...swallowClicks}>
+                  <span className="lab-note">{liveSheet.error ?? "Reading the sheet…"}</span>
+                </div>
               </div>
             )}
           </div>

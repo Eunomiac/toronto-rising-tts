@@ -37,6 +37,25 @@ describe("fetchSheetSnapshot", () => {
     });
   });
 
+  it("keeps the CSHEET display panel and saved broadcasts", async () => {
+    executeLua.mockResolvedValueOnce({
+      prints: [],
+      returnValue: JSON.stringify({
+        ok: true,
+        seats: [{
+          color: "Brown",
+          displayPanel: { visible: true, title: "Wake", body: "You hear a knock." },
+          displayBroadcasts: [{ id: "b1", title: "Wake", body: "You hear a knock." }]
+        }]
+      })
+    });
+    const snapshot = await fetchSheetSnapshot();
+    expect(snapshot.seats[0]).toMatchObject({
+      displayPanel: { visible: true, title: "Wake", body: "You hear a knock." },
+      displayBroadcasts: [{ id: "b1", title: "Wake", body: "You hear a knock." }]
+    });
+  });
+
   it("reads conditions when Lua sends the list as a numbered object", async () => {
     executeLua.mockResolvedValueOnce({
       prints: [],

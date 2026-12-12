@@ -5,7 +5,7 @@ Stage token,Single-click (live),Open NPC tracker overlay,Also available via Pane
 Stage / Seat,Right-click,Legacy roll ring + Into/Out of the scene + Rename (generic),Largely replaced by Slide-Out A/B bins + Deactivate / Activate drops; keep listed until rings removed
 Empty stage,Right-click,Placement ⇄ Scatter · Clear Stage · Reset to Library,Board-level ops; Clear Stage is bulk vs single-token Out drop
 NPC - Pack (whole pack),Pointer drag pack handle,Move entire pack on Stage; Out = disperse/clear policy TBD,No full Pack drag column in v1 matrix; pack is drop-only target
-Occupied seat (PC),Click,Open PC tracker (Health / WP / Humanity / Hunger),Panel C ● Open Sheet is related but fuller
+Occupied seat (PC),Click,Open Broadcast composer above PC tracker (Health / WP / Humanity / Hunger),Panel C ● Open Sheet is related but fuller; CANCEL closes the stack
 Occupied seat (PC),Double-click,Open character sheet (PCs tab),Matrix: Panel C ● Open Sheet
 Occupied seat (NPC),Click (live),Open NPC tracker,Matrix: Panel C ● Open Tracker
 Seat (draft / preview),Click,Toggle present / out of the scene,Matrix: drop character onto Active Scene / Out for live Deactivate-Activate

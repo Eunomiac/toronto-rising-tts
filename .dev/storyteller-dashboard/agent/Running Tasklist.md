@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ CSHEET display panel Broadcast composer: left-click a seated PC opens the composer above the tracker pop-up (SAVE / DELETE / BROADCAST / HIDE / CANCEL). Lua half needs Save & Play (`core.csheet_display_panel`, `dashboard.pc_sheet_display_panel`). Linear issue blocked by workspace cap — clear Fully Complete issues, then create under Character Sheets / TOR-38.
+
 - ✔️ Offline Dashboard: last-good TTS snapshots for world / PCs / projects; DATA vs ACTION gating; durable offline queue with gameState overlay; centered Send to TTS when the bridge returns; FULL build merges overlay into save 230 only (no load-time pending ops). Dashboard-only files stay on disk.
 
 - ✔️ Companion project collector: host APIs `pending-collect` / `ack-collected`; durable `data/tts-project-collect-queue.json`; Rolls strip + Check sync; live create→begin when TTS is up and the offline DATA queue is empty; otherwise Send to TTS / Write to TTS flushes the collect queue. Deck Apply remains live-only (effect queues still ride `GlobalDashboardComplicationsApply`).

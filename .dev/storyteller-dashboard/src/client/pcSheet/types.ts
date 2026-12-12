@@ -48,6 +48,10 @@ export type SeatSnapshot = {
   readonly deferConnect: boolean;
   /** Last hunt result the Storyteller confirmed on the Scenes tab (`flavor` absent for no resonance). */
   readonly huntResonance?: { readonly flavor?: string; readonly intensity: string; readonly margin: number; readonly at?: unknown };
+  /** What the CSHEET display panel is showing this player (or last cleared state). */
+  readonly displayPanel?: DisplayPanelState;
+  /** Saved Storyteller broadcasts for this PC, oldest first. */
+  readonly displayBroadcasts?: readonly DisplayBroadcast[];
   /** The resonance on page 1, if this player has one. */
   readonly personalResonance?: PersonalResonance;
   /** Sheet conditions other than resonance, oldest first as stored. */
@@ -90,6 +94,20 @@ export type SeatSnapshot = {
   readonly projectStakes: Record<string, number>;
   /** Page 4 entries from `gameState.relationships` linked to this PC, sorted by key. */
   readonly relationships: readonly RelationshipRow[];
+};
+
+/** Live CSHEET display panel text shown to one PC. */
+export type DisplayPanelState = {
+  readonly visible: boolean;
+  readonly title?: string;
+  readonly body?: string;
+};
+
+/** One saved broadcast row for the seat composer dropdown. */
+export type DisplayBroadcast = {
+  readonly id: string;
+  readonly title?: string;
+  readonly body?: string;
 };
 
 /** `gameState.relationships[key]`; `pcLinks` maps PC charKey -> link type (touchstone, sire, childe, thrall, …). */
@@ -208,6 +226,10 @@ export type ApplyCommand =
   | { op: "personalDueSkip"; color: SeatColor; id: string }
   | { op: "personalDueEdit"; color: SeatColor; id: string; kind: string; session?: number; year?: number; month?: number; day?: number; duration: string }
   | { op: "desire"; color: SeatColor; text: string }
+  | { op: "displayPanelBroadcast"; color: SeatColor; title?: string; body?: string }
+  | { op: "displayPanelHide"; color: SeatColor }
+  | { op: "displayPanelSave"; color: SeatColor; title?: string; body?: string }
+  | { op: "displayPanelDelete"; color: SeatColor; id: string }
   | { op: "torporClear"; color: SeatColor }
   | { op: "toggleFrenzy"; color: SeatColor }
   | { op: "toggleBlindfold"; color: SeatColor }

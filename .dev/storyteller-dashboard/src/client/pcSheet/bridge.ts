@@ -1,7 +1,18 @@
 import { executeLua, luaJsonArg } from "../ttsBridge.js";
 import { asList } from "./sheetData.js";
 import { parseRelationshipRows } from "./relationships.js";
-import type { ApplyCommand, ManualCondition, PersonalCard, PersonalResonance, SeatColor, SeatSnapshot, SheetSnapshot, XpEntryRef } from "./types.js";
+import type {
+  ApplyCommand,
+  DisplayBroadcast,
+  DisplayPanelState,
+  ManualCondition,
+  PersonalCard,
+  PersonalResonance,
+  SeatColor,
+  SeatSnapshot,
+  SheetSnapshot,
+  XpEntryRef
+} from "./types.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -30,6 +41,28 @@ const asTracker = (value: unknown) => ({
   superficial: isRecord(value) ? asNumber(value.superficial) : 0,
   aggravated: isRecord(value) ? asNumber(value.aggravated) : 0,
   stains: isRecord(value) ? asNumber(value.stains) : 0
+});
+
+export const parseDisplayPanel = (value: unknown): DisplayPanelState | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  return {
+    visible: value.visible === true,
+    ...(typeof value.title === "string" && value.title !== "" ? { title: value.title } : {}),
+    ...(typeof value.body === "string" && value.body !== "" ? { body: value.body } : {})
+  };
+};
+
+export const parseDisplayBroadcasts = (value: unknown): DisplayBroadcast[] => asList(value).flatMap((row) => {
+  if (!isRecord(row) || typeof row.id !== "string" || row.id === "") {
+    return [];
+  }
+  return [{
+    id: row.id,
+    ...(typeof row.title === "string" && row.title !== "" ? { title: row.title } : {}),
+    ...(typeof row.body === "string" && row.body !== "" ? { body: row.body } : {})
+  }];
 });
 
 export const parsePersonalResonance = (value: unknown): PersonalResonance | undefined => {
@@ -168,6 +201,8 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
       ...(hunt.at !== undefined ? { at: hunt.at } : {})
     }
     : undefined;
+  const displayPanel = parseDisplayPanel(value.displayPanel);
+  const displayBroadcasts = parseDisplayBroadcasts(value.displayBroadcasts);
   const personalResonance = parsePersonalResonance(value.personalResonance);
   return {
     color,
@@ -195,6 +230,8 @@ const parseSeat = (value: unknown): SeatSnapshot | null => {
     deferAutoSeat: asBool(value.deferAutoSeat),
     deferConnect: asBool(value.deferConnect),
     ...(huntResonance ? { huntResonance } : {}),
+    ...(displayPanel ? { displayPanel } : {}),
+    ...(displayBroadcasts.length > 0 ? { displayBroadcasts } : {}),
     ...(compulsion ? { compulsion } : {}),
     ...(personalResonance ? { personalResonance } : {}),
     personalCards: parsePersonalCards(value.personalCards),

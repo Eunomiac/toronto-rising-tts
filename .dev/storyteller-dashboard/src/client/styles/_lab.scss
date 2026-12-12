@@ -610,6 +610,76 @@ $signal-fire: #ff9a1f;
   outline: 1px solid #fff;
 }
 
+.lab-seat-stack {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 22;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  transform: translateX(-50%);
+  cursor: default;
+
+  .lab-seat-slot.open > & {
+    display: flex;
+  }
+}
+
+.lab-seat-broadcast {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 280px;
+  padding: 8px 10px;
+  border: 2px solid var(--seat-color, #6a6a74);
+  background: rgb(16 16 20 / 96%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 70%);
+  white-space: normal;
+  cursor: default;
+
+  &-head {
+    font-weight: 800;
+    color: #fff;
+  }
+
+  &-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    color: #c8c8d0;
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid #4a4a54;
+      background: #121218;
+      color: #f0f0f4;
+      font: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 72px;
+    }
+  }
+
+  &-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+
+    .lab-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+
 .lab-seat-pop {
   position: absolute;
   top: calc(100% + 6px);
@@ -643,8 +713,12 @@ $signal-fire: #ff9a1f;
     font-size: 11px;
   }
 
-  .lab-seat-slot.open > & {
+  .lab-seat-stack > & {
+    position: relative;
+    top: auto;
+    left: auto;
     display: flex;
+    transform: none;
   }
 
   .lab-track {
@@ -857,8 +931,8 @@ $signal-fire: #ff9a1f;
     display: flex;
     align-items: center;
 
-    // Along the bottom edge, tracker pop-ups open upward.
-    &.bottom .lab-seat-pop {
+    // Along the bottom edge, the seat stack (broadcast + trackers) opens upward.
+    &.bottom .lab-seat-stack {
       top: auto;
       bottom: calc(100% + 6px);
     }

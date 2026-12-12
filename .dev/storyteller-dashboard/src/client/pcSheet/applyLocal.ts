@@ -197,6 +197,24 @@ const patchSeat = (seat: SeatSnapshot, command: ApplyCommand): SeatSnapshot => {
       };
     case "desire":
       return { ...seat, desire: command.text };
+    case "displayPanelBroadcast":
+      return {
+        ...seat,
+        displayPanel: {
+          visible: true,
+          ...(command.title ? { title: command.title } : {}),
+          ...(command.body ? { body: command.body } : {})
+        }
+      };
+    case "displayPanelHide":
+      return { ...seat, displayPanel: { visible: false } };
+    case "displayPanelDelete":
+      return {
+        ...seat,
+        displayBroadcasts: (seat.displayBroadcasts ?? []).filter((row) => row.id !== command.id)
+      };
+    case "displayPanelSave":
+      return seat;
     case "deferAutoSeat":
       return { ...seat, deferAutoSeat: command.value };
     case "deferConnect":
