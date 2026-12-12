@@ -12,11 +12,12 @@ export type BridgeStatus = {
   readonly editorPort?: "via_gateway" | "held_by_dashboard" | "free" | "in_use";
 };
 
-/** True when the Dashboard has an active TTS link (gateway or direct). */
+/**
+ * True when the Dashboard can actually talk to a live Tabletop Simulator game.
+ * Holding the editor port alone is not enough (TTS may be closed).
+ */
 export const isBridgeConnected = (status: BridgeStatus): boolean =>
-  status.usable === true
-  || status.editorPort === "via_gateway"
-  || status.editorPort === "held_by_dashboard";
+  status.usable === true;
 
 export const luaLongString = (value: string): string => {
   let n = 0;

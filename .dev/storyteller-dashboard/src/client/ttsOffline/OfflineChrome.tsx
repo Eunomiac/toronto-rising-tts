@@ -26,13 +26,15 @@ const flushCollectedProjects = async (): Promise<{ remaining: number; error?: st
 };
 
 /**
- * Offline badge (snapshot mode) plus centered Send when the queue has work and TTS is connected.
+ * Offline badge plus a non-blocking Send card when the queue has work and TTS is live.
+ * Never covers the whole Dashboard — the app stays usable with TTS closed.
  */
 export const OfflineChrome = (): ReactElement | null => {
   const mode = useOfflineMode();
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [collectCount, setCollectCount] = useState(0);
+  const [deferred, setDeferred] = useState(false);
 
   useEffect(() => {
     void refreshBridgeAndQueue();
@@ -52,6 +54,13 @@ export const OfflineChrome = (): ReactElement | null => {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!mode.bridgeConnected || (mode.queue.ops.length + collectCount) === 0) {
+      setDeferred(false);
+      setSendError(null);
+    }
+  }, [mode.bridgeConnected, mode.queue.ops.length, collectCount]);
+
   const onSend = useCallback(async (): Promise<void> => {
     setSending(true);
     setSendError(null);
@@ -61,7 +70,7 @@ export const OfflineChrome = (): ReactElement | null => {
       if (!result.ok) {
         setSending(false);
         setSendError(result.error);
-        void refreshOfflineQueue();
+        void refreshBridgeAndQueue();
         return;
       }
     }
@@ -78,7 +87,7 @@ export const OfflineChrome = (): ReactElement | null => {
   }, []);
 
   const pendingCount = mode.queue.ops.length + collectCount;
-  const showSend = mode.bridgeConnected && pendingCount > 0;
+  const showSend = mode.bridgeConnected && pendingCount > 0 && !deferred;
   const showBadge = mode.usingSnapshot || pendingCount > 0;
 
   if (!showSend && !showBadge) {
@@ -91,30 +100,39 @@ export const OfflineChrome = (): ReactElement | null => {
         <div className="tts-offline-badge" role="status">
           {mode.usingSnapshot
             ? `Using snapshot${mode.snapshotMeta?.capturedAt ? ` from ${new Date(mode.snapshotMeta.capturedAt).toLocaleString()}` : ""}`
-            : "Live from Tabletop Simulator"}
+            : (mode.bridgeConnected ? "Live from Tabletop Simulator" : "Tabletop Simulator offline")}
           {pendingCount > 0 ? ` · ${pendingCount} queued` : ""}
         </div>
       )}
       {showSend && (
-        <div className="tts-offline-send-backdrop" role="dialog" aria-label="Send queued changes to Tabletop Simulator">
-          <div className="tts-offline-send-card">
-            <h2>Send queued changes to TTS</h2>
-            <p>
-              {mode.queue.ops.length > 0
-                ? `${mode.queue.ops.length} data edit${mode.queue.ops.length === 1 ? "" : "s"}`
-                : null}
-              {mode.queue.ops.length > 0 && collectCount > 0 ? " and " : null}
-              {collectCount > 0
-                ? `${collectCount} companion project${collectCount === 1 ? "" : "s"}`
-                : null}
-              {" "}waiting. Click Send to write them into the live game.
-            </p>
-            {sendError && <p className="status error">{sendError}</p>}
-            <div className="tts-offline-send-actions">
-              <button type="button" className="lock active" disabled={sending || mode.queueBusy} onClick={() => void onSend()}>
-                {sending ? "Sending…" : "Send to TTS"}
-              </button>
-            </div>
+        <div className="tts-offline-send-panel" role="region" aria-label="Send queued changes to Tabletop Simulator">
+          <h2>Send queued changes to TTS</h2>
+          <p>
+            {mode.queue.ops.length > 0
+              ? `${mode.queue.ops.length} data edit${mode.queue.ops.length === 1 ? "" : "s"}`
+              : null}
+            {mode.queue.ops.length > 0 && collectCount > 0 ? " and " : null}
+            {collectCount > 0
+              ? `${collectCount} companion project${collectCount === 1 ? "" : "s"}`
+              : null}
+            {" "}waiting. Send when you are ready — the Dashboard stays usable either way.
+          </p>
+          {sendError && <p className="status error">{sendError}</p>}
+          <div className="tts-offline-send-actions">
+            <button
+              type="button"
+              className="lab-btn"
+              disabled={sending || mode.queueBusy}
+              onClick={() => {
+                setDeferred(true);
+                setSendError(null);
+              }}
+            >
+              Later
+            </button>
+            <button type="button" className="lock active" disabled={sending || mode.queueBusy} onClick={() => void onSend()}>
+              {sending ? "Sending…" : "Send to TTS"}
+            </button>
           </div>
         </div>
       )}

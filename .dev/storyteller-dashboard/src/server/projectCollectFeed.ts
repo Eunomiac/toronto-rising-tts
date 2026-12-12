@@ -64,7 +64,13 @@ async function acceptPayload(
 
   const applied = await applyCollectedProjectToTts(payload);
   if (!applied.ok) {
-    return { queued: true, written: false, error: applied.error };
+    // TTS closed / command port down: keep the durable queue, do not surface as a hard failure.
+    const softOffline = /not running|not answering|ECONNREFUSED|command port/i.test(applied.error);
+    return {
+      queued: true,
+      written: false,
+      ...(softOffline ? {} : { error: applied.error }),
+    };
   }
   await store.remove(payload.sessionId);
   return { queued: false, written: true };
@@ -110,7 +116,7 @@ export async function flushProjectCollectQueue(): Promise<{
     return {
       applied: 0,
       remaining: queue.entries.length,
-      errors: ["Tabletop Simulator is not connected."],
+      errors: ["Tabletop Simulator is not running. Changes stay queued on the Dashboard."],
     };
   }
   const queue = await store.read();
@@ -119,7 +125,12 @@ export async function flushProjectCollectQueue(): Promise<{
   for (const entry of queue.entries) {
     const result = await applyCollectedProjectToTts(entry);
     if (!result.ok) {
-      errors.push(`${collectEntryLabel(entry)}: ${result.error}`);
+      const softOffline = /not running|not answering|ECONNREFUSED|command port/i.test(result.error);
+      errors.push(
+        softOffline
+          ? "Tabletop Simulator is not running. Changes stay queued on the Dashboard."
+          : `${collectEntryLabel(entry)}: ${result.error}`,
+      );
       break;
     }
     await store.remove(entry.sessionId);

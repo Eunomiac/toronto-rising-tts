@@ -42,12 +42,22 @@ const statusMessage = (mode: GatewayStatus["mode"], detail?: string): string => 
  * Single Dashboard TTS bridge: thin wrapper over `@tts-tools/gateway-client`.
  * Prefer gateway when Cursor/TTS Tools is up; otherwise bind 39998 directly and rejoin later.
  */
+const isTtsUnreachableError = (message: string): boolean =>
+  /ECONNREFUSED/i.test(message)
+  || /connect ECONNREFUSED/i.test(message)
+  || /39999/i.test(message) && /connect|refused|unreachable/i.test(message);
+
 export class DashboardTtsBridge {
   private session: GatewaySession | undefined;
   private mode: GatewayStatus["mode"] = "disconnected";
   private detail: string | undefined;
   /** After Release Port — do not auto-connect until Claim. */
   private optedOut = false;
+  /**
+   * Sticky soft-offline after executeLua hits a dead command port (TTS closed).
+   * Cleared on Claim / successful execute. Stops the UI treating "editor held" as live TTS.
+   */
+  private ttsUnreachable = false;
   private connectPromise: Promise<GatewaySession> | undefined;
   private chain: Promise<void> = Promise.resolve();
 
@@ -142,6 +152,7 @@ export class DashboardTtsBridge {
     readonly message: string;
   }> {
     this.optedOut = false;
+    this.ttsUnreachable = false;
     await this.dropSession();
 
     try {
@@ -219,6 +230,7 @@ export class DashboardTtsBridge {
   /**
    * Local session state only — do **not** probe 39998/39999 here.
    * Auto-connects when not opted out (gateway preferred, then direct).
+   * After a refused command-port send, stays unusable until Claim or a successful execute.
    */
   async getBridgeStatus(): Promise<DashboardBridgeStatus> {
     if (this.optedOut) {
@@ -228,6 +240,18 @@ export class DashboardTtsBridge {
         commandPort: "unreachable",
         usable: false,
         message: "Dashboard TTS bridge is disconnected. Click Claim Port to connect."
+      };
+    }
+
+    if (this.ttsUnreachable) {
+      return {
+        mode: this.mode === "disconnected" ? "disconnected" : this.mode,
+        editorPort: this.mode === "gateway"
+          ? "via_gateway"
+          : (this.mode === "direct" ? "held_by_dashboard" : "free"),
+        commandPort: "unreachable",
+        usable: false,
+        message: "Tabletop Simulator is not answering (game closed or command port down). Queued edits stay on the Dashboard until TTS is running."
       };
     }
 
@@ -310,6 +334,7 @@ export class DashboardTtsBridge {
     // which let the PCs-tab poll queue more executeLua calls and hammer TTS.
     try {
       const returnValue = await session.executeLua(script);
+      this.ttsUnreachable = false;
       const result: ExecuteResult = {
         prints,
         timedOut: false,
@@ -321,6 +346,14 @@ export class DashboardTtsBridge {
       return result;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
+      if (isTtsUnreachableError(message)) {
+        this.ttsUnreachable = true;
+        return {
+          prints,
+          timedOut: false,
+          error: "Tabletop Simulator is not running or not answering on the command port."
+        };
+      }
       if (/timed out/i.test(message)) {
         return {
           prints,
