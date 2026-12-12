@@ -59,6 +59,7 @@ M.ops.displayPanelBroadcast = function(color, pid, cmd)
     body = body,
   }, "playerData", pid, "displayPanel")
   DisplayPanel.show(color, title, body)
+  require("core.main").setCamera(color, "default")
   return nil
 end
 

@@ -41,7 +41,7 @@ Linear could not open a new issue for this. The workspace is at its issue cap. A
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38).
 
-**How to verify:** Save & Play so the Lua and object XmlUI changes load. On the Storyteller Dashboard Scenes tab, left-click a seated PC portrait — a Broadcast form should sit above the usual tracker controls. Type a title and/or body, click BROADCAST — that player should see the text on their character-sheet controls display panel in TTS. Click HIDE (or have the player click the panel) and it should disappear. SAVE a message, pick it from the dropdown, then DELETE it — the list should update. CANCEL only closes the seat stack and does not write to TTS.
+**How to verify:** Save & Play so the Lua and object XmlUI changes load. On the Storyteller Dashboard Scenes tab, left-click a seated PC portrait — a Broadcast form should sit above the usual tracker controls. Type a title and/or body, click BROADCAST — that player should see the text on their character-sheet controls display panel in TTS, and their camera should snap to the default seat view. Click HIDE (or have the player click the panel) and it should disappear. SAVE a message, pick it from the dropdown, then DELETE it — the list should update. CANCEL only closes the seat stack and does not write to TTS.
 
 #### 🟡 Hunger Sensitivity mechanic + seat hunger-frenzy droplet
 
