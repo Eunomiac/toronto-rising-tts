@@ -8,7 +8,6 @@ import {
   COTERIE,
   displayStakes,
   draftFromProject,
-  emptyProjectDraft,
   emptyProjectsSnapshot,
   MAX_SCOPE,
   PHASE,
@@ -16,14 +15,11 @@ import {
   stakeClass,
   stakeLabel,
   type Project,
-  type ProjectDraft,
   type ProjectsSnapshot,
   type StakeClass
 } from "./projects.js";
 import { fetchProjectsSnapshot } from "./projectsBridge.js";
 import { subscribeTtsEvents } from "../ttsEvents.js";
-
-type Editing = { readonly project?: Project; readonly draft: ProjectDraft };
 
 const STAKE_DOT: Record<StakeClass, DotFill> = {
   self: "dot_white",
@@ -43,12 +39,12 @@ const ProjectCard = ({
   project,
   snapshot,
   viewerKey,
-  onEdit
+  onOpen
 }: {
   readonly project: Project;
   readonly snapshot: ProjectsSnapshot;
   readonly viewerKey: string;
-  readonly onEdit: (project: Project) => void;
+  readonly onOpen: (project: Project) => void;
 }): ReactElement => {
   const scope = Math.max(0, Math.min(MAX_SCOPE, project.scope ?? 0));
   const crit = project.launchRollResult === "criticalWin";
@@ -59,12 +55,12 @@ const ProjectCard = ({
       role="button"
       tabIndex={0}
       className={`pc-proj-card phase-${project.phase}`}
-      title="Edit project"
-      onClick={() => onEdit(project)}
+      title="View project (edit on Player Companion)"
+      onClick={() => onOpen(project)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          onEdit(project);
+          onOpen(project);
         }
       }}
     >
@@ -114,7 +110,7 @@ export const PageFive = ({ ctx }: { readonly ctx: PageContext }): ReactElement =
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coterie, setCoterie] = useState(false);
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const [viewing, setViewing] = useState<Project | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -140,7 +136,6 @@ export const PageFive = ({ ctx }: { readonly ctx: PageContext }): ReactElement =
 
   const viewerKey = coterie ? COTERIE : ctx.seat.charKey;
   const projects = snapshot.ok ? projectsForSource(snapshot, viewerKey) : [];
-  const newOwner = coterie ? "" : ctx.seat.charKey;
 
   return (
     <article className={`pc-page pc-sheet-page pc-page-five ${ctx.side}`}>
@@ -150,14 +145,14 @@ export const PageFive = ({ ctx }: { readonly ctx: PageContext }): ReactElement =
           <button type="button" className={`pc-add-text${coterie ? " active" : ""}`} onClick={() => setCoterie((v) => !v)}>
             {coterie ? "Coterie ✓" : "Coterie"}
           </button>
-          <button type="button" className="pc-add-text" disabled={!snapshot.ok} onClick={() => setEditing({ draft: emptyProjectDraft(newOwner, snapshot.presentDay) })}>
-            + Project
-          </button>
           <button type="button" className="pc-add-text" disabled={loading} onClick={() => void load()}>
             {loading ? "…" : "Refresh"}
           </button>
         </div>
       </div>
+      <p className="pc-proj-present">
+        Ongoing projects mirrored from the Player Companion (edit there). Committed stakes show on Page 3.
+      </p>
       {snapshot.presentDayText ? <p className="pc-proj-present">Present day: {snapshot.presentDayText}</p> : null}
       {error ? <p className="pc-sheet-error">{error}</p> : null}
       <div className="pc-proj-list">
@@ -167,16 +162,18 @@ export const PageFive = ({ ctx }: { readonly ctx: PageContext }): ReactElement =
             project={project}
             snapshot={snapshot}
             viewerKey={viewerKey}
-            onEdit={(p) => setEditing({ project: p, draft: draftFromProject(p) })}
+            onOpen={setViewing}
           />
-        ))}      </div>
-      {editing ? (
+        ))}
+      </div>
+      {viewing ? (
         <ProjectEditor
           snapshot={snapshot}
-          {...(editing.project ? { project: editing.project } : {})}
-          initial={editing.draft}
+          project={viewing}
+          initial={draftFromProject(viewing)}
+          readOnly
           onSnapshot={setSnapshot}
-          onClose={() => setEditing(null)}
+          onClose={() => setViewing(null)}
         />
       ) : null}
     </article>

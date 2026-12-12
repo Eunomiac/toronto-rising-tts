@@ -534,7 +534,7 @@ export function buildDebugProjectFixtures(tokens: DebugSeedTokenFactory, live?: 
     }),
     fixture({
       charKey: "lordLucien",
-      stage: "collected-pending",
+      stage: "ongoing",
       status: "finished",
       draft: draftFor(
         "Complete",

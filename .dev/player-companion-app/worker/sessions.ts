@@ -205,6 +205,8 @@ export type SessionRecord = {
   npcOwnerLabel?: string;
   /** Per-PC visibility for NPC projects (defaults HIDDEN). */
   visibilityByPc?: ProjectVisibilityMap;
+  /** Last sheet-sync revision the Dashboard acknowledged (ops only; never deletes the row). */
+  ttsMirrorRevision?: string;
 };
 
 export type StorytellerNotice = {
@@ -401,6 +403,8 @@ export function normalizeProjectStage(stage: SessionStage): SessionStage {
   if (stage === "goal") return "draft";
   if (stage === "open") return "ready";
   if (stage === "storyteller-finish") return "stake";
+  // Legacy Lock & Begin handoff stage — Companion now keeps lasting `ongoing` rows.
+  if (stage === "collected-pending") return "ongoing";
   return stage;
 }
 
@@ -616,7 +620,7 @@ export function applyComplicationsFinish(
   if (resolution.stage === "ongoing" && !needsStake) {
     return {
       ...session,
-      ...markCollectedPending(session),
+      ...markOngoingForSheet(),
       finalTotal: resolution.adjustedMargin,
       subject: {
         ...session.subject,
@@ -639,9 +643,14 @@ export function applyComplicationsFinish(
   };
 }
 
-/** Lock & Begin / Critical-Win skip-stake: wait for the Dashboard to write into TTS. */
-export function markCollectedPending(session: SessionRecord): Pick<SessionRecord, "stage" | "status"> {
-  return { stage: "collected-pending", status: "finished" };
+/** Lock & Begin / Critical-Win skip-stake: lasting ongoing on Companion (TTS mirrors via sheet-sync). */
+export function markOngoingForSheet(): Pick<SessionRecord, "stage" | "status"> {
+  return { stage: "ongoing", status: "open" };
+}
+
+/** @deprecated Use markOngoingForSheet — kept for call-site greps during migration. */
+export function markCollectedPending(_session?: SessionRecord): Pick<SessionRecord, "stage" | "status"> {
+  return markOngoingForSheet();
 }
 
 const TTS_INCREMENT: Record<IncrementUnit, string> = {
@@ -661,28 +670,41 @@ export type TtsCollectStakeRow = {
   qty: number;
 };
 
-/** Sheet Page 5 fields the Dashboard turns into create → begin. */
+export type TtsSheetSyncFields = {
+  owner: string;
+  goal: string;
+  scope: number | "";
+  increment: string;
+  startDate: ProjectDate | "";
+  launchRollSkill: string;
+  launchRollAdvantage: string;
+  launchRollDifficulty: number | "";
+  numContributors: number;
+  projectDieMod: number;
+  launchRollResult: string;
+  launchRollMargin: number | "";
+};
+
+/** Sheet Page 5 + Page 3 stake mirror payload (Companion → Dashboard → TTS). */
 export type TtsCollectPayload = {
+  action: "upsert";
   sessionId: string;
   charKey: SessionCharKey;
   label: string;
-  fields: {
-    owner: string;
-    goal: string;
-    scope: number | "";
-    increment: string;
-    startDate: ProjectDate | "";
-    launchRollSkill: string;
-    launchRollAdvantage: string;
-    launchRollDifficulty: number | "";
-    numContributors: number;
-    projectDieMod: number;
-    launchRollResult: string;
-    launchRollMargin: number | "";
-  };
+  revision: string;
+  displaySources: string[];
+  fields: TtsSheetSyncFields;
   stakeRows: TtsCollectStakeRow[];
   warnings: string[];
 };
+
+export type TtsSheetRemovePayload = {
+  action: "remove";
+  sessionId: string;
+  revision: string;
+};
+
+export type TtsSheetSyncNotice = TtsCollectPayload | TtsSheetRemovePayload;
 
 function launchResultForTts(label: string | undefined): string {
   if (!label) return "";
@@ -691,17 +713,87 @@ function launchResultForTts(label: string | undefined): string {
   return "";
 }
 
-/** Build the TTS-shaped collect body for a locked-and-begun companion project. */
-export function buildTtsCollectPayload(session: SessionRecord): TtsCollectPayload | null {
-  if (session.kind !== "project-launch") return null;
-  if (normalizeProjectStage(session.stage) !== "collected-pending") return null;
-  if (!session.draft) return null;
-  if (!isCharacterKey(session.charKey)) {
-    // NPC projects stay on companion Admin until a later collector pass.
-    return null;
+function shapePcCoterieStakeRows(draft: ProjectDraft): {
+  stakeRows: TtsCollectStakeRow[];
+  warnings: string[];
+} {
+  const warnings: string[] = [];
+  const stakeRows: TtsCollectStakeRow[] = [];
+  for (const row of draft.stakeRows) {
+    const source = row.coterie === true || row.source === "coterie" ? "coterie" : row.source;
+    if (source !== "coterie" && !isCharacterKey(source)) {
+      warnings.push(`Skipped stake from "${row.source}" — Tabletop Simulator only accepts PC or coterie sources.`);
+      continue;
+    }
+    const name = (row.name || "").trim();
+    if (!name) {
+      if (rowCommitsStake(row)) {
+        warnings.push(`Skipped stake from "${source}" — custom labels cannot paint Advantage dots on the sheet.`);
+      }
+      continue;
+    }
+    if (!rowCommitsStake(row)) continue;
+    stakeRows.push({
+      source,
+      name,
+      focus: row.focus || "",
+      qty: Math.max(0, Math.floor(row.qty || 0)),
+    });
   }
+  return { stakeRows, warnings };
+}
 
+/**
+ * True when Companion should keep a TTS sheet mirror: ongoing, not finished/abandoned,
+ * not due-complete, and either a PC-owned project or any PC/coterie committed stake.
+ */
+export function isSheetEligibleOngoing(
+  session: SessionRecord,
+  presentDay?: ProjectDate | null,
+): boolean {
+  if (session.kind !== "project-launch") return false;
+  if (session.status === "finished" || session.status === "abandoned") return false;
+  const stage = normalizeProjectStage(session.stage);
+  if (stage !== "ongoing") return false;
+  if (!session.draft) return false;
+  if (isProjectDue(session.draft, presentDay)) return false;
+  if (isCharacterKey(session.charKey)) return true;
+  const { stakeRows } = shapePcCoterieStakeRows(session.draft);
+  return stakeRows.some((row) => row.qty >= 1);
+}
+
+function displaySourcesForSheet(session: SessionRecord, stakeRows: readonly TtsCollectStakeRow[]): string[] {
+  const sources = new Set<string>();
+  if (isCharacterKey(session.charKey)) sources.add(session.charKey);
+  for (const row of stakeRows) {
+    if (row.qty >= 1) sources.add(row.source);
+  }
+  return [...sources];
+}
+
+function sheetSyncRevision(parts: {
+  sessionId: string;
+  fields: TtsSheetSyncFields;
+  stakeRows: readonly TtsCollectStakeRow[];
+  displaySources: readonly string[];
+}): string {
+  return JSON.stringify({
+    id: parts.sessionId,
+    fields: parts.fields,
+    stakeRows: parts.stakeRows,
+    displaySources: parts.displaySources,
+  });
+}
+
+/** Build the TTS upsert body for a lasting ongoing Companion project. */
+export function buildTtsCollectPayload(
+  session: SessionRecord,
+  presentDay?: ProjectDate | null,
+): TtsCollectPayload | null {
+  if (!isSheetEligibleOngoing(session, presentDay)) return null;
   const draft = session.draft;
+  if (!draft) return null;
+
   const warnings: string[] = [];
   const margin = typeof session.finalTotal === "number" && Number.isFinite(session.finalTotal)
     ? session.finalTotal
@@ -722,54 +814,84 @@ export function buildTtsCollectPayload(session: SessionRecord): TtsCollectPayloa
     warnings.push(`Unknown increment unit "${draft.incrementUnit}".`);
   }
 
-  const stakeRows: TtsCollectStakeRow[] = [];
-  for (const row of draft.stakeRows) {
-    const source = row.coterie === true || row.source === "coterie" ? "coterie" : row.source;
-    if (source !== "coterie" && !isCharacterKey(source)) {
-      warnings.push(`Skipped stake from "${row.source}" — Tabletop Simulator only accepts PC or coterie sources.`);
-      continue;
-    }
-    const name = (row.customLabel || row.name || "").trim();
-    stakeRows.push({
-      source,
-      name,
-      focus: name ? (row.focus || "") : "",
-      qty: name ? Math.max(0, Math.floor(row.qty || 0)) : 0,
-    });
-  }
+  const shaped = shapePcCoterieStakeRows(draft);
+  warnings.push(...shaped.warnings);
+  const stakeRows = shaped.stakeRows;
 
   const title = draft.title.trim();
   const goal = title || draft.goal.trim();
+  const displaySources = displaySourcesForSheet(session, stakeRows);
+  if (displaySources.length === 0) return null;
+  // TTS project.owner must be a PC key (not coterie / freeform NPC).
+  const owner = isCharacterKey(session.charKey)
+    ? session.charKey
+    : (displaySources.find((key) => isCharacterKey(key))
+      ?? draft.pcContributors.find((key) => isCharacterKey(key))
+      ?? null);
+  if (!owner) {
+    warnings.push("No PC owner or PC stake source — cannot mirror onto a character sheet.");
+    return null;
+  }
+  const fields: TtsSheetSyncFields = {
+    owner,
+    goal,
+    scope: typeof draft.scope === "number" && Number.isFinite(draft.scope) ? draft.scope : "",
+    increment,
+    startDate: draft.startDate ?? "",
+    launchRollSkill: draft.launchSkill || "",
+    launchRollAdvantage: draft.launchAdvantage || "",
+    launchRollDifficulty: typeof draft.difficulty === "number" && Number.isFinite(draft.difficulty)
+      ? draft.difficulty
+      : "",
+    numContributors: Math.max(1, contributorCount(draft)),
+    projectDieMod: Math.floor(draft.projectDieModifier || 0),
+    launchRollResult,
+    launchRollMargin: Number.isFinite(margin) ? margin : "",
+  };
+
   return {
+    action: "upsert",
     sessionId: session.id,
     charKey: session.charKey,
     label: title || draft.goal.trim() || session.subject.playerLabel || "Project",
-    fields: {
-      owner: session.charKey,
-      goal,
-      scope: typeof draft.scope === "number" && Number.isFinite(draft.scope) ? draft.scope : "",
-      increment,
-      startDate: draft.startDate ?? "",
-      launchRollSkill: draft.launchSkill || "",
-      launchRollAdvantage: draft.launchAdvantage || "",
-      launchRollDifficulty: typeof draft.difficulty === "number" && Number.isFinite(draft.difficulty)
-        ? draft.difficulty
-        : "",
-      numContributors: Math.max(1, contributorCount(draft)),
-      projectDieMod: Math.floor(draft.projectDieModifier || 0),
-      launchRollResult,
-      launchRollMargin: Number.isFinite(margin) ? margin : "",
-    },
+    revision: sheetSyncRevision({
+      sessionId: session.id,
+      fields,
+      stakeRows,
+      displaySources,
+    }),
+    displaySources,
+    fields,
     stakeRows,
     warnings,
   };
 }
 
-export function pendingCollectSessions(list: readonly SessionRecord[]): TtsCollectPayload[] {
+export function buildTtsSheetRemovePayload(sessionId: string): TtsSheetRemovePayload {
+  return {
+    action: "remove",
+    sessionId,
+    revision: `remove:${sessionId}:${Date.now()}`,
+  };
+}
+
+/** All sheet-eligible ongoing projects for Dashboard poll / startup sync. */
+export function pendingCollectSessions(
+  list: readonly SessionRecord[],
+  presentDay?: ProjectDate | null,
+): TtsCollectPayload[] {
   return list.flatMap((session) => {
-    const payload = buildTtsCollectPayload(normalizeSession(session));
+    const payload = buildTtsCollectPayload(normalizeSession(session), presentDay);
     return payload ? [payload] : [];
   });
+}
+
+export function wasSheetEligibleOngoing(
+  session: SessionRecord | null | undefined,
+  presentDay?: ProjectDate | null,
+): boolean {
+  if (!session) return false;
+  return isSheetEligibleOngoing(normalizeSession(session), presentDay);
 }
 
 export function sumStake(rows: readonly ProjectStakeRow[]): number {

@@ -128,11 +128,21 @@ export default {
     const ackCollected = url.pathname.match(/^\/api\/projects\/([^/]+)\/ack-collected$/);
     if (ackCollected && request.method === "POST") {
       if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
+      let revision: string | undefined;
+      try {
+        const body = (await request.json()) as { revision?: string };
+        if (typeof body.revision === "string") revision = body.revision;
+      } catch {
+        revision = undefined;
+      }
       const response = await registry(env).fetch(
         new Request("https://registry/ack-collected", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: decodeURIComponent(ackCollected[1] ?? "") }),
+          body: JSON.stringify({
+            sessionId: decodeURIComponent(ackCollected[1] ?? ""),
+            revision,
+          }),
         }),
       );
       return json(await response.json(), response.status);
@@ -1045,14 +1055,15 @@ async function projectAction(
     const chronicle = subject.result === "Win"
       ? await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null
       : null;
-    // Critical Win with no card-imposed stake skips Stake and waits for Dashboard collect.
-    // Win (and Critical Win with requiredStakeMods) goes to Stake, then Lock & Begin.
+    // Critical Win with no card-imposed stake skips Stake and becomes lasting ongoing
+    // (Dashboard/TTS mirror via sheet-sync). Win (and Critical Win with requiredStakeMods)
+    // goes to Stake, then Lock & Begin.
     const critical = /critical/i.test(resultLabel);
     const needsStake = critical && Object.keys(confirmedDraft.requiredStakeMods ?? {}).length > 0;
-    const collected = critical && !needsStake;
+    const ongoingNow = critical && !needsStake;
     return respond({
-      stage: collected ? "collected-pending" : "stake",
-      status: collected ? "finished" : "open",
+      stage: ongoingNow ? "ongoing" : "stake",
+      status: "open",
       subject,
       finalTotal: margin,
       draft: subject.result === "Win" && isCharacterKey(session.charKey)

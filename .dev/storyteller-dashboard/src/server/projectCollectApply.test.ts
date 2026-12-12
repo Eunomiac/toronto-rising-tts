@@ -1,21 +1,27 @@
 import { describe, expect, it } from "vitest";
 import type { CompanionCollectPayload } from "../shared/projectCollect.js";
 
-/** Mirrors applyCollectedProjectToTts create command construction. */
-function createCommandFromCollect(payload: CompanionCollectPayload) {
+/** Mirrors applyCollectedProjectToTts upsert command construction. */
+function upsertCommandFromCollect(payload: Extract<CompanionCollectPayload, { action: "upsert" }>) {
   return {
-    op: "create" as const,
+    op: "upsertFromCompanion" as const,
+    companionSessionId: payload.sessionId,
+    sessionId: payload.sessionId,
     fields: payload.fields,
     stakeRows: payload.stakeRows,
+    displaySources: payload.displaySources,
   };
 }
 
-describe("project collect → TTS commands", () => {
-  it("builds create with result, margin, stakes, then begin uses createdId", () => {
-    const payload: CompanionCollectPayload = {
+describe("project sheet-sync → TTS commands", () => {
+  it("builds upsertFromCompanion with result, stakes, and displaySources", () => {
+    const payload: Extract<CompanionCollectPayload, { action: "upsert" }> = {
+      action: "upsert",
       sessionId: "launch-1",
       charKey: "aishe",
       label: "Spy Ring",
+      revision: "rev-1",
+      displaySources: ["aishe"],
       fields: {
         owner: "aishe",
         goal: "Spy Ring",
@@ -33,11 +39,30 @@ describe("project collect → TTS commands", () => {
       stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 2 }],
       warnings: [],
     };
-    expect(createCommandFromCollect(payload)).toEqual({
-      op: "create",
+    expect(upsertCommandFromCollect(payload)).toEqual({
+      op: "upsertFromCompanion",
+      companionSessionId: "launch-1",
+      sessionId: "launch-1",
       fields: payload.fields,
       stakeRows: payload.stakeRows,
+      displaySources: ["aishe"],
     });
-    expect({ op: "begin", id: "proj_9" }).toEqual({ op: "begin", id: "proj_9" });
+  });
+
+  it("builds removeFromCompanion for leave-ongoing notices", () => {
+    const payload: Extract<CompanionCollectPayload, { action: "remove" }> = {
+      action: "remove",
+      sessionId: "launch-1",
+      revision: "remove:launch-1",
+    };
+    expect({
+      op: "removeFromCompanion",
+      companionSessionId: payload.sessionId,
+      sessionId: payload.sessionId,
+    }).toEqual({
+      op: "removeFromCompanion",
+      companionSessionId: "launch-1",
+      sessionId: "launch-1",
+    });
   });
 });

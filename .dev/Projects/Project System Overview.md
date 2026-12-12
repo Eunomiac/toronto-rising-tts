@@ -65,14 +65,13 @@ XML: `ui/storyteller/project_editor_modal.xml`.
 
 ### Storyteller Dashboard (sheet Page 5)
 
-Second ST surface for the same `gameState.projects`; the TTS panel above keeps working until it is retired.
+**Player Companion is the lasting source of truth** for Project lifecycle and status. Dashboard Page 5 and TTS `gameState.projects` hold a **mirror of sheet-eligible ongoing** projects (PC owner or PC/coterie committed stake), including stake rows so Page 3 paints `dot_project`.
 
-- **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply` (Event Listener Policy rows). Snapshot carries every project plus Lua-derived values (auto phase, required stake, project die, start/end text, Begin eligibility + message, launch eligibility), per-source advantages with free dots, the present day, and `listForDisplaySource` order — the dashboard does no calendar or stake math.
-- **Ops:** `create`, `patch`, `setStakeRows`, `begin`, `complete`, `delete`, `launchRoll` — same gates as the panel (`isBeginEligible`, in-progress-only Complete, Result/Margin locked once begun, scope runs `applyScopeDifficulty`, R only in `preLaunch`).
-- **Lifecycle difference:** a new project is **not** written to `gameState` until the first Save (`create`); Cancel on an unsaved project discards nothing in TTS. On a saved project, field edits commit on blur and Cancel just closes (no pre-begin delete — use Delete).
-- **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (cards in display order + Coterie chip) and `ProjectEditor.tsx`.
+- **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**.
+- **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed. Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
+- **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`).
 
-Every mutation path (panel or dashboard) ends with `Projects.refreshAfterMutation()` — all PC sheets, the coterie sheet, and the Court cards. `PJP.onPresentDayChanged` also refreshes the Court cards so their project dice follow the clock. It announces a PC seat (`Sync.player`) only when that seat's `Projects.fingerprintPage5` changed since the last present-day move, because a running real-time clock moves present day every narrative minute (TOR-681).
+Sheet-sync mutations end with `Projects.refreshAfterMutation()` — all PC sheets (Page 5 + Page 3 stakes), the coterie sheet, and the Court cards. `PJP.onPresentDayChanged` also refreshes the Court cards so their project dice follow the clock. It announces a PC seat (`Sync.player`) only when that seat's `Projects.fingerprintPage5` changed since the last present-day move, because a running real-time clock moves present day every narrative minute (TOR-681).
 
 ---
 

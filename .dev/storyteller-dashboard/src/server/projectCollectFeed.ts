@@ -1,4 +1,7 @@
-import type { CompanionCollectPayload } from "../shared/projectCollect.js";
+import {
+  collectEntryLabel,
+  type CompanionCollectPayload,
+} from "../shared/projectCollect.js";
 import { applyCollectedProjectToTts } from "./projectCollectApply.js";
 import {
   acknowledgeCollectedProject,
@@ -37,7 +40,10 @@ async function acceptPayload(
   if (!store) return { queued: false, written: false, error: "Collect store is not ready." };
   await store.upsert(payload, false);
   try {
-    await acknowledgeCollectedProject(payload.sessionId);
+    await acknowledgeCollectedProject(
+      payload.sessionId,
+      payload.revision || undefined,
+    );
     await store.markAcked(payload.sessionId);
   } catch (error: unknown) {
     return {
@@ -85,7 +91,7 @@ export async function syncPendingProjectCollects(opts?: {
   const errors: string[] = [];
   for (const payload of incoming) {
     const result = await acceptPayload(payload, { tryLiveWrite });
-    if (result.error) errors.push(`${payload.label}: ${result.error}`);
+    if (result.error) errors.push(`${collectEntryLabel(payload)}: ${result.error}`);
     if (result.written) written += 1;
     else if (result.queued) queued += 1;
   }
@@ -113,7 +119,7 @@ export async function flushProjectCollectQueue(): Promise<{
   for (const entry of queue.entries) {
     const result = await applyCollectedProjectToTts(entry);
     if (!result.ok) {
-      errors.push(`${entry.label}: ${result.error}`);
+      errors.push(`${collectEntryLabel(entry)}: ${result.error}`);
       break;
     }
     await store.remove(entry.sessionId);

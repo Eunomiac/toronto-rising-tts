@@ -14,6 +14,7 @@ import {
   baseRequiredStake,
   buildTtsCollectPayload,
   coerceLaunchOutcome,
+  isSheetEligibleOngoing,
   emptyProjectDraft,
   endDateFrom,
   finishedSessions,
@@ -209,8 +210,8 @@ describe("session registry", () => {
     expect((await request({ patch })).status).toBe(400);
     expect((await request({ patch, canEditOwnerExtra: true })).ok).toBe(true);
     expect((await request({ launch: true })).ok).toBe(true);
-    expect(stored[0]?.stage).toBe("collected-pending");
-    expect(stored[0]?.status).toBe("finished");
+    expect(stored[0]?.stage).toBe("ongoing");
+    expect(stored[0]?.status).toBe("open");
     expect((await request({ patch: { stakeRows: [] } })).status).toBe(400);
   });
 
@@ -559,7 +560,7 @@ describe("post-Complications project finish", () => {
     });
   });
 
-  it("marks a recovered Critical Win collected-pending for the Dashboard", () => {
+  it("marks a recovered Critical Win ongoing for lasting Companion + sheet sync", () => {
     const project: SessionRecord = {
       id: "p1",
       charKey: "aishe",
@@ -603,20 +604,79 @@ describe("post-Complications project finish", () => {
       complicationsTotal: 5,
       adjustedMargin: 2,
     });
-    expect(next.status).toBe("finished");
-    expect(next.stage).toBe("collected-pending");
+    expect(next.status).toBe("open");
+    expect(next.stage).toBe("ongoing");
     expect(next.finalTotal).toBe(2);
     expect(next.subject.result).toBe("Critical Win");
   });
 });
 
-describe("Dashboard collect payload", () => {
-  it("shapes a collected-pending project for TTS create → begin", () => {
+describe("sheet eligibility", () => {
+  it("includes PC-owned ongoing projects and NPC projects with PC stake", () => {
+    const pc: SessionRecord = {
+      id: "pc-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      subject: {
+        rollId: "pc-1", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: 1, result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Own", "aishe"),
+        stakeRows: [],
+        reviewLaunchOutcome: {
+          dice: [], pairedCrit: [], poolSize: 2, difficulty: 2, successes: 3, tens: 0,
+          margin: 1, label: "Win", hasCriticalPair: false,
+        },
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: 1, createdAt: 1,
+    };
+    expect(isSheetEligibleOngoing(pc)).toBe(true);
+    expect(buildTtsCollectPayload(pc)?.displaySources).toEqual(["aishe"]);
+
+    const npc: SessionRecord = {
+      ...pc,
+      id: "npc-1",
+      charKey: "npc",
+      ownerKind: "npc",
+      npcOwnerLabel: "Mylène",
+      draft: {
+        ...emptyProjectDraft("Npc", null),
+        stakeRows: [{ source: "rashid", name: "Resources", focus: "", qty: 1 }],
+        reviewLaunchOutcome: pc.draft!.reviewLaunchOutcome,
+        pcContributors: ["rashid"],
+      },
+      subject: { ...pc.subject, rollId: "npc-1", playerLabel: "Mylène" },
+    };
+    expect(isSheetEligibleOngoing(npc)).toBe(true);
+    expect(buildTtsCollectPayload(npc)?.displaySources).toEqual(["rashid"]);
+    expect(buildTtsCollectPayload(npc)?.fields.owner).toBe("rashid");
+
+    const revealedOnly: SessionRecord = {
+      ...npc,
+      id: "npc-2",
+      draft: {
+        ...emptyProjectDraft("Hidden stake", null),
+        stakeRows: [{ source: "npc-ally", name: "Influence", focus: "", qty: 2 }],
+        reviewLaunchOutcome: pc.draft!.reviewLaunchOutcome,
+      },
+    };
+    expect(isSheetEligibleOngoing(revealedOnly)).toBe(false);
+
+    const finished: SessionRecord = { ...pc, status: "finished" };
+    expect(isSheetEligibleOngoing(finished)).toBe(false);
+  });
+});
+
+describe("Dashboard sheet-sync payload", () => {
+  it("shapes an ongoing project for TTS upsert with stake rows", () => {
     const session: SessionRecord = {
       id: "launch-1",
       charKey: "aishe",
       kind: "project-launch",
-      stage: "collected-pending",
+      stage: "ongoing",
       subject: {
         rollId: "launch-1",
         color: "Pink",
@@ -656,15 +716,17 @@ describe("Dashboard collect payload", () => {
       playerToken: "p",
       observerToken: "o",
       stToken: "s",
-      status: "finished",
+      status: "open",
       finalTotal: 2,
       createdAt: 1,
     };
     const payload = buildTtsCollectPayload(session);
     expect(payload).toMatchObject({
+      action: "upsert",
       sessionId: "launch-1",
       charKey: "aishe",
       label: "Spy Ring",
+      displaySources: ["aishe"],
       fields: {
         owner: "aishe",
         goal: "Spy Ring",
@@ -678,15 +740,16 @@ describe("Dashboard collect payload", () => {
     });
     expect(payload?.stakeRows).toEqual([{ source: "aishe", name: "Resources", focus: "", qty: 2 }]);
     expect(payload?.warnings.some((row) => row.includes("npc-ally"))).toBe(true);
+    expect(typeof payload?.revision).toBe("string");
     expect(pendingCollectSessions([session])).toHaveLength(1);
   });
 
-  it("acks collected-pending by removing the companion session", async () => {
+  it("acks sheet sync by keeping the companion session and recording revision", async () => {
     let stored: SessionRecord[] = [{
       id: "launch-1",
       charKey: "aishe",
       kind: "project-launch",
-      stage: "collected-pending",
+      stage: "ongoing",
       subject: {
         rollId: "launch-1", color: "Pink", rollType: "project-launch",
         playerLabel: "Aishe", margin: 1, result: "Win",
@@ -705,7 +768,7 @@ describe("Dashboard collect payload", () => {
         },
       },
       playerToken: "p", observerToken: "o", stToken: "s",
-      status: "finished", finalTotal: 1, createdAt: 1,
+      status: "open", finalTotal: 1, createdAt: 1,
     }];
     const storage = {
       get: async () => stored,
@@ -718,9 +781,11 @@ describe("Dashboard collect payload", () => {
     expect((await pending.json() as { sessions: unknown[] }).sessions).toHaveLength(1);
     const ack = await registry.fetch(new Request("https://registry/ack-collected", {
       method: "POST",
-      body: JSON.stringify({ sessionId: "launch-1" }),
+      body: JSON.stringify({ sessionId: "launch-1", revision: "rev-1" }),
     }));
     expect(ack.ok).toBe(true);
-    expect(stored).toEqual([]);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]?.ttsMirrorRevision).toBe("rev-1");
+    expect(stored[0]?.stage).toBe("ongoing");
   });
 });

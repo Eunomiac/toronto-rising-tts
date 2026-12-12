@@ -107,6 +107,22 @@ function M.getProject(id)
   return p
 end
 
+--- Companion session id → TTS project mirror (lasting SoT link).
+--- @param companionSessionId string
+--- @return table|nil
+function M.getProjectByCompanionSessionId(companionSessionId)
+  if type(companionSessionId) ~= "string" or companionSessionId == "" then
+    return nil
+  end
+  local projects = M.ensureProjectsTable()
+  for _, project in pairs(projects) do
+    if type(project) == "table" and project.companionSessionId == companionSessionId then
+      return project
+    end
+  end
+  return nil
+end
+
 --- @param project table
 function M.saveProject(project)
   if type(project) ~= "table" or type(project.id) ~= "string" then
@@ -1072,7 +1088,8 @@ function M.listForDisplaySource(sourceKey)
   end
   local projects = M.ensureProjectsTable()
   for _, project in pairs(projects) do
-    if type(project) == "table" then
+    -- Page 5 shows only ongoing (inProgress) mirrors — Companion is lasting SoT for status.
+    if type(project) == "table" and project.phase == M.PHASE.IN_PROGRESS then
       local displayFor = project.displayFor
       if type(displayFor) ~= "table" then
         displayFor = M.computeDisplayFor(project)
@@ -1093,12 +1110,6 @@ function M.listForDisplaySource(sourceKey)
     end
     local _, aEnd = M.deriveDieAndEnd(a)
     local _, bEnd = M.deriveDieAndEnd(b)
-    if a.phase == M.PHASE.COMPLETE and b.phase ~= M.PHASE.COMPLETE then
-      return false
-    end
-    if b.phase == M.PHASE.COMPLETE and a.phase ~= M.PHASE.COMPLETE then
-      return true
-    end
     if type(aEnd) == "table" and type(bEnd) == "table" then
       return U.compareNarrativeClock(aEnd, bEnd) < 0
     end

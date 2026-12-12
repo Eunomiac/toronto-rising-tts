@@ -1,5 +1,5 @@
 /**
- * Companion Lock & Begin → Dashboard wait-queue → TTS create/begin.
+ * Companion lasting Projects SoT → Dashboard wait-queue → TTS upsert/remove mirror.
  * Entries are durable on the Storyteller's computer until Send to TTS (or live apply) writes them.
  */
 
@@ -27,19 +27,31 @@ export type CompanionCollectFields = {
   readonly launchRollMargin: number | "";
 };
 
-export type CompanionCollectPayload = {
+export type CompanionCollectUpsertPayload = {
+  readonly action: "upsert";
   readonly sessionId: string;
   readonly charKey: string;
   readonly label: string;
+  readonly revision: string;
+  readonly displaySources: readonly string[];
   readonly fields: CompanionCollectFields;
   readonly stakeRows: readonly ProjectCollectStakeRow[];
   readonly warnings: readonly string[];
 };
 
+export type CompanionCollectRemovePayload = {
+  readonly action: "remove";
+  readonly sessionId: string;
+  readonly revision: string;
+  readonly label?: string;
+};
+
+export type CompanionCollectPayload = CompanionCollectUpsertPayload | CompanionCollectRemovePayload;
+
 export type ProjectCollectQueueEntry = CompanionCollectPayload & {
   readonly id: string;
   readonly collectedAt: string;
-  /** Companion row already removed after durable enqueue. */
+  /** Companion mirror revision was acknowledged (row is kept on Companion). */
   readonly companionAcked: boolean;
 };
 
@@ -55,6 +67,41 @@ export const emptyProjectCollectQueue = (): ProjectCollectQueueFile => ({
   entries: [],
 });
 
+const asStringArray = (raw: unknown): string[] =>
+  Array.isArray(raw) ? raw.filter((value): value is string => typeof value === "string") : [];
+
+export function normalizeCompanionCollectPayload(raw: unknown): CompanionCollectPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const item = raw as Record<string, unknown>;
+  if (typeof item.sessionId !== "string" || !item.sessionId) return null;
+  const action = item.action === "remove" ? "remove" : "upsert";
+  if (action === "remove") {
+    return {
+      action: "remove",
+      sessionId: item.sessionId,
+      revision: typeof item.revision === "string" && item.revision
+        ? item.revision
+        : `remove:${item.sessionId}`,
+      ...(typeof item.label === "string" ? { label: item.label } : {}),
+    };
+  }
+  const fields = item.fields && typeof item.fields === "object" && !Array.isArray(item.fields)
+    ? item.fields as CompanionCollectFields
+    : null;
+  if (!fields) return null;
+  return {
+    action: "upsert",
+    sessionId: item.sessionId,
+    charKey: typeof item.charKey === "string" ? item.charKey : "",
+    label: typeof item.label === "string" ? item.label : "Project",
+    revision: typeof item.revision === "string" ? item.revision : "",
+    displaySources: asStringArray(item.displaySources),
+    fields,
+    stakeRows: Array.isArray(item.stakeRows) ? item.stakeRows as ProjectCollectStakeRow[] : [],
+    warnings: asStringArray(item.warnings),
+  };
+}
+
 export function normalizeProjectCollectQueue(raw: unknown): ProjectCollectQueueFile {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return emptyProjectCollectQueue();
@@ -62,23 +109,12 @@ export function normalizeProjectCollectQueue(raw: unknown): ProjectCollectQueueF
   const row = raw as Record<string, unknown>;
   const entries = Array.isArray(row.entries)
     ? row.entries.flatMap((entry): ProjectCollectQueueEntry[] => {
-      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const payload = normalizeCompanionCollectPayload(entry);
+      if (!payload) return [];
       const item = entry as Record<string, unknown>;
-      if (typeof item.sessionId !== "string" || !item.sessionId) return [];
-      const fields = item.fields && typeof item.fields === "object" && !Array.isArray(item.fields)
-        ? item.fields as CompanionCollectFields
-        : null;
-      if (!fields) return [];
       return [{
-        id: typeof item.id === "string" && item.id ? item.id : item.sessionId,
-        sessionId: item.sessionId,
-        charKey: typeof item.charKey === "string" ? item.charKey : "",
-        label: typeof item.label === "string" ? item.label : "Project",
-        fields,
-        stakeRows: Array.isArray(item.stakeRows) ? item.stakeRows as ProjectCollectStakeRow[] : [],
-        warnings: Array.isArray(item.warnings)
-          ? item.warnings.filter((value): value is string => typeof value === "string")
-          : [],
+        ...payload,
+        id: typeof item.id === "string" && item.id ? item.id : payload.sessionId,
         collectedAt: typeof item.collectedAt === "string" ? item.collectedAt : new Date(0).toISOString(),
         companionAcked: item.companionAcked === true,
       }];
@@ -89,4 +125,11 @@ export function normalizeProjectCollectQueue(raw: unknown): ProjectCollectQueueF
     updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : new Date(0).toISOString(),
     entries,
   };
+}
+
+export function collectEntryLabel(entry: Pick<CompanionCollectPayload, "action" | "sessionId"> & {
+  readonly label?: string;
+}): string {
+  if (entry.action === "remove") return entry.label || `Remove ${entry.sessionId}`;
+  return entry.label || entry.sessionId;
 }

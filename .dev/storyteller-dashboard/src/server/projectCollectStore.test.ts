@@ -12,9 +12,12 @@ afterEach(async () => {
 });
 
 const payload = (sessionId = "launch-1"): CompanionCollectPayload => ({
+  action: "upsert",
   sessionId,
   charKey: "aishe",
   label: "Spy Ring",
+  revision: "rev-1",
+  displaySources: ["aishe"],
   fields: {
     owner: "aishe",
     goal: "Spy Ring",

@@ -16,7 +16,10 @@ import {
   finishedSessions,
   finishSession,
   isCharacterKey,
-  markCollectedPending,
+  buildTtsCollectPayload,
+  buildTtsSheetRemovePayload,
+  isSheetEligibleOngoing,
+  markOngoingForSheet,
   normalizeProjectStage,
   normalizeSession,
   pendingCollectSessions,
@@ -24,13 +27,17 @@ import {
   sessionOwnerLabel,
   stakeRequirementsMet,
   updateSession,
+  wasSheetEligibleOngoing,
   type SessionRecord,
   type ProjectDate,
   type TableRollSubject,
   type TtsCollectPayload,
+  type TtsSheetSyncNotice,
 } from "./sessions";
 
 type FinishNotice = ReturnType<typeof finishedSessions>[number];
+type SheetSyncNotice = TtsSheetSyncNotice & { type: "project-sheet-sync" };
+/** @deprecated Prefer project-sheet-sync; kept so older Dashboard sockets still see upserts. */
 type CollectNotice = TtsCollectPayload & { type: "project-collect" };
 
 function applyQueuedProjectEffects(
@@ -136,6 +143,7 @@ export class SessionRegistryV2 implements DurableObject {
       const session = (await request.json()) as SessionRecord;
       const list = addSession(await this.read(), session);
       await this.ctx.storage.put("sessions", list);
+      this.emitSheetSyncForSession(null, list.find((row) => row.id === session.id) ?? null);
       return Response.json({ ok: true });
     }
 
@@ -145,16 +153,14 @@ export class SessionRegistryV2 implements DurableObject {
         return Response.json({ error: "Missing sessionId or patch" }, { status: 400 });
       }
       const before = await this.read();
-      if (!before.some((session) => session.id === body.sessionId)) {
+      const prior = before.find((session) => session.id === body.sessionId) ?? null;
+      if (!prior) {
         return Response.json({ error: "Unknown session" }, { status: 404 });
       }
       const list = updateSession(before, body.sessionId, body.patch);
       await this.ctx.storage.put("sessions", list);
       const session = list.find((row) => row.id === body.sessionId) ?? null;
-      if (session && normalizeProjectStage(session.stage) === "collected-pending") {
-        const notice = pendingCollectSessions(list).find((row) => row.sessionId === session.id);
-        if (notice) this.broadcastCollect(notice);
-      }
+      this.emitSheetSyncForSession(prior, session);
       return Response.json({ ok: true, session });
     }
 
@@ -175,7 +181,7 @@ export class SessionRegistryV2 implements DurableObject {
           if (!stakeRequirementsMet(session.draft, margin, isCharacterKey(session.charKey) ? session.charKey : undefined)) {
             return Response.json({ error: "Stake requirements are not met yet." }, { status: 400 });
           }
-          Object.assign(session, markCollectedPending(session));
+          Object.assign(session, markOngoingForSheet());
         } else {
           if (!isCharacterKey(session.charKey)) {
             return Response.json({ error: "NPC projects use Storyteller Admin for stake edits." }, { status: 400 });
@@ -187,10 +193,8 @@ export class SessionRegistryV2 implements DurableObject {
         }
         const list = updateSession(before, session.id, session);
         await storage.put("sessions", list);
-        // Launch always applies markCollectedPending; Object.assign does not narrow stage for TS.
         if (body.launch) {
-          const notice = pendingCollectSessions(list).find((row) => row.sessionId === session.id);
-          if (notice) this.broadcastCollect(notice);
+          this.emitSheetSyncForSession(stored, list.find((row) => row.id === session.id) ?? null);
         }
         return Response.json({ session });
       });
@@ -276,10 +280,7 @@ export class SessionRegistryV2 implements DurableObject {
         await this.ctx.storage.put("sessions", list);
         const finished = finishedSessions(list).find((session) => session.roomId === body.roomId);
         if (finished) this.broadcast(finished);
-        if (resolved.stage === "collected-pending") {
-          const notice = pendingCollectSessions(list).find((row) => row.sessionId === resolved.id);
-          if (notice) this.broadcastCollect(notice);
-        }
+        this.emitSheetSyncForSession(existing, resolved);
         return Response.json({ ok: true, session: resolved, queue });
       }
 
@@ -334,24 +335,34 @@ export class SessionRegistryV2 implements DurableObject {
     }
 
     if (request.method === "POST" && url.pathname === "/ack-collected") {
-      const { sessionId } = await request.json() as { sessionId: string };
+      const body = await request.json() as { sessionId?: string; revision?: string };
+      const sessionId = body.sessionId;
       if (!sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
       const before = await this.read();
       const session = before.find((row) => row.id === sessionId);
       if (!session || session.kind !== "project-launch") {
         return Response.json({ error: "Unknown project" }, { status: 404 });
       }
-      if (normalizeProjectStage(session.stage) !== "collected-pending") {
-        return Response.json({ error: "That project is not waiting for collection." }, { status: 400 });
+      // Companion remains lasting SoT — ack only records the mirror revision.
+      const revision = typeof body.revision === "string" && body.revision
+        ? body.revision
+        : (buildTtsCollectPayload(normalizeSession(session))?.revision ?? session.ttsMirrorRevision);
+      if (revision) {
+        await this.ctx.storage.put(
+          "sessions",
+          updateSession(before, sessionId, { ttsMirrorRevision: revision }),
+        );
       }
-      await this.ctx.storage.put("sessions", removeSession(before, sessionId));
       return Response.json({ ok: true });
     }
 
     if (request.method === "POST" && url.pathname === "/remove") {
       const body = (await request.json()) as { sessionId?: string };
       if (!body.sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
-      await this.ctx.storage.put("sessions", removeSession(await this.read(), body.sessionId));
+      const before = await this.read();
+      const prior = before.find((row) => row.id === body.sessionId) ?? null;
+      await this.ctx.storage.put("sessions", removeSession(before, body.sessionId));
+      this.emitSheetSyncForSession(prior, null);
       return Response.json({ ok: true });
     }
 
@@ -384,8 +395,28 @@ export class SessionRegistryV2 implements DurableObject {
     this.sendHost({ type: "finished", ...notice });
   }
 
-  private broadcastCollect(notice: TtsCollectPayload) {
-    this.sendHost({ type: "project-collect", ...notice } satisfies CollectNotice);
+  private broadcastSheetSync(notice: TtsSheetSyncNotice) {
+    this.sendHost({ type: "project-sheet-sync", ...notice } satisfies SheetSyncNotice);
+    if (notice.action === "upsert") {
+      this.sendHost({ type: "project-collect", ...notice } satisfies CollectNotice);
+    }
+  }
+
+  private emitSheetSyncForSession(
+    before: SessionRecord | null,
+    after: SessionRecord | null,
+  ) {
+    const priorEligible = wasSheetEligibleOngoing(before);
+    const next = after ? normalizeSession(after) : null;
+    const nextEligible = next ? isSheetEligibleOngoing(next) : false;
+    if (nextEligible && next) {
+      const upsert = buildTtsCollectPayload(next);
+      if (upsert) this.broadcastSheetSync(upsert);
+      return;
+    }
+    if (priorEligible && before) {
+      this.broadcastSheetSync(buildTtsSheetRemovePayload(before.id));
+    }
   }
 
   private sendHost(payload: object) {

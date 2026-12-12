@@ -8,7 +8,10 @@ import {
   ingestProjectCollectNotice,
   syncPendingProjectCollects,
 } from "./projectCollectFeed.js";
-import type { CompanionCollectPayload } from "../shared/projectCollect.js";
+import {
+  normalizeCompanionCollectPayload,
+  type CompanionCollectPayload,
+} from "../shared/projectCollect.js";
 
 let finished: FinishedDeckSession[] = [];
 let started = false;
@@ -56,10 +59,20 @@ function connect(apiBase: string, secret: string) {
         | (FinishedDeckSession & { type?: string })
         | (CompanionCollectPayload & { type?: string })
       );
-      if (notice.type === "project-collect" && "fields" in notice && notice.sessionId) {
-        void ingestProjectCollectNotice(notice).catch((error: unknown) => {
-          console.error(error instanceof Error ? error.message : String(error));
-        });
+      if (
+        (notice.type === "project-sheet-sync" || notice.type === "project-collect")
+        && notice.sessionId
+      ) {
+        const payload = normalizeCompanionCollectPayload(
+          notice.type === "project-collect" && !("action" in notice)
+            ? { ...notice, action: "upsert" }
+            : notice,
+        );
+        if (payload) {
+          void ingestProjectCollectNotice(payload).catch((error: unknown) => {
+            console.error(error instanceof Error ? error.message : String(error));
+          });
+        }
         return;
       }
       if (notice.type !== "finished" || !notice.sessionId) return;

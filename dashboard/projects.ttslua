@@ -6,9 +6,9 @@
   end date, Begin eligibility + message), per-source advantage lists with free dots, the present day,
   and the owner/source order, so the dashboard does no calendar or stake math.
 
-  Ops mirror the TTS Storyteller Projects panel (core/storyteller_projects_panel.ttslua): create,
-  patch, setStakeRows, begin, complete, delete, launchRoll. Every op ends with the panel list refresh
-  plus Projects.refreshAfterMutation (sheets, coterie sheet, Court cards).
+  Companion is the lasting source of truth for Projects. Write ops from the Dashboard UI are refused;
+  sheet mirrors use upsertFromCompanion / removeFromCompanion (stake rows included for Page 3 dots).
+  Every mutating op ends with the panel list refresh plus Projects.refreshAfterMutation.
 ]]
 
 local M = {}
@@ -17,7 +17,6 @@ local C = require("lib.constants")
 local Projects = require("core.projects")
 local PJP = require("core.storyteller_projects_panel")
 local PresentDayClock = require("core.present_day_clock")
-local RC = require("core.roll_controller")
 
 local MONTH_ABBR = { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" }
 local RESULTS = { [C.ResultClass.WIN] = true, [C.ResultClass.CRITICAL_WIN] = true }
@@ -77,6 +76,7 @@ local function projectRow(p)
   end
   return {
     id = p.id,
+    companionSessionId = type(p.companionSessionId) == "string" and p.companionSessionId or nil,
     owner = p.owner,
     phase = p.phase,
     goal = p.goal or "",
@@ -307,112 +307,111 @@ local function projectFor(cmd)
   return project, nil
 end
 
+local COMPANION_SOT_REFUSAL =
+  "Projects are edited on the Player Companion. The Dashboard only mirrors ongoing sheet projects."
+
 local OPS = {}
 
-OPS.create = function(cmd)
-  local owner = type(cmd.fields) == "table" and cmd.fields.owner or nil
-  local project = Projects.createProject(isSourceKey(owner) and owner ~= "coterie" and owner or nil)
-  local err = applyFields(project, cmd.fields)
-  if err == nil and cmd.stakeRows ~= nil then
-    err = applyStakeRows(project, cmd.stakeRows)
-  end
-  if err ~= nil then
-    Projects.deleteProject(project.id)
-    return err
-  end
-  save(project)
-  return nil, { createdId = project.id }
+local function refuseCompanionSoT()
+  return COMPANION_SOT_REFUSAL
 end
 
-OPS.patch = function(cmd)
-  local project, err = projectFor(cmd)
-  if project == nil then
-    return err
-  end
-  err = applyFields(project, cmd.fields)
-  if err ~= nil then
-    return err
-  end
-  save(project)
-  return nil
-end
+OPS.create = refuseCompanionSoT
+OPS.patch = refuseCompanionSoT
+OPS.setStakeRows = refuseCompanionSoT
+OPS.begin = refuseCompanionSoT
+OPS.complete = refuseCompanionSoT
+OPS.launchRoll = refuseCompanionSoT
 
-OPS.setStakeRows = function(cmd)
-  local project, err = projectFor(cmd)
-  if project == nil then
-    return err
-  end
-  err = applyStakeRows(project, cmd.rows)
-  if err ~= nil then
-    return err
-  end
-  save(project)
-  return nil
-end
-
-OPS.begin = function(cmd)
-  local project, err = projectFor(cmd)
-  if project == nil then
-    return err
-  end
-  Projects.recomputeDerived(project)
-  if not Projects.isBeginEligible(project) then
-    local _, message = Projects.validateStakesForBegin(project)
-    return "Cannot begin yet: " .. tostring(message)
-  end
-  project.phase = Projects.PHASE.IN_PROGRESS
-  save(project)
-  return nil
-end
-
-OPS.complete = function(cmd)
-  local project, err = projectFor(cmd)
-  if project == nil then
-    return err
-  end
-  if project.phase ~= Projects.PHASE.IN_PROGRESS then
-    return "Only an in-progress project can be completed"
-  end
-  project.phase = Projects.PHASE.COMPLETE
-  save(project)
-  return nil
-end
-
+--- Orphan cleanup only (rows with no Companion link). Mirrored rows use removeFromCompanion.
 OPS.delete = function(cmd)
-  local _, err = projectFor(cmd)
-  if err ~= nil then
+  local project, err = projectFor(cmd)
+  if project == nil then
     return err
+  end
+  if type(project.companionSessionId) == "string" and project.companionSessionId ~= "" then
+    return "Delete this project on the Player Companion so the sheet mirror can clear."
   end
   Projects.deleteProject(cmd.id)
   return nil
 end
 
-OPS.launchRoll = function(cmd)
-  local project, err = projectFor(cmd)
+--- Apply Companion sheet-sync upsert: create or patch by companionSessionId, force inProgress + stakes.
+OPS.upsertFromCompanion = function(cmd)
+  local companionSessionId = type(cmd.companionSessionId) == "string" and cmd.companionSessionId
+    or (type(cmd.sessionId) == "string" and cmd.sessionId or nil)
+  if type(companionSessionId) ~= "string" or companionSessionId == "" then
+    return "Missing companionSessionId"
+  end
+  local fields = type(cmd.fields) == "table" and cmd.fields or nil
+  if fields == nil then
+    return "Missing project fields"
+  end
+  local existing = Projects.getProjectByCompanionSessionId(companionSessionId)
+  local project = existing
+  local created = false
   if project == nil then
+    local owner = fields.owner
+    project = Projects.createProject(isSourceKey(owner) and owner ~= "coterie" and owner or nil)
+    created = true
+  end
+  -- Companion may refresh result/margin while ongoing — unlock for this write only.
+  local priorPhase = project.phase
+  project.phase = Projects.PHASE.POST_LAUNCH
+  local err = applyFields(project, fields)
+  if err ~= nil then
+    if created then
+      Projects.deleteProject(project.id)
+    else
+      project.phase = priorPhase
+    end
     return err
   end
-  Projects.recomputeDerived(project)
-  if Projects.computeAutoPhase(project) ~= Projects.PHASE.PRE_LAUNCH then
-    return "The launch roll needs every setup field filled and no result yet"
+  if cmd.stakeRows ~= nil then
+    err = applyStakeRows(project, cmd.stakeRows)
+    if err ~= nil then
+      if created then
+        Projects.deleteProject(project.id)
+      else
+        project.phase = priorPhase
+      end
+      return err
+    end
   end
-  local color = Projects.colorForCharKey(project.owner)
-  if color == nil then
-    return "The project owner is not seated"
+  project.companionSessionId = companionSessionId
+  if type(cmd.displaySources) == "table" and #cmd.displaySources > 0 then
+    local displayFor = {}
+    for i = 1, #cmd.displaySources do
+      local key = cmd.displaySources[i]
+      if type(key) == "string" and isSourceKey(key) then
+        displayFor[#displayFor + 1] = key
+      end
+    end
+    if #displayFor > 0 then
+      project.displayFor = displayFor
+    else
+      project.displayFor = Projects.computeDisplayFor(project)
+    end
+  else
+    project.displayFor = Projects.computeDisplayFor(project)
   end
-  local label = Projects.launchRollDisplay(project)
-  local started = RC.initiateRoll(color, {
-    rollType = C.RollType.LAUNCH,
-    initiator = "storyteller",
-    difficulty = math.floor(tonumber(project.launchRollDifficulty) or 0),
-    label = label == "" and "Launch Roll" or ("Roll " .. label),
-  })
-  if started ~= true then
-    return "Could not start the launch roll for " .. color .. " (another roll may be in progress)."
+  project.phase = Projects.PHASE.IN_PROGRESS
+  save(project)
+  return nil, { createdId = project.id, companionSessionId = companionSessionId }
+end
+
+OPS.removeFromCompanion = function(cmd)
+  local companionSessionId = type(cmd.companionSessionId) == "string" and cmd.companionSessionId
+    or (type(cmd.sessionId) == "string" and cmd.sessionId or nil)
+  if type(companionSessionId) ~= "string" or companionSessionId == "" then
+    return "Missing companionSessionId"
   end
-  -- The difficulty is already set, so open it for the player as picking a difficulty on the dashboard would.
-  RC.openRoll(color)
-  return nil
+  local project = Projects.getProjectByCompanionSessionId(companionSessionId)
+  if project == nil then
+    return nil, { removed = false, companionSessionId = companionSessionId }
+  end
+  Projects.deleteProject(project.id)
+  return nil, { removed = true, companionSessionId = companionSessionId, deletedId = project.id }
 end
 
 function M.snapshot()

@@ -56,6 +56,8 @@ export type ProjectDerived = {
 
 export type Project = {
   readonly id: string;
+  /** Companion Durable Object session id when this row is a sheet mirror. */
+  readonly companionSessionId: string | null;
   readonly owner: string;
   readonly phase: string;
   readonly goal: string;
@@ -137,6 +139,7 @@ const parseProject = (value: unknown): Project | null => {
   const d = isRecord(value.derived) ? value.derived : {};
   return {
     id: value.id,
+    companionSessionId: asString(value.companionSessionId) || null,
     owner: asString(value.owner),
     phase: asString(value.phase) || PHASE.setup,
     goal: asString(value.goal),

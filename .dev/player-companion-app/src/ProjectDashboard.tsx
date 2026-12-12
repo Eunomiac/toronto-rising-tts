@@ -623,9 +623,8 @@ function storytellerActionRank(row: LibrarySession): number {
 }
 
 function isCompletedProject(row: LibrarySession, presentDay?: ChroniclePresentDay | null): boolean {
-  return row.status === "finished" || (row.status === "open" && (
-    row.stage === "collected-pending" || (row.stage === "ongoing" && isProjectDue(row.draft, presentDay))
-  ));
+  // Legacy `collected-pending` was a TTS handoff wait (now lasting `ongoing`); treat due ongoing as complete.
+  return row.status === "finished" || (row.status === "open" && row.stage === "ongoing" && isProjectDue(row.draft, presentDay));
 }
 
 function cardPropsForProject(

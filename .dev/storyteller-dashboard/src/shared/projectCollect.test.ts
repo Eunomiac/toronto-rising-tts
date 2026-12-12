@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   emptyProjectCollectQueue,
+  normalizeCompanionCollectPayload,
   normalizeProjectCollectQueue,
   type CompanionCollectPayload,
 } from "./projectCollect.js";
 
-const sample = (): CompanionCollectPayload => ({
+const sample = (): Extract<CompanionCollectPayload, { action: "upsert" }> => ({
+  action: "upsert",
   sessionId: "launch-1",
   charKey: "aishe",
   label: "Spy Ring",
+  revision: "rev-1",
+  displaySources: ["aishe"],
   fields: {
     owner: "aishe",
     goal: "Spy Ring",
@@ -45,10 +49,23 @@ describe("projectCollect queue", () => {
     });
     expect(next.entries).toHaveLength(1);
     expect(next.entries[0]).toMatchObject({
+      action: "upsert",
       sessionId: "launch-1",
       label: "Spy Ring",
       companionAcked: true,
       fields: { launchRollResult: "win", increment: "weekly" },
+    });
+  });
+
+  it("normalizes remove notices", () => {
+    expect(normalizeCompanionCollectPayload({
+      action: "remove",
+      sessionId: "launch-1",
+      revision: "remove:1",
+    })).toEqual({
+      action: "remove",
+      sessionId: "launch-1",
+      revision: "remove:1",
     });
   });
 

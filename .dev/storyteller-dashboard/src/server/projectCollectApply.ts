@@ -5,6 +5,7 @@ type ApplyJson = {
   readonly ok?: boolean;
   readonly error?: string | null;
   readonly createdId?: string;
+  readonly removed?: boolean;
 };
 
 const luaJsonArg = (value: unknown): string => {
@@ -29,60 +30,65 @@ const parseApplyJson = (returnValue: unknown): ApplyJson | undefined => {
 };
 
 export type CollectApplyResult =
-  | { readonly ok: true; readonly createdId: string }
+  | { readonly ok: true; readonly createdId?: string; readonly removed?: boolean }
   | { readonly ok: false; readonly error: string };
 
 /**
- * Write one collected companion project onto the TTS sheet: create (with stakes) then begin.
+ * Mirror one Companion sheet-sync notice onto TTS: upsert (inProgress + stakes) or remove.
  */
 export async function applyCollectedProjectToTts(
   payload: CompanionCollectPayload,
 ): Promise<CollectApplyResult> {
-  if (!payload.fields.launchRollResult) {
-    return { ok: false, error: "Collected project is missing a Win or Critical Win result." };
-  }
-  const createCmd = {
-    op: "create",
-    fields: payload.fields,
-    stakeRows: payload.stakeRows,
-  };
-  const createResult = await dashboardTtsBridge.executeLua(
-    `return GlobalDashboardProjectsApply(${luaJsonArg(createCmd)})`,
-  );
-  if (createResult.error || createResult.timedOut) {
-    return {
-      ok: false,
-      error: createResult.error
-        || (createResult.timedOut ? "Tabletop Simulator did not answer in time." : "Create failed."),
-    };
-  }
-  const created = parseApplyJson(createResult.returnValue);
-  if (created?.ok === false) {
-    return { ok: false, error: created.error || "Create failed." };
-  }
-  const createdId = created?.createdId;
-  if (!createdId) {
-    return { ok: false, error: "Tabletop Simulator did not return a new project id." };
+  if (payload.action === "remove") {
+    const removeResult = await dashboardTtsBridge.executeLua(
+      `return GlobalDashboardProjectsApply(${luaJsonArg({
+        op: "removeFromCompanion",
+        companionSessionId: payload.sessionId,
+        sessionId: payload.sessionId,
+      })})`,
+    );
+    if (removeResult.error || removeResult.timedOut) {
+      return {
+        ok: false,
+        error: removeResult.error
+          || (removeResult.timedOut ? "Tabletop Simulator did not answer in time." : "Remove failed."),
+      };
+    }
+    const removed = parseApplyJson(removeResult.returnValue);
+    if (removed?.ok === false) {
+      return { ok: false, error: removed.error || "Remove failed." };
+    }
+    return { ok: true, removed: removed?.removed !== false };
   }
 
-  const beginResult = await dashboardTtsBridge.executeLua(
-    `return GlobalDashboardProjectsApply(${luaJsonArg({ op: "begin", id: createdId })})`,
+  if (!payload.fields.launchRollResult) {
+    return { ok: false, error: "Sheet sync project is missing a Win or Critical Win result." };
+  }
+  const upsertCmd = {
+    op: "upsertFromCompanion",
+    companionSessionId: payload.sessionId,
+    sessionId: payload.sessionId,
+    fields: payload.fields,
+    stakeRows: payload.stakeRows,
+    displaySources: payload.displaySources,
+  };
+  const upsertResult = await dashboardTtsBridge.executeLua(
+    `return GlobalDashboardProjectsApply(${luaJsonArg(upsertCmd)})`,
   );
-  if (beginResult.error || beginResult.timedOut) {
+  if (upsertResult.error || upsertResult.timedOut) {
     return {
       ok: false,
-      error: beginResult.error
-        || (beginResult.timedOut
-          ? "Project was created, but Begin timed out. Fix it on Page 5."
-          : "Begin failed after create."),
+      error: upsertResult.error
+        || (upsertResult.timedOut ? "Tabletop Simulator did not answer in time." : "Upsert failed."),
     };
   }
-  const begun = parseApplyJson(beginResult.returnValue);
-  if (begun?.ok === false) {
-    return {
-      ok: false,
-      error: begun.error || "Project was created, but Begin failed. Fix it on Page 5.",
-    };
+  const upserted = parseApplyJson(upsertResult.returnValue);
+  if (upserted?.ok === false) {
+    return { ok: false, error: upserted.error || "Upsert failed." };
+  }
+  const createdId = upserted?.createdId;
+  if (!createdId) {
+    return { ok: false, error: "Tabletop Simulator did not return a project id." };
   }
   return { ok: true, createdId };
 }

@@ -28,6 +28,8 @@ type Props = {
   /** Omitted for a new project — nothing reaches TTS until the first Save. */
   readonly project?: Project;
   readonly initial: ProjectDraft;
+  /** Companion is lasting SoT — Dashboard Page 5 is view-only. */
+  readonly readOnly?: boolean;
   readonly onSnapshot: (snapshot: ProjectsSnapshot) => void;
   readonly onClose: () => void;
 };
@@ -66,7 +68,14 @@ const NumberText = ({
   />
 );
 
-export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose }: Props): ReactElement => {
+export const ProjectEditor = ({
+  snapshot,
+  project,
+  initial,
+  readOnly = false,
+  onSnapshot,
+  onClose,
+}: Props): ReactElement => {
   const [draft, setDraftState] = useState(initial);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const draftRef = useRef(draft);
@@ -75,6 +84,7 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
   const chain = useRef<Promise<void>>(Promise.resolve());
 
   const setDraft = (next: ProjectDraft): void => {
+    if (readOnly) return;
     draftRef.current = next;
     setDraftState(next);
   };
@@ -97,6 +107,7 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
 
   /** Send changed fields and stake rows for a saved project; queued so blurs never overlap. */
   const commit = (): Promise<void> => {
+    if (readOnly) return Promise.resolve();
     const next = chain.current.then(async () => {
       const id = idRef.current;
       const base = baseRef.current;
@@ -220,12 +231,13 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
         <SelectInput
           value={row.source}
           options={sourceOptions}
+          disabled={readOnly}
           onChange={(source) => setRow(index, { source, name: "", focus: "", qty: 0 })}
         />
         <SelectInput
           value={row.name ? advKey(row.name, row.focus) : ""}
           options={advOptions}
-          disabled={row.source === ""}
+          disabled={readOnly || row.source === ""}
           onChange={(value) => {
             const adv = options.find((a) => advKey(a.name, a.focus) === value);
             setRow(index, adv ? { source: row.source, name: adv.name, focus: adv.focus, qty: Math.max(1, Math.min(row.qty, 5)) } : { source: row.source, name: "", focus: "", qty: 0 });
@@ -235,23 +247,30 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
           value={row.name ? String(row.qty) : ""}
           min={1}
           max={Math.max(1, capacity)}
-          disabled={!row.name}
+          disabled={readOnly || !row.name}
           onChange={(value) => setRow(index, { ...row, qty: Math.max(0, Math.floor(Number(value) || 0)) })}
         />
-        <button type="button" className="pc-proj-row-remove" title="Remove row" onClick={() => removeRow(index)}>×</button>
+        {readOnly ? null : (
+          <button type="button" className="pc-proj-row-remove" title="Remove row" onClick={() => removeRow(index)}>×</button>
+        )}
       </div>
     );
   };
 
   const derived = live?.derived;
   // The next setup step glows: the launch roll's missing fields, then the roll's result, then the stakes for Begin.
-  const missing = new Set(started ? [] : launchMissing(draft));
-  const resultMissing = !started && missing.size === 0 ? launchResultMissing(draft) : null;
-  const canLaunch = resultMissing !== null;
-  const needsStakes = !started && missing.size === 0 && resultMissing === null && derived !== undefined && !derived.beginEligible;
+  const missing = new Set(started || readOnly ? [] : launchMissing(draft));
+  const resultMissing = !readOnly && !started && missing.size === 0 ? launchResultMissing(draft) : null;
+  const canLaunch = !readOnly && resultMissing !== null;
+  const needsStakes = !readOnly && !started && missing.size === 0 && resultMissing === null && derived !== undefined && !derived.beginEligible;
   const glow = (field: DraftField): boolean => missing.has(field) || resultMissing === field;
-  const title = idRef.current ? "Edit Project" : "New Project";
-  const subtitle = live ? `${PHASE_LABELS[live.derived.autoPhase] ?? live.derived.autoPhase}${snapshot.presentDayText ? ` · Present day ${snapshot.presentDayText}` : ""}` : "Nothing is sent to TTS until you press Save.";
+  const title = readOnly ? "Project (read-only)" : (idRef.current ? "Edit Project" : "New Project");
+  const companionHint = project?.companionSessionId
+    ? `Companion session ${project.companionSessionId}`
+    : "Open the Player Companion Admin modal to edit.";
+  const subtitle = readOnly
+    ? `Edit on the Player Companion. ${companionHint}${snapshot.presentDayText ? ` · Present day ${snapshot.presentDayText}` : ""}`
+    : (live ? `${PHASE_LABELS[live.derived.autoPhase] ?? live.derived.autoPhase}${snapshot.presentDayText ? ` · Present day ${snapshot.presentDayText}` : ""}` : "Nothing is sent to TTS until you press Save.");
 
   return (
     <SheetModal
@@ -259,9 +278,10 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
       subtitle={subtitle}
       wide
       onClose={onClose}
-      onSubmit={save}
-      {...(idRef.current ? { onDelete: remove } : {})}
-      actions={(run) => (
+      submitLabel={readOnly ? "Close" : "Save"}
+      onSubmit={readOnly ? async () => { onClose(); } : save}
+      {...(!readOnly && idRef.current ? { onDelete: remove } : {})}
+      actions={readOnly ? undefined : ((run) => (
         <>
           <button
             type="button"
@@ -277,53 +297,59 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
           </button>
           <button type="button" disabled={phase !== PHASE.inProgress} onClick={() => run(runOp("complete"))}>Complete</button>
         </>
-      )}
+      ))}
     >
-      <div className="sheet-form-grid pc-proj-form" onBlur={commitOnBlur}>
+      <div className="sheet-form-grid pc-proj-form" onBlur={readOnly ? undefined : commitOnBlur}>
+        {readOnly ? (
+          <p className="sheet-field wide">
+            Projects are authored on the Player Companion. This Dashboard page only mirrors ongoing
+            sheet projects (including committed Advantage stakes for Page 3).
+          </p>
+        ) : null}
         <Field label="Owner" glow={glow("owner")}>
-          <SelectInput value={draft.owner} options={ownerOptions} onChange={(owner) => patch({ owner })} />
+          <SelectInput value={draft.owner} options={ownerOptions} disabled={readOnly} onChange={(owner) => patch({ owner })} />
         </Field>
         <Field label="Increment" glow={glow("increment")}>
-          <SelectInput value={draft.increment} options={incrementOptions} onChange={(increment) => patch({ increment })} />
+          <SelectInput value={draft.increment} options={incrementOptions} disabled={readOnly} onChange={(increment) => patch({ increment })} />
         </Field>
         <Field label="Goal" wide glow={glow("goal")}>
-          <TextInput value={draft.goal} onChange={(goal) => patch({ goal })} placeholder="Wrest control of the Distillery District…" />
+          <TextInput value={draft.goal} disabled={readOnly} onChange={(goal) => patch({ goal })} placeholder="Wrest control of the Distillery District…" />
         </Field>
         <Field label="Scope" hint={`0–${MAX_SCOPE}; fills Difficulty (Scope + 2) unless you changed it`} glow={glow("scope")}>
-          <NumberText value={draft.scope} min={0} max={MAX_SCOPE} onChange={(scope) => patch({ scope })} />
+          <NumberText value={draft.scope} min={0} max={MAX_SCOPE} disabled={readOnly} onChange={(scope) => patch({ scope })} />
         </Field>
         <Field label="Start date" glow={glow("startDate")}>
-          <TextInput type="date" value={draft.startDate} onChange={(startDate) => patch({ startDate })} />
+          <TextInput type="date" value={draft.startDate} disabled={readOnly} onChange={(startDate) => patch({ startDate })} />
         </Field>
         <Field label="Launch skill" glow={glow("launchRollSkill")}>
-          <TextInput value={draft.launchRollSkill} onChange={(launchRollSkill) => patch({ launchRollSkill })} />
+          <TextInput value={draft.launchRollSkill} disabled={readOnly} onChange={(launchRollSkill) => patch({ launchRollSkill })} />
         </Field>
         <Field label="Launch advantage" glow={glow("launchRollAdvantage")}>
-          <TextInput value={draft.launchRollAdvantage} onChange={(launchRollAdvantage) => patch({ launchRollAdvantage })} />
+          <TextInput value={draft.launchRollAdvantage} disabled={readOnly} onChange={(launchRollAdvantage) => patch({ launchRollAdvantage })} />
         </Field>
         <Field label="Difficulty" glow={glow("launchRollDifficulty")}>
-          <NumberText value={draft.launchRollDifficulty} min={0} onChange={(launchRollDifficulty) => patch({ launchRollDifficulty })} />
+          <NumberText value={draft.launchRollDifficulty} min={0} disabled={readOnly} onChange={(launchRollDifficulty) => patch({ launchRollDifficulty })} />
         </Field>
         <Field label="Contributors">
-          <NumberText value={draft.numContributors} min={1} onChange={(numContributors) => patch({ numContributors })} />
+          <NumberText value={draft.numContributors} min={1} disabled={readOnly} onChange={(numContributors) => patch({ numContributors })} />
         </Field>
-        <Field label="Result" glow={glow("launchRollResult")} {...(started ? { hint: "Locked once the project has begun" } : {})}>
+        <Field label="Result" glow={glow("launchRollResult")} {...(started || readOnly ? { hint: "Locked once the project has begun" } : {})}>
           <SelectInput
             value={draft.launchRollResult}
             options={RESULT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-            disabled={started}
+            disabled={started || readOnly}
             onChange={(launchRollResult) => patch({ launchRollResult })}
           />
         </Field>
         <Field label="Margin" glow={glow("launchRollMargin")}>
           <NumberText
             value={draft.launchRollMargin}
-            disabled={started || draft.launchRollResult !== "win"}
+            disabled={readOnly || started || draft.launchRollResult !== "win"}
             onChange={(launchRollMargin) => patch({ launchRollMargin })}
           />
         </Field>
         <Field label="Project die modifier" hint="Duration is 10 + modifier increments">
-          <NumberText value={draft.projectDieMod} onChange={(projectDieMod) => patch({ projectDieMod })} />
+          <NumberText value={draft.projectDieMod} disabled={readOnly} onChange={(projectDieMod) => patch({ projectDieMod })} />
         </Field>
 
         <div className={`sheet-field wide pc-proj-stakes-edit${needsStakes ? " glow" : ""}`}>
@@ -334,14 +360,16 @@ export const ProjectEditor = ({ snapshot, project, initial, onSnapshot, onClose 
               : ""}
           </span>
           {draft.stakeRows.map(stakeRow)}
-          <button
-            type="button"
-            className="pc-add-text"
-            disabled={draft.stakeRows.length >= STAKE_ROW_POOL}
-            onClick={() => patch({ stakeRows: [...draftRef.current.stakeRows, { source: draft.owner, name: "", focus: "", qty: 0 }] })}
-          >
-            + Stake row
-          </button>
+          {readOnly ? null : (
+            <button
+              type="button"
+              className="pc-add-text"
+              disabled={draft.stakeRows.length >= STAKE_ROW_POOL}
+              onClick={() => patch({ stakeRows: [...draftRef.current.stakeRows, { source: draft.owner, name: "", focus: "", qty: 0 }] })}
+            >
+              + Stake row
+            </button>
+          )}
         </div>
 
         {derived ? (

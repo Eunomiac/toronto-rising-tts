@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Companion lasting SoT — ongoing Projects on sheet Page 5 + stake dots
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Companion lasting SoT for Projects sheet mirror.”
+
+**How to verify:** Save & Play with the Storyteller Dashboard and Companion worker running (host socket connected). On the Companion, Lock & Begin a PC project that has committed Advantage stakes. That PC’s in-game sheet Page 5 should show the ongoing project, and Page 3 should show project stake dots on those Advantages. Complete or Abandon it on Companion Admin — after Dashboard sync, the Page 5 card and Page 3 stake dots should clear. An NPC project only revealed to a PC (no stake from them) must stay off their Page 5. Dashboard Page 5 should be view-only (no Create / Complete / Delete as the authority).
+
 #### 🟡 Character sheet pages stay locked while clickable
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38) and is related to TOR-774 (sheets clickable while locked).
