@@ -1922,16 +1922,24 @@ function GlobalDashboardComplicationsApply(params)
     local color = payload.color
     local rollId = payload.rollId
     local roomId = payload.roomId
-    local total = tonumber(payload.appliedDelta) or tonumber(payload.finalTotal)
-    if type(color) ~= "string" or type(rollId) ~= "string" or type(roomId) ~= "string" or not total then
+    if type(color) ~= "string" or type(rollId) ~= "string" or type(roomId) ~= "string" then
         return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
     end
     local Queue = require("core.complications_queue_apply")
     if Queue.finished(roomId) then return JSON.encode({ ok = true }) end
+    -- Companion Project Launch decks: apply spoken lines / helpers only (no roll capture).
     if payload.effectsOnly == true then
         local err, changed = Queue.apply(color, payload.queue, roomId)
         if changed then require("core.sync").player(color) end
         return JSON.encode({ ok = err == nil, error = err and tostring(err) or nil })
+    end
+    -- Prefer appliedDelta; fall back to finalTotal. Treat 0 as a real total (Lua `or` / `not` skip 0).
+    local total = tonumber(payload.appliedDelta)
+    if total == nil then
+        total = tonumber(payload.finalTotal)
+    end
+    if total == nil then
+        return JSON.encode({ ok = false, error = "Complications apply needs color, rollId, finalTotal, and roomId." })
     end
     local Rolls = require("core.complications_rolls")
     local target, err = Rolls.capture(color, rollId)

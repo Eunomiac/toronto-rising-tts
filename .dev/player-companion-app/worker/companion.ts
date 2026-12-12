@@ -125,6 +125,12 @@ export default {
       return json(await response.json(), response.status);
     }
 
+    if (url.pathname === "/api/projects/pending-broadcast" && request.method === "GET") {
+      if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch("https://registry/pending-broadcast");
+      return json(await response.json(), response.status);
+    }
+
     const ackCollected = url.pathname.match(/^\/api\/projects\/([^/]+)\/ack-collected$/);
     if (ackCollected && request.method === "POST") {
       if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
@@ -142,6 +148,21 @@ export default {
           body: JSON.stringify({
             sessionId: decodeURIComponent(ackCollected[1] ?? ""),
             revision,
+          }),
+        }),
+      );
+      return json(await response.json(), response.status);
+    }
+
+    const ackBroadcast = url.pathname.match(/^\/api\/projects\/([^/]+)\/ack-broadcast$/);
+    if (ackBroadcast && request.method === "POST") {
+      if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
+      const response = await registry(env).fetch(
+        new Request("https://registry/ack-broadcast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: decodeURIComponent(ackBroadcast[1] ?? ""),
           }),
         }),
       );
@@ -1306,11 +1327,15 @@ async function removeProjectQueueEffect(
   const updated = await writeRegistryPatch(env, sessionId, {
     draft: result.session.draft,
     finalizedDeckQueue: result.session.finalizedDeckQueue ?? { roomId: "", queue: [] },
+    ...(result.session.finalizedDeckQueue ? {} : { deckBroadcastAcked: undefined }),
   });
   if (!updated) return json({ error: "Failed to update" }, 500);
   // Clear empty queue
   if (!result.session.finalizedDeckQueue) {
-    await writeRegistryPatch(env, sessionId, { finalizedDeckQueue: undefined } as Partial<SessionRecord>);
+    await writeRegistryPatch(env, sessionId, {
+      finalizedDeckQueue: undefined,
+      deckBroadcastAcked: undefined,
+    } as Partial<SessionRecord>);
   }
   const fresh = await readRegistrySession(env, sessionId);
   return json({

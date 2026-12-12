@@ -57,6 +57,10 @@ import {
   syncPendingProjectCollects,
 } from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
+import {
+  acknowledgeProjectDeckBroadcast,
+  fetchPendingProjectDeckBroadcasts,
+} from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
 loadEnvFile();
@@ -774,6 +778,96 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not write collected projects to TTS.",
+      });
+    }
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/project-deck-broadcast") {
+    try {
+      const sessions = await fetchPendingProjectDeckBroadcasts();
+      sendJson(response, 200, { sessions });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not list pending Deck broadcasts.",
+      });
+    }
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/project-deck-broadcast/apply") {
+    try {
+      const body = (await readRequestJson(request)) as { sessionId?: string } | null;
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
+      if (!sessionId) {
+        sendJson(response, 400, { error: "sessionId is required." });
+        return;
+      }
+      const pending = (await fetchPendingProjectDeckBroadcasts())
+        .find((row) => row.sessionId === sessionId);
+      if (!pending) {
+        sendJson(response, 404, { error: "That project is not waiting for a Deck broadcast." });
+        return;
+      }
+      const finalTotal = typeof pending.finalTotal === "number" ? pending.finalTotal : 0;
+      const { payload, notices } = buildComplicationsApplyPayload(
+        {
+          target: {
+            color: pending.color,
+            rollId: pending.rollId,
+            rollType: pending.rollType,
+            playerLabel: pending.playerLabel,
+            margin: pending.margin,
+          },
+          finalTotal,
+          adjustedMargin: pending.margin + finalTotal,
+          effectsOnly: true,
+          queue: pending.queue as {
+            readonly postGame?: { readonly notice?: string };
+            [key: string]: unknown;
+          }[],
+        },
+        pending.roomId,
+      );
+      const payloadJson = JSON.stringify(payload);
+      let delimiter = "===";
+      while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
+      const script = `return GlobalDashboardComplicationsApply([${delimiter}[${payloadJson}]${delimiter}])`;
+      const result = await dashboardTtsBridge.executeLua(script);
+      let applied: { ok?: boolean; error?: string | null } | undefined;
+      if (typeof result.returnValue === "string") {
+        try {
+          applied = JSON.parse(result.returnValue) as { ok?: boolean; error?: string | null };
+        } catch {
+          applied = undefined;
+        }
+      } else if (result.returnValue && typeof result.returnValue === "object") {
+        applied = result.returnValue as { ok?: boolean; error?: string | null };
+      }
+      const appliedOk = applied?.ok;
+      const normalized = {
+        ...result,
+        notices,
+        returnValue: applied ?? result.returnValue,
+        ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
+      };
+      if (!result.error && !result.timedOut && appliedOk !== false) {
+        try {
+          await acknowledgeProjectDeckBroadcast(sessionId);
+        } catch (ackError: unknown) {
+          sendJson(response, 200, {
+            ...normalized,
+            warning: ackError instanceof Error
+              ? ackError.message
+              : "Broadcast reached Tabletop Simulator, but the companion still lists it.",
+          });
+          return;
+        }
+      }
+      sendJson(response, 200, normalized);
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not broadcast Deck results.",
       });
     }
     return;

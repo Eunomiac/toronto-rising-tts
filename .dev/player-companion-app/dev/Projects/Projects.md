@@ -284,6 +284,8 @@ When a project-embedded Deck of Complications ends:
 | ≥ 0 | Yes | **Critical Win** → skip Stake → Ongoing (or Complete if end date is due) |
 | ≥ 0 | No | **Stake** (required stake floored at 1) |
 
+The Deck of Complications is **Companion-only** (after a failed Project Launch elects to play there). There is no playable in-game tabletop deck. Spoken lines and table helpers stay on the ongoing project until the Storyteller clicks **Broadcast** on the Dashboard Rolls strip — Lock & Begin does not auto-apply them to TTS.
+
 ### 8. Abandoned Projects Section
 
 (Yet to be implemented. Mockup shows Abandoned with a distinct icon treatment.)

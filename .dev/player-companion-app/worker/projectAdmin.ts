@@ -92,6 +92,7 @@ export function stepBackStage(session: SessionRecord): {
         status: "open",
         deckRoomId: undefined,
         finalizedDeckQueue: undefined,
+        deckBroadcastAcked: undefined,
         awaitingDeckEffects: undefined,
         draft: draft
           ? {
@@ -124,6 +125,7 @@ export function stepBackStage(session: SessionRecord): {
         status: "open",
         deckRoomId: undefined,
         finalizedDeckQueue: undefined,
+        deckBroadcastAcked: undefined,
         awaitingDeckEffects: undefined,
         draft: draft
           ? {

@@ -21,6 +21,7 @@ import {
   finishSession,
   normalizeProjectStage,
   pendingCollectSessions,
+  pendingDeckBroadcastSessions,
   projectDashboardTitle,
   projectCommittedStake,
   projectContributorStake,
@@ -667,6 +668,54 @@ describe("sheet eligibility", () => {
 
     const finished: SessionRecord = { ...pc, status: "finished" };
     expect(isSheetEligibleOngoing(finished)).toBe(false);
+  });
+});
+
+describe("pending Deck broadcast", () => {
+  it("lists ongoing projects with an unacked Deck queue", () => {
+    const base: SessionRecord = {
+      id: "deck-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      subject: {
+        rollId: "deck-1", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: -2, result: "Fail",
+      },
+      draft: {
+        ...emptyProjectDraft("Broken Plan", "aishe"),
+        reviewLaunchOutcome: {
+          dice: [], pairedCrit: [], poolSize: 4, difficulty: 4, successes: 2, tens: 0,
+          margin: -2, label: "Fail", hasCriticalPair: false,
+        },
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: -1, createdAt: 1,
+      deckRoomId: "room-1",
+      finalizedDeckQueue: {
+        roomId: "room-1",
+        queue: [{ id: "e1", broadcastMsg: "Aishe gains Oblivion." }],
+      },
+    };
+    expect(pendingDeckBroadcastSessions([base])).toEqual([{
+      sessionId: "deck-1",
+      charKey: "aishe",
+      label: "Broken Plan",
+      roomId: "room-1",
+      color: "Pink",
+      rollId: "deck-1",
+      rollType: "project-launch",
+      playerLabel: "Aishe",
+      margin: -2,
+      finalTotal: -1,
+      queue: [{ id: "e1", broadcastMsg: "Aishe gains Oblivion." }],
+    }]);
+    expect(pendingDeckBroadcastSessions([{ ...base, deckBroadcastAcked: true }])).toEqual([]);
+    expect(pendingDeckBroadcastSessions([{ ...base, stage: "stake" }])).toEqual([]);
+    expect(pendingDeckBroadcastSessions([{
+      ...base,
+      finalizedDeckQueue: { roomId: "room-1", queue: [] },
+    }])).toEqual([]);
   });
 });
 

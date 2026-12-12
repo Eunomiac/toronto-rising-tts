@@ -207,6 +207,8 @@ export type SessionRecord = {
   visibilityByPc?: ProjectVisibilityMap;
   /** Last sheet-sync revision the Dashboard acknowledged (ops only; never deletes the row). */
   ttsMirrorRevision?: string;
+  /** Storyteller already clicked Broadcast for this project's Deck of Complications queue. */
+  deckBroadcastAcked?: boolean;
 };
 
 export type StorytellerNotice = {
@@ -892,6 +894,56 @@ export function wasSheetEligibleOngoing(
 ): boolean {
   if (!session) return false;
   return isSheetEligibleOngoing(normalizeSession(session), presentDay);
+}
+
+export type ProjectDeckBroadcastPending = {
+  sessionId: string;
+  charKey: SessionCharKey;
+  label: string;
+  roomId: string;
+  color: string;
+  rollId: string;
+  rollType: string;
+  playerLabel: string;
+  margin: number;
+  finalTotal: number | null;
+  queue: NonNullable<SessionRecord["finalizedDeckQueue"]>["queue"];
+};
+
+/** Ongoing Companion projects whose Deck of Complications queue still needs a Dashboard Broadcast click. */
+export function pendingDeckBroadcastSessions(
+  list: readonly SessionRecord[],
+): ProjectDeckBroadcastPending[] {
+  return list.flatMap((raw) => {
+    const session = normalizeSession(raw);
+    if (session.kind !== "project-launch") return [];
+    if (session.status !== "open") return [];
+    if (normalizeProjectStage(session.stage) !== "ongoing") return [];
+    if (session.deckBroadcastAcked === true) return [];
+    const finalized = session.finalizedDeckQueue;
+    if (!finalized || !Array.isArray(finalized.queue) || finalized.queue.length === 0) return [];
+    const roomId = typeof finalized.roomId === "string" && finalized.roomId
+      ? finalized.roomId
+      : session.deckRoomId || session.id;
+    const color = isCharacterKey(session.charKey)
+      ? CHARACTER_SEAT_COLOR[session.charKey]
+      : (session.subject.color || "Black");
+    const draft = session.draft;
+    const title = draft?.title?.trim() || draft?.goal?.trim() || session.subject.playerLabel || "Project";
+    return [{
+      sessionId: session.id,
+      charKey: session.charKey,
+      label: title,
+      roomId,
+      color,
+      rollId: session.subject.rollId || session.id,
+      rollType: session.subject.rollType || "project-launch",
+      playerLabel: session.subject.playerLabel || sessionOwnerLabel(session),
+      margin: Math.floor(session.subject.margin || 0),
+      finalTotal: session.finalTotal,
+      queue: finalized.queue,
+    }];
+  });
 }
 
 export function sumStake(rows: readonly ProjectStakeRow[]): number {

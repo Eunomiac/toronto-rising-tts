@@ -937,19 +937,14 @@ const useLocalPools = (rolls: RollsSlice | undefined, pending: number): {
   return { shown: rolls && withLocalPools(rolls, local), paint };
 };
 
-type FinishedDeck = {
+type PendingDeckBroadcast = {
   readonly sessionId: string;
-  readonly roomId: string;
   readonly charKey: string;
-  readonly subject: {
-    readonly playerLabel?: string;
-    readonly color?: string;
-    readonly rollId?: string;
-    readonly rollType?: string;
-    readonly margin?: number;
-    readonly result?: string;
-  };
+  readonly label: string;
+  readonly roomId: string;
+  readonly playerLabel?: string;
   readonly finalTotal: number | null;
+  readonly queue: readonly unknown[];
 };
 
 type OpenProjectLaunch = {
@@ -1082,55 +1077,37 @@ function CollectedProjects(): ReactElement | null {
   );
 }
 
-function FinishedDeckGames(): ReactElement | null {
-  const [rows, setRows] = useState<FinishedDeck[]>([]);
+function PendingProjectDeckBroadcasts(): ReactElement | null {
+  const [rows, setRows] = useState<PendingDeckBroadcast[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const load = () => {
-      void fetch("/api/complications/finished")
-        .then((response) => response.json())
-        .then((body: { sessions?: FinishedDeck[] }) => {
-          if (active) setRows(body.sessions ?? []);
-        })
-        .catch(() => undefined);
-    };
-    load();
-    const timer = window.setInterval(load, 4000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    void fetch("/api/project-deck-broadcast")
+      .then(async (response) => {
+        const body = (await response.json()) as { sessions?: PendingDeckBroadcast[]; error?: string };
+        if (!response.ok) throw new Error(body.error || "Could not list Deck broadcasts.");
+        setRows(body.sessions ?? []);
+        setError(null);
+      })
+      .catch((reason: unknown) => {
+        setRows([]);
+        setError(reason instanceof Error ? reason.message : "Could not list Deck broadcasts.");
+      });
   }, []);
 
-  const check = () => {
-    void fetch("/api/complications/check", { method: "POST" })
-      .then((response) => response.json())
-      .then((body: { sessions?: FinishedDeck[]; error?: string }) => {
-        if (body.error) window.alert(body.error);
-        else setRows(body.sessions ?? []);
-      })
-      .catch((error: unknown) => {
-        window.alert(error instanceof Error ? error.message : "Could not check for finished games.");
-      });
-    void fetch("/api/project-collect/sync", { method: "POST" }).catch(() => undefined);
-  };
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, 4000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
-  const apply = (row: FinishedDeck) => {
-    if (typeof row.finalTotal !== "number" || !row.subject.color || !row.subject.rollId) {
-      window.alert("That finished game is missing the roll it belongs to.");
-      return;
-    }
+  const broadcast = (row: PendingDeckBroadcast) => {
     setBusy(row.sessionId);
-    void fetch("/api/complications/apply", {
+    void fetch("/api/project-deck-broadcast/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        roomId: row.roomId,
-        color: row.subject.color,
-        rollId: row.subject.rollId,
-        finalTotal: row.finalTotal,
-      }),
+      body: JSON.stringify({ sessionId: row.sessionId }),
     })
       .then(async (response) => {
         const body = (await response.json()) as {
@@ -1154,28 +1131,38 @@ function FinishedDeckGames(): ReactElement | null {
           throw new Error(
             body.error
               || applied?.error
-              || (body.timedOut ? "Tabletop Simulator did not answer in time." : "Could not apply the total."),
+              || (body.timedOut
+                ? "Tabletop Simulator did not answer in time."
+                : "Could not broadcast Deck results."),
           );
         }
         if (body.notices?.length) window.alert(body.notices.join("\n\n"));
         if (body.warning) window.alert(body.warning);
         setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
       })
-      .catch((error: unknown) => {
-        window.alert(error instanceof Error ? error.message : "Could not apply the total.");
+      .catch((reason: unknown) => {
+        window.alert(reason instanceof Error ? reason.message : "Could not broadcast Deck results.");
       })
       .finally(() => setBusy(null));
   };
 
+  if (rows.length === 0 && !error) return null;
   return (
-    <div className="roll-finished-decks">
-      <button type="button" onClick={check}>Check for finished games</button>
+    <div className="roll-project-deck-broadcast">
+      <p className="lab-note">Deck of Complications ready to broadcast</p>
+      {error && <p className="lab-note">{error}</p>}
       {rows.map((row) => (
         <p key={row.sessionId}>
-          {row.subject.playerLabel || row.charKey} finished a deck
-          {typeof row.finalTotal === "number" ? ` (${row.finalTotal})` : ""}.{" "}
-          <button type="button" disabled={busy === row.sessionId} onClick={() => apply(row)}>
-            Apply
+          {row.playerLabel || row.charKey}: {row.label}
+          {row.queue.length === 1 ? " · 1 effect" : ` · ${row.queue.length} effects`}
+          {typeof row.finalTotal === "number" ? ` · total ${row.finalTotal}` : ""}.{" "}
+          <button
+            type="button"
+            className="lab-btn"
+            disabled={busy === row.sessionId}
+            onClick={() => broadcast(row)}
+          >
+            {busy === row.sessionId ? "Broadcasting…" : "Broadcast"}
           </button>
         </p>
       ))}
@@ -1330,7 +1317,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
     <div className="roll-cell">
       <OpenProjectLaunches />
       <CollectedProjects />
-      <FinishedDeckGames />
+      <PendingProjectDeckBroadcasts />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
         <PcRollRow

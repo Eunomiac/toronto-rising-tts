@@ -23,6 +23,7 @@ import {
   normalizeProjectStage,
   normalizeSession,
   pendingCollectSessions,
+  pendingDeckBroadcastSessions,
   removeSession,
   sessionOwnerLabel,
   stakeRequirementsMet,
@@ -139,6 +140,10 @@ export class SessionRegistryV2 implements DurableObject {
       return Response.json({ sessions: pendingCollectSessions(await this.read()) });
     }
 
+    if (request.method === "GET" && url.pathname === "/pending-broadcast") {
+      return Response.json({ sessions: pendingDeckBroadcastSessions(await this.read()) });
+    }
+
     if (request.method === "POST" && url.pathname === "/add") {
       const session = (await request.json()) as SessionRecord;
       const list = addSession(await this.read(), session);
@@ -250,6 +255,7 @@ export class SessionRegistryV2 implements DurableObject {
           adjustedMargin: body.adjustedMargin ?? null,
         });
         resolved.finalizedDeckQueue = { roomId: body.roomId, queue };
+        resolved.deckBroadcastAcked = false;
         if (
           resolved.draft
           && resolved.stage === "stake"
@@ -291,6 +297,7 @@ export class SessionRegistryV2 implements DurableObject {
         body.sessionNum ?? chronicle?.sessionNum);
       const list = updateSession(finishSession(updated, body.sessionId, body.finalTotal ?? null), body.sessionId, {
         finalizedDeckQueue: { roomId: body.roomId, queue },
+        deckBroadcastAcked: false,
       });
       await this.ctx.storage.put("sessions", list);
       const notice = finishedSessions(list).find((session) => session.sessionId === body.sessionId);
@@ -353,6 +360,22 @@ export class SessionRegistryV2 implements DurableObject {
           updateSession(before, sessionId, { ttsMirrorRevision: revision }),
         );
       }
+      return Response.json({ ok: true });
+    }
+
+    if (request.method === "POST" && url.pathname === "/ack-broadcast") {
+      const body = await request.json() as { sessionId?: string };
+      const sessionId = body.sessionId;
+      if (!sessionId) return Response.json({ error: "Missing session" }, { status: 400 });
+      const before = await this.read();
+      const session = before.find((row) => row.id === sessionId);
+      if (!session || session.kind !== "project-launch") {
+        return Response.json({ error: "Unknown project" }, { status: 404 });
+      }
+      await this.ctx.storage.put(
+        "sessions",
+        updateSession(before, sessionId, { deckBroadcastAcked: true }),
+      );
       return Response.json({ ok: true });
     }
 
