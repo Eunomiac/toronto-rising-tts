@@ -13,8 +13,8 @@ One pair of functions owns the full hide protocol and the matching restore path:
 | Concern | Hide (`O.hideObject`) | Restore (`O.restoreObject`) |
 | --- | --- | --- |
 | World Y | Park at `C.HIDDEN_OBJECT_WORLD_Y` (default: same X/Z) | Caller `opts.position` → `keepWorldPose` live pose → snapshot → stay put |
-| Lock | `setLock(true)` | `opts.locked` → snapshot → catalog default |
-| Interactable | `false` | `opts.interactable` → `C.LockedObjects` / `C.ClickableSeatControls` → snapshot → `true` |
+| Lock | `setLock(true)` | `opts.locked` → `C.ClickableSeatControls` / `C.LockedObjects` (`true`) → snapshot |
+| Interactable | `false` | `opts.interactable` → `C.ClickableSeatControls` / `C.LockedObjects` → snapshot → `true` |
 | Visibility (parked) | All viewer colors (PC seats + White/Grey/Black) | — |
 | Visibility (active) | — | Always `C.HiddenObjects[guid]` when catalogued; else snapshot / `{}` |
 | Tag | Add `HiddenObject` | Remove `HiddenObject` |
@@ -72,9 +72,9 @@ When `O.restoreObject` runs, each field resolves in this order (first win):
 
 1. **Caller `opts`** (`position`, `rotation`, `locked`, `interactable`)
 2. **`opts.keepWorldPose`** — if true, fill missing pose from the object’s live `getPosition` / `getRotation` (unhide after layout already placed it; do not replay the hide snapshot)
-3. **Catalogs** — `C.LockedObjects` forces `interactable = false` when no explicit opts. `C.ClickableSeatControls` restores click access for dice bags and signal candles, even if an older snapshot has it disabled. **`C.HiddenObjects[guid]` always wins for active visibility** when the GUID is catalogued
-4. **`gameState.hiddenObjects[guid]` snapshot** (`position` / `invisibleTo`)
-5. **Defaults** — `{}` (visible to all); interactable `true` unless locked catalog says otherwise
+3. **Catalogs** — `C.ClickableSeatControls` forces `locked = true` and `interactable = true` (sheets, bags, candles stay clickable but not pickable). `C.LockedObjects` forces `locked = true` and `interactable = false` when not clickable. Catalog lock/interactable win over a stale hide snapshot. **`C.HiddenObjects[guid]` always wins for active visibility** when the GUID is catalogued
+4. **`gameState.hiddenObjects[guid]` snapshot** (`position` / `invisibleTo` / `locked` when no catalog)
+5. **Defaults** — `{}` (visible to all); interactable `true` unless locked catalog says otherwise; lock left unchanged when neither catalog nor snapshot supplies it
 
 **Position** snapshot is omitted when the object is already parked at `C.HIDDEN_OBJECT_WORLD_Y` (never store −200 as restore Y). **Visibility** is always snapshotted on first hide (active `C.HiddenObjects` entry or `{}`) so restore has a fallback when the GUID is not catalogued.
 

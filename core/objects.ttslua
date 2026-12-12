@@ -231,12 +231,15 @@ local function applyLockedObjectsFromConstants(options)
             end
         end
     end
-    -- Clickable controls stay locked but must accept clicks (sheets, bags, candles, …).
+    -- Clickable controls stay physically locked but must accept clicks (sheets, bags, candles, …).
     if U.Type(clickableSeatControls) == "table" then
         for guid, on in pairs(clickableSeatControls) do
             if on == true and type(guid) == "string" and guid ~= "" then
                 local obj = getObjectFromGUID(guid)
                 if obj ~= nil then
+                    if obj.setLock ~= nil then
+                        obj.setLock(true)
+                    end
                     obj.interactable = true
                 end
             end
@@ -819,13 +822,20 @@ function O.restoreObject(obj, opts)
     end
 
     local locked = opts.locked
+    -- Catalog lock wins over a bad hide snapshot (unlocked page then hide → snap.locked=false).
+    if locked == nil and guid ~= nil and clickableSeatControls[guid] == true then
+        locked = true
+    end
+    if locked == nil and guid ~= nil and O.isLockedObjectGuid(guid) then
+        locked = true
+    end
     if locked == nil and type(snap) == "table" and type(snap.locked) == "boolean" then
         locked = snap.locked
     end
 
     local interactable = opts.interactable
     -- Clickable seat controls (sheets, bags, candles, …) must accept clicks when restored even
-    -- when they also appear in C.LockedObjects (lock keeps them from being picked up).
+    -- when they also appear in C.LockedObjects (setLock keeps them from being picked up).
     if interactable == nil and guid ~= nil and clickableSeatControls[guid] == true then
         interactable = true
     end

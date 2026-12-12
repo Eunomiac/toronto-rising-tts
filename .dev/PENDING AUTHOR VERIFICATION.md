@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Character sheet pages stay locked while clickable
+
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38) and is related to TOR-774 (sheets clickable while locked).
+
+**How to verify:** Save & Play. At the Brown seat, open several character sheet pages and try to pick them up — they should stay locked in place while the page-turn edge clicks still work. Turn pages away and back, then try to pick them up again. Spot-check one other seat the same way.
+
 #### 🟡 CSHEET display panel broadcast from seat stack
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38).

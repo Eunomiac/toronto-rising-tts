@@ -544,6 +544,7 @@ See also [NPC Object Overview](NPC%20Object%20Spawning%20%26%20Spotlighting/NPC%
 
 ## Character Sheets
 
+- [x] **Sheet pages stay locked while clickable:** Restore and startup now force `setLock(true)` for ClickableSeatControls / LockedObjects so pages cannot be picked up after page turns or a bad hide snapshot. relatedTo **TOR-774**. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.
 - [x] **Rewrite character sheets on Seat Players:** The stall after the session intro was the willpower step rewriting every page of every sheet. That rewrite now runs as part of onboarding step 4, Seat Players. The willpower refresh, including Daysleep Refresh, only updates a seat whose willpower actually changed. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.
 - [x] **Double-click a sheet to look closer:** A second left-click on the middle of an open sheet, within about half a second, uses that seat's sheet camera with the look-at height at -3. Distance stays 14. Pending Save & Play. _(TOR-823)_
 - [x] **Advantages can go to six dots:** Backgrounds, Merits, and Flaws can be rated up to six. The add-advantage dialog's Dots control goes to six and grows the row of circles, and a quick dot click on a five-dot advantage can add the sixth. A maximum set below five stays a real cap. Pending Save & Play. _(TOR-764)_
