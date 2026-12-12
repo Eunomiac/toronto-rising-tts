@@ -1,0 +1,138 @@
+--[[
+  Storyteller Dashboard — CSHEET display panel broadcast ops and seat snapshot fields.
+  Ops mutate playerData, apply object UI via core.csheet_display_panel, then Dash.apply
+  announces the seat (Sync.player).
+]]
+
+local M = {}
+
+local S = require("core.state")
+local DisplayPanel = require("core.csheet_display_panel")
+
+local function asOptionalText(raw)
+  if type(raw) ~= "string" then
+    return nil
+  end
+  if raw == "" then
+    return nil
+  end
+  return raw
+end
+
+local function newBroadcastId()
+  return tostring(os.time()) .. "-" .. tostring(math.random(100000, 999999))
+end
+
+local function copyBroadcasts(list)
+  local out = {}
+  if type(list) ~= "table" then
+    return out
+  end
+  for i = 1, #list do
+    local row = list[i]
+    if type(row) == "table" and type(row.id) == "string" and row.id ~= "" then
+      out[#out + 1] = {
+        id = row.id,
+        title = asOptionalText(row.title),
+        body = asOptionalText(row.body),
+      }
+    end
+  end
+  return out
+end
+
+M.ops = {}
+
+--- Show title/body on the player's CSHEET display panel.
+M.ops.displayPanelBroadcast = function(color, pid, cmd)
+  local title = asOptionalText(cmd.title)
+  local body = asOptionalText(cmd.body)
+  if title == nil and body == nil then
+    return "Title or body required"
+  end
+  if not DisplayPanel.hasBaseBack(color) then
+    return "No display panel object for " .. tostring(color)
+  end
+  S.setStateVal({
+    visible = true,
+    title = title,
+    body = body,
+  }, "playerData", pid, "displayPanel")
+  DisplayPanel.show(color, title, body)
+  return nil
+end
+
+--- Hide the player's CSHEET display panel.
+M.ops.displayPanelHide = function(color, pid, _cmd)
+  if not DisplayPanel.hasBaseBack(color) then
+    return "No display panel object for " .. tostring(color)
+  end
+  S.setStateVal({
+    visible = false,
+    title = nil,
+    body = nil,
+  }, "playerData", pid, "displayPanel")
+  DisplayPanel.hide(color)
+  return nil
+end
+
+--- Append a saved broadcast for this player.
+M.ops.displayPanelSave = function(_color, pid, cmd)
+  local title = asOptionalText(cmd.title)
+  local body = asOptionalText(cmd.body)
+  if title == nil and body == nil then
+    return "Title or body required"
+  end
+  local list = copyBroadcasts(S.getStateVal("playerData", pid, "displayBroadcasts"))
+  list[#list + 1] = {
+    id = newBroadcastId(),
+    title = title,
+    body = body,
+  }
+  S.setStateVal(list, "playerData", pid, "displayBroadcasts")
+  return nil
+end
+
+--- Remove a saved broadcast by id.
+M.ops.displayPanelDelete = function(_color, pid, cmd)
+  local id = type(cmd.id) == "string" and cmd.id or ""
+  if id == "" then
+    return "Missing broadcast id"
+  end
+  local list = copyBroadcasts(S.getStateVal("playerData", pid, "displayBroadcasts"))
+  local nextList = {}
+  local found = false
+  for i = 1, #list do
+    if list[i].id == id then
+      found = true
+    else
+      nextList[#nextList + 1] = list[i]
+    end
+  end
+  if not found then
+    return "Unknown broadcast id"
+  end
+  S.setStateVal(nextList, "playerData", pid, "displayBroadcasts")
+  return nil
+end
+
+--- Seat snapshot fields for the Dashboard composer.
+function M.snapshotFields(_color, pid, _stats)
+  local panel = S.getStateVal("playerData", pid, "displayPanel")
+  local displayPanel = {
+    visible = false,
+    title = nil,
+    body = nil,
+  }
+  if type(panel) == "table" then
+    displayPanel.visible = panel.visible == true
+    displayPanel.title = asOptionalText(panel.title)
+    displayPanel.body = asOptionalText(panel.body)
+  end
+  return {
+    displayPanel = displayPanel,
+    displayBroadcasts = copyBroadcasts(S.getStateVal("playerData", pid, "displayBroadcasts")),
+  }
+end
+
+return M

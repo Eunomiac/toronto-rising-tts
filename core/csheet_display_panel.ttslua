@@ -1,0 +1,89 @@
+--[[
+  Per-seat character-sheet display panel (object XmlUI on CSHEET_BASE_BACK_*).
+  gameState.playerData.<pid>.displayPanel is the intent; this module applies object UI only.
+]]
+
+local DisplayPanel = {}
+
+local G = require("lib.guids")
+local C = require("lib.constants")
+
+local PANEL_ID = "csheet_display_panel"
+
+--- @param color string
+--- @return Object|nil
+local function baseBackObject(color)
+  if type(color) ~= "string" or color == "" then
+    return nil
+  end
+  local roleKey = "CSHEET_BASE_BACK_" .. string.upper(color)
+  if G.GUIDS[roleKey] == nil then
+    return nil
+  end
+  local guid = G.requireGuidString(roleKey)
+  return getObjectFromGUID(guid)
+end
+
+--- @param color string
+--- @return boolean
+function DisplayPanel.hasBaseBack(color)
+  return baseBackObject(color) ~= nil
+end
+
+--- @param raw any
+--- @return string
+local function asText(raw)
+  if type(raw) ~= "string" then
+    return ""
+  end
+  return raw
+end
+
+--- Apply title/body attributes and show the panel on the seat's CSHEET_BASE_BACK object.
+--- Empty title or body deactivates that text element (per XmlUI ids in csheet_display_panel.xml).
+--- @param color string
+--- @param title string|nil
+--- @param body string|nil
+function DisplayPanel.show(color, title, body)
+  local obj = baseBackObject(color)
+  if obj == nil then
+    error("DisplayPanel.show: no CSHEET_BASE_BACK for " .. tostring(color), 2)
+  end
+  local titleText = asText(title)
+  local bodyText = asText(body)
+  local titleActive = titleText ~= "" and "true" or "false"
+  local bodyActive = bodyText ~= "" and "true" or "false"
+  local ui = obj.UI
+  ui.setAttributes("csheet_display_panel_title_main_red_1", { text = titleText, active = titleActive })
+  ui.setAttributes("csheet_display_panel_title_main_1", { text = titleText, active = titleActive })
+  ui.setAttributes("csheet_display_panel_body_main_red_1", { text = bodyText, active = bodyActive })
+  ui.setAttributes("csheet_display_panel_body_main_1", { text = bodyText, active = bodyActive })
+  ui.show(PANEL_ID)
+end
+
+--- Hide the display panel on the seat's CSHEET_BASE_BACK object.
+--- @param color string
+function DisplayPanel.hide(color)
+  local obj = baseBackObject(color)
+  if obj == nil then
+    error("DisplayPanel.hide: no CSHEET_BASE_BACK for " .. tostring(color), 2)
+  end
+  obj.UI.hide(PANEL_ID)
+end
+
+--- True when color is a PC seat that owns a display panel object.
+--- @param color string
+--- @return boolean
+function DisplayPanel.isPcSeatColor(color)
+  if type(color) ~= "string" then
+    return false
+  end
+  for i = 1, #C.PlayerColors do
+    if C.PlayerColors[i] == color then
+      return true
+    end
+  end
+  return false
+end
+
+return DisplayPanel

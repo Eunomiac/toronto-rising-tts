@@ -26,6 +26,7 @@ local EXTENSIONS = {
   SheetTraits,
   require("dashboard.pc_sheet_xp"),
   require("dashboard.pc_sheet_relationships"),
+  require("dashboard.pc_sheet_display_panel"),
 }
 
 local ATTRIBUTE_KEYS = {

@@ -1,0 +1,84 @@
+
+<Defaults>
+
+  <Panel class="csheet_display_panel_root"
+    active="false"
+    rectAlignment="MiddleCenter"
+    width="1000"
+    height="400"
+    scale="0.08 0.188 0.1"
+    position="-14 100 -130"
+    rotation="-70 0 0"
+    pivot="0.5 0.5"
+  />
+
+  <VerticalLayout class="csheet_display_panel"
+    ignoreLayout = "true"
+    rectAlignment = "MiddleCenter"
+    width = "100%"
+    height = "100%"
+    childAlignment = "UpperCenter"
+    childForceExpandHeight = "false"
+    spacing = "35"
+    padding = "50 50 50 50"
+    showAnimation = "FadeIn"
+    hideAnimation = "FadeOut"
+  />
+
+  <VerticalLayout class="csheet_display_panel_red"
+    animationDuration = "0.25"
+  />
+
+  <VerticalLayout class="csheet_display_panel_main"
+    animationDuration = "2"
+    showAnimationDelay = "1"
+  />
+
+  <Image class="csheet_display_panel_bg"
+    ignoreLayout = "true"
+    raycastTarget = "true"
+    onClick = "Global/HUD_CloseDisplayPanel"
+    rectAlignment = "MiddleCenter"
+    width = "1000"
+    height = "400"
+    position = "0 0 0"
+    pivot="0.5 0.5"
+  />
+
+  <Image class="csheet_display_panel_bg_main"
+    image = "bg_black" />
+
+  <Image class="csheet_display_panel_bg_red"
+    image = "bg_red" />
+
+  <Text class="csheet_display_panel_title"
+    active="false"
+    resizeTextForBestFit = "true"
+    color = "rgba(1, 0, 0, 1)"
+    fontSize = "48"
+    resizeTextMinSize="30"
+    resizeTextMaxSize="100"
+    horizontalOverflow = "Overflow"
+    fontStyle = "Bold"
+    minHeight = "70"
+  />
+
+  <Text class="csheet_display_panel_title_red"
+    color = "rgba(0, 0, 0, 1)"
+  />
+
+  <Text class="csheet_display_panel_body"
+    active="false"
+    resizeTextForBestFit = "true"
+    horizontalOverflow = "Wrap"
+    color = "rgba(1, 1, 1, 1)"
+    fontSize = "8"
+    resizeTextMinSize = "10"
+    resizeTextMaxSize = "50"
+  />
+
+  <Text class="csheet_display_panel_body_red"
+    color = "rgba(0, 0, 0, 1)"
+  />
+
+</Defaults>

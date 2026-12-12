@@ -1729,4 +1729,23 @@ function HUD_scatterModeControl_selectorClick(player, value, id)
     end
 end
 
+--- Object XmlUI on CSHEET_BASE_BACK_* (onClick = Global/HUD_CloseDisplayPanel).
+--- Clears playerData.displayPanel and hides the panel for the clicker's seat.
+function HUD_CloseDisplayPanel(player, _value, _id)
+    local playerID, seatColor = getPlayerIDAndColor(player)
+    local DisplayPanel = require("core.csheet_display_panel")
+    if type(seatColor) ~= "string" or not DisplayPanel.isPcSeatColor(seatColor) then
+        return
+    end
+    if type(playerID) == "string" and playerID ~= "" and playerID ~= C.StorytellerID then
+        S.setStateVal({
+            visible = false,
+            title = nil,
+            body = nil,
+        }, "playerData", playerID, "displayPanel")
+    end
+    DisplayPanel.hide(seatColor)
+    require("core.sync").player(seatColor)
+end
+
 return HUDP
