@@ -2161,9 +2161,9 @@
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_blackCaesar.webp",
           "name": "overlay_characterIntroImage_blackCaesar",
-          "sha1": "63CC85ED10B270F9015B129260927A79FDF5CBDD",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/15123547508856358295/63CC85ED10B270F9015B129260927A79FDF5CBDD/",
-          "size": 261486
+          "sha1": "5A09190D66E0E99C66BFFD7A75E1E5521FD6E84F",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/17187050188108917215/5A09190D66E0E99C66BFFD7A75E1E5521FD6E84F/",
+          "size": 252622
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_fomorach.webp",
@@ -2175,9 +2175,9 @@
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_lordLucien.webp",
           "name": "overlay_characterIntroImage_lordLucien",
-          "sha1": "833B5738CE6999221CA7B8BCDCA4BFE98F1B1DCC",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/15725387610446732119/833B5738CE6999221CA7B8BCDCA4BFE98F1B1DCC/",
-          "size": 290506
+          "sha1": "F5DCD75D6F00E32FE0FC28B349F4CC513EFA0F40",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/18014597731573736464/F5DCD75D6F00E32FE0FC28B349F4CC513EFA0F40/",
+          "size": 320832
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_rashid.webp",
@@ -2189,9 +2189,9 @@
         {
           "path": "HUD/Session Splash Overlays/overlay_sessionEndSplash_5.webp",
           "name": "overlay_sessionEndSplash_5",
-          "sha1": "F880C8D93F85F6B04733E34448A33C40E2997A0D",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/10280269472601344134/F880C8D93F85F6B04733E34448A33C40E2997A0D/",
-          "size": 381592
+          "sha1": "E64A03E9B36A22DFC3C93419B07C41851407297D",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15886338894410100464/E64A03E9B36A22DFC3C93419B07C41851407297D/",
+          "size": 351588
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_sessionNumber_5.webp",
@@ -7843,6 +7843,13 @@
           "size": 59258
         },
         {
+          "path": "NPC Art/Figurines/Named/npc_alexander.webp",
+          "name": "rollFigure_alexander",
+          "sha1": "978E4C1A2EAB56C8605E220653024E49BE4B10D2",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15473325917485627754/978E4C1A2EAB56C8605E220653024E49BE4B10D2/",
+          "size": 87688
+        },
+        {
           "path": "NPC Art/Figurines/Named/npc_alexandra.webp",
           "name": "rollFigure_alexandra",
           "sha1": "88F3D3B0C981A1B0C7446B893A5C9EDBC9BB537A",
@@ -8683,6 +8690,13 @@
           "size": 27436
         },
         {
+          "path": "NPC Art/Figurines/Named/npc_sangFroid.webp",
+          "name": "rollFigure_sangFroid",
+          "sha1": "8D4F358F7870C22FB29687C7D19A2F70958F8348",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/14508244173011202365/8D4F358F7870C22FB29687C7D19A2F70958F8348/",
+          "size": 81934
+        },
+        {
           "path": "NPC Art/Figurines/Named/npc_scarlett.webp",
           "name": "rollFigure_scarlett",
           "sha1": "10F8CA16331ACF65D6536A849629E4A3A5F71521",
@@ -8709,6 +8723,13 @@
           "sha1": "4942C651709EFC33A0DCF53F0B78D98AED4B5029",
           "url": "https://steamusercontent-a.akamaihd.net/ugc/10040285831003572633/4942C651709EFC33A0DCF53F0B78D98AED4B5029/",
           "size": 36068
+        },
+        {
+          "path": "NPC Art/Figurines/Named/npc_slit.webp",
+          "name": "rollFigure_slit",
+          "sha1": "3AA8EAC721407D6BEADE47F4A7B6A2ABB6923AD2",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11049404205867099319/3AA8EAC721407D6BEADE47F4A7B6A2ABB6923AD2/",
+          "size": 102272
         },
         {
           "path": "NPC Art/Figurines/Named/npc_sofiaMavridi.webp",
@@ -8849,6 +8870,13 @@
           "sha1": "0DA29022901C989E57691283EA0E8E0F1ABE98AF",
           "url": "https://steamusercontent-a.akamaihd.net/ugc/10283661391504254153/0DA29022901C989E57691283EA0E8E0F1ABE98AF/",
           "size": 67228
+        },
+        {
+          "path": "NPC Art/Figurines/Named/npc_vegaGold.webp",
+          "name": "rollFigure_vegaGold",
+          "sha1": "73A7D68B2D129F043AA8A0D7FCB25744640F121C",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/10463954169155327006/73A7D68B2D129F043AA8A0D7FCB25744640F121C/",
+          "size": 77846
         },
         {
           "path": "NPC Art/Figurines/Named/npc_victorVex_1900.webp",

@@ -720,7 +720,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "fieldHospital"
     },
-    splashText = "Paris teaches Lucien every elegance the Camarilla can offer—and every obligation. He moves through Gagnon’s court, changing alliances and mortal entanglements, Embracing Damien Abanda in 1915 as war closes around the city. In the end, he flees Europe with his childe in tow, breaking the chains of both sect and sire."
+    splashText = "Paris teaches Lucien every elegance the Camarilla can offer—and every obligation. He moves through Gagnon's court, changing alliances and mortal entanglements, Embracing Damien Abanda in 1915 as war closes around the city. In the end, he flees Europe with his childe in tow, breaking the chains of both sect and sire."
   },
   lucien7 = {
     key = "lucien7",
@@ -1019,7 +1019,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "ritualRoom"
     },
-    splashText = "Montreal becomes Lucien’s long crucible—the City of Black Miracles will be his redemption. Across churches, jazz clubs, winter streets, biker strongholds, industrial ruins, mortal crises, and the city's own black soul, he stands deep behind enemy lines to earn his place in the Camarilla by facing their most hated enemy."
+    splashText = "Montreal becomes Lucien's long crucible—the City of Black Miracles will be his redemption. Across churches, jazz clubs, winter streets, biker strongholds, industrial ruins, mortal crises, and the city's own black soul, he stands deep behind enemy lines to earn his place in the Camarilla by facing their most hated enemy."
   },
   lucien23 = {
     key = "lucien23",
@@ -1089,7 +1089,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "horseDrawnTraffic"
     },
-    splashText = "Before immortality, Aishe grows from a wealthy merchant’s daughter into the true steward of the indebted Strandza household. Across Brașov’s salons, markets, churches, kitchens, and winter roads, she raises three children, contains Andrei’s scandals, and learns how little security wealth affords a woman whose life is treated as an asset. By 1833, even departure promises another kind of confinement."
+    splashText = "Before immortality, Aishe grows from a wealthy merchant's daughter into the true steward of the indebted Strandza household. Across Brașov's salons, markets, churches, kitchens, and winter roads, she raises three children, contains Andrei's scandals, and learns how little security wealth affords a woman whose life is treated as an asset. By 1833, even departure promises another kind of confinement."
   },
   aishe7 = {
     key = "aishe7",
@@ -1175,7 +1175,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "horseDrawnTraffic"
     },
-    splashText = "Abandoned but unbroken, Aishe crosses Reconstruction New Orleans as reader, confidence artist, wanderer, and reluctant Anarch. A deck of stolen playing cards guides her back toward the city and into Prince Doran’s hopeful court, where recognition demands a terrible price. Over the decades, she turns visions into influence and fashions herself into the oracle the Camarilla cannot afford to dismiss."
+    splashText = "Abandoned but unbroken, Aishe crosses Reconstruction New Orleans as reader, confidence artist, wanderer, and reluctant Anarch. A deck of stolen playing cards guides her back toward the city and into Prince Doran's hopeful court, where recognition demands a terrible price. Over the decades, she turns visions into influence and fashions herself into the oracle the Camarilla cannot afford to dismiss."
   },
   aishe18 = {
     key = "aishe18",
@@ -1217,7 +1217,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "waterside"
     },
-    splashText = "Aishe enters the twentieth century as one of Doran’s most polished and useful courtiers. Her salon receives anxious elites while war, influenza, Prohibition, jazz, organized crime, and the Mississippi flood transform the city beyond its doors. Every catastrophe brings clients, rivals, moral compromises, and visions no one wishes to hear—deepening both her dominion and her responsibility for what she foresees."
+    splashText = "Aishe enters the twentieth century as one of Doran's most polished and useful courtiers. Her salon receives anxious elites while war, influenza, Prohibition, jazz, organized crime, and the Mississippi flood transform the city beyond its doors. Every catastrophe brings clients, rivals, moral compromises, and visions no one wishes to hear—deepening both her dominion and her responsibility for what she foresees."
   },
   aishe22 = {
     key = "aishe22",
@@ -1259,7 +1259,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "quietIndoor"
     },
-    splashText = "Depression, global war, and uneasy prosperity test everything Aishe has built beneath Doran’s protection. She reads for rulers, workers, soldiers, mourners, and visiting Kindred while New Orleans changes around them, preserving her influence through fear and upheaval. In 1955, Doran’s Final Death ends the dream at the heart of his court, and Marcel Guilbeau inherits its hollow remains."
+    splashText = "Depression, global war, and uneasy prosperity test everything Aishe has built beneath Doran's protection. She reads for rulers, workers, soldiers, mourners, and visiting Kindred while New Orleans changes around them, preserving her influence through fear and upheaval. In 1955, Doran's Final Death ends the dream at the heart of his court, and Marcel Guilbeau inherits its hollow remains."
   },
   aishe26 = {
     key = "aishe26",
@@ -1298,7 +1298,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "softIndoor"
     },
-    splashText = "Under Marcel’s empty rule, Aishe withdraws from courtly ambition without surrendering her place in the city. Her neighborhood fortune shop becomes the human center of her nights, carrying her through civil-rights struggle, feminism, queer liberation, antiwar protest, occult fashion, and disco. Among ordinary women seeking truths they can use, an immortal oracle begins to recover the conscience power once cost her."
+    splashText = "Under Marcel's empty rule, Aishe withdraws from courtly ambition without surrendering her place in the city. Her neighborhood fortune shop becomes the human center of her nights, carrying her through civil-rights struggle, feminism, queer liberation, antiwar protest, occult fashion, and disco. Among ordinary women seeking truths they can use, an immortal oracle begins to recover the conscience power once cost her."
   },
   aishe28 = {
     key = "aishe28",
@@ -1339,7 +1339,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "quietIndoor"
     },
-    splashText = "Aishe’s final New Orleans years unfold between Marcel’s stagnant court and a changing city of occult tourism, political reinvestment, aggressive policing, AIDS-era grief, and restless nightlife. Decades of clients and memories accumulate in her shop until Aveline returns in 1997 with a warning, a prophecy, and a mistaken postcard. Their second meeting sends Aishe north toward an uncertain inheritance."
+    splashText = "Aishe's final New Orleans years unfold between Marcel's stagnant court and a changing city of occult tourism, political reinvestment, aggressive policing, AIDS-era grief, and restless nightlife. Decades of clients and memories accumulate in her shop until Aveline returns in 1997 with a warning, a prophecy, and a mistaken postcard. Their second meeting sends Aishe north toward an uncertain inheritance."
   },
   aishe30 = {
     key = "aishe30",
@@ -1462,7 +1462,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "ritualRoom"
     },
-    splashText = "In St. Augustine, Black Caesar’s mortal resistance ends at the scaffold—and Jervais de la Croix offers an immortality more binding than execution. Concealed behind a staged death, Caesar learns Hunger, blood sorcery, espionage, and the uses of being underestimated. Across forts, marshes, missions, taverns, and maroon refuges, the escaped slave becomes his sire’s hidden instrument."
+    splashText = "In St. Augustine, Black Caesar's mortal resistance ends at the scaffold—and Jervais de la Croix offers an immortality more binding than execution. Concealed behind a staged death, Caesar learns Hunger, blood sorcery, espionage, and the uses of being underestimated. Across forts, marshes, missions, taverns, and maroon refuges, the escaped slave becomes his sire's hidden instrument."
   },
   blackCaesar9 = {
     key = "blackCaesar9",
@@ -1501,7 +1501,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "horseDrawnTraffic"
     },
-    splashText = "Vienna reveals the true architecture of Caesar’s new captivity. Beneath Enlightenment elegance, the Tremere Pyramid rules through stone vaults, ritual chambers, sealed orders, and servants who know their place. Among magisters, scribes, revenants, and foreign envoys, Caesar reports, studies, and obeys—discovering that House Goratrix can make a prison of immortality more complete than any ship’s hold."
+    splashText = "Vienna reveals the true architecture of Caesar's new captivity. Beneath Enlightenment elegance, the Tremere Pyramid rules through stone vaults, ritual chambers, sealed orders, and servants who know their place. Among magisters, scribes, revenants, and foreign envoys, Caesar reports, studies, and obeys—discovering that House Goratrix can make a prison of immortality more complete than any ship's hold."
   },
   blackCaesar10 = {
     key = "blackCaesar10",
@@ -1527,7 +1527,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "waterside"
     },
-    splashText = "For more than three decades, Caesar carries Jervais’s will across the world’s oceans. Sailors whisper his mortal legend while he raids ships, transports captives and relics, gathers intelligence, and hides Tremere atrocities beneath the familiar terror of piracy. Storms, mutiny, imperial harbors, and moments of remorse mark the long voyage east, until his orders carry him toward New South Wales."
+    splashText = "For more than three decades, Caesar carries Jervais's will across the world's oceans. Sailors whisper his mortal legend while he raids ships, transports captives and relics, gathers intelligence, and hides Tremere atrocities beneath the familiar terror of piracy. Storms, mutiny, imperial harbors, and moments of remorse mark the long voyage east, until his orders carry him toward New South Wales."
   },
   blackCaesar13 = {
     key = "blackCaesar13",
@@ -1619,7 +1619,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "marketCrowd"
     },
-    splashText = "Caesar arrives in Port-au-Prince amid revolution and remains as Haiti fights to define its freedom. From wartime alliances he builds House High Saturday, studying with houngans, mambos, the Samedi, revenants, and the Lwa until ritual becomes community as well as power. For fifty years he balances Haitian obligations against Jervais’s commands, living two unlives that cannot forever remain reconciled."
+    splashText = "Caesar arrives in Port-au-Prince amid revolution and remains as Haiti fights to define its freedom. From wartime alliances he builds House High Saturday, studying with houngans, mambos, the Samedi, revenants, and the Lwa until ritual becomes community as well as power. For fifty years he balances Haitian obligations against Jervais's commands, living two unlives that cannot forever remain reconciled."
   },
   blackCaesar19 = {
     key = "blackCaesar19",
@@ -1704,7 +1704,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "church"
     },
-    splashText = "Caesar returns to Reconstruction St. Augustine determined to turn mobility, knowledge, and old violence into durable power. He builds respectable businesses, shipping connections, a household, and covert networks among freedpeople and the city’s competing institutions, even as House Goratrix names him Magister. The promises of the postwar South remain perilous, and by 1880 his ambitions draw him onward to New Orleans."
+    splashText = "Caesar returns to Reconstruction St. Augustine determined to turn mobility, knowledge, and old violence into durable power. He builds respectable businesses, shipping connections, a household, and covert networks among freedpeople and the city's competing institutions, even as House Goratrix names him Magister. The promises of the postwar South remain perilous, and by 1880 his ambitions draw him onward to New Orleans."
   },
   blackCaesar22 = {
     key = "blackCaesar22",
@@ -1788,7 +1788,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "horseDrawnTraffic"
     },
-    splashText = "Fin-de-siècle Vienna draws Caesar back into the Pyramid’s center, where imperial confidence conceals anxious modernity and absolute occult hierarchy. He works through laboratories, archives, salons, railway stations, and servant corridors, gathering intelligence while enduring the exclusions of those who depend upon his expertise. Altered records, foreign envoys, and hidden infiltrators deepen his distrust as obedience curdles toward eventual rebellion."
+    splashText = "Fin-de-siècle Vienna draws Caesar back into the Pyramid's center, where imperial confidence conceals anxious modernity and absolute occult hierarchy. He works through laboratories, archives, salons, railway stations, and servant corridors, gathering intelligence while enduring the exclusions of those who depend upon his expertise. Altered records, foreign envoys, and hidden infiltrators deepen his distrust as obedience curdles toward eventual rebellion."
   },
   blackCaesar27 = {
     key = "blackCaesar27",
@@ -1830,7 +1830,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "eerieForest"
     },
-    splashText = "Milwaukee gives Caesar allies as well as orders. Amid factories, rail yards, lakefront docks, immigrant neighborhoods, influenza wards, speakeasies, and Lupine-haunted outskirts, he serves the city’s Tremere and earns the trust of Prince Terence Merik, Regent Carna, and Apprentice Mortius. Saving Mortius wins a Life Boon—an old debt that will one night offer Caesar a path back from damnation."
+    splashText = "Milwaukee gives Caesar allies as well as orders. Amid factories, rail yards, lakefront docks, immigrant neighborhoods, influenza wards, speakeasies, and Lupine-haunted outskirts, he serves the city's Tremere and earns the trust of Prince Terence Merik, Regent Carna, and Apprentice Mortius. Saving Mortius wins a Life Boon—an old debt that will one night offer Caesar a path back from damnation."
   },
   blackCaesar28 = {
     key = "blackCaesar28",
@@ -1914,7 +1914,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "laboratory"
     },
-    splashText = "Montreal becomes Caesar’s stronghold within the Sabbat and House Goratrix. Across six decades of war, industrial change, revolution, separatist crisis, biker power, occult research, and brutal pack politics, he rises from infiltrator to commander while the Lwa fall silent. In 1998, a purge begun far away reaches across the blood to destroy the antitribu—and leaves Caesar searching for another way to survive."
+    splashText = "Montreal becomes Caesar's stronghold within the Sabbat and House Goratrix. Across six decades of war, industrial change, revolution, separatist crisis, biker power, occult research, and brutal pack politics, he rises from infiltrator to commander while the Lwa fall silent. In 1998, a purge begun far away reaches across the blood to destroy the antitribu—and leaves Caesar searching for another way to survive."
   },
   blackCaesar37 = {
     key = "blackCaesar37",
@@ -1953,7 +1953,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "waterside"
     },
-    splashText = "After the purge, Caesar returns to Milwaukee with enemies behind him and Mortius’s Life Boon in hand. Four years of interviews, blood tests, forged records, favors, threats, and carefully edited testimony transform a Sabbat war leader into a supposed Camarilla double agent. Beneath late-century bureaucracy and surveillance, he constructs a future credible enough to carry him onward to Toronto."
+    splashText = "After the purge, Caesar returns to Milwaukee with enemies behind him and Mortius's Life Boon in hand. Four years of interviews, blood tests, forged records, favors, threats, and carefully edited testimony transform a Sabbat war leader into a supposed Camarilla double agent. Beneath late-century bureaucracy and surveillance, he constructs a future credible enough to carry him onward to Toronto."
   },
   fomorach1 = {
     key = "fomorach1",
@@ -1997,7 +1997,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "frontierSettlement"
     },
-    splashText = "Before the curse, Fomórach is a tall, hard-built Belfast boy among too many siblings and too few opportunities. Family labor, Catholic faith, sectarian pressure, recruiters’ promises, and a dangerous Atlantic crossing carry him from familiar streets into colonial indenture. By seventeen, hunger, exploitation, resistance, and flight have drawn him beyond every protection he knew—and into Drake’s waiting shadow."
+    splashText = "Before the curse, Fomórach is a tall, hard-built Belfast boy among too many siblings and too few opportunities. Family labor, Catholic faith, sectarian pressure, recruiters' promises, and a dangerous Atlantic crossing carry him from familiar streets into colonial indenture. By seventeen, hunger, exploitation, resistance, and flight have drawn him beyond every protection he knew—and into Drake's waiting shadow."
   },
   fomorach5 = {
     key = "fomorach5",
@@ -2039,7 +2039,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "eerieForest"
     },
-    splashText = "On a failing frontier, Fomórach learns to survive scarcity before immortality makes hunger eternal. Indentured among suspicious Puritans, he becomes Drake’s overlooked informant, then his ghoul, enduring winter, ration conflict, isolation, and the threat of Lupines. In 1786, Drake preserves his endangered bloodline through the Embrace, and a sturdy Irish boy awakens bearing the monstrous curse of Wendigo."
+    splashText = "On a failing frontier, Fomórach learns to survive scarcity before immortality makes hunger eternal. Indentured among suspicious Puritans, he becomes Drake's overlooked informant, then his ghoul, enduring winter, ration conflict, isolation, and the threat of Lupines. In 1786, Drake preserves his endangered bloodline through the Embrace, and a sturdy Irish boy awakens bearing the monstrous curse of Wendigo."
   },
   fomorach8 = {
     key = "fomorach8",
@@ -2084,7 +2084,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "sewers"
     },
-    splashText = "Fomórach arrives as York is being carved from forest and shoreline, then watches the garrison settlement become Toronto. War, bombardment, rebuilding, trade, rebellion, and Maximillian Steele’s Iron Praxis reshape the streets above while he and Drake map cellars, tunnels, secrets, and escape routes below. Decades of surveillance and service turn apprenticeship into mastery, until Fomórach finally earns the right to leave his sire’s side."
+    splashText = "Fomórach arrives as York is being carved from forest and shoreline, then watches the garrison settlement become Toronto. War, bombardment, rebuilding, trade, rebellion, and Maximillian Steele's Iron Praxis reshape the streets above while he and Drake map cellars, tunnels, secrets, and escape routes below. Decades of surveillance and service turn apprenticeship into mastery, until Fomórach finally earns the right to leave his sire's side."
   },
   fomorach15 = {
     key = "fomorach15",
@@ -2126,7 +2126,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "softIndoor"
     },
-    splashText = "Fomórach returns to Belfast amid famine and dispossession, only to find his ancestral home destroyed and his family’s fate written in absence. His grief becomes a bloody passage to London, where wealth and misery share gaslit streets and an older Kindred court answers violence with judgment. Drake spends hard-won influence to save him, and Fomórach returns to Toronto staked inside a coffin."
+    splashText = "Fomórach returns to Belfast amid famine and dispossession, only to find his ancestral home destroyed and his family's fate written in absence. His grief becomes a bloody passage to London, where wealth and misery share gaslit streets and an older Kindred court answers violence with judgment. Drake spends hard-won influence to save him, and Fomórach returns to Toronto staked inside a coffin."
   },
   fomorach22 = {
     key = "fomorach22",
@@ -2162,7 +2162,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "industry"
     },
-    splashText = "Back beneath Toronto, Fomórach begins a century of penance, service, and patient mastery. Railways, sewers, fires, electric grids, streetcar tunnels, bootlegging routes, wartime infrastructure, and new communications accumulate into an undercity only he fully understands. Through disasters, Sabbat pressure, Drake’s missions, and a changing mortal population, punishment becomes purpose—and trust is slowly restored."
+    splashText = "Back beneath Toronto, Fomórach begins a century of penance, service, and patient mastery. Railways, sewers, fires, electric grids, streetcar tunnels, bootlegging routes, wartime infrastructure, and new communications accumulate into an undercity only he fully understands. Through disasters, Sabbat pressure, Drake's missions, and a changing mortal population, punishment becomes purpose—and trust is slowly restored."
   },
   fomorach23 = {
     key = "fomorach23",
@@ -2288,7 +2288,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "office"
     },
-    splashText = "Fomórach returns to Toronto with Lucien and settles the boon that carried them across a continent. As subway excavations become service tunnels and telecommunications turn Drake’s undercity into an intelligence network, he evolves from visible enforcer into covert broker of secrets. Workers, runaways, police, engineers, hackers, ghouls, and rival sects pass through his hidden domain while succession draws steadily nearer."
+    splashText = "Fomórach returns to Toronto with Lucien and settles the boon that carried them across a continent. As subway excavations become service tunnels and telecommunications turn Drake's undercity into an intelligence network, he evolves from visible enforcer into covert broker of secrets. Workers, runaways, police, engineers, hackers, ghouls, and rival sects pass through his hidden domain while succession draws steadily nearer."
   },
   rashid1 = {
     key = "rashid1",
@@ -2330,7 +2330,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "marketCrowd"
     },
-    splashText = "Mortal Rashid grows with Diriyah as an oasis settlement becomes the heart of a rising state. Family duty, Sufi devotion, Wahhabi reform, scholarship, trade, diplomacy, and war teach him to weigh conviction against coexistence while power narrows the space between them. His intelligence attracts Laleh’s hidden notice, and each compromise makes him more valuable to the Web of Knives."
+    splashText = "Mortal Rashid grows with Diriyah as an oasis settlement becomes the heart of a rising state. Family duty, Sufi devotion, Wahhabi reform, scholarship, trade, diplomacy, and war teach him to weigh conviction against coexistence while power narrows the space between them. His intelligence attracts Laleh's hidden notice, and each compromise makes him more valuable to the Web of Knives."
   },
   rashid4 = {
     key = "rashid4",
@@ -2372,7 +2372,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "library"
     },
-    splashText = "Laleh’s Embrace brings Rashid into the Warrior Caste and turns political service into immortal espionage. He learns coded messages, infiltration, interrogation, feeding, and clan judgment while Diriyah fortifies itself against the advancing Ottoman campaign. Secret orders collide with mortal loyalties, and Rashid’s growing certainty prepares the mistake that will destroy a prince, devastate a city, and haunt his philosophy for centuries."
+    splashText = "Laleh's Embrace brings Rashid into the Warrior Caste and turns political service into immortal espionage. He learns coded messages, infiltration, interrogation, feeding, and clan judgment while Diriyah fortifies itself against the advancing Ottoman campaign. Secret orders collide with mortal loyalties, and Rashid's growing certainty prepares the mistake that will destroy a prince, devastate a city, and haunt his philosophy for centuries."
   },
   rashid6 = {
     key = "rashid6",
@@ -2456,7 +2456,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "weaponsTraining"
     },
-    splashText = "At Alamut, Rashid submits his catastrophe to the judgment of the Banu Haqim. Two decades among libraries, training yards, ritual chambers, judges, warriors, sorcerers, servants, and prisoners turn punishment into scholarship and doubt into doctrine. He studies clan law, Michael’s Dream, and the shadow of Ur-Shulgi until dependence on the mountain becomes intolerable, and in 1839 he departs in search of another path."
+    splashText = "At Alamut, Rashid submits his catastrophe to the judgment of the Banu Haqim. Two decades among libraries, training yards, ritual chambers, judges, warriors, sorcerers, servants, and prisoners turn punishment into scholarship and doubt into doctrine. He studies clan law, Michael's Dream, and the shadow of Ur-Shulgi until dependence on the mountain becomes intolerable, and in 1839 he departs in search of another path."
   },
   rashid9 = {
     key = "rashid9",
@@ -2495,7 +2495,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "indoorMarket"
     },
-    splashText = "Constantinople gives Rashid a partner in Sofia and a cause in the Nephilim. Across Bosphorus salons, bazaars, ministries, manuscript shops, telegraph offices, and the ruins of Michael’s Dream, they build a library and test whether Kindred governance can permit coexistence. Half a century of reform, censorship, fire, diplomacy, and occult inquiry deepens their bond—and eventually sends Rashid back to Alamut for forbidden answers."
+    splashText = "Constantinople gives Rashid a partner in Sofia and a cause in the Nephilim. Across Bosphorus salons, bazaars, ministries, manuscript shops, telegraph offices, and the ruins of Michael's Dream, they build a library and test whether Kindred governance can permit coexistence. Half a century of reform, censorship, fire, diplomacy, and occult inquiry deepens their bond—and eventually sends Rashid back to Alamut for forbidden answers."
   },
   rashid12 = {
     key = "rashid12",
@@ -2535,7 +2535,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "weaponsTraining"
     },
-    splashText = "Rashid returns to Alamut because Sofia’s blood may hold memories that ordinary archives cannot reach. Beneath the mountain’s guarded hierarchy, he submits to ritual training, rival scrutiny, secret bargains, and the institution he once rejected. By mastering the sorcery of ancestral memory, Rashid acquires the means to seek Michael’s lost reflection—and draws closer to the truth concealed within Ur-Shulgi’s ring."
+    splashText = "Rashid returns to Alamut because Sofia's blood may hold memories that ordinary archives cannot reach. Beneath the mountain's guarded hierarchy, he submits to ritual training, rival scrutiny, secret bargains, and the institution he once rejected. By mastering the sorcery of ancestral memory, Rashid acquires the means to seek Michael's lost reflection—and draws closer to the truth concealed within Ur-Shulgi's ring."
   },
   rashid13 = {
     key = "rashid13",
@@ -2580,7 +2580,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "militaryOccupation"
     },
-    splashText = "Back in Constantinople, Rashid and Sofia open the blood’s memory and make contact with Michael’s impossible radiance. Prophecy reveals the truth of Ur-Shulgi and brands Rashid’s ring into his hand while revolution, war, refugees, and occupation consume the empire outside. Their research survives the collapsing world, but Laleh’s disappearance turns revelation into a search that will last three decades."
+    splashText = "Back in Constantinople, Rashid and Sofia open the blood's memory and make contact with Michael's impossible radiance. Prophecy reveals the truth of Ur-Shulgi and brands Rashid's ring into his hand while revolution, war, refugees, and occupation consume the empire outside. Their research survives the collapsing world, but Laleh's disappearance turns revelation into a search that will last three decades."
   },
   rashid18 = {
     key = "rashid18",
@@ -2622,7 +2622,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       },
       locationAudio = "railwayStation"
     },
-    splashText = "Rashid follows Laleh’s trail across a Europe repeatedly remade by borders, ideology, and war. Archives, hotels, cafés, trains, checkpoints, black markets, and refugee routes yield coded letters, false sightings, compromised informants, and another departure. Through fascism, occupation, displacement, and postwar suspicion, identities change and governments fall, but the Piece-Taker remains always one clue beyond his reach."
+    splashText = "Rashid follows Laleh's trail across a Europe repeatedly remade by borders, ideology, and war. Archives, hotels, cafés, trains, checkpoints, black markets, and refugee routes yield coded letters, false sightings, compromised informants, and another departure. Through fascism, occupation, displacement, and postwar suspicion, identities change and governments fall, but the Piece-Taker remains always one clue beyond his reach."
   },
   rashid21 = {
     key = "rashid21",
@@ -2661,7 +2661,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "office"
     },
-    splashText = "Toronto ends Rashid’s long search when the feared Piece-Taker proves to be Laleh herself. Their reunion begins decades of guarded coexistence within a hidden Banu Haqim refuge, where scholarship, training, surveillance, immigrant community ties, and Camarilla negotiation gradually turn shelter into purpose. As computers replace paper files and warnings of Ur-Shulgi and Kemintiri accumulate, old loyalties are tested against Michael’s Dream."
+    splashText = "Toronto ends Rashid's long search when the feared Piece-Taker proves to be Laleh herself. Their reunion begins decades of guarded coexistence within a hidden Banu Haqim refuge, where scholarship, training, surveillance, immigrant community ties, and Camarilla negotiation gradually turn shelter into purpose. As computers replace paper files and warnings of Ur-Shulgi and Kemintiri accumulate, old loyalties are tested against Michael's Dream."
   },
   rashid26 = {
     key = "rashid26",
@@ -2700,7 +2700,7 @@ SkyboxesCatalog.MemoriamSkyboxes = {
       weather = {},
       locationAudio = "nightclub"
     },
-    splashText = "In Odense, Rashid helps negotiate a future for the Schismatic Banu Haqim within the Camarilla. Delegates, lawyers, interpreters, scholars, security, and young Kindred crowd a restrained international gathering where every courtesy conceals questions of trust, law, and survival. The pact offers his clan a place inside the Ivory Tower—and Rashid another imperfect instrument with which to pursue Michael’s Dream."
+    splashText = "In Odense, Rashid helps negotiate a future for the Schismatic Banu Haqim within the Camarilla. Delegates, lawyers, interpreters, scholars, security, and young Kindred crowd a restrained international gathering where every courtesy conceals questions of trust, law, and survival. The pact offers his clan a place inside the Ivory Tower—and Rashid another imperfect instrument with which to pursue Michael's Dream."
   },
 }
 

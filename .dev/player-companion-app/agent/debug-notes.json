@@ -1,4 +1,26 @@
 {
-  "nextId": 32,
-  "notes": []
+  "nextId": 33,
+  "notes": [
+    {
+      "id": 32,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-dashboard",
+        "x": 0.07552083333333333,
+        "y": 0.3918525703200776
+      },
+      "text": "On a Critical Win, a Project with an end-date of Nov 6th was inexplicably marked \"Completed\" (rather than \"Ongoing\") despite the in-game date being Sept 22, 2026.",
+      "context": {
+        "url": "/projects?user=lordLucien",
+        "viewport": {
+          "width": 1920,
+          "height": 1031
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-12T00:08:58.236Z",
+      "updatedAt": "2026-12-12T00:08:58.236Z"
+    }
+  ]
 }

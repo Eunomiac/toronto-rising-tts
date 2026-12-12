@@ -504,4 +504,26 @@
   <Button class="page_inner_left" rectAlignment="UpperLeft" onClick="onPageInnerClick" color="clear"/>
 
   <Button class="page_inner_right" rectAlignment="UpperRight" onClick="onPageInnerClick" color="clear"/>
+
+  <Panel class="csheet_display_panel"
+
+  />
+
+  <VerticalLayout class="csheet_display_panel"
+
+
+  />
+
+  <VerticalLayout class="csheet_display_panel csheet_display_panel_red"
+    showAnimation = "FadeIn"
+    animationDuration = "0.5"
+  />
+
+  <VerticalLayout class="csheet_display_panel csheet_display_panel_main"
+    showAnimation = "FadeIn"
+    animationDuration = "2"
+    showAnimationDelay = "2"
+    hideAnimation = "FadeOut"
+  />
+
 </Defaults>

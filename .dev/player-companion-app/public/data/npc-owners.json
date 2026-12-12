@@ -22,6 +22,10 @@
       "fullName": "Ahmad Al-Masri"
     },
     {
+      "key": "alexander",
+      "fullName": "Alexander"
+    },
+    {
       "key": "alexandra",
       "fullName": "Alexandra"
     },
@@ -358,6 +362,10 @@
       "fullName": "Sage Sam"
     },
     {
+      "key": "sangFroid",
+      "fullName": "Sang-Froid"
+    },
+    {
       "key": "scarlett",
       "fullName": "Scarlett"
     },
@@ -372,6 +380,10 @@
     {
       "key": "sisterCicione",
       "fullName": "Sister Genoveva Cicione"
+    },
+    {
+      "key": "slit",
+      "fullName": "Slit"
     },
     {
       "key": "stalksTheTangle",
@@ -436,6 +448,10 @@
     {
       "key": "vanceVogel",
       "fullName": "Vance Vogel"
+    },
+    {
+      "key": "vegaGold",
+      "fullName": "Vega Gold"
     },
     {
       "key": "victorVex",

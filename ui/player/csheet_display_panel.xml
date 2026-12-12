@@ -16,8 +16,8 @@
     <Text id="csheet_display_panel_title_main_red_1" class="csheet_display_panel_title csheet_display_panel_title_red" />
     <Text id="csheet_display_panel_body_main_red_1" class="csheet_display_panel_body csheet_display_panel_body_red" />
 
-    <Text id="csheet_display_panel_title_main_red_2" class="csheet_display_panel_title csheet_display_panel_title_red" />
-    <Text id="csheet_display_panel_body_main_red_2" class="csheet_display_panel_body csheet_display_panel_body_red" />
+    <Text id="csheet_display_panel_title_main_red_2" class="csheet_display_panel_title_red" active="false"  />
+    <Text id="csheet_display_panel_body_main_red_2" class="csheet_display_panel_body_red" active="false"  />
 
   </VerticalLayout>
 

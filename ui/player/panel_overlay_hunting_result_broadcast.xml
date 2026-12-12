@@ -1,0 +1,17 @@
+<Panel id="player_overlay_hunting_broadcast" class="player_overlay_hunting_broadcast">
+
+  <VerticalLayout id="db_player_overlay_hunting_broadcast_container" class="player_overlay_hunting_broadcast_container">
+    <Image id="db_player_overlay_hunting_broadcast_bg" class="player_overlay_hunting_broadcast_bg" />
+
+    <!-- Roll Result -->
+    <!-- District / Site -->
+    <!-- Three Resonance Modifiers -->
+    <!-- Roll Results Bar -->
+    <!-- Resonance Intensity -->
+    <!-- Resonance Temperament -->
+
+    <Text id="player_overlay_hunting_broadcast_title" class="player_overlay_hunting_broadcast_title" />
+    <Text id="player_overlay_hunting_broadcast_body" class="player_overlay_hunting_broadcast_body" />
+  </VerticalLayout>
+
+</Panel>
