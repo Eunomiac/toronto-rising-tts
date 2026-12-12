@@ -59,7 +59,10 @@ import {
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import {
   acknowledgeProjectDeckBroadcast,
+  buildProjectLaunchBroadcastLuaPayload,
+  clearProjectLaunchBroadcastShowing,
   fetchPendingProjectDeckBroadcasts,
+  markProjectLaunchBroadcastShowing,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
@@ -783,19 +786,26 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     return;
   }
 
-  if (request.method === "GET" && pathname === "/api/project-deck-broadcast") {
+  if (
+    request.method === "GET"
+    && (pathname === "/api/project-deck-broadcast" || pathname === "/api/project-launch-broadcast")
+  ) {
     try {
       const sessions = await fetchPendingProjectDeckBroadcasts();
       sendJson(response, 200, { sessions });
     } catch (error: unknown) {
       sendJson(response, 500, {
-        error: error instanceof Error ? error.message : "Could not list pending Deck broadcasts.",
+        error: error instanceof Error ? error.message : "Could not list pending Launch broadcasts.",
       });
     }
     return;
   }
 
-  if (request.method === "POST" && pathname === "/api/project-deck-broadcast/apply") {
+  if (
+    request.method === "POST"
+    && (pathname === "/api/project-deck-broadcast/apply"
+      || pathname === "/api/project-launch-broadcast/apply")
+  ) {
     try {
       const body = (await readRequestJson(request)) as { sessionId?: string } | null;
       const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
@@ -806,33 +816,63 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const pending = (await fetchPendingProjectDeckBroadcasts())
         .find((row) => row.sessionId === sessionId);
       if (!pending) {
-        sendJson(response, 404, { error: "That project is not waiting for a Deck broadcast." });
+        sendJson(response, 404, { error: "That project is not waiting for a Launch broadcast." });
         return;
       }
-      const finalTotal = typeof pending.finalTotal === "number" ? pending.finalTotal : 0;
-      const { payload, notices } = buildComplicationsApplyPayload(
-        {
-          target: {
-            color: pending.color,
-            rollId: pending.rollId,
-            rollType: pending.rollType,
-            playerLabel: pending.playerLabel,
-            margin: pending.margin,
-          },
-          finalTotal,
-          adjustedMargin: pending.margin + finalTotal,
-          effectsOnly: true,
-          queue: pending.queue as {
-            readonly postGame?: { readonly notice?: string };
-            [key: string]: unknown;
-          }[],
-        },
-        pending.roomId,
-      );
+      const payload = buildProjectLaunchBroadcastLuaPayload(pending);
       const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
-      const script = `return GlobalDashboardComplicationsApply([${delimiter}[${payloadJson}]${delimiter}])`;
+      const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
+      const result = await dashboardTtsBridge.executeLua(script);
+      let applied: { ok?: boolean; error?: string | null; showing?: boolean } | undefined;
+      if (typeof result.returnValue === "string") {
+        try {
+          applied = JSON.parse(result.returnValue) as {
+            ok?: boolean;
+            error?: string | null;
+            showing?: boolean;
+          };
+        } catch {
+          applied = undefined;
+        }
+      } else if (result.returnValue && typeof result.returnValue === "object") {
+        applied = result.returnValue as { ok?: boolean; error?: string | null; showing?: boolean };
+      }
+      const appliedOk = applied?.ok;
+      if (!result.error && !result.timedOut && appliedOk !== false) {
+        markProjectLaunchBroadcastShowing(sessionId);
+      }
+      sendJson(response, 200, {
+        ...result,
+        showing: true,
+        returnValue: applied ?? result.returnValue,
+        ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
+      });
+    } catch (error: unknown) {
+      sendJson(response, 500, {
+        error: error instanceof Error ? error.message : "Could not broadcast Launch results.",
+      });
+    }
+    return;
+  }
+
+  if (
+    request.method === "POST"
+    && (pathname === "/api/project-deck-broadcast/dismiss"
+      || pathname === "/api/project-launch-broadcast/dismiss")
+  ) {
+    try {
+      const body = (await readRequestJson(request)) as { sessionId?: string } | null;
+      const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
+      if (!sessionId) {
+        sendJson(response, 400, { error: "sessionId is required." });
+        return;
+      }
+      const payloadJson = JSON.stringify({ dismiss: true });
+      let delimiter = "===";
+      while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
+      const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
       const result = await dashboardTtsBridge.executeLua(script);
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
@@ -847,11 +887,11 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       const normalized = {
         ...result,
-        notices,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
       };
       if (!result.error && !result.timedOut && appliedOk !== false) {
+        clearProjectLaunchBroadcastShowing(sessionId);
         try {
           await acknowledgeProjectDeckBroadcast(sessionId);
         } catch (ackError: unknown) {
@@ -859,7 +899,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
             ...normalized,
             warning: ackError instanceof Error
               ? ackError.message
-              : "Broadcast reached Tabletop Simulator, but the companion still lists it.",
+              : "Overlay dismissed in Tabletop Simulator, but the companion still lists it.",
           });
           return;
         }
@@ -867,7 +907,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       sendJson(response, 200, normalized);
     } catch (error: unknown) {
       sendJson(response, 500, {
-        error: error instanceof Error ? error.message : "Could not broadcast Deck results.",
+        error: error instanceof Error ? error.message : "Could not dismiss Launch broadcast.",
       });
     }
     return;

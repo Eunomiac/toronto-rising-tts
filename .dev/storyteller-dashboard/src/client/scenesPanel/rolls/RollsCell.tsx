@@ -937,14 +937,19 @@ const useLocalPools = (rolls: RollsSlice | undefined, pending: number): {
   return { shown: rolls && withLocalPools(rolls, local), paint };
 };
 
-type PendingDeckBroadcast = {
+type PendingLaunchBroadcast = {
   readonly sessionId: string;
   readonly charKey: string;
   readonly label: string;
   readonly roomId: string;
   readonly playerLabel?: string;
-  readonly finalTotal: number | null;
+  readonly settlement: "launched" | "collapsed";
+  readonly completedAlready?: boolean;
+  readonly deckPlayed?: boolean;
+  readonly initialOutcome?: string;
+  readonly adjustedOutcome?: string | null;
   readonly queue: readonly unknown[];
+  readonly showing?: boolean;
 };
 
 type OpenProjectLaunch = {
@@ -1077,22 +1082,22 @@ function CollectedProjects(): ReactElement | null {
   );
 }
 
-function PendingProjectDeckBroadcasts(): ReactElement | null {
-  const [rows, setRows] = useState<PendingDeckBroadcast[]>([]);
+function PendingProjectLaunchBroadcasts(): ReactElement | null {
+  const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    void fetch("/api/project-deck-broadcast")
+    void fetch("/api/project-launch-broadcast")
       .then(async (response) => {
-        const body = (await response.json()) as { sessions?: PendingDeckBroadcast[]; error?: string };
-        if (!response.ok) throw new Error(body.error || "Could not list Deck broadcasts.");
+        const body = (await response.json()) as { sessions?: PendingLaunchBroadcast[]; error?: string };
+        if (!response.ok) throw new Error(body.error || "Could not list Launch broadcasts.");
         setRows(body.sessions ?? []);
         setError(null);
       })
       .catch((reason: unknown) => {
         setRows([]);
-        setError(reason instanceof Error ? reason.message : "Could not list Deck broadcasts.");
+        setError(reason instanceof Error ? reason.message : "Could not list Launch broadcasts.");
       });
   }, []);
 
@@ -1102,70 +1107,118 @@ function PendingProjectDeckBroadcasts(): ReactElement | null {
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const broadcast = (row: PendingDeckBroadcast) => {
+  const parseApplied = async (response: Response) => {
+    const body = (await response.json()) as {
+      error?: string;
+      warning?: string;
+      timedOut?: boolean;
+      showing?: boolean;
+      returnValue?: string | { ok?: boolean; error?: string | null };
+    };
+    let applied = typeof body.returnValue === "object" && body.returnValue
+      ? body.returnValue
+      : undefined;
+    if (typeof body.returnValue === "string") {
+      try {
+        applied = JSON.parse(body.returnValue) as { ok?: boolean; error?: string | null };
+      } catch {
+        applied = undefined;
+      }
+    }
+    return { body, applied };
+  };
+
+  const showBroadcast = (row: PendingLaunchBroadcast) => {
     setBusy(row.sessionId);
-    void fetch("/api/project-deck-broadcast/apply", {
+    void fetch("/api/project-launch-broadcast/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: row.sessionId }),
     })
       .then(async (response) => {
-        const body = (await response.json()) as {
-          error?: string;
-          warning?: string;
-          timedOut?: boolean;
-          notices?: string[];
-          returnValue?: string | { ok?: boolean; error?: string | null };
-        };
-        let applied = typeof body.returnValue === "object" && body.returnValue
-          ? body.returnValue
-          : undefined;
-        if (typeof body.returnValue === "string") {
-          try {
-            applied = JSON.parse(body.returnValue) as { ok?: boolean; error?: string | null };
-          } catch {
-            applied = undefined;
-          }
-        }
+        const { body, applied } = await parseApplied(response);
         if (!response.ok || body.error || body.timedOut || applied?.ok === false) {
           throw new Error(
             body.error
               || applied?.error
               || (body.timedOut
                 ? "Tabletop Simulator did not answer in time."
-                : "Could not broadcast Deck results."),
+                : "Could not broadcast Launch results."),
           );
         }
-        if (body.notices?.length) window.alert(body.notices.join("\n\n"));
+        if (body.warning) window.alert(body.warning);
+        setRows((current) => current.map((item) => (
+          item.sessionId === row.sessionId ? { ...item, showing: true } : item
+        )));
+      })
+      .catch((reason: unknown) => {
+        window.alert(reason instanceof Error ? reason.message : "Could not broadcast Launch results.");
+      })
+      .finally(() => setBusy(null));
+  };
+
+  const dismissBroadcast = (row: PendingLaunchBroadcast) => {
+    setBusy(row.sessionId);
+    void fetch("/api/project-launch-broadcast/dismiss", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: row.sessionId }),
+    })
+      .then(async (response) => {
+        const { body, applied } = await parseApplied(response);
+        if (!response.ok || body.error || body.timedOut || applied?.ok === false) {
+          throw new Error(
+            body.error
+              || applied?.error
+              || (body.timedOut
+                ? "Tabletop Simulator did not answer in time."
+                : "Could not dismiss Launch broadcast."),
+          );
+        }
         if (body.warning) window.alert(body.warning);
         setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
       })
       .catch((reason: unknown) => {
-        window.alert(reason instanceof Error ? reason.message : "Could not broadcast Deck results.");
+        window.alert(reason instanceof Error ? reason.message : "Could not dismiss Launch broadcast.");
       })
       .finally(() => setBusy(null));
   };
 
   if (rows.length === 0 && !error) return null;
   return (
-    <div className="roll-project-deck-broadcast">
-      <p className="lab-note">Deck of Complications ready to broadcast</p>
+    <div className="roll-project-launch-broadcast">
+      <p className="lab-note">Project Launch ready to broadcast</p>
       {error && <p className="lab-note">{error}</p>}
-      {rows.map((row) => (
-        <p key={row.sessionId}>
-          {row.playerLabel || row.charKey}: {row.label}
-          {row.queue.length === 1 ? " · 1 effect" : ` · ${row.queue.length} effects`}
-          {typeof row.finalTotal === "number" ? ` · total ${row.finalTotal}` : ""}.{" "}
-          <button
-            type="button"
-            className="lab-btn"
-            disabled={busy === row.sessionId}
-            onClick={() => broadcast(row)}
-          >
-            {busy === row.sessionId ? "Broadcasting…" : "Broadcast"}
-          </button>
-        </p>
-      ))}
+      {rows.map((row) => {
+        const lit = row.showing === true;
+        const status = row.settlement === "collapsed"
+          ? "Collapsed"
+          : (row.completedAlready ? "Completed" : "Launched");
+        const outcome = row.deckPlayed
+          ? (row.adjustedOutcome || row.initialOutcome || "")
+          : (row.initialOutcome || "");
+        const effects = row.queue.length === 0
+          ? ""
+          : (row.queue.length === 1 ? " · 1 effect" : ` · ${row.queue.length} effects`);
+        return (
+          <p key={row.sessionId}>
+            {row.playerLabel || row.charKey}: {row.label}
+            {outcome ? ` · ${outcome}` : ""}
+            {` · ${status}`}
+            {effects}.{" "}
+            <button
+              type="button"
+              className={lit ? "lab-btn gold" : "lab-btn"}
+              disabled={busy === row.sessionId}
+              onClick={() => (lit ? dismissBroadcast(row) : showBroadcast(row))}
+            >
+              {busy === row.sessionId
+                ? (lit ? "Dismissing…" : "Broadcasting…")
+                : (lit ? "Dismiss broadcast" : "Broadcast")}
+            </button>
+          </p>
+        );
+      })}
     </div>
   );
 }
@@ -1317,7 +1370,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
     <div className="roll-cell">
       <OpenProjectLaunches />
       <CollectedProjects />
-      <PendingProjectDeckBroadcasts />
+      <PendingProjectLaunchBroadcasts />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
         <PcRollRow

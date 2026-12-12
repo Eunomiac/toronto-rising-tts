@@ -1,0 +1,66 @@
+<!-- Visible to all players. UI.show / UI.hide on player_overlay_project_broadcast; no auto-timeout. -->
+<Panel id="player_overlay_project_broadcast" class="player_overlay_project_broadcast" active="false">
+
+  <VerticalLayout id="db_player_overlay_project_broadcast_container" class="player_overlay_project_broadcast_container">
+    <Image id="db_player_overlay_project_broadcast_bg" class="player_overlay_project_broadcast_bg" />
+
+    <!-- "<player name> rolls to launch <project title>" -->
+    <HorizontalLayout id="db_player_overlay_project_broadcast_roll_to_launch" class="player_overlay_project_broadcast_roll_to_launch">
+      <Text id="player_overlay_project_broadcast_player_name" class="player_overlay_project_broadcast_player_name" /> <!-- Character's name -->
+      <Text id="player_overlay_project_broadcast_roll_to_launch_text" class="player_overlay_project_broadcast_roll_to_launch_text" text="rolls to Launch:" />
+    </HorizontalLayout>
+
+    <Text id="player_overlay_project_broadcast_project_title" class="player_overlay_project_broadcast_project_title" /> <!-- Project title -->
+
+    <!-- Initial Result -->
+    <HorizontalLayout id="db_player_overlay_project_broadcast_initial_result" class="player_overlay_project_broadcast_initial_result">
+      <Text id="player_overlay_project_broadcast_initial_result_text" class="player_overlay_project_broadcast_initial_result_text" /> <!-- "WIN" / "CRITICAL WIN" / "FAILURE" / "TOTAL FAILURE", with `addClass("win")` / `addClass("critical-win")` / `addClass("failure")` / `addClass("total-failure")` for styling -->
+      <Text id="player_overlay_project_broadcast_initial_result_margin" class="player_overlay_project_broadcast_initial_result_margin" /> <!-- The __signed__ integer margin value, with `addClass("positive")` / `addClass("negative")` for styling; zero is positive, and all positive numbers should be signed (e.g. "+0", "−1") -->
+    </HorizontalLayout>
+
+    <!-- Post-Launch Section -->
+    <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->
+    <VerticalLayout id="player_overlay_post_launch_section" class="player_overlay_post_launch_section" active="false">
+      <HorizontalLayout id="db_player_overlay_post_launch_intro" class="player_overlay_post_launch_intro">
+        <Text id="player_overlay_post_launch_intro_name" class="player_overlay_post_launch_intro_name" /> <!-- Character's name -->
+        <Text id="player_overlay_post_launch_intro_text" class="player_overlay_post_launch_intro_text" text="invoked the Deck of Complications:" />
+      </HorizontalLayout>
+      <HorizontalLayout id="db_player_overlay_post_launch_doc_results" class="player_overlay_post_launch_results">
+        <Text id="player_overlay_post_launch_doc_results_label" class="player_overlay_post_launch_doc_results_label" text="Final Score:" />
+        <Text id="player_overlay_post_launch_doc_results_score" class="player_overlay_post_launch_doc_results_score" /> <!-- Points scored during Deck of Complications game as a signed integer, with `addClass("positive")` / `addClass("negative")` for styling -->
+      </HorizontalLayout>
+      <HorizontalLayout id="db_player_overlay_post_launch_doc_adjusted_outcome" class="player_overlay_post_launch_doc_adjusted_outcome">
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_label" class="player_overlay_post_launch_doc_adjusted_outcome_label" text="Adjusted Outcome:" />
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" class="player_overlay_post_launch_doc_adjusted_outcome_text" /> <!-- "WIN" / "CRITICAL WIN" / "FAILURE" / "TOTAL FAILURE", with `addClass("win")` / `addClass("critical-win")` / `addClass("failure")` / `addClass("total-failure")` for styling -->
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" class="player_overlay_post_launch_doc_adjusted_outcome_value" /> <!-- The __signed__ integer margin value, with `addClass("positive")` / `addClass("negative")` for styling; zero is positive, and all positive numbers should be signed (e.g. "+0", "−1") -->
+      </HorizontalLayout>
+    </VerticalLayout>
+
+    <!-- Project Status -->
+    <Text id="player_overlay_project_broadcast_project_status_header" class="player_overlay_project_broadcast_project_status_header" /> <!-- Either "Project Launched!" or "Project Collapsed!", with `addClass("launched")` / `addClass("collapsed")` for styling -->
+    <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe">
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date" /> <!-- The start date of the project, in short date format, e.g. "Sep. 22, 2026" -->
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_end_date" class="player_overlay_project_broadcast_project_status_timeframe_end_date" /> <!-- The end date of the project, in short date format, e.g. "Sep. 22, 2026"-->
+    </HorizontalLayout>
+
+    <!-- Deck of Complications Effects Queue -->
+    <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->
+    <VerticalLayout id="player_overlay_project_broadcast_doc_effects_queue" class="player_overlay_project_broadcast_doc_effects_queue">
+      <!-- Activate and fill these values with one queued effect per element. `addClass("enhanced-effect")` where appropriate for styling. -->
+      <Text id="player_overlay_project_broadcast_doc_item_1" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_1" />
+      <Text id="player_overlay_project_broadcast_doc_item_2" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_2" />
+      <Text id="player_overlay_project_broadcast_doc_item_3" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_3" />
+      <Text id="player_overlay_project_broadcast_doc_item_4" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_4" />
+      <Text id="player_overlay_project_broadcast_doc_item_5" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_5" />
+      <Text id="player_overlay_project_broadcast_doc_item_6" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_6" />
+      <Text id="player_overlay_project_broadcast_doc_item_7" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_7" />
+      <Text id="player_overlay_project_broadcast_doc_item_8" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_8" />
+      <Text id="player_overlay_project_broadcast_doc_item_9" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_9" />
+      <Text id="player_overlay_project_broadcast_doc_item_10" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_10" />
+      <Text id="player_overlay_project_broadcast_doc_item_11" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_11" />
+      <Text id="player_overlay_project_broadcast_doc_item_12" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_12" />
+    </VerticalLayout>
+  </VerticalLayout>
+
+</Panel>

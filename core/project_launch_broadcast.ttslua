@@ -1,0 +1,296 @@
+-- Project Launch Result Broadcast overlay (all players). Shown from the Dashboard
+-- Rolls strip; stays up until the Storyteller dismisses it (no auto-timeout).
+
+local PLB = {}
+
+local PANEL_ID = "player_overlay_project_broadcast"
+local MAX_EFFECTS = 12
+
+local OUTCOME_CLASS = {
+    ["WIN"] = "win",
+    ["CRITICAL WIN"] = "critical-win",
+    ["FAILURE"] = "failure",
+    ["TOTAL FAILURE"] = "total-failure",
+}
+
+local function decodeParams(params)
+    if type(params) == "string" then
+        return JSON.decode(params)
+    end
+    if type(params) == "table" and type(params.json) == "string" then
+        return JSON.decode(params.json)
+    end
+    if type(params) == "table" then
+        return params
+    end
+    return nil
+end
+
+local function signedMargin(value)
+    local n = math.floor(tonumber(value) or 0)
+    if n > 0 then
+        return "+" .. tostring(n)
+    end
+    if n < 0 then
+        return "−" .. tostring(math.abs(n))
+    end
+    return "+0"
+end
+
+local function marginClass(value)
+    local n = math.floor(tonumber(value) or 0)
+    if n < 0 then
+        return "negative"
+    end
+    return "positive"
+end
+
+local function setText(id, text)
+    UI.setValue(id, text or "")
+end
+
+local function setClass(id, baseClass, extra)
+    if type(extra) == "string" and extra ~= "" then
+        UI.setAttribute(id, "class", baseClass .. " " .. extra)
+    else
+        UI.setAttribute(id, "class", baseClass)
+    end
+end
+
+local function setActive(id, active)
+    UI.setAttribute(id, "active", active and "true" or "false")
+end
+
+local function clearEffects()
+    for index = 1, MAX_EFFECTS do
+        local id = "player_overlay_project_broadcast_doc_item_" .. tostring(index)
+        setText(id, "")
+        setClass(id, "player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_" .. tostring(index))
+        setActive(id, false)
+    end
+end
+
+local function fillEffects(queue)
+    clearEffects()
+    if type(queue) ~= "table" then
+        return 0
+    end
+    local filled = 0
+    for _, item in ipairs(queue) do
+        if filled >= MAX_EFFECTS then
+            break
+        end
+        if type(item) == "table" then
+            local line = item.listDisplay or item.broadcastMsg
+            if type(line) == "string" and line ~= "" then
+                filled = filled + 1
+                local id = "player_overlay_project_broadcast_doc_item_" .. tostring(filled)
+                setText(id, line)
+                local enhanced = false
+                if type(item.styles) == "table" then
+                    for _, style in ipairs(item.styles) do
+                        if style == "enhanced" then
+                            enhanced = true
+                            break
+                        end
+                    end
+                end
+                local base = "player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_"
+                    .. tostring(filled)
+                setClass(id, base, enhanced and "enhanced-effect" or nil)
+                setActive(id, true)
+            end
+        end
+    end
+    return filled
+end
+
+local function clearOverlay()
+    setText("player_overlay_project_broadcast_player_name", "")
+    setText("player_overlay_project_broadcast_project_title", "")
+    setText("player_overlay_project_broadcast_initial_result_text", "")
+    setText("player_overlay_project_broadcast_initial_result_margin", "")
+    setClass(
+        "player_overlay_project_broadcast_initial_result_text",
+        "player_overlay_project_broadcast_initial_result_text"
+    )
+    setClass(
+        "player_overlay_project_broadcast_initial_result_margin",
+        "player_overlay_project_broadcast_initial_result_margin"
+    )
+    setText("player_overlay_post_launch_intro_name", "")
+    setText("player_overlay_post_launch_doc_results_score", "")
+    setText("player_overlay_post_launch_doc_adjusted_outcome_text", "")
+    setText("player_overlay_post_launch_doc_adjusted_outcome_value", "")
+    setClass(
+        "player_overlay_post_launch_doc_results_score",
+        "player_overlay_post_launch_doc_results_score"
+    )
+    setClass(
+        "player_overlay_post_launch_doc_adjusted_outcome_text",
+        "player_overlay_post_launch_doc_adjusted_outcome_text"
+    )
+    setClass(
+        "player_overlay_post_launch_doc_adjusted_outcome_value",
+        "player_overlay_post_launch_doc_adjusted_outcome_value"
+    )
+    setText("player_overlay_project_broadcast_project_status_header", "")
+    setClass(
+        "player_overlay_project_broadcast_project_status_header",
+        "player_overlay_project_broadcast_project_status_header"
+    )
+    setText("player_overlay_project_broadcast_project_status_timeframe_start_date", "")
+    setText("player_overlay_project_broadcast_project_status_timeframe_end_date", "")
+    setActive("player_overlay_post_launch_section", false)
+    setActive("player_overlay_project_broadcast_doc_effects_queue", false)
+    setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
+    clearEffects()
+end
+
+--- Show the overlay and optionally apply the Deck queue. No auto-hide.
+--- @param payload table
+--- @return string|nil error
+function PLB.show(payload)
+    if type(payload) ~= "table" then
+        return "Project Launch Broadcast needs a payload table."
+    end
+    local color = payload.color
+    local roomId = payload.roomId
+    if type(color) ~= "string" or color == "" then
+        return "Project Launch Broadcast needs a seat color."
+    end
+    if type(roomId) ~= "string" or roomId == "" then
+        roomId = payload.sessionId or "project-launch"
+    end
+
+    clearOverlay()
+
+    local playerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
+    local title = type(payload.label) == "string" and payload.label or "Project"
+    local initialOutcome = type(payload.initialOutcome) == "string" and payload.initialOutcome or "FAILURE"
+    local initialMargin = tonumber(payload.initialMargin) or 0
+
+    setText("player_overlay_project_broadcast_player_name", playerLabel)
+    setText("player_overlay_project_broadcast_project_title", title)
+    setText("player_overlay_project_broadcast_initial_result_text", initialOutcome)
+    setClass(
+        "player_overlay_project_broadcast_initial_result_text",
+        "player_overlay_project_broadcast_initial_result_text",
+        OUTCOME_CLASS[initialOutcome]
+    )
+    setText("player_overlay_project_broadcast_initial_result_margin", signedMargin(initialMargin))
+    setClass(
+        "player_overlay_project_broadcast_initial_result_margin",
+        "player_overlay_project_broadcast_initial_result_margin",
+        marginClass(initialMargin)
+    )
+
+    local deckPlayed = payload.deckPlayed == true
+    setActive("player_overlay_post_launch_section", deckPlayed)
+    if deckPlayed then
+        setText("player_overlay_post_launch_intro_name", playerLabel)
+        local deckScore = tonumber(payload.deckScore) or 0
+        setText("player_overlay_post_launch_doc_results_score", signedMargin(deckScore))
+        setClass(
+            "player_overlay_post_launch_doc_results_score",
+            "player_overlay_post_launch_doc_results_score",
+            marginClass(deckScore)
+        )
+        local adjustedOutcome = type(payload.adjustedOutcome) == "string" and payload.adjustedOutcome or initialOutcome
+        local adjustedMargin = tonumber(payload.adjustedMargin)
+        if adjustedMargin == nil then
+            adjustedMargin = initialMargin
+        end
+        setText("player_overlay_post_launch_doc_adjusted_outcome_text", adjustedOutcome)
+        setClass(
+            "player_overlay_post_launch_doc_adjusted_outcome_text",
+            "player_overlay_post_launch_doc_adjusted_outcome_text",
+            OUTCOME_CLASS[adjustedOutcome]
+        )
+        setText("player_overlay_post_launch_doc_adjusted_outcome_value", signedMargin(adjustedMargin))
+        setClass(
+            "player_overlay_post_launch_doc_adjusted_outcome_value",
+            "player_overlay_post_launch_doc_adjusted_outcome_value",
+            marginClass(adjustedMargin)
+        )
+    end
+
+    local settlement = payload.settlement == "collapsed" and "collapsed" or "launched"
+    local completedAlready = payload.completedAlready == true and settlement == "launched"
+    local endLabel = type(payload.endDateLabel) == "string" and payload.endDateLabel or ""
+    local startLabel = type(payload.startDateLabel) == "string" and payload.startDateLabel or ""
+
+    if settlement == "collapsed" then
+        setText("player_overlay_project_broadcast_project_status_header", "Project Collapsed!")
+        setClass(
+            "player_overlay_project_broadcast_project_status_header",
+            "player_overlay_project_broadcast_project_status_header",
+            "collapsed"
+        )
+        setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
+    elseif completedAlready then
+        local completedText = endLabel ~= "" and ("Project completed on " .. endLabel) or "Project Completed!"
+        setText("player_overlay_project_broadcast_project_status_header", completedText)
+        setClass(
+            "player_overlay_project_broadcast_project_status_header",
+            "player_overlay_project_broadcast_project_status_header",
+            "launched"
+        )
+        setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
+    else
+        setText("player_overlay_project_broadcast_project_status_header", "Project Launched!")
+        setClass(
+            "player_overlay_project_broadcast_project_status_header",
+            "player_overlay_project_broadcast_project_status_header",
+            "launched"
+        )
+        setText("player_overlay_project_broadcast_project_status_timeframe_start_date", startLabel)
+        setText("player_overlay_project_broadcast_project_status_timeframe_end_date", endLabel)
+        setActive("db_player_overlay_project_broadcast_project_status_timeframe", true)
+    end
+
+    local effectCount = fillEffects(payload.queue)
+    setActive("player_overlay_project_broadcast_doc_effects_queue", deckPlayed and effectCount > 0)
+
+    local changed = false
+    if type(payload.queue) == "table" and #payload.queue > 0 then
+        local Queue = require("core.complications_queue_apply")
+        if not Queue.finished(roomId) then
+            local err, didChange = Queue.apply(color, payload.queue, roomId)
+            if err then
+                return tostring(err)
+            end
+            changed = didChange and true or false
+        end
+    end
+    if changed then
+        require("core.sync").player(color)
+    end
+
+    UI.show(PANEL_ID)
+    return nil
+end
+
+--- Hide and clear the overlay. Does not re-apply queue effects.
+function PLB.dismiss()
+    UI.hide(PANEL_ID)
+    clearOverlay()
+end
+
+function PLB.applyFromParams(params)
+    local payload = decodeParams(params)
+    if type(payload) ~= "table" then
+        return { ok = false, error = "Project Launch Broadcast needs a JSON payload." }
+    end
+    if payload.dismiss == true then
+        PLB.dismiss()
+        return { ok = true, dismissed = true }
+    end
+    local err = PLB.show(payload)
+    if err then
+        return { ok = false, error = err }
+    end
+    return { ok = true, showing = true }
+end
+
+return PLB

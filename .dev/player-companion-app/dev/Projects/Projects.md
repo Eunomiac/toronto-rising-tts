@@ -284,7 +284,9 @@ When a project-embedded Deck of Complications ends:
 | ≥ 0 | Yes | **Critical Win** → skip Stake → Ongoing (or Complete if end date is due) |
 | ≥ 0 | No | **Stake** (required stake floored at 1) |
 
-The Deck of Complications is **Companion-only** (after a failed Project Launch elects to play there). There is no playable in-game tabletop deck. Spoken lines and table helpers stay on the ongoing project until the Storyteller clicks **Broadcast** on the Dashboard Rolls strip — Lock & Begin does not auto-apply them to TTS.
+The Deck of Complications is **Companion-only** (after a failed Project Launch elects to play there). There is no playable in-game tabletop deck.
+
+**Project Launch Broadcast (Dashboard Rolls strip):** After a Launch roll settles to ongoing, abandoned, or already-due completion, the strip shows a **Broadcast** toggle. The first click shows the all-player overlay (`panel_overlay_project_result_broadcast.xml`) and applies any queued Deck automations in TTS; the button stays lit until the Storyteller clicks again to dismiss (no auto-timeout). Lock & Begin / Confirm / Abandon do not auto-broadcast.
 
 ### 8. Abandoned Projects Section
 

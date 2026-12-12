@@ -207,7 +207,10 @@ export type SessionRecord = {
   visibilityByPc?: ProjectVisibilityMap;
   /** Last sheet-sync revision the Dashboard acknowledged (ops only; never deletes the row). */
   ttsMirrorRevision?: string;
-  /** Storyteller already clicked Broadcast for this project's Deck of Complications queue. */
+  /**
+   * Storyteller already dismissed the Project Launch Broadcast on the Dashboard
+   * (overlay hide + any Deck queue apply already ran on the first click).
+   */
   deckBroadcastAcked?: boolean;
 };
 
@@ -896,7 +899,13 @@ export function wasSheetEligibleOngoing(
   return isSheetEligibleOngoing(normalizeSession(session), presentDay);
 }
 
-export type ProjectDeckBroadcastPending = {
+export type ProjectLaunchBroadcastOutcomeLabel =
+  | "WIN"
+  | "CRITICAL WIN"
+  | "FAILURE"
+  | "TOTAL FAILURE";
+
+export type ProjectLaunchBroadcastPending = {
   sessionId: string;
   charKey: SessionCharKey;
   label: string;
@@ -905,31 +914,118 @@ export type ProjectDeckBroadcastPending = {
   rollId: string;
   rollType: string;
   playerLabel: string;
-  margin: number;
-  finalTotal: number | null;
+  /** Initial Launch roll margin (before Deck). */
+  initialMargin: number;
+  initialOutcome: ProjectLaunchBroadcastOutcomeLabel;
+  /** True when a Deck of Complications was played for this Launch. */
+  deckPlayed: boolean;
+  /** Signed Deck points (adjusted − initial). Null when no deck. */
+  deckScore: number | null;
+  adjustedMargin: number | null;
+  adjustedOutcome: ProjectLaunchBroadcastOutcomeLabel | null;
+  startDate: ProjectDate | null;
+  endDate: ProjectDate | null;
+  startDateLabel: string | null;
+  endDateLabel: string | null;
+  settlement: "launched" | "collapsed";
+  /** Ongoing but end date already before present day. */
+  completedAlready: boolean;
   queue: NonNullable<SessionRecord["finalizedDeckQueue"]>["queue"];
 };
 
-/** Ongoing Companion projects whose Deck of Complications queue still needs a Dashboard Broadcast click. */
-export function pendingDeckBroadcastSessions(
+/** @deprecated Prefer ProjectLaunchBroadcastPending — kept for Dashboard rename window. */
+export type ProjectDeckBroadcastPending = ProjectLaunchBroadcastPending;
+
+const MONTH_SHORT = [
+  "Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.",
+  "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec.",
+] as const;
+
+export function formatProjectShortDate(date: ProjectDate | null | undefined): string | null {
+  if (!date) return null;
+  const month = MONTH_SHORT[Math.max(0, Math.min(11, Math.floor(date.month) - 1))];
+  return `${month} ${Math.floor(date.day)}, ${Math.floor(date.year)}`;
+}
+
+export function launchBroadcastOutcomeLabel(
+  raw: string | null | undefined,
+): ProjectLaunchBroadcastOutcomeLabel {
+  const text = (raw || "").trim().toLowerCase();
+  if (text.includes("total")) return "TOTAL FAILURE";
+  if (text.includes("critical")) return "CRITICAL WIN";
+  if (text.includes("win")) return "WIN";
+  return "FAILURE";
+}
+
+function hadLaunchRoll(session: SessionRecord): boolean {
+  const draft = session.draft;
+  if (draft?.reviewLaunchOutcome) return true;
+  if (draft?.launchOutcome) return true;
+  if (typeof session.finalTotal === "number") return true;
+  if (session.subject.result) return true;
+  return false;
+}
+
+function isLaunchSettled(session: SessionRecord): boolean {
+  const stage = normalizeProjectStage(session.stage);
+  if (stage === "ongoing" && session.status === "open") return true;
+  if (stage === "abandoned" || session.status === "abandoned") return true;
+  return false;
+}
+
+/**
+ * Settled Launch projects waiting for Storyteller Broadcast on the Dashboard
+ * (overlay + optional Deck queue apply). Not pending while still on stake /
+ * complications / outcome.
+ */
+export function pendingLaunchBroadcastSessions(
   list: readonly SessionRecord[],
-): ProjectDeckBroadcastPending[] {
+  presentDay?: ProjectDate | null,
+): ProjectLaunchBroadcastPending[] {
   return list.flatMap((raw) => {
     const session = normalizeSession(raw);
     if (session.kind !== "project-launch") return [];
-    if (session.status !== "open") return [];
-    if (normalizeProjectStage(session.stage) !== "ongoing") return [];
     if (session.deckBroadcastAcked === true) return [];
+    if (!hadLaunchRoll(session)) return [];
+    if (!isLaunchSettled(session)) return [];
+
+    const draft = session.draft;
+    const stage = normalizeProjectStage(session.stage);
+    const collapsed = stage === "abandoned" || session.status === "abandoned";
+    const review = draft?.reviewLaunchOutcome ?? draft?.launchOutcome ?? null;
+    const initialMargin = Math.floor(
+      typeof review?.margin === "number" ? review.margin : (session.subject.margin || 0),
+    );
+    const initialOutcome = launchBroadcastOutcomeLabel(
+      review?.label || session.subject.result || (collapsed ? "Failure" : "Win"),
+    );
     const finalized = session.finalizedDeckQueue;
-    if (!finalized || !Array.isArray(finalized.queue) || finalized.queue.length === 0) return [];
-    const roomId = typeof finalized.roomId === "string" && finalized.roomId
-      ? finalized.roomId
-      : session.deckRoomId || session.id;
+    const deckPlayed = Boolean(finalized);
+    const queue = finalized && Array.isArray(finalized.queue) ? finalized.queue : [];
+    const roomId = (typeof finalized?.roomId === "string" && finalized.roomId)
+      || session.deckRoomId
+      || session.id;
+    const adjustedMargin = typeof session.finalTotal === "number"
+      ? Math.floor(session.finalTotal)
+      : (deckPlayed ? Math.floor(session.subject.margin || 0) : null);
+    const adjustedOutcome = deckPlayed
+      ? launchBroadcastOutcomeLabel(
+        session.subject.result
+          || (adjustedMargin !== null && adjustedMargin < 0 ? "Failure" : "Win"),
+      )
+      : null;
+    const deckScore = deckPlayed && adjustedMargin !== null
+      ? adjustedMargin - initialMargin
+      : null;
+    const endDate = draft ? endDateFrom(draft) : null;
+    const startDate = draft?.startDate ?? null;
+    const completedAlready = !collapsed
+      && Boolean(draft && presentDay && isProjectDue(draft, presentDay));
     const color = isCharacterKey(session.charKey)
       ? CHARACTER_SEAT_COLOR[session.charKey]
       : (session.subject.color || "Black");
-    const draft = session.draft;
     const title = draft?.title?.trim() || draft?.goal?.trim() || session.subject.playerLabel || "Project";
+
     return [{
       sessionId: session.id,
       charKey: session.charKey,
@@ -939,11 +1035,29 @@ export function pendingDeckBroadcastSessions(
       rollId: session.subject.rollId || session.id,
       rollType: session.subject.rollType || "project-launch",
       playerLabel: session.subject.playerLabel || sessionOwnerLabel(session),
-      margin: Math.floor(session.subject.margin || 0),
-      finalTotal: session.finalTotal,
-      queue: finalized.queue,
+      initialMargin,
+      initialOutcome,
+      deckPlayed,
+      deckScore,
+      adjustedMargin,
+      adjustedOutcome,
+      startDate,
+      endDate,
+      startDateLabel: formatProjectShortDate(startDate),
+      endDateLabel: formatProjectShortDate(endDate),
+      settlement: collapsed ? "collapsed" : "launched",
+      completedAlready,
+      queue,
     }];
   });
+}
+
+/** @deprecated Prefer pendingLaunchBroadcastSessions. */
+export function pendingDeckBroadcastSessions(
+  list: readonly SessionRecord[],
+  presentDay?: ProjectDate | null,
+): ProjectLaunchBroadcastPending[] {
+  return pendingLaunchBroadcastSessions(list, presentDay);
 }
 
 export function sumStake(rows: readonly ProjectStakeRow[]): number {

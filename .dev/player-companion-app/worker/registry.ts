@@ -23,7 +23,7 @@ import {
   normalizeProjectStage,
   normalizeSession,
   pendingCollectSessions,
-  pendingDeckBroadcastSessions,
+  pendingLaunchBroadcastSessions,
   removeSession,
   sessionOwnerLabel,
   stakeRequirementsMet,
@@ -141,7 +141,12 @@ export class SessionRegistryV2 implements DurableObject {
     }
 
     if (request.method === "GET" && url.pathname === "/pending-broadcast") {
-      return Response.json({ sessions: pendingDeckBroadcastSessions(await this.read()) });
+      const chronicle = this.env.SESSION_PINS
+        ? await readChronicle(this.env, DEFAULT_SESSION_CODE).catch(() => null) as { presentDay?: ProjectDate } | null
+        : null;
+      return Response.json({
+        sessions: pendingLaunchBroadcastSessions(await this.read(), chronicle?.presentDay ?? null),
+      });
     }
 
     if (request.method === "POST" && url.pathname === "/add") {
@@ -186,7 +191,7 @@ export class SessionRegistryV2 implements DurableObject {
           if (!stakeRequirementsMet(session.draft, margin, isCharacterKey(session.charKey) ? session.charKey : undefined)) {
             return Response.json({ error: "Stake requirements are not met yet." }, { status: 400 });
           }
-          Object.assign(session, markOngoingForSheet());
+          Object.assign(session, markOngoingForSheet(), { deckBroadcastAcked: false });
         } else {
           if (!isCharacterKey(session.charKey)) {
             return Response.json({ error: "NPC projects use Storyteller Admin for stake edits." }, { status: 400 });

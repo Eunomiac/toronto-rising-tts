@@ -1,0 +1,221 @@
+<!-- Defaults for Project Launch Result Broadcast (all players). Author may restyle. -->
+<!-- Agent guidance: .dev/TTS_BUNDLING_SETUP.md; ui/player/panel_overlay_project_result_broadcast.xml. -->
+
+<Defaults>
+  <Panel class="player_overlay_project_broadcast"
+    active="false"
+    width="100%"
+    height="100%"
+    rectAlignment="MiddleCenter"
+    color="rgba(0, 0, 0, 0.92)"
+    showAnimation="FadeIn"
+    hideAnimation="FadeOut"
+    animationDuration="0.5"
+    raycastTarget="false"
+  />
+
+  <VerticalLayout class="player_overlay_project_broadcast_container"
+    width="900"
+    height="100%"
+    childAlignment="MiddleCenter"
+    childForceExpandHeight="false"
+    spacing="8"
+    padding="40 40 40 40"
+  />
+
+  <Image class="player_overlay_project_broadcast_bg"
+    ignoreLayout="true"
+    width="100%"
+    height="100%"
+    color="rgba(0, 0, 0, 0)"
+    raycastTarget="false"
+  />
+
+  <HorizontalLayout class="player_overlay_project_broadcast_roll_to_launch"
+    preferredHeight="40"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="8"
+  />
+
+  <Text class="player_overlay_project_broadcast_player_name"
+    fontSize="28"
+    color="#ffe59d"
+    fontStyle="Bold"
+    alignment="MiddleRight"
+  />
+
+  <Text class="player_overlay_project_broadcast_roll_to_launch_text"
+    fontSize="28"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleLeft"
+  />
+
+  <Text class="player_overlay_project_broadcast_project_title"
+    fontSize="36"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleCenter"
+  />
+
+  <HorizontalLayout class="player_overlay_project_broadcast_initial_result"
+    preferredHeight="48"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="16"
+  />
+
+  <Text class="player_overlay_project_broadcast_initial_result_text"
+    fontSize="32"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleCenter"
+  />
+  <Text class="player_overlay_project_broadcast_initial_result_text win" color="#7CFC00" />
+  <Text class="player_overlay_project_broadcast_initial_result_text critical-win" color="#FFD700" />
+  <Text class="player_overlay_project_broadcast_initial_result_text failure" color="#FF6B6B" />
+  <Text class="player_overlay_project_broadcast_initial_result_text total-failure" color="#FF0000" />
+
+  <Text class="player_overlay_project_broadcast_initial_result_margin"
+    fontSize="32"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleCenter"
+  />
+  <Text class="player_overlay_project_broadcast_initial_result_margin positive" color="#7CFC00" />
+  <Text class="player_overlay_project_broadcast_initial_result_margin negative" color="#FF6B6B" />
+
+  <VerticalLayout class="player_overlay_post_launch_section"
+    active="false"
+    preferredHeight="120"
+    childForceExpandHeight="false"
+    spacing="6"
+  />
+
+  <HorizontalLayout class="player_overlay_post_launch_intro"
+    preferredHeight="32"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="8"
+  />
+
+  <Text class="player_overlay_post_launch_intro_name"
+    fontSize="22"
+    color="#ffe59d"
+    fontStyle="Bold"
+    alignment="MiddleRight"
+  />
+
+  <Text class="player_overlay_post_launch_intro_text"
+    fontSize="22"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleLeft"
+  />
+
+  <HorizontalLayout class="player_overlay_post_launch_results"
+    preferredHeight="28"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="10"
+  />
+
+  <Text class="player_overlay_post_launch_doc_results_label"
+    fontSize="20"
+    color="#b39542"
+    alignment="MiddleRight"
+  />
+
+  <Text class="player_overlay_post_launch_doc_results_score"
+    fontSize="20"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleLeft"
+  />
+  <Text class="player_overlay_post_launch_doc_results_score positive" color="#7CFC00" />
+  <Text class="player_overlay_post_launch_doc_results_score negative" color="#FF6B6B" />
+
+  <HorizontalLayout class="player_overlay_post_launch_doc_adjusted_outcome"
+    preferredHeight="28"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="10"
+  />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_label"
+    fontSize="20"
+    color="#b39542"
+    alignment="MiddleRight"
+  />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text"
+    fontSize="20"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleCenter"
+  />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text win" color="#7CFC00" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text critical-win" color="#FFD700" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text failure" color="#FF6B6B" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text total-failure" color="#FF0000" />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value"
+    fontSize="20"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleLeft"
+  />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value positive" color="#7CFC00" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value negative" color="#FF6B6B" />
+
+  <Text class="player_overlay_project_broadcast_project_status_header"
+    fontSize="34"
+    color="#ffffff"
+    fontStyle="Bold"
+    alignment="MiddleCenter"
+  />
+  <Text class="player_overlay_project_broadcast_project_status_header launched" color="#7CFC00" />
+  <Text class="player_overlay_project_broadcast_project_status_header collapsed" color="#FF6B6B" />
+
+  <HorizontalLayout class="player_overlay_project_broadcast_project_status_timeframe"
+    preferredHeight="28"
+    childAlignment="MiddleCenter"
+    childForceExpandWidth="false"
+    spacing="4"
+  />
+
+  <Text class="player_overlay_project_broadcast_project_status_timeframe_start_date"
+    fontSize="20"
+    color="#ffe59d"
+    alignment="MiddleRight"
+  />
+
+  <Text class="player_overlay_project_broadcast_project_status_timeframe_separator"
+    fontSize="20"
+    color="#b39542"
+    alignment="MiddleCenter"
+  />
+
+  <Text class="player_overlay_project_broadcast_project_status_timeframe_end_date"
+    fontSize="20"
+    color="#ffe59d"
+    alignment="MiddleLeft"
+  />
+
+  <VerticalLayout class="player_overlay_project_broadcast_doc_effects_queue"
+    active="false"
+    preferredHeight="240"
+    childForceExpandHeight="false"
+    spacing="4"
+    padding="12 0 0 0"
+  />
+
+  <Text class="player_overlay_project_broadcast_doc_item"
+    active="false"
+    fontSize="18"
+    color="#ffffff"
+    alignment="MiddleCenter"
+  />
+  <Text class="player_overlay_project_broadcast_doc_item enhanced-effect" color="#FFD700" fontStyle="Bold" />
+</Defaults>

@@ -1,9 +1,10 @@
 /**
- * Companion ongoing projects whose Deck of Complications queue still needs a
- * manual Storyteller Broadcast click on the Dashboard Rolls strip.
+ * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
+ * First click shows the TTS overlay and applies any Deck queue; second click dismisses
+ * and acknowledges the companion.
  */
 
-export type ProjectDeckBroadcastPending = {
+export type ProjectLaunchBroadcastPending = {
   readonly sessionId: string;
   readonly charKey: string;
   readonly label: string;
@@ -12,29 +13,51 @@ export type ProjectDeckBroadcastPending = {
   readonly rollId: string;
   readonly rollType: string;
   readonly playerLabel: string;
-  readonly margin: number;
-  readonly finalTotal: number | null;
+  readonly initialMargin: number;
+  readonly initialOutcome: string;
+  readonly deckPlayed: boolean;
+  readonly deckScore: number | null;
+  readonly adjustedMargin: number | null;
+  readonly adjustedOutcome: string | null;
+  readonly startDateLabel: string | null;
+  readonly endDateLabel: string | null;
+  readonly settlement: "launched" | "collapsed";
+  readonly completedAlready: boolean;
   readonly queue: readonly Record<string, unknown>[];
+  readonly showing: boolean;
 };
+
+/** @deprecated Prefer ProjectLaunchBroadcastPending. */
+export type ProjectDeckBroadcastPending = ProjectLaunchBroadcastPending;
+
+const showingSessionIds = new Set<string>();
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
     throw new Error(
-      `${name} is not set. Add it to .dev/storyteller-dashboard/.env to broadcast Deck results.`,
+      `${name} is not set. Add it to .dev/storyteller-dashboard/.env to broadcast Launch results.`,
     );
   }
   return value;
 }
 
-function normalizePending(row: unknown): ProjectDeckBroadcastPending | null {
+function asOutcome(value: unknown, fallback: string): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
   if (!row || typeof row !== "object") return null;
   const value = row as Record<string, unknown>;
   if (typeof value.sessionId !== "string" || !value.sessionId) return null;
   if (typeof value.roomId !== "string" || !value.roomId) return null;
   if (typeof value.color !== "string" || !value.color) return null;
   if (typeof value.rollId !== "string" || !value.rollId) return null;
-  if (!Array.isArray(value.queue) || value.queue.length === 0) return null;
+  const settlement = value.settlement === "collapsed" ? "collapsed" : "launched";
+  const queue = Array.isArray(value.queue) ? (value.queue as readonly Record<string, unknown>[]) : [];
+  const initialMargin = typeof value.initialMargin === "number" && Number.isFinite(value.initialMargin)
+    ? value.initialMargin
+    : (typeof value.margin === "number" && Number.isFinite(value.margin) ? value.margin : 0);
   return {
     sessionId: value.sessionId,
     charKey: typeof value.charKey === "string" ? value.charKey : "",
@@ -44,16 +67,35 @@ function normalizePending(row: unknown): ProjectDeckBroadcastPending | null {
     rollId: value.rollId,
     rollType: typeof value.rollType === "string" && value.rollType ? value.rollType : "project-launch",
     playerLabel: typeof value.playerLabel === "string" ? value.playerLabel : "",
-    margin: typeof value.margin === "number" && Number.isFinite(value.margin) ? value.margin : 0,
-    finalTotal: typeof value.finalTotal === "number" && Number.isFinite(value.finalTotal)
-      ? value.finalTotal
+    initialMargin,
+    initialOutcome: asOutcome(value.initialOutcome, settlement === "collapsed" ? "FAILURE" : "WIN"),
+    deckPlayed: value.deckPlayed === true || queue.length > 0,
+    deckScore: typeof value.deckScore === "number" && Number.isFinite(value.deckScore)
+      ? value.deckScore
       : null,
-    queue: value.queue as readonly Record<string, unknown>[],
+    adjustedMargin: typeof value.adjustedMargin === "number" && Number.isFinite(value.adjustedMargin)
+      ? value.adjustedMargin
+      : (typeof value.finalTotal === "number" && Number.isFinite(value.finalTotal) ? value.finalTotal : null),
+    adjustedOutcome: typeof value.adjustedOutcome === "string" ? value.adjustedOutcome : null,
+    startDateLabel: typeof value.startDateLabel === "string" ? value.startDateLabel : null,
+    endDateLabel: typeof value.endDateLabel === "string" ? value.endDateLabel : null,
+    settlement,
+    completedAlready: value.completedAlready === true,
+    queue,
+    showing: showingSessionIds.has(value.sessionId),
   };
 }
 
+export function markProjectLaunchBroadcastShowing(sessionId: string): void {
+  showingSessionIds.add(sessionId);
+}
+
+export function clearProjectLaunchBroadcastShowing(sessionId: string): void {
+  showingSessionIds.delete(sessionId);
+}
+
 export async function fetchPendingProjectDeckBroadcasts(): Promise<
-  readonly ProjectDeckBroadcastPending[]
+  readonly ProjectLaunchBroadcastPending[]
 > {
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
@@ -62,7 +104,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<
   });
   const body = (await response.json()) as { sessions?: unknown[]; error?: string };
   if (!response.ok) {
-    throw new Error(body.error || `Could not list pending Deck broadcasts (${response.status})`);
+    throw new Error(body.error || `Could not list pending Launch broadcasts (${response.status})`);
   }
   return (body.sessions ?? []).flatMap((row) => {
     const pending = normalizePending(row);
@@ -86,6 +128,31 @@ export async function acknowledgeProjectDeckBroadcast(sessionId: string): Promis
   );
   const body = (await response.json()) as { error?: string };
   if (!response.ok) {
-    throw new Error(body.error || `Could not acknowledge Deck broadcast (${response.status})`);
+    throw new Error(body.error || `Could not acknowledge Launch broadcast (${response.status})`);
   }
+}
+
+export function buildProjectLaunchBroadcastLuaPayload(
+  pending: ProjectLaunchBroadcastPending,
+): Record<string, unknown> {
+  return {
+    sessionId: pending.sessionId,
+    color: pending.color,
+    rollId: pending.rollId,
+    rollType: pending.rollType,
+    roomId: pending.roomId,
+    playerLabel: pending.playerLabel,
+    label: pending.label,
+    initialMargin: pending.initialMargin,
+    initialOutcome: pending.initialOutcome,
+    deckPlayed: pending.deckPlayed,
+    deckScore: pending.deckScore,
+    adjustedMargin: pending.adjustedMargin,
+    adjustedOutcome: pending.adjustedOutcome,
+    startDateLabel: pending.startDateLabel,
+    endDateLabel: pending.endDateLabel,
+    settlement: pending.settlement,
+    completedAlready: pending.completedAlready,
+    queue: pending.queue,
+  };
 }

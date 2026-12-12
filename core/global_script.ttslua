@@ -1990,6 +1990,18 @@ function GlobalDashboardComplicationsApply(params)
     })
 end
 
+--- Storyteller Dashboard: show or dismiss the Project Launch Result Broadcast overlay.
+--- Show fills the panel, applies any Deck queue helpers, and stays up until dismiss.
+--- @param params table|string overlay payload, or `{ dismiss = true }`
+--- @return string JSON `{ ok, error?, showing?, dismissed? }`
+function GlobalDashboardProjectLaunchBroadcast(params)
+    local refusal = dashboardLoadingRefusal()
+    if refusal then
+        return refusal
+    end
+    return JSON.encode(require("core.project_launch_broadcast").applyFromParams(params))
+end
+
 --- Storyteller Dashboard roll options pop-up: the values the TTS options modal would open with.
 --- @param params table|string `{ color = "Red" }` or the seat colour
 --- @return string JSON `{ ok, … }`

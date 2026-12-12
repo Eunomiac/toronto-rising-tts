@@ -37,11 +37,11 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play with the Storyteller Dashboard and Companion worker running (host socket connected). On the Companion, Lock & Begin a PC project that has committed Advantage stakes. That PC’s in-game sheet Page 5 should show the ongoing project, and Page 3 should show project stake dots on those Advantages. Complete or Abandon it on Companion Admin — after Dashboard sync, the Page 5 card and Page 3 stake dots should clear. An NPC project only revealed to a PC (no stake from them) must stay off their Page 5. Dashboard Page 5 should be view-only (no Create / Complete / Delete as the authority).
 
-#### 🟡 Manual Broadcast for Companion Project Deck queues
+#### 🟡 Project Launch Result Broadcast (overlay + Deck automations)
 
-Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-796: “Dashboard Broadcast for Companion Project Deck queues.”
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-796: “Dashboard Project Launch Result Broadcast.”
 
-**How to verify:** Restart the Companion worker and the Storyteller Dashboard, then Save & Play. Fail a Project Launch on the Companion and play the Deck of Complications there until it finishes with at least one spoken line or table helper in the queue. Lock & Begin so the project is Ongoing. On the Dashboard Rolls strip you should see that project under “Deck of Complications ready to broadcast” — Lock & Begin alone must not print the spoken lines or apply the helpers in TTS. Click **Broadcast**. The TTS console should show the spoken lines, any Conditions / trackers / XP from the queue should land on the right PC, and the strip entry should disappear. Clicking Broadcast again for the same game should do nothing new.
+**How to verify:** Restart the Companion worker and the Storyteller Dashboard, then Save & Play so Global UI includes the project overlay. On the Companion, settle a Launch each of these ways and confirm the Dashboard Rolls strip lists it under “Project Launch ready to broadcast” (Lock & Begin / Confirm / Abandon alone must not show the overlay or apply Deck helpers): (1) Critical Win Confirm with no stake → Launched (or “Project completed on …” if the end date is already past); (2) Win → stake → Launch; (3) Fail → Abandon → Collapsed; (4) Fail → Deck → Win → Launch (post-launch Deck section + effects list); (5) Fail → Deck → Abandon with queue effects still pending. Click **Broadcast** — the overlay stays up for everyone, and any Deck Conditions / Hunger / trackers / XP apply then. The button stays lit until you click **Dismiss broadcast**, which hides the overlay and clears the strip row.
 
 #### 🟡 Character sheet pages stay locked while clickable
 

@@ -71,6 +71,9 @@
 <!-- Included outside the player/ST panels so the broadcast panel is visible to all. -->
 <Include src="shared/roll_panels.xml" />
 <Include src="shared/roll_options_modal.xml" />
+<!-- Project Launch Result Broadcast (Companion settle → Dashboard toggle; all players). -->
+<Include src="player/panel_overlay_project_result_broadcast_defaults.xml" />
+<Include src="player/panel_overlay_project_result_broadcast.xml" />
 <!-- Storyteller Scenes: district/site pickers from `node .dev/scripts/generate_scenes_location_modals_xml.js` -->
 <Include src="storyteller/panel_scenes_location_modals.xml" />
 <Include src="storyteller/advantage_editor_modal.xml" />

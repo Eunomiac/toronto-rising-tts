@@ -934,6 +934,7 @@ async function projectAction(
     return respond({
       stage: "abandoned",
       status: "abandoned",
+      deckBroadcastAcked: false,
       draft: { ...draft, reviewLaunchOutcome: draft.launchOutcome ?? draft.reviewLaunchOutcome, launchOutcome: null },
     });
   }
@@ -1087,6 +1088,7 @@ async function projectAction(
       status: "open",
       subject,
       finalTotal: margin,
+      ...(ongoingNow ? { deckBroadcastAcked: false } : {}),
       draft: subject.result === "Win" && isCharacterKey(session.charKey)
         ? withAutomaticLaunchStake(confirmedDraft, session.charKey, margin, chronicle?.advantages)
         : confirmedDraft,

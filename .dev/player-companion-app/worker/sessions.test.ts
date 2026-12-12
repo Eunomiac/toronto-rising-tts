@@ -21,7 +21,7 @@ import {
   finishSession,
   normalizeProjectStage,
   pendingCollectSessions,
-  pendingDeckBroadcastSessions,
+  pendingLaunchBroadcastSessions,
   projectDashboardTitle,
   projectCommittedStake,
   projectContributorStake,
@@ -671,51 +671,103 @@ describe("sheet eligibility", () => {
   });
 });
 
-describe("pending Deck broadcast", () => {
-  it("lists ongoing projects with an unacked Deck queue", () => {
-    const base: SessionRecord = {
+describe("pending Launch broadcast", () => {
+  const reviewFail = {
+    dice: [] as [], pairedCrit: [] as [], poolSize: 4, difficulty: 4, successes: 2, tens: 0,
+    margin: -2, label: "Failure" as const, hasCriticalPair: false,
+  };
+  const reviewWin = {
+    ...reviewFail, margin: 2, successes: 6, label: "Win" as const,
+  };
+
+  it("lists settled ongoing and abandoned projects after a Launch roll", () => {
+    const launched: SessionRecord = {
       id: "deck-1",
       charKey: "aishe",
       kind: "project-launch",
       stage: "ongoing",
       subject: {
         rollId: "deck-1", color: "Pink", rollType: "project-launch",
-        playerLabel: "Aishe", margin: -2, result: "Fail",
+        playerLabel: "Aishe", margin: 1, result: "Win",
       },
       draft: {
         ...emptyProjectDraft("Broken Plan", "aishe"),
-        reviewLaunchOutcome: {
-          dice: [], pairedCrit: [], poolSize: 4, difficulty: 4, successes: 2, tens: 0,
-          margin: -2, label: "Fail", hasCriticalPair: false,
-        },
+        startDate: { year: 2026, month: 9, day: 22 },
+        incrementUnit: "weeks",
+        incrementNum: 2,
+        reviewLaunchOutcome: reviewFail,
       },
       playerToken: "p", observerToken: "o", stToken: "s",
-      status: "open", finalTotal: -1, createdAt: 1,
+      status: "open", finalTotal: 1, createdAt: 1,
       deckRoomId: "room-1",
       finalizedDeckQueue: {
         roomId: "room-1",
         queue: [{ id: "e1", broadcastMsg: "Aishe gains Oblivion." }],
       },
     };
-    expect(pendingDeckBroadcastSessions([base])).toEqual([{
+    const pending = pendingLaunchBroadcastSessions([launched], { year: 2026, month: 1, day: 1 });
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({
       sessionId: "deck-1",
-      charKey: "aishe",
       label: "Broken Plan",
+      settlement: "launched",
+      initialOutcome: "FAILURE",
+      initialMargin: -2,
+      deckPlayed: true,
+      deckScore: 3,
+      adjustedMargin: 1,
+      adjustedOutcome: "WIN",
+      completedAlready: false,
       roomId: "room-1",
-      color: "Pink",
-      rollId: "deck-1",
-      rollType: "project-launch",
-      playerLabel: "Aishe",
-      margin: -2,
-      finalTotal: -1,
-      queue: [{ id: "e1", broadcastMsg: "Aishe gains Oblivion." }],
-    }]);
-    expect(pendingDeckBroadcastSessions([{ ...base, deckBroadcastAcked: true }])).toEqual([]);
-    expect(pendingDeckBroadcastSessions([{ ...base, stage: "stake" }])).toEqual([]);
-    expect(pendingDeckBroadcastSessions([{
-      ...base,
-      finalizedDeckQueue: { roomId: "room-1", queue: [] },
-    }])).toEqual([]);
+    });
+
+    expect(pendingLaunchBroadcastSessions([{ ...launched, deckBroadcastAcked: true }])).toEqual([]);
+    expect(pendingLaunchBroadcastSessions([{ ...launched, stage: "stake" }])).toEqual([]);
+
+    const abandoned: SessionRecord = {
+      ...launched,
+      id: "abandon-1",
+      stage: "abandoned",
+      status: "abandoned",
+      subject: { ...launched.subject, rollId: "abandon-1", margin: -2, result: "Failure" },
+      finalTotal: -2,
+      draft: { ...launched.draft!, reviewLaunchOutcome: reviewFail },
+      finalizedDeckQueue: undefined,
+    };
+    const collapsed = pendingLaunchBroadcastSessions([abandoned]);
+    expect(collapsed).toHaveLength(1);
+    expect(collapsed[0]).toMatchObject({
+      settlement: "collapsed",
+      deckPlayed: false,
+      initialOutcome: "FAILURE",
+      completedAlready: false,
+    });
+  });
+
+  it("flags already-due ongoing projects as completedAlready", () => {
+    const due: SessionRecord = {
+      id: "due-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      subject: {
+        rollId: "due-1", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: 2, result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Past Work", "aishe"),
+        startDate: { year: 2025, month: 1, day: 1 },
+        incrementUnit: "weeks",
+        incrementNum: 1,
+        reviewLaunchOutcome: reviewWin,
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: 2, createdAt: 1,
+    };
+    const pending = pendingLaunchBroadcastSessions([due], { year: 2026, month: 12, day: 1 });
+    expect(pending[0]?.completedAlready).toBe(true);
+    expect(pending[0]?.settlement).toBe("launched");
+    expect(pending[0]?.deckPlayed).toBe(false);
   });
 });
 
