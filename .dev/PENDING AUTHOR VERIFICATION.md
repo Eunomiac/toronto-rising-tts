@@ -35,7 +35,9 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Page 3 sheet spam: resources owned by different scripts on load.” Related to TOR-830 (StatMod on page 3).
 
-**How to verify:** The live Page 3 objects were still on the Dec 4 script (confirmed on Lord Lucien `d405a8`: old `listsFromGlobal(stats, mechanics)`, no JSON path). `.tts/objects` had no CSHEET stubs, so ordinary Save & Play never rebundled those sheets. In the TTS editor: **Get Lua Scripts**, then run `npm run tts-objects:fix-stubs`, then **Save & Play**. Confirm Lucien Page 3’s script mentions `JSON.decode` / bare `playerID` (not `stats, mechanics`). File → Load a fresh 9001 save. The console should stay quiet on Page 3 refresh, and Backgrounds / Merits / Flaws should still fill the columns.
+**How to verify:** Get Objects has run and Page 3 stubs are on disk (`Lord Lucien - p.3.d405a8.lua` → `require("ui.ui_csheet_page3")`; `fix-stubs` already OK). **Save & Play once** while the TTS Objects panel stays populated. Confirm Lucien Page 3’s live script mentions `JSON.decode` / bare `playerID` (not `listsFromGlobal(stats, mechanics)`). File → Load a fresh 9001 save: no `resources owned by different scripts` spam on Page 3; Backgrounds / Merits / Flaws still fill the columns.
+
+Reload the TTS Tools extension (or reinstall from the latest tts-tools build) so Save & Play always runs Get Objects first — that stops the empty-panel miss from happening again.
 
 #### 🟡 Companion lasting SoT — ongoing Projects on sheet Page 5 + stake dots
 
