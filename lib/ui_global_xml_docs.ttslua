@@ -12083,12 +12083,20 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
   <Image class="project_broadcast_image_border_top"
     rectAlignment = "UpperCenter"
-    offsetXY = "-42 625"
+    offsetXY = "0 100"
   />
 
   <Image class="project_broadcast_image_border_bottom"
     rectAlignment = "LowerCenter"
-    offsetXY = "-42 -10"
+    offsetXY = "0 -100"
+  />
+
+  <Image class="project_broadcast_image_figure"
+    ignoreLayout = "true"
+    preserveAspect = "true"
+    height = "900"
+    rectAlignment = "MiddleLeft"
+    offsetXY = "-150 0"
   />
 
 
@@ -12129,14 +12137,12 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
   <Text class="player_overlay_project_broadcast_initial_result_text"
     fontSize="32"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
 
   <Text class="player_overlay_project_broadcast_initial_result_margin"
     fontSize="32"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
@@ -12185,7 +12191,6 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
   <Text class="player_overlay_post_launch_doc_results_score"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
@@ -12205,14 +12210,12 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
   <Text class="player_overlay_post_launch_doc_adjusted_outcome_text"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
 
   <Text class="player_overlay_post_launch_doc_adjusted_outcome_value"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
@@ -12222,8 +12225,8 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_project_status_header launched" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_project_status_header collapsed" color="#FF6B6B" />
+  <Text class="player_overlay_project_broadcast_project_status_header_launched" color="#7CFC00" />
+  <Text class="player_overlay_project_broadcast_project_status_header_collapsed" color="#FF6B6B" />
 
   <HorizontalLayout class="player_overlay_project_broadcast_project_status_timeframe"
     preferredHeight="28"
@@ -12262,17 +12265,33 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
   <Text class="player_overlay_project_broadcast_doc_item"
     active="false"
     fontSize="18"
-    color="#ffffff"
+    color="#aaaaaa"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_doc_item enhanced-effect" color="#ffffff" outline="#FFDD00" outlineSize="2 2" fontStyle="Bold" />
 
-  <Text class="win" color="#c8c8c8" />
-  <Text class="critical-win" color="#ffffff" outline="#FFDD00" outlineSize="2 2" />
-  <Text class="failure" color="#FF0000" />
-  <Text class="total-failure" color="#000000" outline="#990000" outlineSize="5 5" />
-  <Text class="positive" color="#FFFFFF" />
-  <Text class="negative" color="#FF0000" />
+
+  <!-- Element-scoped style tokens (`core/project_launch_broadcast.ttslua` prefixedStyle). -->
+
+  <Text class="player_overlay_project_broadcast_initial_result_text_win" color="#c8c8c8" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_critical-win" color="#ffffff" outline="#FFDD00" outlineSize="1 1" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_failure" color="#FF0000" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_total-failure" color="#000000" outline="#990000" outlineSize="2 2" />
+
+  <Text class="player_overlay_project_broadcast_initial_result_margin_positive" color="#FFFFFF" />
+  <Text class="player_overlay_project_broadcast_initial_result_margin_negative" color="#FF0000" />
+
+  <Text class="player_overlay_post_launch_doc_results_score_positive" color="#FFFFFF" />
+  <Text class="player_overlay_post_launch_doc_results_score_negative" color="#FF0000" />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_win" color="#c8c8c8" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_critical-win" color="#ffffff" outline="#FFDD00" outlineSize="1 1" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_failure" color="#FF0000" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_total-failure" color="#000000" outline="#990000" outlineSize="2 2" />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value_positive" color="#FFFFFF" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value_negative" color="#FF0000" />
+
+  <Text class="player_overlay_project_broadcast_doc_item_enhanced-effect" color="#ffffff" outline="#FFDD00" outlineSize="1 1" fontStyle="Bold" />
 </Defaults>
 
 <!-- /include ui/player/panel_overlay_project_result_broadcast_defaults.xml -->
@@ -12292,11 +12311,20 @@ UISet("db_player_overlay_project_broadcast_bg", {
 })
 
 UISet("db_project_broadcast_image_border_top", {
+  ignoreLayout = true,
+  width = 500,
+  offsetXY = "0 100",
+  rectAlignment = "UpperCenter"
 })
 
 UISet("db_project_broadcast_image_border_bottom", {
+  offsetXY = "0 -100"
 })
 
+UISet("project_broadcast_content_figure", {
+  rectAlignment = "MiddleLeft",
+  offsetXY = "-150 0"
+})
 
 -->
 <Panel id="player_overlay_project_broadcast" class="player_overlay_project_broadcast" active="false">
@@ -12312,15 +12340,15 @@ UISet("db_project_broadcast_image_border_bottom", {
     <!-- "<player name> rolls to launch <project title>" -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_roll_to_launch" class="player_overlay_project_broadcast_roll_to_launch">
       <Text id="player_overlay_project_broadcast_player_name" class="player_overlay_project_broadcast_player_name" /> <!-- Character's name -->
-      <Text id="player_overlay_project_broadcast_roll_to_launch_text" class="player_overlay_project_broadcast_roll_to_launch_text" text="rolls to Launch:" />
+      <Text id="player_overlay_project_broadcast_roll_to_launch_text" class="player_overlay_project_broadcast_roll_to_launch_text" text="rolled to Launch:" />
     </HorizontalLayout>
 
     <Text id="player_overlay_project_broadcast_project_title" class="player_overlay_project_broadcast_project_title" /> <!-- Project title -->
 
     <!-- Initial Result -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_initial_result" class="player_overlay_project_broadcast_initial_result">
-      <Text id="player_overlay_project_broadcast_initial_result_text" class="player_overlay_project_broadcast_initial_result_text" /> <!-- "WIN" / "CRITICAL WIN" / "FAILURE" / "TOTAL FAILURE", with `addClass("win")` / `addClass("critical-win")` / `addClass("failure")` / `addClass("total-failure")` for styling -->
-      <Text id="player_overlay_project_broadcast_initial_result_margin" class="player_overlay_project_broadcast_initial_result_margin" /> <!-- The __signed__ integer margin value, with `addClass("positive")` / `addClass("negative")` for styling; zero is positive, and all positive numbers should be signed (e.g. "+0", "−1") -->
+      <Text id="player_overlay_project_broadcast_initial_result_text" class="player_overlay_project_broadcast_initial_result_text" /> <!-- Outcome label; Lua adds `player_overlay_project_broadcast_initial_result_text_<win|critical-win|failure|total-failure>` -->
+      <Text id="player_overlay_project_broadcast_initial_result_margin" class="player_overlay_project_broadcast_initial_result_margin" /> <!-- Signed margin; Lua adds `…_margin_positive` or `…_margin_negative` (+0 is positive) -->
     </HorizontalLayout>
 
     <!-- Post-Launch Section -->
@@ -12332,17 +12360,17 @@ UISet("db_project_broadcast_image_border_bottom", {
       </HorizontalLayout>
       <HorizontalLayout id="db_player_overlay_post_launch_doc_results" class="player_overlay_post_launch_results">
         <Text id="player_overlay_post_launch_doc_results_label" class="player_overlay_post_launch_doc_results_label" text="Final Score:" />
-        <Text id="player_overlay_post_launch_doc_results_score" class="player_overlay_post_launch_doc_results_score" /> <!-- Points scored during Deck of Complications game as a signed integer, with `addClass("positive")` / `addClass("negative")` for styling -->
+        <Text id="player_overlay_post_launch_doc_results_score" class="player_overlay_post_launch_doc_results_score" /> <!-- Deck final score; Lua adds `…_score_positive` or `…_score_negative` -->
       </HorizontalLayout>
       <HorizontalLayout id="db_player_overlay_post_launch_doc_adjusted_outcome" class="player_overlay_post_launch_doc_adjusted_outcome">
         <Text id="player_overlay_post_launch_doc_adjusted_outcome_label" class="player_overlay_post_launch_doc_adjusted_outcome_label" text="Adjusted Outcome:" />
-        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" class="player_overlay_post_launch_doc_adjusted_outcome_text" /> <!-- "WIN" / "CRITICAL WIN" / "FAILURE" / "TOTAL FAILURE", with `addClass("win")` / `addClass("critical-win")` / `addClass("failure")` / `addClass("total-failure")` for styling -->
-        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" class="player_overlay_post_launch_doc_adjusted_outcome_value" /> <!-- The __signed__ integer margin value, with `addClass("positive")` / `addClass("negative")` for styling; zero is positive, and all positive numbers should be signed (e.g. "+0", "−1") -->
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" class="player_overlay_post_launch_doc_adjusted_outcome_text" /> <!-- Adjusted outcome; Lua adds `…_outcome_text_<win|critical-win|failure|total-failure>` -->
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" class="player_overlay_post_launch_doc_adjusted_outcome_value" /> <!-- Adjusted margin; Lua adds `…_outcome_value_positive` or `…_negative` -->
       </HorizontalLayout>
     </VerticalLayout>
 
     <!-- Project Status -->
-    <Text id="player_overlay_project_broadcast_project_status_header" class="player_overlay_project_broadcast_project_status_header" /> <!-- Either "Project Launched!" or "Project Collapsed!", with `addClass("launched")` / `addClass("collapsed")` for styling -->
+    <Text id="player_overlay_project_broadcast_project_status_header" class="player_overlay_project_broadcast_project_status_header" /> <!-- Launched / collapsed / completed copy; Lua adds `…_header_launched` or `…_header_collapsed` -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe">
       <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date" /> <!-- The start date of the project, in short date format, e.g. "Sep. 22, 2026" -->
       <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
@@ -12352,7 +12380,7 @@ UISet("db_project_broadcast_image_border_bottom", {
     <!-- Deck of Complications Effects Queue -->
     <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->
     <VerticalLayout id="player_overlay_project_broadcast_doc_effects_queue" class="player_overlay_project_broadcast_doc_effects_queue">
-      <!-- Activate and fill these values with one queued effect per element. `addClass("enhanced-effect")` where appropriate for styling. -->
+      <!-- One queued effect per element; Lua adds `player_overlay_project_broadcast_doc_item_enhanced-effect` when styled enhanced. -->
       <Text id="player_overlay_project_broadcast_doc_item_1" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_1" />
       <Text id="player_overlay_project_broadcast_doc_item_2" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_2" />
       <Text id="player_overlay_project_broadcast_doc_item_3" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_3" />

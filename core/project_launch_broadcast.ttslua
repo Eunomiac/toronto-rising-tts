@@ -53,12 +53,20 @@ local function setText(id, text)
     UI.setValue(id, text or "")
 end
 
-local function setClass(id, baseClass, extra)
-    if type(extra) == "string" and extra ~= "" then
-        UI.setAttribute(id, "class", baseClass .. " " .. extra)
-    else
-        UI.setAttribute(id, "class", baseClass)
+--- XmlUI Defaults need element-scoped style tokens (e.g. `…_initial_result_text_win`), not bare `win`.
+local function prefixedStyle(baseClass, styleToken)
+    if type(baseClass) ~= "string" or baseClass == "" then
+        return baseClass or ""
     end
+    if type(styleToken) ~= "string" or styleToken == "" then
+        return baseClass
+    end
+    local anchor = baseClass:match("^(%S+)") or baseClass
+    return baseClass .. " " .. anchor .. "_" .. styleToken
+end
+
+local function setClass(id, baseClass, styleToken)
+    UI.setAttribute(id, "class", prefixedStyle(baseClass, styleToken))
 end
 
 local function setActive(id, active)

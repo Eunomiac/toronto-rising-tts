@@ -4,10 +4,10 @@
 <Defaults>
   <Panel class="player_overlay_project_broadcast"
     active="false"
-    width="100%"
-    height="100%"
+    width="800"
+    height="800"
     rectAlignment="MiddleCenter"
-    color="rgba(0, 0, 0, 0.92)"
+    color="rgba(0, 0, 0, 0)"
     showAnimation="FadeIn"
     hideAnimation="FadeOut"
     animationDuration="0.5"
@@ -15,21 +15,47 @@
   />
 
   <VerticalLayout class="player_overlay_project_broadcast_container"
-    width="900"
+    width="100%"
     height="100%"
     childAlignment="MiddleCenter"
     childForceExpandHeight="false"
     spacing="8"
-    padding="40 40 40 40"
+    padding="0 0 0 0"
   />
 
   <Image class="player_overlay_project_broadcast_bg"
+    rectAlignment = "MiddleCenter"
     ignoreLayout="true"
-    width="100%"
-    height="100%"
-    color="rgba(0, 0, 0, 0)"
+    width="1000"
+    height="800"
     raycastTarget="false"
+    preserveAspect="false"
   />
+
+  <Image class="project_broadcast_image_border"
+    ignoreLayout = "true"
+    width = "500"
+    preserveAspect = "true"
+  />
+
+  <Image class="project_broadcast_image_border_top"
+    rectAlignment = "UpperCenter"
+    offsetXY = "0 100"
+  />
+
+  <Image class="project_broadcast_image_border_bottom"
+    rectAlignment = "LowerCenter"
+    offsetXY = "0 -100"
+  />
+
+  <Image class="project_broadcast_image_figure"
+    ignoreLayout = "true"
+    preserveAspect = "true"
+    height = "900"
+    rectAlignment = "MiddleLeft"
+    offsetXY = "-150 0"
+  />
+
 
   <HorizontalLayout class="player_overlay_project_broadcast_roll_to_launch"
     preferredHeight="40"
@@ -48,7 +74,7 @@
   <Text class="player_overlay_project_broadcast_roll_to_launch_text"
     fontSize="28"
     color="#b39542"
-    fontStyle="BoldAndItalic"
+    fontStyle="Bold"
     alignment="MiddleLeft"
   />
 
@@ -68,23 +94,16 @@
 
   <Text class="player_overlay_project_broadcast_initial_result_text"
     fontSize="32"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_initial_result_text win" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_initial_result_text critical-win" color="#FFD700" />
-  <Text class="player_overlay_project_broadcast_initial_result_text failure" color="#FF6B6B" />
-  <Text class="player_overlay_project_broadcast_initial_result_text total-failure" color="#FF0000" />
 
   <Text class="player_overlay_project_broadcast_initial_result_margin"
     fontSize="32"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_initial_result_margin positive" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_initial_result_margin negative" color="#FF6B6B" />
+
 
   <VerticalLayout class="player_overlay_post_launch_section"
     active="false"
@@ -129,12 +148,9 @@
 
   <Text class="player_overlay_post_launch_doc_results_score"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
-  <Text class="player_overlay_post_launch_doc_results_score positive" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_results_score negative" color="#FF6B6B" />
 
   <HorizontalLayout class="player_overlay_post_launch_doc_adjusted_outcome"
     preferredHeight="28"
@@ -151,32 +167,23 @@
 
   <Text class="player_overlay_post_launch_doc_adjusted_outcome_text"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text win" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text critical-win" color="#FFD700" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text failure" color="#FF6B6B" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text total-failure" color="#FF0000" />
 
   <Text class="player_overlay_post_launch_doc_adjusted_outcome_value"
     fontSize="20"
-    color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value positive" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value negative" color="#FF6B6B" />
-
   <Text class="player_overlay_project_broadcast_project_status_header"
     fontSize="34"
     color="#ffffff"
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_project_status_header launched" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_project_status_header collapsed" color="#FF6B6B" />
+  <Text class="player_overlay_project_broadcast_project_status_header_launched" color="#7CFC00" />
+  <Text class="player_overlay_project_broadcast_project_status_header_collapsed" color="#FF6B6B" />
 
   <HorizontalLayout class="player_overlay_project_broadcast_project_status_timeframe"
     preferredHeight="28"
@@ -199,7 +206,8 @@
 
   <Text class="player_overlay_project_broadcast_project_status_timeframe_end_date"
     fontSize="20"
-    color="#ffe59d"
+    color="#ffffff"
+    fontStyle="Bold"
     alignment="MiddleLeft"
   />
 
@@ -214,8 +222,31 @@
   <Text class="player_overlay_project_broadcast_doc_item"
     active="false"
     fontSize="18"
-    color="#ffffff"
+    color="#aaaaaa"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_doc_item enhanced-effect" color="#FFD700" fontStyle="Bold" />
+
+
+  <!-- Element-scoped style tokens (`core/project_launch_broadcast.ttslua` prefixedStyle). -->
+
+  <Text class="player_overlay_project_broadcast_initial_result_text_win" color="#c8c8c8" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_critical-win" color="#ffffff" outline="#FFDD00" outlineSize="1 1" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_failure" color="#FF0000" />
+  <Text class="player_overlay_project_broadcast_initial_result_text_total-failure" color="#000000" outline="#990000" outlineSize="2 2" />
+
+  <Text class="player_overlay_project_broadcast_initial_result_margin_positive" color="#FFFFFF" />
+  <Text class="player_overlay_project_broadcast_initial_result_margin_negative" color="#FF0000" />
+
+  <Text class="player_overlay_post_launch_doc_results_score_positive" color="#FFFFFF" />
+  <Text class="player_overlay_post_launch_doc_results_score_negative" color="#FF0000" />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_win" color="#c8c8c8" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_critical-win" color="#ffffff" outline="#FFDD00" outlineSize="1 1" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_failure" color="#FF0000" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text_total-failure" color="#000000" outline="#990000" outlineSize="2 2" />
+
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value_positive" color="#FFFFFF" />
+  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value_negative" color="#FF0000" />
+
+  <Text class="player_overlay_project_broadcast_doc_item_enhanced-effect" color="#ffffff" outline="#FFDD00" outlineSize="1 1" fontStyle="Bold" />
 </Defaults>
