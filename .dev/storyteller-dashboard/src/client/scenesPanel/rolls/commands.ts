@@ -1,5 +1,7 @@
 import { createContext } from "react";
 import type { RouseCheck } from "../../../shared/npcRollPlan";
+import type { Resonance } from "../chronicleSheets";
+import type { HuntOutcome, Intensity } from "../huntOdds";
 
 /**
  * Roll commands for `GlobalDashboardRollsApply` (`dashboard/rolls.ttslua`). They never wait in the Send queue:
@@ -8,7 +10,23 @@ import type { RouseCheck } from "../../../shared/npcRollPlan";
 
 export type PoolDieAction = "addDie" | "remDie" | "addHungerDie" | "remHungerDie" | "addStandardDie" | "remStandardDie";
 
-export type HuntIntensity = "none" | "fleeting" | "intense" | "acute";
+/** The two bars and their landing points are captured together, before the winners expand. */
+type HuntBar = {
+  readonly draw: number;
+  readonly segments: readonly { readonly label: string; readonly chance: number }[];
+};
+
+export type HuntConfirm = {
+  readonly color: string;
+  readonly flavor: string | null;
+  readonly intensity: Intensity;
+  readonly margin: number;
+  readonly outcome: HuntOutcome;
+  readonly location: string;
+  readonly modifiers: readonly Resonance[];
+  readonly flavorBar: HuntBar;
+  readonly intensityBar: HuntBar;
+};
 
 export type RollChoice = "hunger" | "stain" | "fail" | "violence";
 
@@ -90,7 +108,7 @@ export type RollsCommand =
   | { readonly op: "slotCancel"; readonly slot: number }
   | { readonly op: "slotBroadcast"; readonly slot: number }
   | { readonly op: "choice"; readonly color: string; readonly choice: RollChoice }
-  | { readonly op: "hunt"; readonly color: string; readonly flavor: string | null; readonly intensity: HuntIntensity; readonly margin: number }
+  | ({ readonly op: "hunt" } & HuntConfirm)
   | { readonly op: "setPermanent"; readonly permanent: Readonly<Record<string, boolean>> }
   | { readonly op: "showLoggedRoll"; readonly color: string; readonly entry: Readonly<Record<string, unknown>> };
 

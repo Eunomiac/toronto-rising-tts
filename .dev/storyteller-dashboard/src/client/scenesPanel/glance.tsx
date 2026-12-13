@@ -36,6 +36,7 @@ import {
   type HuntOutcome,
   type Intensity
 } from "./huntOdds";
+import type { HuntConfirm } from "./rolls/commands";
 import { MemoriamModal } from "./memoriamModal";
 import { CANVAS_H, Overlay, activeCanvas, canvasPoint } from "./sketch";
 import { createPortal } from "react-dom";
@@ -1994,7 +1995,7 @@ const segmentText = (name: string, room: number): string =>
 
 const percent = (value: number): string => `${(value * 100).toFixed(value < 0.1 ? 1 : 0)}%`;
 
-type HuntResult = { readonly flavor: Flavor | null; readonly intensity: Intensity };
+type HuntResult = Omit<HuntConfirm, "color">;
 
 /** Segment sizing: losers share what the winner leaves; the winner is at least wide enough for its full name. */
 const segmentFlex = (chance: number, winner: boolean, settled: boolean, minWidth: number, barW: number): CSSProperties =>
@@ -2011,7 +2012,6 @@ const segmentFlex = (chance: number, winner: boolean, settled: boolean, minWidth
  * outcome, no sought flavor or PC.
  */
 export type HuntPc = { readonly color: string; readonly name: string };
-export type HuntConfirm = { readonly color: string; readonly flavor: string | null; readonly intensity: Intensity; readonly margin: number };
 
 export const HuntRoller = ({ location, pcs, onConfirm }: {
   /** Live scene place from TTS (null in Downtime / no location). Hunt override never writes this back. */
@@ -2031,6 +2031,8 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
   const [fontReady, setFontReady] = useState(false);
   /** Dashboard-only place for odds; never sent as a live location op. */
   const [huntOverride, setHuntOverride] = useState<LabLocation | null>(null);
+  // Keep the displayed bars on the rolled location until the Storyteller resets or broadcasts.
+  const [rolledLocation, setRolledLocation] = useState<LabLocation | null>();
   const [pickingHuntPlace, setPickingHuntPlace] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const marginRef = useRef<HTMLSpanElement>(null);
@@ -2041,6 +2043,7 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
       frame.current = null;
     }
     setMarkers(null);
+    setRolledLocation(undefined);
     setResult(null);
   };
   useEffect(() => () => {
@@ -2088,9 +2091,10 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
     }
   }, [location, huntOverride]);
 
-  const effectiveLocation = huntOverride ?? location;
+  const effectiveLocation = rolledLocation === undefined ? huntOverride ?? location : rolledLocation;
   const found = data && effectiveLocation ? resolveLocation(data, effectiveLocation) : null;
-  const { modifiers, unknown } = netModifiers(found && typeof found !== "string" ? [...found.district.resonances, ...found.site.resonances] : []);
+  const resonances = found && typeof found !== "string" ? [...found.district.resonances, ...found.site.resonances] : [];
+  const { modifiers, unknown } = netModifiers(resonances);
   const flavors = eligibleFlavors(modifiers);
   const seeking = target !== null && flavors.includes(target) ? target : null;
   const odds = flavorOdds({ modifiers, target: seeking, margin, outcome });
@@ -2111,10 +2115,28 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
     if (frame.current !== null) {
       cancelAnimationFrame(frame.current);
     }
+    setRolledLocation(effectiveLocation);
     const flavorTo = Math.random();
     const intensityTo = Math.random();
     const landed = sample(odds, flavors, flavorTo);
     const strength = sample(intensity, INTENSITIES, intensityTo);
+    // Retain the exact inputs of this spin even if the scene changes before Broadcast.
+    const snapshot: HuntResult = {
+      flavor: strength === "none" ? null : FLAVOR_LABEL[landed],
+      intensity: strength,
+      outcome,
+      margin,
+      location: huntPlaceLabel,
+      modifiers: resonances,
+      flavorBar: {
+        draw: flavorTo,
+        segments: flavors.map((key) => ({ label: FLAVOR_LABEL[key], chance: odds[key] }))
+      },
+      intensityBar: {
+        draw: intensityTo,
+        segments: INTENSITIES.map((key) => ({ label: INTENSITY_LABEL[key], chance: intensity[key] }))
+      }
+    };
     const from = markers ?? { flavor: 0, intensity: 0 };
     const flavorTravel = travelTo(from.flavor, flavorTo, 1.5 + Math.random() * 2);
     const intensityTravel = travelTo(from.intensity, intensityTo, 1.5 + Math.random() * 2);
@@ -2127,7 +2149,7 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
         return;
       }
       frame.current = null;
-      setResult({ flavor: strength === "none" ? null : landed, intensity: strength });
+      setResult(snapshot);
     };
     frame.current = requestAnimationFrame(step);
   };
@@ -2144,7 +2166,7 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
     if (!result) {
       return;
     }
-    onConfirm({ color, flavor: result.flavor ? FLAVOR_LABEL[result.flavor] : null, intensity: result.intensity, margin });
+    onConfirm({ color, ...result });
     clearAll();
   };
   // Left and right click do the same thing on a flavor.
@@ -2218,8 +2240,8 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
         <div className={`lab-hunt-bars${settled ? " settled" : ""}`}>
           <div ref={barRef} className="lab-hunt-bar">
             {flavors.map((flavor, index) => {
-              const won = result?.flavor === flavor;
               const name = FLAVOR_LABEL[flavor];
+              const won = result?.flavor === name;
               const sought = flavor === seeking;
               return (
                 <span
