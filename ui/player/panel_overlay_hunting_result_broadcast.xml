@@ -17,7 +17,7 @@
     <!-- Resonance Temperament Result -->
     <!-- Styles in general should align with those used in other broadcast panels -->
 
-    <!-- When a hunting result is sent from the Storyteller Dashboard, elements should be dynamically set accordingly before UI.show()
+    <!-- When a hunting result is sent from the Storyteller Dashboard, elements should be dynamically set accordingly before UI.show() (not after UI.hide() as that will interrupt animations)
       - Use `setClass()` (containing the full string of the `class` attribute, including other classes) and not setAttribute() to style text elements; setAttribute() should only be used on text elements to set their text attribute.
       - The offsetXP attributes of both roll results bar indicators should be set so that it appears at the same position as it does in the Storyteller Dashboard's hunting panel, before the panel is shown. (This specific data might need to be added to the exported data from the Storyteller Dashboard's hunting panel.)
 
