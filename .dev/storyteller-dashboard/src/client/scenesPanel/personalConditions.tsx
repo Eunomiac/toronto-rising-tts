@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { isSeatColor } from "../catalogVocab";
 import type { ApplyCommand, ManualCondition, SeatSnapshot } from "../pcSheet/types";
 import type { PersonalDue } from "../worldState";

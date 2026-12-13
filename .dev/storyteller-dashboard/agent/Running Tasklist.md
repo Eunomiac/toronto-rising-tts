@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Player tracker **Resonance** (and **Condition**) no longer crash the whole Scenes tab to a blank page. The panel hook used `useEffect` without importing it from React, so opening the grid threw and unmounted the app; the in-game sheet never saw a pick because the click never got that far.
+
 - ✔️ Dashboard↔TTS: zero **timer** polling (one-shot on restart / reload / Dashboard action is fine; agent rule in `toronto-rising-dashboard.mdc` + Listening to TTS §1). Project Launch Broadcast uses passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` + local apply/dismiss; Rolls strip also one-shot `statusOnly` hydrates when the list opens with an empty cache. No timer executeLua.
 
 - ✔️ CSHEET display panel Broadcast composer: left-click a seated PC opens the composer above the tracker pop-up (SAVE / DELETE / BROADCAST / HIDE / CANCEL). Lua half needs Save & Play (`core.csheet_display_panel`, `dashboard.pc_sheet_display_panel`). Linear issue blocked by workspace cap — clear Fully Complete issues, then create under Character Sheets / TOR-38.
