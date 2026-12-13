@@ -16,7 +16,6 @@ import {
   projectAction,
   removeProjectQueueEffect,
   requiredStake,
-  V5_SKILLS,
   type LibrarySession,
   type ProjectDraft,
   type ProjectStakeRow,
@@ -34,6 +33,13 @@ import {
   type NpcOwnerOption,
   type VisibilityMode,
 } from "./storytellerAdminTypes";
+import type { ChronicleSnapshot } from "./chronicleSnapshot";
+import {
+  AdvantageSelectOptions,
+  mapAdvantagesWithLibraryFree,
+  ratedSkillOptions,
+  skillOptionStyle,
+} from "./projectAdvantageSelect";
 
 const INCREMENT_UNITS = ["days", "weeks", "fortnights", "months", "seasons", "years", "decades"] as const;
 const SHORT_MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
@@ -73,6 +79,8 @@ export function StorytellerAdminModal({
   token,
   user: _user,
   npcOwners,
+  chronicle = null,
+  librarySessions = [],
   createMode = false,
   busy,
   onBusy,
@@ -86,6 +94,8 @@ export function StorytellerAdminModal({
   token: string;
   user: CompanionUser;
   npcOwners: NpcOwnerOption[];
+  chronicle?: ChronicleSnapshot | null;
+  librarySessions?: readonly LibrarySession[];
   createMode?: boolean;
   busy: boolean;
   onBusy: (value: boolean) => void;
@@ -96,6 +106,23 @@ export function StorytellerAdminModal({
 }) {
   const npc = mode !== "pc";
   const pcOwner = session && isCharacterKey(session.charKey) ? session.charKey : null;
+  const skills = ratedSkillOptions(pcOwner ? chronicle?.pcs?.[pcOwner] : null);
+  const pcAdvantages = pcOwner
+    ? mapAdvantagesWithLibraryFree(chronicle?.advantages?.[pcOwner] ?? [], {
+      librarySessions,
+      stakerKey: pcOwner,
+      coterie: false,
+      excludeSessionId: session?.id,
+    })
+    : [];
+  const coterieAdvantages = pcOwner
+    ? mapAdvantagesWithLibraryFree(chronicle?.advantages?.coterie ?? [], {
+      librarySessions,
+      stakerKey: pcOwner,
+      coterie: true,
+      excludeSessionId: session?.id,
+    })
+    : [];
   const [draft, setDraft] = useState<ProjectDraft>(() =>
     session?.draft ?? emptyProjectDraft("", null),
   );
@@ -561,11 +588,20 @@ export function StorytellerAdminModal({
                 </label>
               </>
             ) : (
-              <label className="project-modal__field">
+              <label className="project-modal__field project-modal__field--shrink">
                 <span>Skill</span>
                 <select value={draft.launchSkill} disabled={busy} onChange={(event) => update("launchSkill", event.target.value)}>
                   <option value="">—</option>
-                  {V5_SKILLS.map((skill) => <option key={skill} value={skill}>{skill}</option>)}
+                  {skills.map(({ skill, value, label, specialties }) => {
+                    const specialtySuffix =
+                      specialties.length > 0 ? ` (${specialties.join(", ")})` : "";
+                    return (
+                      <option key={skill} value={skill} style={skillOptionStyle(value)}>
+                        {value >= 4 ? label.toUpperCase() : label} ({value})
+                        {specialtySuffix}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
             )}
@@ -596,7 +632,16 @@ export function StorytellerAdminModal({
             ) : (
               <label className="project-modal__field">
                 <span>Advantage</span>
-                <input value={draft.launchAdvantage} disabled={busy} onChange={(event) => update("launchAdvantage", event.target.value)} />
+                <select
+                  value={draft.launchAdvantage}
+                  disabled={busy}
+                  onChange={(event) => update("launchAdvantage", event.target.value)}
+                >
+                  <AdvantageSelectOptions
+                    pcAdvantages={pcAdvantages}
+                    coterieAdvantages={coterieAdvantages}
+                  />
+                </select>
               </label>
             )}
             <label className="project-modal__field">

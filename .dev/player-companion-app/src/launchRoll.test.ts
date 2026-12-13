@@ -7,10 +7,14 @@ import {
   formatLaunchResultHeadline,
   markPairedCriticalDice,
   performLaunchRoll,
+  projectLaunchPool,
   rollLaunchDice,
   scoreLaunchRoll,
   type LaunchDieResult,
 } from "./launchRoll";
+import { emptyProjectDraft, type LibrarySession } from "./sessions";
+import { mapAdvantagesWithLibraryFree } from "./projectAdvantageSelect";
+import type { OpenProjectStakeSession } from "../worker/sessions";
 
 function die(value: number): LaunchDieResult {
   return { value, face: faceForValue(value) };
@@ -126,6 +130,55 @@ describe("scoreLaunchRoll", () => {
     const outcome = scoreLaunchRoll([die(1), die(2), die(5)], 3);
     expect(outcome.label).toBe("Total Failure");
     expect(formatLaunchResultHeadline(outcome)).toBe("TOTAL FAILURE");
+  });
+});
+
+describe("projectLaunchPool library stake reservation", () => {
+  it("reduces Advantage dots from other open Companion projects without a sheet sync", () => {
+    const snapshot = {
+      pcs: { aishe: { skills: { investigation: 3 } } },
+      advantages: {
+        aishe: [{ name: "Resources", focus: "", label: "Resources", free: 4 }],
+      },
+    };
+    const sessions: OpenProjectStakeSession[] = [
+      {
+        id: "project-a",
+        kind: "project-launch",
+        status: "open",
+        charKey: "aishe",
+        draft: {
+          ...emptyProjectDraft("A", "aishe"),
+          stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 2 }],
+        },
+      },
+      {
+        id: "project-b",
+        kind: "project-launch",
+        status: "open",
+        charKey: "aishe",
+        draft: {
+          ...emptyProjectDraft("B", "aishe"),
+          launchSkill: "investigation",
+          launchAdvantage: "Resources",
+          specialty: false,
+          launchModifier: 0,
+        },
+      },
+    ];
+    const librarySessions = sessions as unknown as LibrarySession[];
+    const pool = projectLaunchPool(sessions[1]!.draft!, "aishe", snapshot, {
+      sessions,
+      excludeSessionId: "project-b",
+    });
+    expect(pool.skillDots).toBe(3);
+    expect(pool.advDots).toBe(2);
+    expect(mapAdvantagesWithLibraryFree(snapshot.advantages.aishe, {
+      librarySessions,
+      stakerKey: "aishe",
+      coterie: false,
+      excludeSessionId: "project-b",
+    })[0]?.free).toBe(2);
   });
 });
 
