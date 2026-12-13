@@ -28,7 +28,7 @@ Status:
 
 ## 1. Why push, not poll
 
-Every dashboard request is an **Execute Lua** command: TTS compiles a script, runs it on the game's main thread, and sends back the answer. A poll loop has stalled TTS before. The rule stays: **the dashboard never polls TTS on a timer.** It fetches once when a tab opens, after Claim Port, and after a game load; everything else arrives as a push.
+Every dashboard request is an **Execute Lua** command: TTS compiles a script, runs it on the game's main thread, and sends back the answer. A poll loop has stalled TTS before (including session start). The rule stays: **zero polling toward TTS** — contact only on startup/connect and when the Storyteller takes an action in the Dashboard. It may fetch once when a tab opens, after Claim Port, and after a game load; everything else arrives as a push. Agent rule: `.cursor/rules/toronto-rising-dashboard.mdc` § TTS interaction; checklist in [Listening to TTS.md](Listening%20to%20TTS.md).
 
 ## 2. The path
 
