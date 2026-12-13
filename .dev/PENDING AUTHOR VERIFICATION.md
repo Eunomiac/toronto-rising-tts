@@ -311,7 +311,7 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 > **Agent-assessment note:** Cold-bag assign left a blank sheet before the paint-retry fix; fill API and warm-sheet paint worked in a live probe. Memoriam drag-onto-a-name and the map-pin last-seen stamp are not in this pass.
 
-**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player, add roleplay notes, and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled with that NPC's name, pools, and your notes. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine and sheets back. The player's real character does not change. Ending the scene should put them back as well.
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player, add roleplay notes, and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled with that NPC's name, pools, and your notes. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine back and shows only pages 1 and 2 again — pages 3–8 stay parked, and hunger smoke only appears if that PC's Hunger is 4 or higher. The player's real character does not change. Ending the scene should put them back as well.
 
 #### 🟡 TOR-796 — Deck of Complications public web app
 

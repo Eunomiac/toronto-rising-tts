@@ -534,6 +534,12 @@ local function ensureMinVisibleCsheetPagesForSeat(seatKey)
   end
 end
 
+--- One occupied PC seat: pages 1 and 2 on the table, later pages parked (TOR-586).
+--- @param seatKey string
+function M.ensureMinVisibleCsheetPagesForSeat(seatKey)
+  ensureMinVisibleCsheetPagesForSeat(seatKey)
+end
+
 --- Cold load: every PC seat shows pages 1 and 2 (TOR-586).
 function M.ensureMinVisibleCsheetPagesForAllSeats()
   for i = 1, #(C.PlayerColors or {}) do

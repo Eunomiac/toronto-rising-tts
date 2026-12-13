@@ -117,6 +117,8 @@ Live apply is `core/pc_as_npc.ttslua` (`O.hideObject` / `O.restoreObject` only).
 
 **Sheet fill after bag extract:** the five `CSHEET_NPC_*` tiles often start in hidden storage. XmlUI is not ready in the same `takeObject` callback, so paint retries until `npc_name_title` matches (or a short give-up). The fill map is kept for that seat until Unassign so a later reconcile can repaint. The live Dashboard assign refuses to send when fill returns no elements.
 
+**Unassign / Themselves:** Do not `O.restoreObject` every role that Play-as-NPC hid. Character-sheet pages and hunger smoke are feature-owned (pages 1–2 on the table, later pages parked; smoke follows hunger ≥ 4). Unassign restores the figurine and other selective hides, then runs `RSL.ensureMinVisibleCsheetPagesForSeat` and `Sync.player({ forceOverlays = true })`.
+
 ### Show
 
 - NPC figurine at that chair (or Scatter group center as a PC)

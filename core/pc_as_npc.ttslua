@@ -91,6 +91,20 @@ local function shouldHide(role)
     return roleMatches(role, HIDE_ROLE_PREFIXES) and not roleMatches(role, KEEP_ROLE_PREFIXES)
 end
 
+--- Page on/off and hunger smoke are feature-owned (world Y / hunger), not occupancy pile restore.
+--- Unassign must not O.restoreObject these — that raises every page and turns smoke on.
+--- @param role string
+--- @return boolean
+local function isFeatureHideRole(role)
+    if type(role) ~= "string" then
+        return false
+    end
+    if role == "HUNGER_SMOKE" then
+        return true
+    end
+    return string.match(role, "^CSHEET_PAGE_%d+$") ~= nil
+end
+
 --- @param obj Object|nil
 --- @return table|nil position
 --- @return table|nil rotation
@@ -344,7 +358,8 @@ local function restoreColor(color, npcKey, index)
     local rows = rolesForColor(index, color)
     for i = 1, #rows do
         local row = rows[i]
-        if shouldHide(row.role) and O.isHiddenObject(row.obj) then
+        -- Figurine, decks, tarot, … — not CSHEET pages or hunger smoke (those use seat rules below).
+        if shouldHide(row.role) and not isFeatureHideRole(row.role) and O.isHiddenObject(row.obj) then
             O.restoreObject(row.obj)
         end
     end
@@ -360,6 +375,9 @@ local function restoreColor(color, npcKey, index)
         end
     end
     U.restoreSeatHandAfterNpcRole(color)
+    -- Pages 1–2 on the table, later pages parked; hunger smoke from hunger (not “everything was hidden”).
+    require("lib.rotational-seat-layout").ensureMinVisibleCsheetPagesForSeat(color)
+    require("core.sync").player(color, { forceOverlays = true })
     applied[color] = nil
 end
 
