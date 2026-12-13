@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Project Launch Broadcast strip no longer polls TTS with executeLua for completion (that hung session start). Completion mirrors `gameState.projectLaunchBroadcasts` via passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` plus local apply/dismiss cache. Restart the Dashboard after pull; Save & Play for the Lua push. Pending author confirmation on session-start smoothness.
+
 - ✔️ CSHEET display panel Broadcast composer: left-click a seated PC opens the composer above the tracker pop-up (SAVE / DELETE / BROADCAST / HIDE / CANCEL). Lua half needs Save & Play (`core.csheet_display_panel`, `dashboard.pc_sheet_display_panel`). Linear issue blocked by workspace cap — clear Fully Complete issues, then create under Character Sheets / TOR-38.
 
 - ✔️ Offline Dashboard: last-good TTS snapshots for world / PCs / projects; DATA vs ACTION gating; durable offline queue with gameState overlay; centered Send to TTS when the bridge returns; FULL build merges overlay into save 230 only (no load-time pending ops). Dashboard-only files stay on disk.
