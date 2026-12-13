@@ -1,0 +1,430 @@
+-- DEBUG Project Launch Broadcast fixtures.
+-- Catalog of settlement / Deck varieties for DEBUG.testProjectBroadcast().
+-- Applies through core.project_launch_broadcast (same path as the Dashboard Broadcast button).
+
+local M = {}
+local U = require("lib.util")
+
+local DEFAULT_COLOR = "Pink"
+local DEFAULT_PLAYER = "Aishe"
+
+local function stamp()
+    return tostring(os.time()) .. "-" .. tostring(math.random(1000, 9999))
+end
+
+local function basePayload(key, label, fields)
+    local color = fields.color or DEFAULT_COLOR
+    local playerLabel = fields.playerLabel or DEFAULT_PLAYER
+    local runId = stamp()
+    return {
+        sessionId = "debug-plb-" .. key,
+        roomId = "debug-plb-" .. key .. "-" .. runId,
+        color = color,
+        rollId = "debug-plb-" .. key .. "-" .. runId,
+        rollType = "project-launch",
+        playerLabel = playerLabel,
+        label = label,
+        initialMargin = fields.initialMargin or 0,
+        initialOutcome = fields.initialOutcome or "WIN",
+        deckPlayed = fields.deckPlayed == true,
+        deckScore = fields.deckScore,
+        adjustedMargin = fields.adjustedMargin,
+        adjustedOutcome = fields.adjustedOutcome,
+        startDateLabel = fields.startDateLabel,
+        endDateLabel = fields.endDateLabel,
+        settlement = fields.settlement or "launched",
+        completedAlready = fields.completedAlready == true,
+        queue = type(fields.queue) == "table" and fields.queue or {},
+    }
+end
+
+local function effectCondition(playerLabel)
+    return {
+        id = "debug-fx-condition",
+        helper = "queueConditions",
+        listDisplay = "Oblivion",
+        broadcastMsg = playerLabel .. " gains Oblivion (DEBUG fixture).",
+        styles = { "base" },
+        effectData = {
+            title = "Oblivion",
+            description = "DEBUG Project Broadcast fixture Condition.",
+            durationKind = "Manual",
+            mechanics = "",
+            style = "debilitation",
+        },
+    }
+end
+
+local function effectHunger(playerLabel, amount)
+    amount = tonumber(amount) or 1
+    return {
+        id = "debug-fx-hunger",
+        helper = "queueTracker",
+        listDisplay = "Gain " .. tostring(amount) .. " Hunger",
+        broadcastMsg = playerLabel .. " gains " .. tostring(amount) .. " Hunger.",
+        styles = { "base" },
+        effectData = { tracker = "hunger", amount = amount },
+    }
+end
+
+local function effectXp(amount)
+    amount = tonumber(amount) or 1
+    return {
+        id = "debug-fx-xp",
+        helper = "queueXP",
+        listDisplay = "Gain " .. tostring(amount) .. " Experience",
+        broadcastMsg = "Gain " .. tostring(amount) .. " Experience (DEBUG fixture).",
+        styles = { "base" },
+        effectData = { amount = amount, note = "DEBUG Project Broadcast" },
+    }
+end
+
+local function effectWillpowerAgg(playerLabel)
+    return {
+        id = "debug-fx-wp-agg",
+        helper = "queueTracker",
+        listDisplay = "Suffer Aggravated Willpower Damage",
+        broadcastMsg = playerLabel .. " suffers 1 Aggravated Willpower damage.",
+        styles = { "enhanced" },
+        effectData = {
+            tracker = "willpower",
+            amount = 1,
+            damageType = "aggravated",
+        },
+    }
+end
+
+local function effectNegatedHunger(playerLabel)
+    return {
+        id = "debug-fx-negated",
+        helper = "queueTracker",
+        listDisplay = "Negated: Gain 2 Hunger",
+        broadcastMsg = playerLabel .. " would gain 2 Hunger (negated).",
+        styles = { "negated" },
+        effectData = { tracker = "hunger", amount = 2 },
+    }
+end
+
+local function effectDisplayOnly(line)
+    return {
+        id = "debug-fx-note",
+        helper = "queueNote",
+        listDisplay = line,
+        broadcastMsg = line,
+        styles = { "base" },
+    }
+end
+
+--- Ordered catalog: key, one-line summary, builder(opts) → payload.
+local CATALOG = {
+    {
+        key = "criticalWin",
+        summary = "Critical Win Confirm → Project Launched (no Deck), with start/end dates.",
+        build = function(opts)
+            return basePayload("criticalWin", "Midnight Watch", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = 3,
+                initialOutcome = "CRITICAL WIN",
+                settlement = "launched",
+                startDateLabel = "Sep. 22, 2026",
+                endDateLabel = "Oct. 6, 2026",
+            })
+        end,
+    },
+    {
+        key = "winLaunch",
+        summary = "Ordinary Win → Project Launched (no Deck).",
+        build = function(opts)
+            return basePayload("winLaunch", "Harbor Outreach", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = 2,
+                initialOutcome = "WIN",
+                settlement = "launched",
+                startDateLabel = "Sep. 15, 2026",
+                endDateLabel = "Sep. 29, 2026",
+            })
+        end,
+    },
+    {
+        key = "completedAlready",
+        summary = "Win Launch whose end date is already past → “Project completed on …”.",
+        build = function(opts)
+            return basePayload("completedAlready", "Past Ledger", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = 2,
+                initialOutcome = "WIN",
+                settlement = "launched",
+                completedAlready = true,
+                endDateLabel = "Jan. 12, 2026",
+            })
+        end,
+    },
+    {
+        key = "abandoned",
+        summary = "Fail → Abandon → Project Collapsed (no Deck).",
+        build = function(opts)
+            return basePayload("abandoned", "Broken Plan", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -2,
+                initialOutcome = "FAILURE",
+                settlement = "collapsed",
+            })
+        end,
+    },
+    {
+        key = "totalFailureCollapse",
+        summary = "Total Failure → Project Collapsed (no Deck).",
+        build = function(opts)
+            return basePayload("totalFailureCollapse", "Ashen Bargain", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -4,
+                initialOutcome = "TOTAL FAILURE",
+                settlement = "collapsed",
+            })
+        end,
+    },
+    {
+        key = "deckEmpty",
+        summary = "Fail → Deck → Win Launch; Deck section shows, but the effects list is empty.",
+        build = function(opts)
+            return basePayload("deckEmpty", "Quiet Rescue", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -2,
+                initialOutcome = "FAILURE",
+                deckPlayed = true,
+                deckScore = 3,
+                adjustedMargin = 1,
+                adjustedOutcome = "WIN",
+                settlement = "launched",
+                startDateLabel = "Oct. 1, 2026",
+                endDateLabel = "Oct. 15, 2026",
+                queue = {},
+            })
+        end,
+    },
+    {
+        key = "deckRescue",
+        summary = "Fail → Deck → Win Launch with Condition, Hunger, XP, and one enhanced Willpower line.",
+        build = function(opts)
+            local player = opts.playerLabel or DEFAULT_PLAYER
+            return basePayload("deckRescue", "Rescued Compact", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -2,
+                initialOutcome = "FAILURE",
+                deckPlayed = true,
+                deckScore = 4,
+                adjustedMargin = 2,
+                adjustedOutcome = "WIN",
+                settlement = "launched",
+                startDateLabel = "Oct. 8, 2026",
+                endDateLabel = "Oct. 22, 2026",
+                queue = {
+                    effectCondition(player),
+                    effectHunger(player, 1),
+                    effectXp(1),
+                    effectWillpowerAgg(player),
+                },
+            })
+        end,
+    },
+    {
+        key = "deckCollapseEffects",
+        summary = "Fail → Deck still Failure → Collapsed, with Condition + Hunger still applied.",
+        build = function(opts)
+            local player = opts.playerLabel or DEFAULT_PLAYER
+            return basePayload("deckCollapseEffects", "Collapsed After Deck", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -3,
+                initialOutcome = "FAILURE",
+                deckPlayed = true,
+                deckScore = 1,
+                adjustedMargin = -2,
+                adjustedOutcome = "FAILURE",
+                settlement = "collapsed",
+                queue = {
+                    effectCondition(player),
+                    effectHunger(player, 1),
+                    effectDisplayOnly("The Scope was reduced (display-only note)."),
+                },
+            })
+        end,
+    },
+    {
+        key = "deckNegated",
+        summary = "Deck Launch with a negated Hunger line (listed, not applied) plus a real XP gain.",
+        build = function(opts)
+            local player = opts.playerLabel or DEFAULT_PLAYER
+            return basePayload("deckNegated", "Negated Risk", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -1,
+                initialOutcome = "FAILURE",
+                deckPlayed = true,
+                deckScore = 2,
+                adjustedMargin = 1,
+                adjustedOutcome = "WIN",
+                settlement = "launched",
+                startDateLabel = "Nov. 1, 2026",
+                endDateLabel = "Nov. 8, 2026",
+                queue = {
+                    effectNegatedHunger(player),
+                    effectXp(1),
+                },
+            })
+        end,
+    },
+    {
+        key = "deckCriticalRescue",
+        summary = "Fail → Deck → Critical Win Launch with several effect lines (layout stress).",
+        build = function(opts)
+            local player = opts.playerLabel or DEFAULT_PLAYER
+            return basePayload("deckCriticalRescue", "Bloody Triumph", {
+                color = opts.color,
+                playerLabel = opts.playerLabel,
+                initialMargin = -2,
+                initialOutcome = "FAILURE",
+                deckPlayed = true,
+                deckScore = 6,
+                adjustedMargin = 4,
+                adjustedOutcome = "CRITICAL WIN",
+                settlement = "launched",
+                startDateLabel = "Nov. 10, 2026",
+                endDateLabel = "Nov. 24, 2026",
+                queue = {
+                    effectCondition(player),
+                    effectHunger(player, 1),
+                    effectXp(2),
+                    effectWillpowerAgg(player),
+                    effectDisplayOnly("Other Coterie-Mates Must Stake Two Advantages"),
+                    effectDisplayOnly("The Increment was reduced."),
+                },
+            })
+        end,
+    },
+}
+
+local function findEntry(key)
+    if type(key) ~= "string" or key == "" then
+        return nil
+    end
+    local needle = string.lower(key)
+    for _, entry in ipairs(CATALOG) do
+        if entry.key == needle then
+            return entry
+        end
+    end
+    return nil
+end
+
+--- Hide the overlay. Optional fixture key marks that debug sessionId dismissed in the save.
+--- @param fixtureKey string|nil
+function M.dismiss(fixtureKey)
+    local sessionId = nil
+    if type(fixtureKey) == "string" and fixtureKey ~= "" and fixtureKey ~= "dismiss" then
+        sessionId = "debug-plb-" .. string.lower(fixtureKey)
+    end
+    require("core.project_launch_broadcast").dismiss(sessionId)
+    if sessionId then
+        print("[DEBUG.testProjectBroadcast] Dismissed overlay; save record " .. sessionId .. " marked dismissed.")
+    else
+        print("[DEBUG.testProjectBroadcast] Dismissed overlay.")
+    end
+    return { ok = true, dismissed = true, sessionId = sessionId }
+end
+
+--- Print the fixture catalog (one console line per step for TTS print order).
+function M.printCatalog()
+    local steps = {
+        function()
+            print(string.rep("=", 60))
+        end,
+        function()
+            print("TEST: Project Launch Broadcast fixtures")
+        end,
+        function()
+            print(string.rep("=", 60))
+        end,
+        function()
+            print("Usage: DEBUG.testProjectBroadcast(\"key\")")
+        end,
+        function()
+            print("Optional: DEBUG.testProjectBroadcast(\"key\", { color = \"Pink\", playerLabel = \"Aishe\" })")
+        end,
+        function()
+            print("Dismiss: DEBUG.testProjectBroadcast(\"dismiss\") or DEBUG.testProjectBroadcast(\"dismiss\", \"deckRescue\")")
+        end,
+        function()
+            print("Same path as the Dashboard Broadcast button (overlay + Deck Queue.apply + save record).")
+        end,
+        function()
+            print("Keys with real helpers change that seat (Hunger / Conditions / XP / Willpower).")
+        end,
+        function()
+            print("")
+        end,
+    }
+    for _, entry in ipairs(CATALOG) do
+        local line = entry.key .. " — " .. entry.summary
+        steps[#steps + 1] = function()
+            print(line)
+        end
+    end
+    steps[#steps + 1] = function()
+        print(string.rep("=", 60))
+    end
+    U.chain(steps)
+end
+
+--- Build + show one fixture as if Dashboard Broadcast was pressed.
+--- @param key string
+--- @param opts table|nil  { color?, playerLabel? }
+--- @return table result  { ok, error?, showing?, payload? }
+function M.run(key, opts)
+    local entry = findEntry(key)
+    if entry == nil then
+        print("[DEBUG.testProjectBroadcast] Unknown key \"" .. tostring(key) .. "\".")
+        M.printCatalog()
+        return { ok = false, error = "Unknown fixture key." }
+    end
+    opts = type(opts) == "table" and opts or {}
+    local payload = entry.build(opts)
+    local PLB = require("core.project_launch_broadcast")
+    local err = PLB.show(payload)
+    if err then
+        print("[DEBUG.testProjectBroadcast] " .. tostring(err))
+        return { ok = false, error = tostring(err), payload = payload }
+    end
+    U.chain({
+        function()
+            print("[DEBUG.testProjectBroadcast] Showing \"" .. entry.key .. "\" for " .. tostring(payload.color)
+                .. " (" .. tostring(payload.label) .. ").")
+        end,
+        function()
+            print("[DEBUG.testProjectBroadcast] sessionId=" .. tostring(payload.sessionId)
+                .. " roomId=" .. tostring(payload.roomId))
+        end,
+        function()
+            print("[DEBUG.testProjectBroadcast] Dismiss with DEBUG.testProjectBroadcast(\"dismiss\", \""
+                .. entry.key .. "\").")
+        end,
+    })
+    return { ok = true, showing = true, payload = payload }
+end
+
+function M.keys()
+    local out = {}
+    for _, entry in ipairs(CATALOG) do
+        out[#out + 1] = entry.key
+    end
+    return out
+end
+
+return M

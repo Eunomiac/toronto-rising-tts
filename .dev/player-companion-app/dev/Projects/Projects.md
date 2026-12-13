@@ -288,6 +288,8 @@ The Deck of Complications is **Companion-only** (after a failed Project Launch e
 
 **Project Launch Broadcast (Dashboard Rolls strip):** After a Launch roll settles to ongoing, abandoned, or already-due completion, the strip shows a **Broadcast** toggle. The first click shows the all-player overlay (`panel_overlay_project_result_broadcast.xml`) and applies any queued Deck automations in TTS; the button stays lit until the Storyteller clicks again to dismiss (no auto-timeout). Lock & Begin / Confirm / Abandon do not auto-broadcast. **Source of truth for whether a Launch was Broadcast** is the TTS JSON save (`gameState.projectLaunchBroadcasts`). Companion only supplies the settlement payload; it does not decide completion.
 
+**DEBUG fixtures:** After Save & Play, run `DEBUG.testProjectBroadcast()` (or `testProjectBroadcast()`) in the TTS console to list fixture keys (Critical Win, Abandon, Deck rescue with effects, Deck with no effects, negated lines, already-completed, and so on). Run `DEBUG.testProjectBroadcast("deckRescue")` (or another key) to show that overlay through the same path as the Dashboard Broadcast button. Optional second argument: `{ color = "Pink", playerLabel = "Aishe" }`. Dismiss with `DEBUG.testProjectBroadcast("dismiss", "deckRescue")`. Keys with real Deck helpers change that seat (Hunger / Conditions / XP / Willpower).
+
 ### 8. Abandoned Projects Section
 
 (Yet to be implemented. Mockup shows Abandoned with a distinct icon treatment.)

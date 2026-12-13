@@ -32,6 +32,8 @@ require("lib.workspace_ndjson_log")
 -- Same bundler rule for the opt-in PAV harness. Loading registers functions only: it starts no
 -- timer/listener/scan/coroutine and installs no trace wrappers until DEBUG.verifyPavStart is called.
 local PavVerification = require("core.pav_verification")
+-- Bundler: keep Project Launch Broadcast fixtures in the Global Save & Play bundle.
+require("core.debug_project_broadcast")
 
 --- Stash every loose DisciplineCard into owning storage (`HeldCard`), wait for absorption, then
 --- deal those tagged cards back only to connected seats and snap facing to hand+180° yaw.
@@ -5755,6 +5757,33 @@ local function broadcastPrintUsage()
     }, "\n"))
 end
 
+--- List or run Project Launch Result Broadcast fixtures (Dashboard Broadcast path).
+--- With no key (or "list" / "help"): prints each fixture key and a short description.
+--- With a key: builds that settlement payload and runs `core.project_launch_broadcast.show`
+--- (overlay + Deck Queue.apply + `gameState.projectLaunchBroadcasts`), same as the Rolls strip.
+--- @param key string|nil  Fixture key, or omit/"list"/"help" to print the catalog
+--- @param opts table|nil  Optional `{ color = "Pink", playerLabel = "Aishe" }`
+--- @usage DEBUG.testProjectBroadcast()
+--- @usage DEBUG.testProjectBroadcast("deckRescue")
+--- @usage DEBUG.testProjectBroadcast("abandoned", { color = "Red", playerLabel = "Lord Lucien" })
+function DEBUG.testProjectBroadcast(key, opts)
+    local fixtures = require("core.debug_project_broadcast")
+    if key == nil or key == "" or key == "list" or key == "help" then
+        fixtures.printCatalog()
+        return
+    end
+    if key == "dismiss" then
+        local fixtureKey = nil
+        if type(opts) == "string" then
+            fixtureKey = opts
+        elseif type(opts) == "table" then
+            fixtureKey = opts.key or opts.sessionKey
+        end
+        return fixtures.dismiss(fixtureKey)
+    end
+    return fixtures.run(key, opts)
+end
+
 --- Pin a broadcast banner open and fill it. Stays until DEBUG.hideBroadcast().
 --- @param kind string  "roll" | "hunt" | "npc" | "willpower"
 --- @param opts table|nil  Contents. Omit kind to print the recipe.
@@ -5972,6 +6001,8 @@ function DEBUG.help()
     print("  rollE2eSetPoolAndSpawn / rollE2eSetPoolAutoHunger / rollE2eAddPoolKindSpawn / rollE2eExpectBroadcast")
     print("  showBroadcast(kind, opts?) - Pin roll / hunt / npc / willpower banner for a layout eye-check")
     print("  hideBroadcast()            - Hide the banner showBroadcast left up")
+    print("  testProjectBroadcast()     - List Project Launch Broadcast fixture keys")
+    print("  testProjectBroadcast(key, opts?) - Show that fixture (same path as Dashboard Broadcast)")
     print("  rollE2eWaitForDiceTray / rollE2eSpawnActivePool / rollE2ePrepareRollRelease")
     print("  rollState(color)         - Print active roll record for a player")
     print("  rollConfirm(color, expected) - Assert roll state; prints PASS/FAIL (E2E)")
@@ -6107,6 +6138,7 @@ rollE2eConfirmBagEnabled   = DEBUG.rollE2eConfirmBagEnabled
 rollE2eExpectBroadcast    = DEBUG.rollE2eExpectBroadcast
 showBroadcast = DEBUG.showBroadcast
 hideBroadcast = DEBUG.hideBroadcast
+testProjectBroadcast = DEBUG.testProjectBroadcast
 tableRotateTo = DEBUG.tableRotateTo
 
 -- Expose file logging functions
