@@ -7,6 +7,30 @@ local U = require("lib.util")
 
 local DEFAULT_COLOR = "Pink"
 local DEFAULT_PLAYER = "Aishe"
+local PANEL_ID = "player_overlay_project_broadcast"
+--- Pause after clearing a visible broadcast before showing the next (seconds).
+local CLEAR_PAUSE = 2.5
+
+local lastSessionId = nil
+local lastFixtureKey = nil
+
+local function overlayIsShowing()
+    if UI == nil or type(UI.getAttribute) ~= "function" then
+        return false
+    end
+    local active = UI.getAttribute(PANEL_ID, "active")
+    return active == true or active == "true" or active == "True"
+end
+
+local function clearOverlay(reason)
+    local PLB = require("core.project_launch_broadcast")
+    PLB.dismiss(lastSessionId)
+    if type(reason) == "string" and reason ~= "" then
+        print("[DEBUG.testProjectBroadcast] " .. reason)
+    end
+    lastSessionId = nil
+    lastFixtureKey = nil
+end
 
 local function stamp()
     return tostring(os.time()) .. "-" .. tostring(math.random(1000, 9999))
@@ -330,8 +354,12 @@ function M.dismiss(fixtureKey)
     local sessionId = nil
     if type(fixtureKey) == "string" and fixtureKey ~= "" and fixtureKey ~= "dismiss" then
         sessionId = "debug-plb-" .. string.lower(fixtureKey)
+    elseif type(lastSessionId) == "string" and lastSessionId ~= "" then
+        sessionId = lastSessionId
     end
     require("core.project_launch_broadcast").dismiss(sessionId)
+    lastSessionId = nil
+    lastFixtureKey = nil
     if sessionId then
         print("[DEBUG.testProjectBroadcast] Dismissed overlay; save record " .. sessionId .. " marked dismissed.")
     else
@@ -340,37 +368,38 @@ function M.dismiss(fixtureKey)
     return { ok = true, dismissed = true, sessionId = sessionId }
 end
 
---- Print the fixture catalog (one console line per step for TTS print order).
-function M.printCatalog()
-    local steps = {
-        function()
-            print(string.rep("=", 60))
-        end,
-        function()
-            print("TEST: Project Launch Broadcast fixtures")
-        end,
-        function()
-            print(string.rep("=", 60))
-        end,
-        function()
-            print("Usage: DEBUG.testProjectBroadcast(\"key\")")
-        end,
-        function()
-            print("Optional: DEBUG.testProjectBroadcast(\"key\", { color = \"Pink\", playerLabel = \"Aishe\" })")
-        end,
-        function()
-            print("Dismiss: DEBUG.testProjectBroadcast(\"dismiss\") or DEBUG.testProjectBroadcast(\"dismiss\", \"deckRescue\")")
-        end,
-        function()
-            print("Same path as the Dashboard Broadcast button (overlay + Deck Queue.apply + save record).")
-        end,
-        function()
-            print("Keys with real helpers change that seat (Hunger / Conditions / XP / Willpower).")
-        end,
-        function()
-            print("")
-        end,
-    }
+local function appendCatalogPrintSteps(steps)
+    steps[#steps + 1] = function()
+        print(string.rep("=", 60))
+    end
+    steps[#steps + 1] = function()
+        print("TEST: Project Launch Broadcast fixtures")
+    end
+    steps[#steps + 1] = function()
+        print(string.rep("=", 60))
+    end
+    steps[#steps + 1] = function()
+        print("Usage: DEBUG.testProjectBroadcast(\"key\")")
+    end
+    steps[#steps + 1] = function()
+        print("Optional: DEBUG.testProjectBroadcast(\"key\", { color = \"Pink\", playerLabel = \"Aishe\" })")
+    end
+    steps[#steps + 1] = function()
+        print("Dismiss: DEBUG.testProjectBroadcast(\"dismiss\") or DEBUG.testProjectBroadcast(\"dismiss\", \"deckRescue\")")
+    end
+    steps[#steps + 1] = function()
+        print("If a broadcast is already up, a new key clears it, waits "
+            .. tostring(CLEAR_PAUSE) .. "s, then shows the next. No auto-timeout.")
+    end
+    steps[#steps + 1] = function()
+        print("Same path as the Dashboard Broadcast button (overlay + Deck Queue.apply + save record).")
+    end
+    steps[#steps + 1] = function()
+        print("Keys with real helpers change that seat (Hunger / Conditions / XP / Willpower).")
+    end
+    steps[#steps + 1] = function()
+        print("")
+    end
     for _, entry in ipairs(CATALOG) do
         local line = entry.key .. " — " .. entry.summary
         steps[#steps + 1] = function()
@@ -380,32 +409,32 @@ function M.printCatalog()
     steps[#steps + 1] = function()
         print(string.rep("=", 60))
     end
+end
+
+--- Print the fixture catalog (one console line per step for TTS print order).
+--- Also clears any visible Project Launch broadcast (no wait — list-only).
+function M.printCatalog()
+    local steps = {}
+    if overlayIsShowing() then
+        steps[#steps + 1] = function()
+            clearOverlay("Cleared current broadcast (list mode).")
+        end
+    end
+    appendCatalogPrintSteps(steps)
     U.chain(steps)
 end
 
---- Build + show one fixture as if Dashboard Broadcast was pressed.
---- @param key string
---- @param opts table|nil  { color?, playerLabel? }
---- @return table result  { ok, error?, showing?, payload? }
-function M.run(key, opts)
-    local entry = findEntry(key)
-    if entry == nil then
-        print("[DEBUG.testProjectBroadcast] Unknown key \"" .. tostring(key) .. "\".")
-        M.printCatalog()
-        return { ok = false, error = "Unknown fixture key." }
-    end
-    opts = type(opts) == "table" and opts or {}
-    local payload = entry.build(opts)
-    local PLB = require("core.project_launch_broadcast")
-    local err = PLB.show(payload)
+local function finishShow(entry, payload, err)
     if err then
         print("[DEBUG.testProjectBroadcast] " .. tostring(err))
         return { ok = false, error = tostring(err), payload = payload }
     end
+    lastSessionId = payload.sessionId
+    lastFixtureKey = entry.key
     U.chain({
         function()
             print("[DEBUG.testProjectBroadcast] Showing \"" .. entry.key .. "\" for " .. tostring(payload.color)
-                .. " (" .. tostring(payload.label) .. ").")
+                .. " (" .. tostring(payload.label) .. "). Stays up until dismiss (no auto-timeout).")
         end,
         function()
             print("[DEBUG.testProjectBroadcast] sessionId=" .. tostring(payload.sessionId)
@@ -417,6 +446,43 @@ function M.run(key, opts)
         end,
     })
     return { ok = true, showing = true, payload = payload }
+end
+
+--- Build + show one fixture as if Dashboard Broadcast was pressed.
+--- If a broadcast is already visible, clear it, wait CLEAR_PAUSE, then show.
+--- @param key string
+--- @param opts table|nil  { color?, playerLabel? }
+--- @return table result  { ok, error?, showing?, deferred?, payload? }
+function M.run(key, opts)
+    local entry = findEntry(key)
+    if entry == nil then
+        print("[DEBUG.testProjectBroadcast] Unknown key \"" .. tostring(key) .. "\".")
+        M.printCatalog()
+        return { ok = false, error = "Unknown fixture key." }
+    end
+    opts = type(opts) == "table" and opts or {}
+    local payload = entry.build(opts)
+    local PLB = require("core.project_launch_broadcast")
+
+    if overlayIsShowing() then
+        U.chain({
+            function()
+                clearOverlay(
+                    "Clearing current broadcast; showing \"" .. entry.key .. "\" in "
+                        .. tostring(CLEAR_PAUSE) .. "s…"
+                )
+                return CLEAR_PAUSE
+            end,
+            function()
+                local err = PLB.show(payload)
+                finishShow(entry, payload, err)
+            end,
+        })
+        return { ok = true, showing = true, deferred = true, payload = payload }
+    end
+
+    local err = PLB.show(payload)
+    return finishShow(entry, payload, err)
 end
 
 function M.keys()

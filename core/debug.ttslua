@@ -5758,9 +5758,9 @@ local function broadcastPrintUsage()
 end
 
 --- List or run Project Launch Result Broadcast fixtures (Dashboard Broadcast path).
---- With no key (or "list" / "help"): prints each fixture key and a short description.
---- With a key: builds that settlement payload and runs `core.project_launch_broadcast.show`
---- (overlay + Deck Queue.apply + `gameState.projectLaunchBroadcasts`), same as the Rolls strip.
+--- With no key (or "list" / "help"): clears any visible Project Launch broadcast, then prints keys.
+--- With a key: if a broadcast is already up, clears it, waits a few seconds, then shows the new one.
+--- Overlay never auto-hides — use dismiss or call again / list to clear.
 --- @param key string|nil  Fixture key, or omit/"list"/"help" to print the catalog
 --- @param opts table|nil  Optional `{ color = "Pink", playerLabel = "Aishe" }`
 --- @usage DEBUG.testProjectBroadcast()
