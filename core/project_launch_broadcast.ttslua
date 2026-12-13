@@ -63,7 +63,9 @@ local function standaloneClass(baseClass, styleToken)
 end
 
 local function setClass(id, baseClass, styleToken)
-    UI.setAttribute(id, "class", standaloneClass(baseClass, styleToken))
+    -- UI.setAttribute(..., "class") updates getXml but does not apply Defaults.
+    -- Same as roll panels / Desire / Scatter: UI.setClass with the full class list.
+    UI.setClass(id, standaloneClass(baseClass, styleToken))
 end
 
 local function setActive(id, active)
