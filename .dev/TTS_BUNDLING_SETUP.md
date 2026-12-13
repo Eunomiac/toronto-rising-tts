@@ -99,12 +99,16 @@ Official reference: [Module resolution](https://github.com/rolandostar/tabletops
 
 1. **Edit global logic**: Use **`core/global_script.ttslua`** (not the `.tts/objects/Global.lua` stub).
 2. **Edit other modules**: Edit files in `lib/` and `core/` directly.
-3. **Keep the stub**: `.tts/objects/Global.lua` is one line, `require("core.global_script")`. It is **not** tracked in git (see [`.gitignore`](../.gitignore)). TTS Tools keeps that line when **Preserve Global Stubs** is on.
+3. **Keep the stubs**:
+   - `.tts/objects/Global.lua` is one line, `require("core.global_script")`.
+   - `.tts/objects/Global.xml` is a thin `<Include src="ui/Global.xml" />` (under 4 KB). If this file is a full expanded HUD dump (~1 MB), Save & Play **will not** re-expand from `ui/` and your panel edits under `ui/player/` never reach TTS.
+   - Neither stub is tracked in git (see [`.gitignore`](../.gitignore)). TTS Tools keeps them when **Preserve Global Stubs** is on.
 4. **Bundle and send**: Use "Save and Play" - extension will:
-   - Read `.tts/objects/Global.lua`
-   - Resolve all `require()` calls from workspace directory (including `core.global_script`)
+   - Read `.tts/objects/Global.lua` / `Global.xml`
+   - Resolve all `require()` / `<Include>` calls from the workspace (including `ui/Global.xml` → your panel files)
    - Bundle everything together
    - Send to TTS
+5. **If HUD XML looks stale after editing `ui/`**: Check that `.tts/objects/Global.xml` is still the Include stub (not an expanded dump). Restore the stub, Save & Play again. An already-mounted HUD may also need **Refresh XML** / remount so `UI.setXml` picks up the new tree.
 
 ### Working with Bundled Only
 
