@@ -28,8 +28,12 @@ function S.setStateVal(value, a, b)
     if a == 'complicationCompulsions' then state.complicationCompulsions[b] = value end
     if a == 'webComplicationResults' then state.webComplicationResults[b] = value end
 end
+function S.getPlayerID(color)
+    if color == 'Red' then return 'red' end
+    return nil
+end
 package.loaded['core.state'] = S
-package.loaded['lib.constants'] = { SeatColorToPlayerID = { Red = 'red' } }
+package.loaded['lib.constants'] = {}
 
 local started = {}
 package.loaded['core.compulsions'] = {
