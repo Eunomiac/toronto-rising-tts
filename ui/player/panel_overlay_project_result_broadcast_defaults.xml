@@ -10,7 +10,7 @@
     color="rgba(0, 0, 0, 0)"
     showAnimation="FadeIn"
     hideAnimation="FadeOut"
-    animationDuration="0.5"
+    animationDuration="1"
     raycastTarget="false"
   />
 

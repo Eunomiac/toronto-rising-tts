@@ -1,7 +1,11 @@
 <Panel id="player_overlay_hunting_broadcast" class="player_overlay_hunting_broadcast">
 
   <VerticalLayout id="db_player_overlay_hunting_broadcast_container" class="player_overlay_hunting_broadcast_container">
-    <Image id="db_player_overlay_hunting_broadcast_bg" class="player_overlay_hunting_broadcast_bg" />
+    <Image id="db_player_overlay_hunting_broadcast_bg" class="player_overlay_hunting_broadcast_bg" image="resultsBG" />
+    <Image id="hunting_broadcast_content_figure" class="hunting_broadcast_image hunting_broadcast_image_figure" image="" />
+
+    <Image id="db_hunting_broadcast_image_border_top" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_top" image="resultsBorder" offsetXY = "0 350" />
+    <Image id="db_hunting_broadcast_image_border_bottom" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_bottom" image="resultsBorderBottom" offsetXY = "0 -200" />
 
     <!-- Roll Result -->
     <!-- District / Site -->

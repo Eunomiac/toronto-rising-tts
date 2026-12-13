@@ -2,7 +2,10 @@
 
 <!--
 UISet("player_overlay_project_broadcast", {
+animationDuration = 1
 })
+
+UI.show("player_overlay_project_broadcast")
 
 UISet("db_player_overlay_project_broadcast_container", {
 })
@@ -21,9 +24,8 @@ UISet("db_project_broadcast_image_border_bottom", {
   offsetXY = "0 -100"
 })
 
-UISet("project_broadcast_content_figure", {
-  rectAlignment = "MiddleLeft",
-  offsetXY = "-150 0"
+UISet("player_overlay_project_broadcast_initial_result_text", {
+  fontSize = "20"
 })
 
 -->

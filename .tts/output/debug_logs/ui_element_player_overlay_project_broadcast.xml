@@ -1,0 +1,86 @@
+<!-- Global UI dump from TEST BED.ttslua -->
+<!-- element id: player_overlay_project_broadcast -->
+<!-- source: UI.getXml -->
+<!-- generated: 2026-12-13T18:04:14Z -->
+<Panel id="player_overlay_project_broadcast" class="player_overlay_project_broadcast" active="true">
+  <VerticalLayout id="db_player_overlay_project_broadcast_container" class="player_overlay_project_broadcast_container">
+    <Image id="db_player_overlay_project_broadcast_bg" class="player_overlay_project_broadcast_bg" image="resultsBG" />
+    <Image id="project_broadcast_content_figure" class="project_broadcast_image project_broadcast_image_figure" image="rollFigure_blackCaesar" active="true" />
+    <Image id="db_project_broadcast_image_border_top" class="project_broadcast_image project_broadcast_image_border project_broadcast_image_border_top" image="resultsBorder" />
+    <Image id="db_project_broadcast_image_border_bottom" class="project_broadcast_image project_broadcast_image_border project_broadcast_image_border_bottom" image="resultsBorderBottom" />
+    <HorizontalLayout id="db_player_overlay_project_broadcast_roll_to_launch" class="player_overlay_project_broadcast_roll_to_launch">
+      <Text id="player_overlay_project_broadcast_player_name" class="player_overlay_project_broadcast_player_name">
+        Black Caesar
+      </Text>
+      <Text id="player_overlay_project_broadcast_roll_to_launch_text" class="player_overlay_project_broadcast_roll_to_launch_text" text="rolled to Launch:" />
+    </HorizontalLayout>
+    <Text id="player_overlay_project_broadcast_project_title" class="player_overlay_project_broadcast_project_title">
+      Recruit Radu as a hound
+    </Text>
+    <HorizontalLayout id="db_player_overlay_project_broadcast_initial_result" class="player_overlay_project_broadcast_initial_result">
+      <Text id="player_overlay_project_broadcast_initial_result_text" class="player_overlay_project_broadcast_initial_result_text_win">
+        WIN
+      </Text>
+      <Text id="player_overlay_project_broadcast_initial_result_margin" class="player_overlay_project_broadcast_initial_result_margin_positive">
+        +1
+      </Text>
+    </HorizontalLayout>
+    <VerticalLayout id="player_overlay_post_launch_section" class="player_overlay_post_launch_section" active="false">
+      <HorizontalLayout id="db_player_overlay_post_launch_intro" class="player_overlay_post_launch_intro">
+        <Text id="player_overlay_post_launch_intro_name" class="player_overlay_post_launch_intro_name">
+        </Text>
+        <Text id="player_overlay_post_launch_intro_text" class="player_overlay_post_launch_intro_text" text="invoked the Deck of Complications:" />
+      </HorizontalLayout>
+      <HorizontalLayout id="db_player_overlay_post_launch_doc_results" class="player_overlay_post_launch_results">
+        <Text id="player_overlay_post_launch_doc_results_label" class="player_overlay_post_launch_doc_results_label" text="Final Score:" />
+        <Text id="player_overlay_post_launch_doc_results_score" class="player_overlay_post_launch_doc_results_score">
+        </Text>
+      </HorizontalLayout>
+      <HorizontalLayout id="db_player_overlay_post_launch_doc_adjusted_outcome" class="player_overlay_post_launch_doc_adjusted_outcome">
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_label" class="player_overlay_post_launch_doc_adjusted_outcome_label" text="Adjusted Outcome:" />
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" class="player_overlay_post_launch_doc_adjusted_outcome_text">
+        </Text>
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" class="player_overlay_post_launch_doc_adjusted_outcome_value">
+        </Text>
+      </HorizontalLayout>
+    </VerticalLayout>
+    <Text id="player_overlay_project_broadcast_project_status_header" class="player_overlay_project_broadcast_project_status_header_launched">
+      Project Launched!
+    </Text>
+    <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe" active="true">
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date">
+        Sep. 24, 2026
+      </Text>
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_end_date" class="player_overlay_project_broadcast_project_status_timeframe_end_date">
+        Oct. 4, 2026
+      </Text>
+    </HorizontalLayout>
+    <VerticalLayout id="player_overlay_project_broadcast_doc_effects_queue" class="player_overlay_project_broadcast_doc_effects_queue" active="false">
+      <Text id="player_overlay_project_broadcast_doc_item_1" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_2" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_3" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_4" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_5" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_6" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_7" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_8" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_9" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_10" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_11" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+      <Text id="player_overlay_project_broadcast_doc_item_12" class="player_overlay_project_broadcast_doc_item" active="false">
+      </Text>
+    </VerticalLayout>
+  </VerticalLayout>
+</Panel>
