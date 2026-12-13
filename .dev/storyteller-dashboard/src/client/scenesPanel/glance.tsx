@@ -27,6 +27,7 @@ import {
 import { SceneNotes } from "./sceneNotes";
 import {
   INTENSITIES,
+  drawFor,
   eligibleFlavors,
   flavorOdds,
   intensityOdds,
@@ -2009,7 +2010,8 @@ const segmentFlex = (chance: number, winner: boolean, settled: boolean, minWidth
  * to brighter. The circling-arrows button rolls: both markers slide and settle, the winners widen and glow and the
  * rest fade, and the button splits into Broadcast (sends the result for the hunting PC, asking with the same ring
  * when no flavor was sought) and Cancel (ignores it). Both put the bar back to its default: margin 0, normal
- * outcome, no sought flavor or PC.
+ * outcome, no sought flavor or PC. Cheat mode lets you click a flavor and an intensity first; the spin still
+ * animates, but the markers land on those picks.
  */
 export type HuntPc = { readonly color: string; readonly name: string };
 
@@ -2025,6 +2027,9 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
   const [margin, setMargin] = useState(0);
   const [outcome, setOutcome] = useState<HuntOutcome>("basic");
   const [target, setTarget] = useState<Flavor | null>(null);
+  const [cheat, setCheat] = useState(false);
+  const [forceFlavor, setForceFlavor] = useState<Flavor | null>(null);
+  const [forceIntensity, setForceIntensity] = useState<Intensity | null>(null);
   const [markers, setMarkers] = useState<{ flavor: number; intensity: number } | null>(null);
   const [result, setResult] = useState<HuntResult | null>(null);
   const [barW, setBarW] = useState(0);
@@ -2108,18 +2113,30 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
       : "No location (Downtime)";
   const huntPlaceOverridden = huntOverride !== null;
 
+  const cheatReady = !cheat
+    || (forceIntensity === "none")
+    || (forceIntensity !== null && forceFlavor !== null && flavors.includes(forceFlavor));
   const spin = (): void => {
-    if (settled) {
+    if (settled || !cheatReady) {
       return;
     }
     if (frame.current !== null) {
       cancelAnimationFrame(frame.current);
     }
     setRolledLocation(effectiveLocation);
-    const flavorTo = Math.random();
-    const intensityTo = Math.random();
-    const landed = sample(odds, flavors, flavorTo);
-    const strength = sample(intensity, INTENSITIES, intensityTo);
+    const intensityTo = cheat && forceIntensity !== null
+      ? drawFor(intensity, INTENSITIES, forceIntensity)
+      : Math.random();
+    const strength = cheat && forceIntensity !== null
+      ? forceIntensity
+      : sample(intensity, INTENSITIES, intensityTo);
+    const forceFlavorLand = cheat && forceFlavor !== null && strength !== "none" && flavors.includes(forceFlavor);
+    const flavorTo = forceFlavorLand
+      ? drawFor(odds, flavors, forceFlavor)
+      : Math.random();
+    const landed = forceFlavorLand
+      ? forceFlavor
+      : sample(odds, flavors, flavorTo);
     // Retain the exact inputs of this spin even if the scene changes before Broadcast.
     const snapshot: HuntResult = {
       flavor: strength === "none" ? null : FLAVOR_LABEL[landed],
@@ -2161,6 +2178,8 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
     setOutcome("basic");
     setTarget(null);
     setHunter("");
+    setForceFlavor(null);
+    setForceIntensity(null);
   };
   const confirm = (color: string): void => {
     if (!result) {
@@ -2169,10 +2188,14 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
     onConfirm({ color, ...result });
     clearAll();
   };
-  // Left and right click do the same thing on a flavor.
+  // Left and right click do the same thing on a flavor (seek a PC, or force the result in cheat mode).
   const pickFlavor = (event: MouseEvent<HTMLElement>, flavor: Flavor): void => {
     event.preventDefault();
     if (settled || spinning) {
+      return;
+    }
+    if (cheat) {
+      setForceFlavor((current) => current === flavor ? null : flavor);
       return;
     }
     if (flavor === seeking) {
@@ -2181,6 +2204,16 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
       return;
     }
     setPcRing({ at: canvasPoint(event), seek: flavor });
+  };
+  const pickIntensity = (event: MouseEvent<HTMLElement>, key: Intensity): void => {
+    event.preventDefault();
+    if (!cheat || settled || spinning) {
+      return;
+    }
+    setForceIntensity((current) => current === key ? null : key);
+    if (key === "none") {
+      setForceFlavor(null);
+    }
   };
   const pcOptions = pcs.map((pc) => ({ value: pc.color, label: pc.name, accent: SEAT_ACCENT[pc.color] }));
   return (
@@ -2237,21 +2270,24 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
             <polygon points="12,2.6 14.8,8.7 21.4,9.4 16.5,13.9 17.8,20.5 12,17.2 6.2,20.5 7.5,13.9 2.6,9.4 9.2,8.7" />
           </svg>
         </button>
-        <div className={`lab-hunt-bars${settled ? " settled" : ""}`}>
+        <div className={`lab-hunt-bars${settled ? " settled" : ""}${cheat && !settled ? " cheat" : ""}`}>
           <div ref={barRef} className="lab-hunt-bar">
             {flavors.map((flavor, index) => {
               const name = FLAVOR_LABEL[flavor];
               const won = result?.flavor === name;
               const sought = flavor === seeking;
+              const forced = cheat && forceFlavor === flavor;
               return (
                 <span
                   key={flavor}
-                  className={`lab-hunt-seg ${index % 2 === 0 ? "light" : "dark"}${sought ? " sought" : ""}${won ? " won" : ""}`}
+                  className={`lab-hunt-seg ${index % 2 === 0 ? "light" : "dark"}${sought ? " sought" : ""}${forced ? " forced" : ""}${won ? " won" : ""}`}
                   style={{
                     ...segmentFlex(odds[flavor], won, settled, measured ? textWidth(name, FLAVOR_FONT) + WINNER_PAD : 0, barW),
                     "--hunter": sought && hunterPc ? SEAT_ACCENT[hunterPc.color] : undefined
                   } as CSSProperties}
-                  title={settled ? undefined : `${name} ${percent(odds[flavor])}: ${sought && hunterPc ? `sought by ${hunterPc.name}; click to clear` : "click to pick the PC hunting for it"}`}
+                  title={settled ? undefined : cheat
+                    ? `${name}: click to ${forced ? "clear the forced flavor" : "force this flavor"}`
+                    : `${name} ${percent(odds[flavor])}: ${sought && hunterPc ? `sought by ${hunterPc.name}; click to clear` : "click to pick the PC hunting for it"}`}
                   onClick={(event) => pickFlavor(event, flavor)}
                   onContextMenu={(event) => pickFlavor(event, flavor)}
                 >
@@ -2264,12 +2300,17 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
           <div className="lab-hunt-bar intensity">
             {INTENSITIES.map((key) => {
               const won = result?.intensity === key;
+              const forced = cheat && forceIntensity === key;
               return (
                 <span
                   key={key}
-                  className={`lab-hunt-seg ${key}${won ? " won" : ""}`}
+                  className={`lab-hunt-seg ${key}${forced ? " forced" : ""}${won ? " won" : ""}`}
                   style={segmentFlex(intensity[key], won, settled, measured ? textWidth(INTENSITY_LABEL[key], INTENSITY_FONT) + WINNER_PAD : 0, barW)}
-                  title={`${INTENSITY_LABEL[key]} ${percent(intensity[key])}`}
+                  title={cheat && !settled
+                    ? `${INTENSITY_LABEL[key]}: click to ${forced ? "clear the forced intensity" : "force this intensity"}`
+                    : `${INTENSITY_LABEL[key]} ${percent(intensity[key])}`}
+                  onClick={(event) => pickIntensity(event, key)}
+                  onContextMenu={(event) => pickIntensity(event, key)}
                 >
                   {won ? INTENSITY_LABEL[key] : ""}
                 </span>
@@ -2301,9 +2342,36 @@ export const HuntRoller = ({ location, pcs, onConfirm }: {
             </button>
           </span>
         ) : (
-          <button type="button" className="lab-hunt-act roll" title="Roll for resonance" disabled={spinning} onClick={spin}>
-            <Icon name="reroll" />
-          </button>
+          <span className="lab-hunt-acts">
+            <button
+              type="button"
+              className={`lab-hunt-act cheat${cheat ? " on" : ""}`}
+              title={cheat
+                ? "Cheat on: click a flavor and an intensity, then roll. Click again to turn cheat off."
+                : "Cheat: pick the flavor and intensity before you roll"}
+              disabled={spinning}
+              onClick={() => {
+                setCheat((on) => !on);
+                setForceFlavor(null);
+                setForceIntensity(null);
+              }}
+            >
+              Cheat
+            </button>
+            <button
+              type="button"
+              className={`lab-hunt-act roll${spinning ? " busy" : ""}`}
+              title={cheat && !cheatReady
+                ? forceIntensity === null
+                  ? "Cheat: pick an intensity first"
+                  : "Cheat: pick a flavor (or choose No resonance)"
+                : "Roll for resonance"}
+              disabled={spinning || !cheatReady}
+              onClick={spin}
+            >
+              <Icon name="reroll" />
+            </button>
+          </span>
         )}
         {pcRing && (
           <RingMenu

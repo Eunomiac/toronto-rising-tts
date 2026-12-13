@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flavorOdds, intensityOdds, locationOdds, netModifiers } from "./huntOdds";
+import { drawFor, flavorOdds, intensityOdds, locationOdds, netModifiers, sample } from "./huntOdds";
 
 /** The verification case from `.dev/Storyteller Dashboard Docs/Hunting & Resonance.md`. */
 const { modifiers } = netModifiers([
@@ -33,6 +33,14 @@ describe("hunt odds", () => {
       expect(Object.values(odds).reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 12);
       expect(odds.primal).toBe(0);
       expect(odds.mercurial).toBe(0);
+    }
+  });
+
+  it("drawFor lands in the forced segment", () => {
+    const odds = intensityOdds(3, "critical");
+    const order = ["none", "fleeting", "intense", "acute"] as const;
+    for (const key of order) {
+      expect(sample(odds, order, drawFor(odds, order, key))).toBe(key);
     }
   });
 });

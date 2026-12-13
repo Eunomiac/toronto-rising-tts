@@ -117,3 +117,19 @@ export const sample = <K extends string>(odds: Odds<K>, order: readonly K[], dra
   }
   return last;
 };
+
+/** A draw that lands in the middle of `pick`'s segment (for forced hunt cheats). */
+export const drawFor = <K extends string>(odds: Odds<K>, order: readonly K[], pick: K): number => {
+  let start = 0;
+  for (const key of order) {
+    const chance = odds[key] ?? 0;
+    if (key === pick) {
+      if (chance <= 0) {
+        return Math.min(0.999999, start);
+      }
+      return Math.min(0.999999, start + chance * 0.5);
+    }
+    start += chance;
+  }
+  return 0.5;
+};
