@@ -22,6 +22,15 @@ export type PlayAsFillRequest = {
   readonly keptId?: string;
 };
 
+/** Blank line between each non-empty note line (Unity Text shows paragraphs that way). */
+const doubleBreakLines = (value: string): string =>
+  value
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join("\n\n");
+
 /** Convert the editor's paragraphs and emphasis to the single Unity text field. */
 export const assignmentNotes = (permanent = "", temporary = ""): string => {
   const text = normalizeNpcNotes(permanent)
@@ -29,7 +38,7 @@ export const assignmentNotes = (permanent = "", temporary = ""): string => {
     .replace(/<p>/g, "").replace(/<\/p>|<br>/g, "\n")
     .replace(/<(\/?)strong>/g, "<$1b>").replace(/<(\/?)em>/g, "<$1i>")
     .replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-  return [text.trim(), temporary.trim()].filter(Boolean).join("\n\n");
+  return doubleBreakLines([text.trim(), temporary.trim()].filter(Boolean).join("\n"));
 };
 
 /** Resolve the current stats at play time, including when reopening a prepared scene. */

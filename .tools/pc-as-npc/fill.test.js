@@ -129,6 +129,8 @@ test("roleplay notes fill right pane; blank hides", () => {
   assert.equal(withNotes.elements.npc_roleplay_notes.text, "Speak softly.");
   const overridden = fillNpcSheet(ren, { tracker: { roleplayNotes: "From assignment" } });
   assert.equal(overridden.elements.npc_roleplay_notes.text, "From assignment");
+  const spaced = fillNpcSheet(ren, { tracker: { roleplayNotes: "Line one.\nLine two." } });
+  assert.equal(spaced.elements.npc_roleplay_notes.text, "Line one.\n\nLine two.");
   const blank = fillNpcSheet({ Name: "X", Kind: "Mortal" });
   assert.equal(blank.elements.npc_roleplay_notes.active, false);
 });

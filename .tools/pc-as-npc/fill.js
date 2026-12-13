@@ -422,8 +422,15 @@ function fillNpcSheet(row, opts = {}) {
     hide(elements, "npc_roleplay_notes_label");
     hide(elements, "npc_roleplay_notes");
   } else {
+    // Separate note lines with a blank line so the Unity text field does not run together.
+    const notes = String(roleplay)
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join("\n\n");
     showText(elements, "npc_roleplay_notes_label", "Roleplay Notes");
-    showText(elements, "npc_roleplay_notes", String(roleplay).trim());
+    showText(elements, "npc_roleplay_notes", notes);
   }
 
   const adv = splitPipe(data.Advantages);

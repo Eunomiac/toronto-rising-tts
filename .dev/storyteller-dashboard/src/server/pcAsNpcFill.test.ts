@@ -10,9 +10,9 @@ vi.mock("./sheetExports.js", () => ({
 
 describe("assigning a player", () => {
   it("formats permanent notes first and keeps the blank cases clean", () => {
-    expect(assignmentNotes("<p><strong>Quiet</strong> &amp; <em>cold</em></p><p>Watch</p>", " Tonight ")).toBe("<b>Quiet</b> & <i>cold</i>\nWatch\n\nTonight");
+    expect(assignmentNotes("<p><strong>Quiet</strong> &amp; <em>cold</em></p><p>Watch</p>", " Tonight ")).toBe("<b>Quiet</b> & <i>cold</i>\n\nWatch\n\nTonight");
     expect(assignmentNotes("", "Only tonight")).toBe("Only tonight");
-    expect(assignmentNotes("First\nSecond")).toBe("First\nSecond");
+    expect(assignmentNotes("First\nSecond")).toBe("First\n\nSecond");
   });
   it("uses current tier edits on replay, honors a clear and resolves kept NPCs", () => {
     const stats = {
