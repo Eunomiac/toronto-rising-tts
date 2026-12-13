@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { subscribeTtsEvents } from "../ttsEvents.js";
 import { flushOfflineQueueLive } from "./flushLive.js";
 import { refreshBridgeAndQueue, refreshOfflineQueue, useOfflineMode } from "./store.js";
 
@@ -37,7 +38,6 @@ export const OfflineChrome = (): ReactElement | null => {
   const [deferred, setDeferred] = useState(false);
 
   useEffect(() => {
-    void refreshBridgeAndQueue();
     const loadCollect = () => {
       void fetch("/api/project-collect")
         .then(async (response) => {
@@ -46,12 +46,21 @@ export const OfflineChrome = (): ReactElement | null => {
         })
         .catch(() => undefined);
     };
-    loadCollect();
-    const timer = window.setInterval(() => {
+    const refresh = () => {
       void refreshBridgeAndQueue();
       loadCollect();
-    }, 5000);
-    return () => window.clearInterval(timer);
+    };
+    refresh();
+    const onFocus = () => refresh();
+    window.addEventListener("focus", onFocus);
+    // No timer poll of the TTS bridge — remount / focus / Send / TTS reload only.
+    const unsubscribe = subscribeTtsEvents((event) => {
+      if (event.topic === "reload" || event.topic === "projects") refresh();
+    });
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

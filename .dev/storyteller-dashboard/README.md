@@ -38,7 +38,7 @@ FULL and Dashboard startup now read the nine named EXPORT_ packages through the 
 
 `gameState` stays in TTS. The dashboard holds drafts and sends small host commands.
 
-Live game state reaches the dashboard as TTS pushes relayed over `GET /api/tts/events` (cache at `GET /api/tts/cache`); the dashboard never polls TTS. What is broadcast and how a view should listen: [Listening to TTS.md](../Storyteller%20Dashboard%20Docs/Listening%20to%20TTS.md). Transport design: [Live Push Channel.md](../Storyteller%20Dashboard%20Docs/Live%20Push%20Channel.md).
+Live game state reaches the dashboard as TTS pushes relayed over `GET /api/tts/events` (cache at `GET /api/tts/cache`). **Zero polling toward TTS:** the Dashboard talks to Tabletop Simulator only on startup/connect and when you take an action in the UI (load a sheet, apply stats, Broadcast, Claim Port, and so on). No timers may call `executeLua` or keep probing the bridge. What is broadcast and how a view should listen: [Listening to TTS.md](../Storyteller%20Dashboard%20Docs/Listening%20to%20TTS.md). Transport design: [Live Push Channel.md](../Storyteller%20Dashboard%20Docs/Live%20Push%20Channel.md). Agent rule: [toronto-rising-dashboard.mdc](../../.cursor/rules/toronto-rising-dashboard.mdc) § TTS interaction.
 
 ## Tabs
 

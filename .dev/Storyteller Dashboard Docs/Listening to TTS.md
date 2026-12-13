@@ -26,7 +26,16 @@ Status:
 
 ## 1. The model in one paragraph
 
-All game state lives in TTS (`gameState`). TTS pushes small one-way messages whenever something the dashboard cares about changes; the dashboard server relays them to every open tab over Server-Sent Events and keeps the latest one per topic (per seat for `pcSeat`). **The dashboard never polls TTS.** A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) at most one execute-lua fetch when it opens or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
+All game state lives in TTS (`gameState`). TTS pushes small one-way messages whenever something the dashboard cares about changes; the dashboard server relays them to every open tab over Server-Sent Events and keeps the latest one per topic (per seat for `pcSeat`). **The dashboard never polls TTS — zero polling of any kind toward TTS or the TTS bridge.**
+
+Allowed TTS contact:
+
+1. **Startup / connect** — bridge connect, SSE subscribe (`GET /api/tts/events`), and at most one execute-lua snapshot when a view opens or after a `reload` and data is missing.
+2. **Author-triggered actions** — clicks and other Dashboard controls that intentionally send a command or open a one-shot fetch (sheet apply, scene apply, Broadcast, Claim Port, Lua Run, …).
+
+Forbidden: `setInterval` (or any recurring timer) that calls `executeLua`, warms the bridge, or hydrates from TTS because a Companion list endpoint is refreshed on a timer. That pattern hung session start when Project Launch Broadcast listed pending rows every few seconds and each pass tried a status hydrate. Companion lists load on mount, after a Dashboard action, or when a TTS push says to refetch — not on a poll loop.
+
+A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) at most one execute-lua fetch when it opens or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
 
 **Offline:** successful world / PC / projects reads also write durable snapshots under `.dev/storyteller-dashboard/data/tts-snapshot-*.json`. When the TTS bridge is down, the Dashboard hydrates from those files. DATA edits queue in `tts-offline-queue.json` (with a `gameStateOverlay` for FULL-build merge into save 230); live ACTIONs stay blocked. See the Offline mode section in [`.dev/storyteller-dashboard/README.md`](../storyteller-dashboard/README.md).
 
@@ -93,11 +102,12 @@ Commands use execute-lua into a `GlobalDashboard…Apply` entry, behind the shar
 ## 4. Design checklist for a new dashboard view
 
 1. **List the data the view shows** and find each item in § 2. If everything is there, build on the existing topics.
-2. **Never add a timer that calls execute-lua.** One fetch on open is the ceiling. If a value must move continuously (like the clock), push an anchor and animate it in the browser.
-3. **Handle missing slices.** After a dashboard server restart the cache is empty until each slice next changes; show a quiet loading state and call `refreshWorldSnapshot()`.
-4. **Handle `reload`.** TTS reloads during play (Save & Play, loading a save). The view must recover without a page refresh.
-5. **Your own writes:** if the view sends a command and gets a fresh snapshot back, it may ignore pushes for that domain while the command is in flight (the PCs tab does this), because TTS pushes before it answers.
-6. **Keep words honest:** occupied vs present vs disconnected (above).
+2. **Never add a timer that talks to TTS.** No `setInterval` for `executeLua`, bridge status, or “statusOnly” hydrates. One fetch on open (or after an author click / `reload` push) is the ceiling. If a value must move continuously (like the clock), push an anchor and animate it in the browser.
+3. **Companion / HTTP lists** — load on mount, after a related Dashboard action, or on a TTS push (`projects`, `reload`, …). Do not poll Companion on a timer as a stand-in for live TTS state.
+4. **Handle missing slices.** After a dashboard server restart the cache is empty until each slice next changes; show a quiet loading state and call `refreshWorldSnapshot()`.
+5. **Handle `reload`.** TTS reloads during play (Save & Play, loading a save). The view must recover without a page refresh.
+6. **Your own writes:** if the view sends a command and gets a fresh snapshot back, it may ignore pushes for that domain while the command is in flight (the PCs tab does this), because TTS pushes before it answers.
+7. **Keep words honest:** occupied vs present vs disconnected (above).
 
 ## 5. When the data you need is not broadcast
 

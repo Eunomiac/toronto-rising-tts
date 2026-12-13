@@ -20,8 +20,9 @@ const requiredElement = <T extends HTMLElement>(id: string): T => {
   return element as T;
 };
 
-/** Idempotent — HMR / App remount must not stack bridge-status pollers. */
+/** Idempotent — HMR / App remount must not re-bind handlers. */
 let luaTabStarted = false;
+/** Cleared on init; retained only so an older HMR session cannot leave a status poller running. */
 let bridgePollTimer: number | undefined;
 
 export const initLuaTab = (): void => {
@@ -123,11 +124,10 @@ export const initLuaTab = (): void => {
   window.addEventListener("focus", () => {
     void refreshBridgeStatus();
   });
+  // No timer poll of the TTS bridge — status on mount, focus, Claim/Release, and after Run only.
   if (bridgePollTimer !== undefined) {
     window.clearInterval(bridgePollTimer);
+    bridgePollTimer = undefined;
   }
-  bridgePollTimer = window.setInterval(() => {
-    void refreshBridgeStatus();
-  }, 5000);
   void refreshBridgeStatus();
 };

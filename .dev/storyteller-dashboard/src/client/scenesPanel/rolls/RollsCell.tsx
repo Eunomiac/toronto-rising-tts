@@ -989,10 +989,13 @@ function OpenProjectLaunches(): ReactElement | null {
         });
     };
     load();
-    const timer = window.setInterval(load, 5000);
+    // No timer poll — refetch on TTS projects/reload pushes only.
+    const unsubscribe = subscribeTtsEvents((event) => {
+      if (event.topic === "projects" || event.topic === "reload") load();
+    });
     return () => {
       active = false;
-      window.clearInterval(timer);
+      unsubscribe();
     };
   }, []);
 
@@ -1046,8 +1049,10 @@ function CollectedProjects(): ReactElement | null {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 4000);
-    return () => window.clearInterval(timer);
+    const unsubscribe = subscribeTtsEvents((event) => {
+      if (event.topic === "projects" || event.topic === "reload") load();
+    });
+    return unsubscribe;
   }, [load]);
 
   const flush = () => {
@@ -1116,8 +1121,10 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 4000);
-    return () => window.clearInterval(timer);
+    const unsubscribe = subscribeTtsEvents((event) => {
+      if (event.topic === "projects" || event.topic === "reload") load();
+    });
+    return unsubscribe;
   }, [load]);
 
   const parseApplied = async (response: Response) => {

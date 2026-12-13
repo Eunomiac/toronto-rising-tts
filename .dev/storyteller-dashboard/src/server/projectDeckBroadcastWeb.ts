@@ -6,7 +6,8 @@
  * save (`gameState.projectLaunchBroadcasts`). Completion arrives via:
  *   - passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` (after show/dismiss / full UI refresh)
  *   - local cache updates when this Dashboard’s own apply/dismiss executeLua succeeds
- * Never poll TTS / executeLua from the Rolls strip timer — that hung session start.
+ * Never poll TTS / executeLua (and never timer-poll Companion lists for that reason).
+ * Dashboard↔TTS: startup/connect + author actions only — see toronto-rising-dashboard.mdc.
  * Companion only supplies settlement payloads (who/what to show). Already-Broadcast rows
  * never stay in the Broadcast button list — they belong under open projects / dismiss overlay.
  */

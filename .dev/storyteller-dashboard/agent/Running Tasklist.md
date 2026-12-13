@@ -1,6 +1,6 @@
 # Running Tasklist for Storyteller Dashboard Work
 
-- ✔️ Project Launch Broadcast strip: no executeLua on the Rolls timer (that hung session start). Completion mirrors the TTS save only via passive `<@DASHBOARD@>` + local apply/dismiss cache. Already-Broadcast projects leave the Broadcast button list; a still-up overlay gets Dismiss only. Restart the Dashboard after pull.
+- ✔️ Dashboard↔TTS: zero polling (startup/connect + author actions only; agent rule in `toronto-rising-dashboard.mdc` + Listening to TTS §1). Project Launch Broadcast uses passive `<@DASHBOARD@>` + local apply/dismiss — no timer executeLua. Rolls Companion lists load on mount / action / TTS `projects`|`reload` push, not on a setInterval. Restart the Dashboard after pull.
 
 - ✔️ CSHEET display panel Broadcast composer: left-click a seated PC opens the composer above the tracker pop-up (SAVE / DELETE / BROADCAST / HIDE / CANCEL). Lua half needs Save & Play (`core.csheet_display_panel`, `dashboard.pc_sheet_display_panel`). Linear issue blocked by workspace cap — clear Fully Complete issues, then create under Character Sheets / TOR-38.
 
