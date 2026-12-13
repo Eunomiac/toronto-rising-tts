@@ -231,17 +231,58 @@ export function bindProjectLaunchBroadcastPassive(): void {
   }
 }
 
+function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, ProjectLaunchBroadcastSaveRecord> | null {
+  let parsed: unknown = returnValue;
+  if (typeof returnValue === "string") {
+    try {
+      parsed = JSON.parse(returnValue) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const row = parsed as { ok?: boolean; broadcasts?: unknown };
+  if (row.ok === false) return null;
+  if (!row.broadcasts || typeof row.broadcasts !== "object") return null;
+  const next: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
+  for (const [sessionId, value] of Object.entries(row.broadcasts as Record<string, unknown>)) {
+    if (!sessionId || !value || typeof value !== "object") continue;
+    const record = value as Record<string, unknown>;
+    next[sessionId] = {
+      ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
+      effectsApplied: record.effectsApplied === true,
+      dismissed: record.dismissed === true,
+    };
+  }
+  return next;
+}
+
 /**
- * Startup/connect one-shot: ask TTS to re-print the save-backed Broadcast map.
+ * Startup/connect one-shot: read the save-backed Broadcast map via Global statusOnly.
  * Covers Dashboard restart while a game is already loaded (the load-time push was missed).
+ * Publishes through the same hub path as a passive print so the Rolls strip refetches.
  * Not a poll — call only when the TTS bridge newly connects.
  */
 export async function requestProjectLaunchBroadcastResync(): Promise<void> {
   bindProjectLaunchBroadcastPassive();
   const { dashboardTtsBridge } = await import("./ttsExecuteLua.js");
-  await dashboardTtsBridge.executeLua(
-    'return require("dashboard.push").projectLaunchBroadcasts()',
+  // Prefer GlobalDashboardProjectLaunchBroadcast — DashPush.projectLaunchBroadcasts may be
+  // missing until the next Save & Play on an older live Global.
+  const result = await dashboardTtsBridge.executeLua(
+    'return type(GlobalDashboardProjectLaunchBroadcast)=="function" and GlobalDashboardProjectLaunchBroadcast([==[{"statusOnly":true}]==]) or [[{"ok":false,"error":"GlobalDashboardProjectLaunchBroadcast missing"}]]',
   );
+  if (result.error || result.timedOut) {
+    throw new Error(result.error || "Project Launch Broadcast statusOnly timed out");
+  }
+  const broadcasts = broadcastsFromStatusOnlyReturn(result.returnValue);
+  if (!broadcasts) {
+    throw new Error("Project Launch Broadcast statusOnly returned no map");
+  }
+  // Same path as a tagged console push: fill saveCache + SSE so Rolls reloads.
+  ttsEventHub.publish({
+    topic: "projectLaunchBroadcasts",
+    data: { broadcasts },
+  });
 }
 
 export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunchBroadcastFetch> {

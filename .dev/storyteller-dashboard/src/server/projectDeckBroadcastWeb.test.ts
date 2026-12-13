@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("./ttsEvents.js", () => {
   const listeners = new Set<(event: { topic: string; data?: unknown }) => void>();
   const latest: { topic: string; data?: unknown }[] = [];
+  const emit = (event: { topic: string; data?: unknown }) => {
+    latest.push(event);
+    for (const listener of listeners) listener(event);
+  };
   return {
     ttsEventHub: {
       addListener(listener: (event: { topic: string; data?: unknown }) => void) {
@@ -12,11 +16,11 @@ vi.mock("./ttsEvents.js", () => {
       cached() {
         return latest;
       },
-      /** Test helper */
-      _emit(event: { topic: string; data?: unknown }) {
-        latest.push(event);
-        for (const listener of listeners) listener(event);
+      publish(event: { topic: string; data?: unknown }) {
+        emit(event);
       },
+      /** Test helper */
+      _emit: emit,
       _clear() {
         latest.length = 0;
         listeners.clear();
@@ -220,8 +224,17 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(executeLua).not.toHaveBeenCalled();
   });
 
-  it("connect resync asks TTS to re-print projectLaunchBroadcasts once", async () => {
-    const executeLua = vi.fn(async () => ({ prints: [], timedOut: false }));
+  it("connect resync reads statusOnly and publishes projectLaunchBroadcasts", async () => {
+    const executeLua = vi.fn(async () => ({
+      prints: [],
+      timedOut: false,
+      returnValue: JSON.stringify({
+        ok: true,
+        broadcasts: {
+          "sess-1": { roomId: "room-1", effectsApplied: true, dismissed: true },
+        },
+      }),
+    }));
     vi.doMock("./ttsExecuteLua.js", () => ({
       dashboardTtsBridge: {
         executeLua,
@@ -231,6 +244,29 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     const mod = await import("./projectDeckBroadcastWeb.js");
     await mod.requestProjectLaunchBroadcastResync();
     expect(executeLua).toHaveBeenCalledTimes(1);
-    expect(String(executeLua.mock.calls[0]?.[0])).toContain("projectLaunchBroadcasts");
+    expect(String(executeLua.mock.calls[0]?.[0])).toContain("statusOnly");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          sessions: [
+            {
+              sessionId: "sess-1",
+              roomId: "room-1",
+              color: "Pink",
+              rollId: "r1",
+              settlement: "launched",
+              queue: [],
+            },
+          ],
+        }),
+      })),
+    );
+    process.env.COMPLICATIONS_API_URL = "http://companion.test";
+    process.env.COMPLICATIONS_HOST_SECRET = "secret";
+    const pending = await mod.fetchPendingProjectDeckBroadcasts();
+    expect(pending.sessions).toEqual([]);
   });
 });
