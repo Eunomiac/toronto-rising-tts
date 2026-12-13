@@ -263,6 +263,7 @@ export function buildProjectLaunchBroadcastLuaPayload(
   return {
     sessionId: pending.sessionId,
     color: pending.color,
+    charKey: pending.charKey,
     rollId: pending.rollId,
     rollType: pending.rollType,
     roomId: pending.roomId,

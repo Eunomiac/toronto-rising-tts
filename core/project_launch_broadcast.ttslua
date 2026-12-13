@@ -6,6 +6,7 @@
 local PLB = {}
 
 local PANEL_ID = "player_overlay_project_broadcast"
+local FIGURE_ID = "project_broadcast_content_figure"
 local MAX_EFFECTS = 12
 local S = require("core.state")
 
@@ -108,7 +109,41 @@ local function fillEffects(queue)
     return filled
 end
 
+--- Same CustomUIAssets naming as roll results: `rollFigure_<charKey>`.
+local function resolveFigureImage(payload)
+    local charKey = type(payload.charKey) == "string" and payload.charKey or ""
+    if charKey == "" then
+        local color = payload.color
+        if type(color) == "string" and color ~= "" then
+            local pid = S.getPlayerID(color)
+            if type(pid) == "string" and pid ~= "" then
+                local pdata = S.getStateVal("playerData", pid)
+                if type(pdata) == "table" and type(pdata.charKey) == "string" then
+                    charKey = pdata.charKey
+                end
+            end
+        end
+    end
+    if charKey ~= "" then
+        return "rollFigure_" .. charKey
+    end
+    return ""
+end
+
+local function applyFigure(payload)
+    local image = resolveFigureImage(payload)
+    if image ~= "" then
+        UI.setAttribute(FIGURE_ID, "image", image)
+        setActive(FIGURE_ID, true)
+    else
+        UI.setAttribute(FIGURE_ID, "image", "")
+        setActive(FIGURE_ID, false)
+    end
+end
+
 local function clearOverlay()
+    UI.setAttribute(FIGURE_ID, "image", "")
+    setActive(FIGURE_ID, true)
     setText("player_overlay_project_broadcast_player_name", "")
     setText("player_overlay_project_broadcast_project_title", "")
     setText("player_overlay_project_broadcast_initial_result_text", "")
@@ -167,6 +202,7 @@ function PLB.show(payload)
     end
 
     clearOverlay()
+    applyFigure(payload)
 
     local playerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
     local title = type(payload.label) == "string" and payload.label or "Project"
