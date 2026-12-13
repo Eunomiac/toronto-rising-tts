@@ -7,8 +7,9 @@ local TRACKERS = { health = "health", willpower = "willpower" }
 local S = require("core.state")
 
 local function playerId(color)
-    local C = require("lib.constants")
-    local pid = C.SeatColorToPlayerID and C.SeatColorToPlayerID[color]
+    -- Resolve against live gameState (same as the rest of the mod). Do not use removed
+    -- C.SeatColorToPlayerID — that table is gone and always fails here.
+    local pid = S.getPlayerID(color)
     if type(pid) ~= "string" or pid == "" then
         return nil, "That seat has no character."
     end
