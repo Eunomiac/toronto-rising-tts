@@ -7,12 +7,21 @@
     <Image id="db_hunting_broadcast_image_border_top" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_top" image="resultsBorder" offsetXY = "0 350" />
     <Image id="db_hunting_broadcast_image_border_bottom" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_bottom" image="resultsBorderBottom" offsetXY = "0 -200" />
 
-    <!-- Roll Result -->
+    <!-- Roll Result, styled and including margin as a signed integer-->
     <!-- District / Site -->
-    <!-- Three Resonance Modifiers -->
-    <!-- Roll Results Bar -->
-    <!-- Resonance Intensity -->
-    <!-- Resonance Temperament -->
+    <!-- Three Resonance Modifiers in a row, with negative modifiers colored red -->
+    <!-- Roll Results Bar: Flavor - A reproduction of the top flavor bar in the Storyteller Dashboard's hunting panel: a HorizontalLayout element with alternatingly-colored segments with widths corresponding to the chances of each flavor being found, accounting for margin and Win vs. Critical Win vs. Messy Critical -->
+    <!-- Roll Results Bar: Intensity - A reproduction of the bottom intensity bar in the Storyteller Dashboard's hunting panel: a HorizontalLayout element with segments of increasing brightness with widths corresponding to the chances of each intensity being found, accounting for margin and Win vs. Critical Win vs. Messy Critical -->
+    <!-- Both of the above bars should contain an ignoreLayout = "true" indicator element, which should be a narrow white panel that can be moved across the entire bar via offsetXY, both animated with SlideInLeft and one given a brief showAnimationDelay to stagger their appearances -->
+    <!-- Resonance Intensity Result -->
+    <!-- Resonance Temperament Result -->
+    <!-- Styles in general should align with those used in other broadcast panels -->
+
+    <!-- When a hunting result is sent from the Storyteller Dashboard, elements should be dynamically set accordingly before UI.show()
+      - Use `setClass()` (containing the full string of the `class` attribute, including other classes) and not setAttribute() to style text elements; setAttribute() should only be used on text elements to set their text attribute.
+      - The offsetXP attributes of both roll results bar indicators should be set so that it appears at the same position as it does in the Storyteller Dashboard's hunting panel, before the panel is shown. (This specific data might need to be added to the exported data from the Storyteller Dashboard's hunting panel.)
+
+    -->
 
     <Text id="player_overlay_hunting_broadcast_title" class="player_overlay_hunting_broadcast_title" />
     <Text id="player_overlay_hunting_broadcast_body" class="player_overlay_hunting_broadcast_body" />
