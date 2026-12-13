@@ -102,4 +102,21 @@ assert(ok == false, "two Status rows without a focus fail loudly")
 ambiguous = true
 assert(ambiguous, "the ambiguous case was checked")
 
+local sourceStats = stats()
+local lists = MP.page3Lists(sourceStats, {
+  ["StatMod:Status:Camarilla:+1"] = true,
+  ["StatMod:Resources:+2"] = true,
+})
+assert(type(lists) == "table", "page3Lists returns a table")
+assert(#lists.backgrounds == 3, "page3Lists copies every background")
+assert(lists.backgrounds[1] ~= sourceStats.backgrounds[1], "page3Lists does not return the source row")
+assert(lists.backgrounds[1].name == "Status" and lists.backgrounds[1].focus == "Camarilla", "camarilla row kept")
+assert(tonumber(lists.backgrounds[1].temp) == 1, "StatMod paints camarilla temp")
+assert(tonumber(lists.backgrounds[3].temp) == 2, "StatMod paints resources temp")
+assert(tonumber(sourceStats.backgrounds[1].temp) == 0, "source row stays unpainted")
+
+local bare = MP.page3Lists(sourceStats, nil)
+assert(#bare.backgrounds == 3, "page3Lists copies even with no StatMod")
+assert(bare.backgrounds[1] ~= sourceStats.backgrounds[1], "no-StatMod path still returns fresh rows")
+
 print("mechanic params ok")

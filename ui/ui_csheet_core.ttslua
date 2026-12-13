@@ -631,11 +631,12 @@ local function applyPageDynamicXml()
       )
     )
   end
-  local fp = fingerprintFn(pd.stats, seatColor, pd)
+  local fp = fingerprintFn(pd.stats, seatColor, pd, playerID)
   if fp == lastPageDynamicXmlFingerprint[pageNum] then
     return false
   end
-  local xml = buildFn(pd.stats, seatColor, pd)
+  -- Page 3 uses playerID so Global loads stats itself (no cross-script table round-trip).
+  local xml = buildFn(pd.stats, seatColor, pd, playerID)
   if type(xml) ~= "string" or xml == "" then
     lastPageDynamicXmlFingerprint[pageNum] = fp
     return false

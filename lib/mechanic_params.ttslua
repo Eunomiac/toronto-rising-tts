@@ -570,7 +570,64 @@ function MP.advantageTempAndDisabled(advantages, name, focus, base, storedTemp)
   return tempCount, disabledCount
 end
 
+--- Scalar copy of one page-3 advantage row for cross-script return (object UI VMs).
+--- Never return Global-owned entry tables or nested description/rules/source refs.
+--- @param entry table|nil
+--- @return table|nil
+local function copyPage3Entry(entry)
+  if type(entry) ~= "table" then
+    return nil
+  end
+  local description = nil
+  if type(entry.description) == "table" then
+    description = {}
+    for i = 1, #entry.description do
+      description[i] = tostring(entry.description[i] or "")
+    end
+  elseif type(entry.description) == "string" then
+    description = entry.description
+  end
+  local rules = nil
+  if type(entry.rules) == "table" then
+    rules = {}
+    for i = 1, #entry.rules do
+      rules[i] = tostring(entry.rules[i] or "")
+    end
+  elseif type(entry.rules) == "string" then
+    rules = entry.rules
+  end
+  local source = nil
+  if type(entry.source) == "table" then
+    source = {
+      book = tostring(entry.source.book or ""),
+      page = tonumber(entry.source.page),
+    }
+  end
+  local out = {
+    name = entry.name,
+    focus = entry.focus,
+    base = entry.base,
+    temp = entry.temp,
+    disabled = entry.disabled,
+    max = entry.max,
+    portrait = entry.portrait,
+    description = description,
+    rules = rules,
+    source = source,
+    blank = entry.blank == true,
+  }
+  if entry.sheetDisplay == false then
+    out.sheetDisplay = false
+  end
+  if entry.active == false then
+    out.active = false
+  end
+  return out
+end
+
 --- Copy page 3 advantage lists and paint StatMod onto temp and disabled.
+--- Always returns fresh scalar tables so character-sheet object scripts can use them
+--- (returning Global-owned rows triggers "resources owned by different scripts").
 --- The character sheet object asks Global for this so it does not bundle this module.
 --- @param stats table|nil
 --- @param mechanics table|nil
@@ -579,36 +636,26 @@ function MP.page3Lists(stats, mechanics)
   stats = type(stats) == "table" and stats or {}
   local _, _, advantages = MP.collectStatMods(stats, mechanics)
   local function paint(entries)
-    if type(entries) ~= "table" then
-      return {}
-    end
-    if type(advantages) ~= "table" or #advantages == 0 then
-      return entries
-    end
     local out = {}
+    if type(entries) ~= "table" then
+      return out
+    end
     for i = 1, #entries do
       local entry = entries[i]
-      local tempCount = 0
-      local disabledCount = 0
-      if type(entry) == "table" then
-        tempCount, disabledCount = MP.advantageTempAndDisabled(
-          advantages, entry.name, entry.focus, entry.base, entry.temp
-        )
-      end
-      if (tempCount ~= 0 or disabledCount ~= 0) and type(entry) == "table" then
-        local copy = {}
-        for key, value in pairs(entry) do
-          copy[key] = value
+      local copy = copyPage3Entry(entry)
+      if copy ~= nil then
+        if type(advantages) == "table" and #advantages > 0 then
+          local tempCount, disabledCount = MP.advantageTempAndDisabled(
+            advantages, copy.name, copy.focus, copy.base, copy.temp
+          )
+          if tempCount ~= 0 then
+            copy.temp = math.floor(tonumber(copy.temp) or 0) + tempCount
+          end
+          if disabledCount ~= 0 then
+            copy.disabled = math.floor(tonumber(copy.disabled) or 0) + disabledCount
+          end
         end
-        if tempCount ~= 0 then
-          copy.temp = math.floor(tonumber(entry.temp) or 0) + tempCount
-        end
-        if disabledCount ~= 0 then
-          copy.disabled = math.floor(tonumber(entry.disabled) or 0) + disabledCount
-        end
-        out[i] = copy
-      else
-        out[i] = entry
+        out[#out + 1] = copy
       end
     end
     return out

@@ -212,19 +212,22 @@ function M.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw)
   return TRAIT.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw, CSHEET_TRAIT_OPTS)
 end
 
---- Page 3 asks Global to paint StatMod. The mechanic parser stays out of this object bundle.
---- @param stats table
---- @param mechanics table|nil
+--- Page 3 asks Global (by playerID) to paint StatMod and return object-safe copies.
+--- Do not pass Global-owned stats/mechanics tables back through Global.call — that throws
+--- "resources owned by different scripts" (same rule as page 2 / page 4).
+--- @param playerID string|nil
 --- @return table|nil backgrounds
 --- @return table|nil merits
 --- @return table|nil flaws
-local function listsFromGlobal(stats, mechanics)
+local function listsFromGlobal(playerID)
+  if type(playerID) ~= "string" or playerID == "" then
+    return nil
+  end
   if Global == nil or type(Global.call) ~= "function" then
     return nil
   end
   local lists = Global.call("GlobalPage3AdvantageLists", {
-    stats = stats,
-    mechanics = mechanics,
+    playerID = playerID,
   })
   if type(lists) ~= "table" then
     return nil
@@ -234,16 +237,15 @@ end
 
 --- @param stats table|nil
 --- @param seatColorRaw string|nil
---- @param pd table|nil merged player row; `mechanics` supplies StatMod
+--- @param pd table|nil merged player row; unused for StatMod (Global loads by playerID)
+--- @param playerID string|nil steam id from sheet core (avoids round-tripping stats tables)
 --- @return string full UI XML document
-function M.buildPage3DocumentXml(stats, seatColorRaw, pd)
+function M.buildPage3DocumentXml(stats, seatColorRaw, pd, playerID)
   stats = type(stats) == "table" and stats or {}
-  local mechanics = type(pd) == "table" and pd.mechanics or nil
-  local bg, merits, flaws = listsFromGlobal(stats, mechanics)
+  local bg, merits, flaws = listsFromGlobal(playerID)
   if bg == nil then
-    bg = type(stats.backgrounds) == "table" and stats.backgrounds or {}
-    merits = type(stats.merits) == "table" and stats.merits or {}
-    flaws = type(stats.flaws) == "table" and stats.flaws or {}
+    -- Fallback without StatMod paint: still refuse raw Global-owned rows (empty page beats spam).
+    bg, merits, flaws = {}, {}, {}
   end
 
   local opts = {}

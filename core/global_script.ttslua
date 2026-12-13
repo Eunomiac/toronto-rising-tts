@@ -3461,13 +3461,24 @@ function GlobalRegisterTrackerDisplay(cfg)
 end
 
 --- Page 3 advantage lists with StatMod painted on. Object scripts call this instead of bundling mechanic params.
---- @param params table|nil `{ stats, mechanics }`
---- @return table|nil `{ backgrounds, merits, flaws }`
+--- Prefer `playerID` so sheets do not round-trip Global-owned stats tables across script VMs.
+--- @param params table|nil `{ playerID }` or legacy `{ stats, mechanics }`
+--- @return table|nil `{ backgrounds, merits, flaws }` (fresh scalar copies)
 function GlobalPage3AdvantageLists(params)
     if type(params) ~= "table" then
         return nil
     end
-    return require("lib.mechanic_params").page3Lists(params.stats, params.mechanics)
+    local stats = params.stats
+    local mechanics = params.mechanics
+    if type(params.playerID) == "string" and params.playerID ~= "" then
+        local pd = S.getPlayerData(params.playerID)
+        if type(pd) ~= "table" then
+            return nil
+        end
+        stats = pd.stats
+        mechanics = pd.mechanics
+    end
+    return require("lib.mechanic_params").page3Lists(stats, mechanics)
 end
 
 --- Build character sheet dot/box UI attribute updates (object scripts call via Global.call).

@@ -97,6 +97,8 @@ Blank disciplines area on the tile; runtime XmlUI builds a 2×3 discipline grid 
 
 **Cross-script ownership:** Page‑2 object scripts must not store Global-owned ritual/ceremony/power row tables in local arrays. Copy the scalar fields you need (`name`, `level`) into a fresh table owned by the object script (same rule in `lib/csheet_page2_xml.ttslua` and `lib/pc_sheet_collect.ttslua`). Otherwise TTS throws `Attempt to perform operations with resources owned by different scripts`.
 
+**Page 3:** Do not pass merged `stats` / `mechanics` tables back into `GlobalPage3AdvantageLists`. Call with `{ playerID = … }` only. Global loads the row from state and returns fresh scalar copies of backgrounds / merits / flaws (`lib/mechanic_params.page3Lists`). Round-tripping Global-owned advantage rows was the load-time spam on page 3 (`listsFromGlobal`).
+
 Cloud sync onto all five page‑2 sheets: `csheetPage2DisciplineNames`, `csheetPage2Dividers`, `csheetPage2Dotlines`, and `csheetPage2Dots` (`CSheets/Page2`), plus `csheetPage2Conditions` (`CSheets/Page2/Conditions`, registered as `bg_condition_<name>`).
 
 ```text
