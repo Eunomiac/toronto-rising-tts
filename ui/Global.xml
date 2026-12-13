@@ -71,6 +71,8 @@
 <!-- Included outside the player/ST panels so the broadcast panel is visible to all. -->
 <Include src="shared/roll_panels.xml" />
 <Include src="shared/roll_options_modal.xml" />
+<!-- Hunt results share the roll queue and are visible to every seat. -->
+<Include src="player/panel_overlay_hunting_result_broadcast.xml" />
 <!-- Project Launch Result Broadcast (Companion settle → Dashboard toggle; all players). -->
 <Include src="player/panel_overlay_project_result_broadcast_defaults.xml" />
 <Include src="player/panel_overlay_project_result_broadcast.xml" />

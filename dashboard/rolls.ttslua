@@ -68,8 +68,8 @@
     choice        color, choice         Oblivion (`hunger` / `stain`) or Brutal (`fail` / `violence`)
 
   Hunt:
-    hunt          color, flavor?, intensity, margin
-                                        broadcast the hunt's resonance on the roll result banner and
+    hunt          color, flavor?, intensity, margin, outcome, location, modifiers, flavorBar, intensityBar
+                                        show the hunt overlay with the original odds and draws and
                                         record it on the PC (`playerData[pid].huntResonance`)
 
   Design: .dev/Storyteller Dashboard Docs/Listening to TTS.md § Commands
@@ -93,7 +93,7 @@ local OPTION_ROLL_TYPES = {
   C.RollType.LAUNCH, C.RollType.GOAL, C.RollType.SIMPLE_CHECK,
 }
 
-local INTENSITIES = { none = true, fleeting = true, intense = true, acute = true }
+local Hunt = require("core.hunt_broadcast")
 
 --- NPC keys flagged `werewolf = true` in lib/npcs_data, built once.
 --- @type table<string, boolean>|nil
@@ -301,12 +301,9 @@ local function applyHunt(cmd)
   if err then
     return err
   end
-  if not INTENSITIES[cmd.intensity] then
-    return "Unknown hunt intensity: " .. tostring(cmd.intensity)
-  end
-  local flavor = type(cmd.flavor) == "string" and cmd.flavor ~= "" and cmd.flavor or nil
-  if cmd.intensity ~= "none" and flavor == nil then
-    return "A hunt with resonance needs a flavor."
+  local invalid = Hunt.validate(cmd)
+  if invalid then
+    return invalid
   end
   local pid = S.getPlayerID(cmd.color)
   if pid == nil then
@@ -314,17 +311,15 @@ local function applyHunt(cmd)
   end
   local clock = S.getStateVal("sessionScene", "clock")
   S.setStateVal({
-    flavor = cmd.intensity ~= "none" and flavor or nil,
+    flavor = cmd.intensity ~= "none" and cmd.flavor or nil,
     intensity = cmd.intensity,
-    margin = tonumber(cmd.margin) or 0,
+    margin = cmd.margin,
     at = type(clock) == "table" and {
       year = tonumber(clock.year), month = tonumber(clock.month), day = tonumber(clock.day),
       hour = tonumber(clock.hour), minute = tonumber(clock.minute),
     } or nil,
   }, "playerData", pid, "huntResonance")
-  local headline = cmd.intensity == "none" and "NO RESONANCE"
-    or string.upper(cmd.intensity .. " " .. flavor)
-  require("core.roll_ui").showHuntBroadcast(cmd.color, headline, cmd.intensity)
+  require("core.roll_ui").showHuntBroadcast(cmd)
   require("dashboard.push").seat(cmd.color)
   return nil
 end

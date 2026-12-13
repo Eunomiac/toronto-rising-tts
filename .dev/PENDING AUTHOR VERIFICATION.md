@@ -1381,7 +1381,9 @@ These rows have no Linear issue yet: the Linear connection is down. An agent wil
 
 ### High — dice and rolls
 
-#### 🟢 TOR-686 — Run every Storyteller roll from the dashboard
+#### 🟡 TOR-686 — Run every Storyteller roll from the dashboard
+
+> **Agent-assessment note:** Browser and Lua checks cover the hunt data and the order of broadcasts. The layout, sliding markers and fade still need a look in TTS.
 
 **Context:** The Rolls column does what the in-game Storyteller roll dashboard did. A card's frame shows its state: a red glow is waiting for your approval, steady gold is ready, pulsing gold is rolling (blue during a Willpower reroll), dark red is rolled. A Storyteller result the table has not seen yet has a dashed, pulsing orange frame; a finished, broadcast roll has no frame.
 
@@ -1393,7 +1395,8 @@ These rows have no Linear issue yet: the Linear connection is down. An agent wil
 4. Have the player roll: the card pulses while the dice tumble, then turns dark red with coffin-face dice and the result. Click the diamonds and use the small dice ring (left-click the white die to add, right-click to remove): the pool in TTS follows. Try **Override…**.
 5. Start an NPC roll and build its pool by clicking the dice ring several times quickly: every click should count at once, and TTS should end with the same pool.
 6. Have a player spend Willpower on a rolled roll: the card turns blue and pulses during the reroll.
-7. **Hunt:** in the hunt panel under the location card, click a resonance flavor and pick the hunting PC, press the circling arrows to roll, then press the loudspeaker. TTS should show the resonance on the result banner, and the hunt bar should reset.
+7. **Hunt** after restarting the Dashboard and using Save & Play. Choose a hunt location, click a flavor, pick the hunting PC, then roll and press the loudspeaker. The hunt panel should reset. In TTS, check that the hunter, outcome, signed margin, location and resonance match the Dashboard. Negative modifiers should be red. The two white markers should slide in one after the other and the entire panel should fade together. Queue a regular roll too and check that only it uses the dice banner.
+8. To inspect the layout at your own pace, use `DEBUG.showBroadcast("hunt")` and then `DEBUG.hideBroadcast()`. This leaves the PC’s resonance unchanged.
 
 #### ✅ 🔵 TOR-688 / TOR-698 — Storyteller dice spawn on the drawer tray, and the drawers are visible
 

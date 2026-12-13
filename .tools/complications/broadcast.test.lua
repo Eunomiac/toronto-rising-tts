@@ -65,3 +65,68 @@ liveRoll.id='other';RUI.refreshPlayerRollPanel('Red');assert(ordinaryRefreshes==
 liveRoll.id='target';liveComplications=nil
 RUI.refreshPlayerRollPanel('Red');assert(ordinaryRefreshes==3)
 print('Roll controls: exact Complications target hidden, other rolls unaffected, normal refresh restored afterward.')
+
+-- The dashboard hunt and an NPC announcement share queue timing, but use different panels.
+local command = {
+  op = "hunt", color = "Red", margin = 3, outcome = "critical", location = "District · Site",
+  modifiers = { { type = "sanguine", up = true }, { type = "choleric", up = false } },
+  intensity = "intense", flavor = "Sanguine",
+  flavorBar = { draw = 0.75, segments = {
+    { label = "Choleric", chance = 0.1 }, { label = "Melancholic", chance = 0.2 },
+    { label = "Phlegmatic", chance = 0.2 }, { label = "Sanguine", chance = 0.4 },
+    { label = "Primal", chance = 0.1 },
+  } },
+  intensityBar = { draw = 0.625, segments = {
+    { label = "No resonance", chance = 0.2 }, { label = "Fleeting", chance = 0.3 },
+    { label = "Intense", chance = 0.35 }, { label = "Acute", chance = 0.15 },
+  } },
+}
+local saved, events = {}, {}
+package.loaded["core.state"].setStateVal = function(value, parent, pid, key)
+  assert(parent == "playerData" and pid == "pc" and key == "huntResonance")
+  saved[#saved + 1] = value
+end
+package.loaded["dashboard.push"] = { seat = function() end, markWorldDirty = function() end }
+U.isIn = function(color) return color == "Red" end
+JSON = { decode = function() return command end, encode = function(reply) return reply end }
+UI.setAttribute = U.setAttribute
+UI.setClass = function(id, classes) U.setAttribute(id, "class", classes) end
+UI.show = function(id)
+  if id == "player_overlay_hunting_broadcast" or id == "rollRes_panel" then
+    events[#events + 1] = { panel = id, fields = clone(attributes) }
+  end
+end
+UI.hide = function(id) events[#events + 1] = { hidden = id } end
+
+local Rolls = require("dashboard.rolls")
+RUI.showNpcAnnouncement("Test", "test", "Power", "Activates")
+assert(Rolls.apply("hunt").ok)
+assert(#events == 1 and events[1].panel == "rollRes_panel")
+assert(saved[1].flavor == "Sanguine" and saved[1].margin == 3 and saved[1].flavorBar == nil)
+command.outcome, command.intensity, command.flavor, command.margin = "basic", "none", nil, 0
+command.modifiers = {}
+command.flavorBar.segments[4].chance = 0.5
+command.flavorBar.segments[5] = nil
+command.intensityBar.draw = 0.05
+assert(Rolls.apply("hunt").ok)
+assert(saved[2].intensity == "none" and saved[2].flavor == nil)
+command.flavorBar.draw = 2
+assert(not Rolls.apply("hunt").ok and #saved == 2)
+while #scheduled > 0 do table.remove(scheduled, 1)() end
+assert(#events == 6 and events[2].hidden == "rollRes_panel")
+for _, i in ipairs({3, 5}) do
+  assert(events[i].panel == "player_overlay_hunting_broadcast" and events[i+1].hidden == events[i].panel)
+end
+local first, last = events[3].fields, events[5].fields
+assert(first.hunting_broadcast_content_figure.image == "rollFigure_test")
+assert(first.hunt_outcome.text == "CRITICAL WIN  +3" and first.hunt_location.text == "District · Site")
+assert(first.hunt_outcome.class == "hunt_text hunt_outcome hunt_critical")
+assert(first.hunt_modifier_2.class == "hunt_text hunt_modifier hunt_negative")
+assert(first.hunt_flavor_4.preferredWidth == "272" and first.hunt_flavor_5.preferredWidth == "68")
+assert(tonumber(first.hunt_flavor_indicator.offsetXY:match("%S+")) == 170)
+assert(tonumber(first.hunt_intensity_indicator.offsetXY:match("%S+")) == 85)
+assert(first.hunt_temperament.text == "SANGUINE" and first.hunt_intensity.text == "INTENSE")
+assert(last.hunt_outcome.text == "WIN  +0" and last.hunt_modifier_2.text == "")
+assert(last.hunt_flavor_5.preferredWidth == "0" and last.hunt_flavor_5_label.text == "")
+assert(last.hunt_intensity.text == "NO RESONANCE" and last.hunt_temperament.text == "")
+print("Hunt broadcasts: queue order, recorded resonance, pre-show fields and marker positions passed.")

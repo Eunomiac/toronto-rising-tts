@@ -5454,12 +5454,6 @@ local BROADCAST_RESULT_CLASS_ALIASES = {
     brutaloutcome = "brutalOutcome",
 }
 
-local BROADCAST_HEADLINE_CLASS = {
-    fleeting = "roll_text rollRes_resultDisplay rollRes_result_win",
-    intense = "roll_text rollRes_resultDisplay rollRes_result_criticalWin",
-    acute = "roll_text rollRes_resultDisplay rollRes_result_messyCritical",
-}
-
 local function broadcastFigureImage(figure)
     if type(figure) ~= "string" or figure == "" then
         return nil
@@ -5726,14 +5720,14 @@ local function broadcastPrintUsage()
         "DEBUG.showBroadcast(\"roll\")",
         "DEBUG.showBroadcast(\"roll\", { result = \"CRITICAL WIN +3\", successes = 5, difficulty = 2, dice = 8 })",
         "DEBUG.showBroadcast(\"roll\", { rollType = \"rouse\", result = \"HUNGER ROUSED\", dice = 1, rouse = false })",
-        "DEBUG.showBroadcast(\"hunt\", { headline = \"ACUTE CHOLERIC\", intensity = \"acute\" })",
+        "DEBUG.showBroadcast(\"hunt\", { flavor = \"Choleric\", intensity = \"acute\" })",
         "DEBUG.showBroadcast(\"npc\", { name = \"Aishe\", heading = \"Protean\", line = \"Aishe activates Earth Meld (Protean)\" })",
         "DEBUG.showBroadcast(\"willpower\")",
         "DEBUG.showBroadcast(\"willpower\", { players = { Red = 3, Pink = 1 } })",
         "DEBUG.hideBroadcast()",
         "",
-        "Roll / hunt / npc share ui/shared/panel_roll_results.xml (rollRes_*).",
-        "Hunt resonance and NPC passive announcements use that same banner, with no dice.",
+        "Roll / npc share ui/shared/panel_roll_results.xml (rollRes_*).",
+        "Hunt uses ui/player/panel_overlay_hunting_result_broadcast.xml.",
         "Willpower refresh is ui/shared/session_start_heal_broadcast.xml (sessionStartHeal_*).",
         "",
         "roll opts: color, name, figure (\"lordLucien\" or false), rollType, heading, intro,",
@@ -5741,7 +5735,7 @@ local function broadcastPrintUsage()
         "  bestialFailure, totalFailure, totalBestialFailure, brutalFailure, brutalOutcome),",
         "  successes, difficulty (false hides it), margin, dice (count, {kind,value} list, or image names),",
         "  rouse = false, or rouse = { { text = \"ROUSED\", values = {3} }, { text = \"STAINED\", kind = \"oblivRouse\", values = {10} } }",
-        "hunt opts: color, name, figure, heading, intro, headline, intensity (fleeting, intense, acute)",
+        "hunt opts: color, name, figure, outcome (basic, critical, messy), margin, location, flavor, intensity",
         "npc opts: name, figure, heading, line",
         "willpower opts: title, description, players = { Red = 3 } or { { color = \"Red\", name = \"Lord Lucien\", amount = 3 } }",
         "",
@@ -5861,17 +5855,44 @@ function DEBUG.showBroadcast(kind, opts)
     local payload
     if which == "hunt" then
         local color = opts.color or "Pink"
-        local name = opts.name or RUI.characterName(color)
         local intensity = opts.intensity or "intense"
+        local flavor = opts.flavor or (opts.headline or opts.result or ""):match("%S+$") or "Sanguine"
+        local figure = broadcastFigureImage(opts.figure)
+        if opts.figure == nil then
+            local pid = S.getPlayerID(color)
+            figure = broadcastFigureImage(pid and S.getStateVal("playerData", pid, "charKey") or "aishe")
+        end
+        -- Fixed example odds for layout checks only. No hunt is rolled or recorded.
+        local flavorDraws = { CHOLERIC = 0.1, MELANCHOLIC = 0.25, PHLEGMATIC = 0.4, SANGUINE = 0.75 }
+        local intensityDraws = { none = 0.1, fleeting = 0.35, intense = 0.65, acute = 0.94 }
         payload = {
-            color = color,
-            pid = S.getPlayerID(color),
-            rollerName = name,
-            heading = opts.heading or "Hunt",
-            intro = opts.intro or (name .. " feeds …"),
-            headline = opts.headline or opts.result or "INTENSE SANGUINE",
-            headlineClass = BROADCAST_HEADLINE_CLASS[intensity] or "roll_text rollRes_resultDisplay",
+            rollerName = opts.name or RUI.characterName(color),
+            figure = figure,
+            hunt = {
+                outcome = opts.outcome or "critical", margin = opts.margin or 3,
+                location = opts.location or "Downtown · Nightclub",
+                modifiers = {
+                    { type = "sanguine", up = true }, { type = "melancholic", up = false },
+                    { type = "choleric", up = true },
+                },
+                flavor = flavor, intensity = intensity,
+                flavorBar = { draw = flavorDraws[string.upper(flavor)] or 0.75, segments = {
+                    { label = "Choleric", chance = 0.2 }, { label = "Melancholic", chance = 0.1 },
+                    { label = "Phlegmatic", chance = 0.2 }, { label = "Sanguine", chance = 0.5 },
+                } },
+                intensityBar = { draw = intensityDraws[intensity], segments = {
+                    { label = "No resonance", chance = 0.2 }, { label = "Fleeting", chance = 0.3 },
+                    { label = "Intense", chance = 0.35 }, { label = "Acute", chance = 0.15 },
+                } },
+            },
         }
+        local err = require("core.hunt_broadcast").validate(payload.hunt)
+        if err then
+            error(err)
+        end
+        RUI.previewBroadcast(payload)
+        print("[DEBUG.showBroadcast] Hunt is up. DEBUG.hideBroadcast() puts it away.")
+        return
     elseif which == "npc" then
         local name = opts.name or "Aishe"
         local npcKey = "aishe"
@@ -5890,7 +5911,7 @@ function DEBUG.showBroadcast(kind, opts)
             heading = opts.heading or "Protean",
             intro = opts.line or opts.intro or (name .. " activates Earth Meld (Protean)"),
             headline = opts.result or "ACTIVATED",
-            headlineClass = BROADCAST_HEADLINE_CLASS.fleeting,
+            headlineClass = "roll_text rollRes_resultDisplay rollRes_result_win",
         }
     else
         local color = opts.color or "Red"
@@ -5918,8 +5939,6 @@ function DEBUG.showBroadcast(kind, opts)
     local figure = opts.figure
     if which == "roll" and figure == nil and opts.color == nil then
         figure = "lordLucien"
-    elseif which == "hunt" and figure == nil and opts.color == nil then
-        figure = "aishe"
     elseif which == "npc" then
         figure = opts.figure == false and false or nil
     end
@@ -5942,7 +5961,7 @@ function DEBUG.hideBroadcast()
     local RUI = require("core.roll_ui")
     RUI.hideResultBroadcast()
     broadcastHideWillpower()
-    print("[DEBUG.hideBroadcast] Roll banner and Willpower refresh are hidden.")
+    print("[DEBUG.hideBroadcast] Roll, hunt and Willpower banners are hidden.")
 end
 
 --[[

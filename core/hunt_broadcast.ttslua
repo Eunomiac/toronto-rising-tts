@@ -1,0 +1,100 @@
+-- Player-facing hunt result. The Dashboard owns the odds and the two random draws.
+-- The roll UI owns queue timing, including the gap for the outgoing panel's fade.
+local Hunt = {}
+Hunt.panel = "player_overlay_hunting_broadcast"
+
+local BAR_WIDTH = 680 -- player_overlay_hunting_broadcast_container in panel_overlay_hunting_result_broadcast.xml
+local OUTCOMES = { basic = "WIN", critical = "CRITICAL WIN", messy = "MESSY CRITICAL" }
+local INTENSITIES = { none = "NO RESONANCE", fleeting = "FLEETING", intense = "INTENSE", acute = "ACUTE" }
+
+local function validBar(bar, maxSegments)
+    if type(bar) ~= "table" or type(bar.draw) ~= "number" or bar.draw < 0 or bar.draw >= 1
+        or type(bar.segments) ~= "table" or #bar.segments < 4 or #bar.segments > maxSegments then
+        return false
+    end
+    local total = 0
+    for _, segment in ipairs(bar.segments) do
+        if type(segment) ~= "table" or type(segment.label) ~= "string"
+            or type(segment.chance) ~= "number" or segment.chance < 0 or segment.chance > 1 then
+            return false
+        end
+        total = total + segment.chance
+    end
+    return math.abs(total - 1) < 0.00001
+end
+
+-- Reject an incomplete command before recording the PC's resonance or queueing a panel.
+function Hunt.validate(hunt)
+    if not INTENSITIES[hunt.intensity] then
+        return "Unknown hunt intensity: " .. tostring(hunt.intensity)
+    end
+    if hunt.intensity ~= "none" and (type(hunt.flavor) ~= "string" or hunt.flavor == "") then
+        return "A hunt with resonance needs a flavor."
+    end
+    if not OUTCOMES[hunt.outcome] or type(hunt.margin) ~= "number" or hunt.margin % 1 ~= 0
+        or type(hunt.location) ~= "string" or type(hunt.modifiers) ~= "table" or #hunt.modifiers > 4
+        or not validBar(hunt.flavorBar, 7) or not validBar(hunt.intensityBar, 4) then
+        return "Missing or invalid hunt details. Refresh the Dashboard and roll again."
+    end
+    for _, modifier in ipairs(hunt.modifiers) do
+        if type(modifier) ~= "table" or type(modifier.type) ~= "string" or type(modifier.up) ~= "boolean" then
+            return "Invalid hunt resonance modifier."
+        end
+    end
+end
+
+local function text(id, value, classes)
+    if classes then
+        UI.setClass(id, "hunt_text " .. classes)
+    end
+    UI.setAttribute(id, "text", value)
+end
+
+local function paintBar(prefix, bar, count)
+    -- Round cumulative edges so narrow segments do not shift later boundaries.
+    local sum, left = 0, 0
+    for i = 1, count do
+        local id = prefix .. "_" .. i
+        local segment = bar.segments[i]
+        sum = sum + (segment and segment.chance or 0)
+        local right = math.floor(sum * BAR_WIDTH + 0.5)
+        local width = right - left
+        local label = segment and segment.label or ""
+        if width < #label * 9 then
+            label = width >= 16 and label:sub(1, 1) or ""
+        end
+        UI.setAttribute(id, "preferredWidth", tostring(width))
+        text(id .. "_label", label)
+        left = right
+    end
+    local marker = prefix .. "_indicator"
+    UI.setAttribute(marker, "active", "false")
+    UI.setAttribute(marker, "offsetXY", tostring((bar.draw - 0.5) * BAR_WIDTH) .. " 0")
+end
+
+function Hunt.show(hunt, name, figure, signedMargin)
+    UI.setAttribute("hunting_broadcast_content_figure", "image", figure or "")
+    UI.setAttribute("hunting_broadcast_content_figure", "active", figure and "true" or "false")
+    text("hunt_intro", name .. " feeds …")
+    text("hunt_outcome", OUTCOMES[hunt.outcome] .. "  " .. signedMargin, "hunt_outcome hunt_" .. hunt.outcome)
+    text("hunt_location", hunt.location)
+    for i = 1, 4 do
+        local modifier = hunt.modifiers[i]
+        local label, classes = "", "hunt_modifier"
+        if modifier then
+            label = (modifier.up and "  + " or "  − ") .. string.upper(modifier.type) .. "  "
+            classes = classes .. (modifier.up and " hunt_positive" or " hunt_negative")
+        end
+        text("hunt_modifier_" .. i, label, classes)
+    end
+    paintBar("hunt_flavor", hunt.flavorBar, 7)
+    paintBar("hunt_intensity", hunt.intensityBar, 4)
+    text("hunt_intensity", INTENSITIES[hunt.intensity])
+    text("hunt_temperament", hunt.intensity == "none" and "" or string.upper(hunt.flavor))
+
+    UI.show(Hunt.panel)
+    UI.show("hunt_flavor_indicator")
+    UI.show("hunt_intensity_indicator")
+end
+
+return Hunt
