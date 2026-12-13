@@ -14,8 +14,12 @@ The author is a capable chronicle runner and TTS builder, **not** a full-time en
 | **Author** | The chronicle owner who talks to agents (this person). | Agent instructions, rules, docs, comments. In chat, address them as **you**. |
 | **Player** | A seated Tabletop Simulator participant. | In-game HUD, seats, clicks, and player-facing UI. |
 | **Storyteller / ST** | The in-game seat, role, and permission. | Steam gates, Black seat, ST-only UI — **not** a synonym for the author. |
+| **Launch** (Companion Projects) | The Companion gold button after stakes (API `launch`) that moves a Project to **ongoing**. Critical Win with no extra stake can reach ongoing after **Confirm** without that button. | Chat, Linear, PAV, playbooks — **not** “Lock & Begin” (retired label). |
+| **Broadcast** (Project Launch) | Dashboard Rolls-strip first click: overlay + first sheet mirror. | Chat, Linear, PAV. Sheets stay empty until this. |
 
 Do **not** call the author **user**. Keep **user** only for product or API senses: Cursor user settings / user rules, TTS API wording (`user-set` attributes, `userdata`), HTTP `User-Agent`, git, and OS user folders.
+
+Do **not** write **Lock & Begin** for Companion or Dashboard Page 5. That name was an old sheet-editor label; the live Companion control is **Launch**.
 
 This rule applies to **everything written for the author**, not only verification checklists. It **overrides** generic “be concise / telegram-style” defaults when those would make the reply feel like jargon or shorthand.
 

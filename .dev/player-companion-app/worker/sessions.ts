@@ -409,7 +409,7 @@ export function normalizeProjectStage(stage: SessionStage): SessionStage {
   if (stage === "goal") return "draft";
   if (stage === "open") return "ready";
   if (stage === "storyteller-finish") return "stake";
-  // Legacy Lock & Begin handoff stage — Companion now keeps lasting `ongoing` rows.
+  // Legacy collected-pending handoff stage — Companion now keeps lasting `ongoing` rows.
   if (stage === "collected-pending") return "ongoing";
   return stage;
 }
@@ -649,7 +649,7 @@ export function applyComplicationsFinish(
   };
 }
 
-/** Lock & Begin / Critical-Win skip-stake: lasting ongoing on Companion (TTS mirrors via sheet-sync). */
+/** Companion Launch (or Critical-Win skip-stake): lasting ongoing (TTS mirrors after Broadcast). */
 export function markOngoingForSheet(): Pick<SessionRecord, "stage" | "status"> {
   return { stage: "ongoing", status: "open" };
 }

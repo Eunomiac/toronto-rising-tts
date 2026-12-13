@@ -1063,7 +1063,7 @@ function M.validateStakesForBegin(project)
       return false, "Stake " .. tostring(required - sum) .. " more dot(s) (need " .. tostring(required) .. ")."
     end
   end
-  return true, "Ready — press Lock & Begin."
+  return true, "Ready — press Launch on the Companion."
 end
 
 --- @param project table

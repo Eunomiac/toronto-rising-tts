@@ -46,22 +46,20 @@ XML: `ui/storyteller/project_editor_modal.xml`.
 - Opens for create or edit; create generates an 8-character alphanumeric `id` immediately and inserts a live project record into `gameState`.
 - Owner dropdown defaults to the PC selected in the Projects panel (PC keys only — never coterie).
 - Field writes persist on `onEndEdit` / dropdown change (live state, not a disposable draft stash).
-- Phases `setup` → `preLaunch` → `postLaunch` auto-advance when field gates pass (checked after those events). **`inProgress` and `complete` are manual buttons** (Lock & Begin / Complete).
+- Phases `setup` → `preLaunch` → `postLaunch` auto-advance when field gates pass (checked after those events). **`inProgress` and `complete` are Companion lifecycle actions** (Companion **Launch** / Complete — not Dashboard Page 5).
 - Hardcoded layout-test values in XML (except Contributors default `1`) are not contracts; modal should start inactive.
 
 ---
 
-## Editor lifecycle (OK / Cancel / Delete / Lock & Begin / Complete)
+## Companion lifecycle vs sheet mirror
 
-| Action | Behavior |
-| --- | --- |
-| **Open (new)** | Create project in `gameState` at `phase = "setup"` with new `id`; owner prefilled. |
-| **Open (edit)** | Load existing project into modal. |
-| **OK** | Close modal only (state already persisted). |
-| **Cancel** | If phase is still before `inProgress` (`setup` / `preLaunch` / `postLaunch`): delete project from state and release any stakes. If phase is `inProgress` or `complete`: close modal only (use Delete to destroy). |
-| **Delete** | Always destroy project and release stakes; close modal. |
-| **Lock & Begin** | Enabled only in `postLaunch` when Begin eligibility is met (see phase machine). Sets `phase = "inProgress"`, locks Result/Margin, starts project-die derivation. |
-| **Complete** | Enabled only for `inProgress`. Sets `phase = "complete"` and releases stakes. Allowed regardless of current project die. |
+| Action | Where | Behavior |
+| --- | --- | --- |
+| **Launch** | Companion (gold button after stakes; API `launch`) | Marks the project **ongoing**. Critical Win with no extra stake can reach ongoing after Confirm without that button. Does **not** write the TTS sheet yet. |
+| **Broadcast** | Dashboard Rolls strip | First click: overlay + first TTS sheet mirror (Page 5 / stake dots). |
+| **Complete / Abandon** | Companion | Ends or clears the ongoing row; sheet-sync removes the TTS mirror once Broadcast has released sync. |
+
+Do not call Companion **Launch** “Lock & Begin” — that label is retired.
 
 ### Storyteller Dashboard (sheet Page 5)
 
@@ -70,7 +68,7 @@ XML: `ui/storyteller/project_editor_modal.xml`.
 - **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**.
 - **First write:** Dashboard Broadcast apply (`upsertFromCompanion` from the pending `sheetSync` payload), then Companion `deckBroadcastAcked` releases ongoing sheet-sync.
 - **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed (and Broadcast). Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
-- **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`).
+- **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`). No “Lock & Begin” control on Page 5.
 
 Sheet-sync mutations end with `Projects.refreshAfterMutation()` — all PC sheets (Page 5 + Page 3 stakes), the coterie sheet, and the Court cards. `PJP.onPresentDayChanged` also refreshes the Court cards so their project dice follow the clock. It announces a PC seat (`Sync.player`) only when that seat's `Projects.fingerprintPage5` changed since the last present-day move, because a running real-time clock moves present day every narrative minute (TOR-681).
 
@@ -129,7 +127,7 @@ Dropdown labels in XML are display-only; Lua maps `selectedIndex` → canonical 
 
 ## Phase machine
 
-`setup` → `preLaunch` → `postLaunch` auto-advance when field gates pass (after `onEndEdit` / dropdown change). **`inProgress` only via Lock & Begin**; **`complete` only via Complete**. No intentional “go back a phase” control. Result and Margin stay editable in `postLaunch` until Lock & Begin; then locked.
+`setup` → `preLaunch` → `postLaunch` auto-advance when field gates pass (after `onEndEdit` / dropdown change). Live authority for entering **`inProgress` / `complete`** is the Companion (**Launch** / Complete). Sheet mirrors force `inProgress` on Broadcast upsert.
 
 ### `setup`
 
@@ -147,10 +145,10 @@ All setup fields set. **R** (Launch) enabled.
 
 Entered when Result is set, and if Result is `WIN`, Margin is also set.
 
-- Result and Margin remain editable until **Lock & Begin**.
-- **Lock & Begin** is disabled until Begin eligibility is met; helper / `projectEditor_stakeValidation` can explain what’s missing (e.g. “Stake 2 more dots” / “Ready — press Lock & Begin”).
+- Result and Margin remain editable on Companion until **Launch** (ongoing).
+- Companion **Launch** stays disabled until stake requirements are met (e.g. “Stake 2 more dots” / “Ready — press Launch on the Companion.”).
 
-#### Begin eligibility (enables Lock & Begin)
+#### Stake eligibility (enables Companion Launch)
 
 All of:
 
@@ -159,17 +157,17 @@ All of:
 3. Stake side:
    - If `requiredStake == 0` (Critical Win): no stakes required (display-only rows optional for extra `displayFor` sources).
    - If `requiredStake > 0`: `sum(qty)` over stake rows with real stakes `>= requiredStake`, and every committing row validates (source exists, advantage selected, qty ≥ 1, source has enough free dots after other projects’ stakes + manual disabled).
-4. Invalid stake rows keep Lock & Begin disabled and set validation message text.
+4. Invalid stake rows keep Companion **Launch** disabled and set validation message text.
 
-Accidental Critical Win is harmless: ST can change Result back to Win (or clear it) until they press Lock & Begin.
+Accidental Critical Win is harmless: result can change back to Win (or clear) until Companion **Launch**.
 
 ### `inProgress`
 
-Entered **only** by **Lock & Begin**. Locks Result/Margin. Project die derives from the clock (policy **A**).
+Entered by Companion **Launch** (or Critical Win Confirm with no extra stake). Locks Result/Margin on the lasting Companion row. Sheet mirrors are written on **Broadcast**. Project die derives from the clock (policy **A**).
 
 ### `complete`
 
-Only via **Complete** button from `inProgress`. Releases stakes. Not automatic when die hits 0 (ST may Complete early or late).
+Only via Companion **Complete** from ongoing. Releases stakes. Not automatic when die hits 0 (may Complete early or late).
 
 ---
 
@@ -211,7 +209,7 @@ Replace the multiline DSL. Modal shows structured rows.
 
 ### Row shapes
 
-1. **Display-only:** `source` set; advantage and qty empty. Adds `source` to `displayFor` only (e.g. show on coterie sheet without staking). Not used as a phase-confirm gesture — that is **Lock & Begin**.
+1. **Display-only:** `source` set; advantage and qty empty. Adds `source` to `displayFor` only (e.g. show on coterie sheet without staking). Not used as a phase-confirm gesture — that is Companion **Launch**.
 2. **Stake:** `source` + advantage (from dropdown of that source’s backgrounds/merits) + `qty >= 1`. Adds to `displayFor` and to `stakedAdvantages`.
    - When `source == "coterie"`, the dropdown also lists top-level domain ratings **Chasse**, **Lien**, **Portillon**, **Haven** (stake `name` = Title case, `focus` empty). Free-dots use the matching `coterieData[ratingKey]` table, not trait arrays.
 
@@ -228,7 +226,7 @@ Replace the multiline DSL. Modal shows structured rows.
 
 On row change, recompute Begin eligibility:
 
-- Unknown / empty required fields on committing rows → message on `projectEditor_stakeValidation`; Lock & Begin stays disabled.
+- Unknown / empty required fields on committing rows → message on `projectEditor_stakeValidation`; Companion **Launch** stays disabled.
 - Insufficient free dots on that advantage (after other active projects’ stakes + manual disabled) → same.
 
 ---
@@ -237,7 +235,7 @@ On row change, recompute Begin eligibility:
 
 `advantage.disabled` in Stats remains **manual-only** authority.
 
-**Availability** (free dots / Lock & Begin validation):
+**Availability** (free dots / Companion Launch validation):
 
 ```text
 freeDots = base + temp − manualDisabled − sum(stake qty holding for this advantage)
@@ -300,9 +298,9 @@ Stake row styling on the PC sheet (relative to S):
 
 1. `gameState.projects` map + mutation/reconcile split (Sync after mutations; sheet/disabled derive on reconcile).
 2. ST Projects panel (Stats-like target list).
-3. Wire modal fields, phase gates, R → Launch roll, Lock & Begin / Complete / Delete / Cancel / OK.
+3. Wire Companion fields, phase gates, Launch roll, Companion Launch / Complete (Dashboard Page 5 is mirror-only).
 4. Stake row XML pool + advantage dropdowns per source.
 5. Pure die derive on present-day settle for `inProgress` projects.
 6. Page 5 / coterie project list from `displayFor`.
 7. Update Event Listener Policy for new HUD handlers.
-8. Solo smoke: create → preLaunch → R → enter Win+Margin → stake rows → Lock & Begin → clock advance → Complete; also Critical Win → Lock & Begin with zero stakes.
+8. Solo smoke: Companion create → Launch roll → Win+Margin → stakes → Launch → Broadcast → sheet Page 5; also Critical Win Confirm → Broadcast; Complete on Companion clears the mirror.

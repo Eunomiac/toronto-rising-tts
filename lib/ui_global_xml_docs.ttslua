@@ -12047,10 +12047,10 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 <Defaults>
   <Panel class="player_overlay_project_broadcast"
     active="false"
-    width="100%"
-    height="100%"
+    width="800"
+    height="800"
     rectAlignment="MiddleCenter"
-    color="rgba(0, 0, 0, 0.92)"
+    color="rgba(0, 0, 0, 0)"
     showAnimation="FadeIn"
     hideAnimation="FadeOut"
     animationDuration="0.5"
@@ -12058,21 +12058,39 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
   />
 
   <VerticalLayout class="player_overlay_project_broadcast_container"
-    width="900"
+    width="100%"
     height="100%"
     childAlignment="MiddleCenter"
     childForceExpandHeight="false"
     spacing="8"
-    padding="40 40 40 40"
+    padding="0 0 0 0"
   />
 
   <Image class="player_overlay_project_broadcast_bg"
+    rectAlignment = "MiddleCenter"
     ignoreLayout="true"
-    width="100%"
-    height="100%"
-    color="rgba(0, 0, 0, 0)"
+    width="1000"
+    height="800"
     raycastTarget="false"
+    preserveAspect="false"
   />
+
+  <Image class="project_broadcast_image_border"
+    ignoreLayout = "true"
+    width = "500"
+    preserveAspect = "true"
+  />
+
+  <Image class="project_broadcast_image_border_top"
+    rectAlignment = "UpperCenter"
+    offsetXY = "-42 625"
+  />
+
+  <Image class="project_broadcast_image_border_bottom"
+    rectAlignment = "LowerCenter"
+    offsetXY = "-42 -10"
+  />
+
 
   <HorizontalLayout class="player_overlay_project_broadcast_roll_to_launch"
     preferredHeight="40"
@@ -12091,7 +12109,7 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
   <Text class="player_overlay_project_broadcast_roll_to_launch_text"
     fontSize="28"
     color="#b39542"
-    fontStyle="BoldAndItalic"
+    fontStyle="Bold"
     alignment="MiddleLeft"
   />
 
@@ -12115,10 +12133,6 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_initial_result_text win" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_initial_result_text critical-win" color="#FFD700" />
-  <Text class="player_overlay_project_broadcast_initial_result_text failure" color="#FF6B6B" />
-  <Text class="player_overlay_project_broadcast_initial_result_text total-failure" color="#FF0000" />
 
   <Text class="player_overlay_project_broadcast_initial_result_margin"
     fontSize="32"
@@ -12126,8 +12140,7 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_initial_result_margin positive" color="#7CFC00" />
-  <Text class="player_overlay_project_broadcast_initial_result_margin negative" color="#FF6B6B" />
+
 
   <VerticalLayout class="player_overlay_post_launch_section"
     active="false"
@@ -12176,8 +12189,6 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
-  <Text class="player_overlay_post_launch_doc_results_score positive" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_results_score negative" color="#FF6B6B" />
 
   <HorizontalLayout class="player_overlay_post_launch_doc_adjusted_outcome"
     preferredHeight="28"
@@ -12198,10 +12209,6 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text win" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text critical-win" color="#FFD700" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text failure" color="#FF6B6B" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_text total-failure" color="#FF0000" />
 
   <Text class="player_overlay_post_launch_doc_adjusted_outcome_value"
     fontSize="20"
@@ -12209,9 +12216,6 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     fontStyle="Bold"
     alignment="MiddleLeft"
   />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value positive" color="#7CFC00" />
-  <Text class="player_overlay_post_launch_doc_adjusted_outcome_value negative" color="#FF6B6B" />
-
   <Text class="player_overlay_project_broadcast_project_status_header"
     fontSize="34"
     color="#ffffff"
@@ -12242,7 +12246,8 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
   <Text class="player_overlay_project_broadcast_project_status_timeframe_end_date"
     fontSize="20"
-    color="#ffe59d"
+    color="#ffffff"
+    fontStyle="Bold"
     alignment="MiddleLeft"
   />
 
@@ -12260,7 +12265,14 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     color="#ffffff"
     alignment="MiddleCenter"
   />
-  <Text class="player_overlay_project_broadcast_doc_item enhanced-effect" color="#FFD700" fontStyle="Bold" />
+  <Text class="player_overlay_project_broadcast_doc_item enhanced-effect" color="#ffffff" outline="#FFDD00" outlineSize="2 2" fontStyle="Bold" />
+
+  <Text class="win" color="#c8c8c8" />
+  <Text class="critical-win" color="#ffffff" outline="#FFDD00" outlineSize="2 2" />
+  <Text class="failure" color="#FF0000" />
+  <Text class="total-failure" color="#000000" outline="#990000" outlineSize="5 5" />
+  <Text class="positive" color="#FFFFFF" />
+  <Text class="negative" color="#FF0000" />
 </Defaults>
 
 <!-- /include ui/player/panel_overlay_project_result_broadcast_defaults.xml -->
@@ -12268,10 +12280,34 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
 <!-- include ui/player/panel_overlay_project_result_broadcast.xml -->
 <!-- Visible to all players. UI.show / UI.hide on player_overlay_project_broadcast; no auto-timeout. -->
+
+<!--
+UISet("player_overlay_project_broadcast", {
+})
+
+UISet("db_player_overlay_project_broadcast_container", {
+})
+
+UISet("db_player_overlay_project_broadcast_bg", {
+})
+
+UISet("db_project_broadcast_image_border_top", {
+})
+
+UISet("db_project_broadcast_image_border_bottom", {
+})
+
+
+-->
 <Panel id="player_overlay_project_broadcast" class="player_overlay_project_broadcast" active="false">
 
   <VerticalLayout id="db_player_overlay_project_broadcast_container" class="player_overlay_project_broadcast_container">
-    <Image id="db_player_overlay_project_broadcast_bg" class="player_overlay_project_broadcast_bg" />
+
+    <Image id="db_player_overlay_project_broadcast_bg" class="player_overlay_project_broadcast_bg" image="resultsBG" />
+    <Image id="project_broadcast_content_figure" class="project_broadcast_image project_broadcast_image_figure" image="" />
+
+    <Image id="db_project_broadcast_image_border_top" class="project_broadcast_image project_broadcast_image_border project_broadcast_image_border_top" image="resultsBorder" />
+    <Image id="db_project_broadcast_image_border_bottom" class="project_broadcast_image project_broadcast_image_border project_broadcast_image_border_bottom" image="resultsBorderBottom" />
 
     <!-- "<player name> rolls to launch <project title>" -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_roll_to_launch" class="player_overlay_project_broadcast_roll_to_launch">
@@ -13108,7 +13144,7 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
 
     <Button class="projectEditor_delete_button" preferredWidth="100" preferredHeight="32" fontSize="12" colors="#662222|#883333|#991111|rgba(0.5,0.1,0.1,0.4)" textColor="#FFFFFF" onClick="HUD_projectEditorDelete" text="Delete" />
 
-    <Button class="projectEditor_begin_button" preferredWidth="120" preferredHeight="32" fontSize="12" colors="#224466|#336699|#4488BB|rgba(0.1,0.2,0.4,0.5)" textColor="#FFFFFF" onClick="HUD_projectEditorBegin" text="Lock &amp; Begin" />
+    <Button class="projectEditor_begin_button" preferredWidth="120" preferredHeight="32" fontSize="12" colors="#224466|#336699|#4488BB|rgba(0.1,0.2,0.4,0.5)" textColor="#FFFFFF" onClick="HUD_projectEditorBegin" text="Begin (legacy)" />
 
     <Button class="projectEditor_complete_button" preferredWidth="100" preferredHeight="32" fontSize="12" colors="#226666|#33AAAA|#119999|rgba(0.1,0.5,0.5,0.4)" textColor="#FFFFFF" onClick="HUD_projectEditorComplete" text="Complete" />
   </Defaults>

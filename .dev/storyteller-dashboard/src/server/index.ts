@@ -850,7 +850,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         markProjectLaunchBroadcastShowing(sessionId);
         // Local mirror until the passive console push arrives (no status poll).
         noteBroadcastApplied(sessionId, pending.roomId);
-        // First sheet write happens here — not at Lock & Begin. Page 5 stays empty until Broadcast.
+        // First sheet write happens here — not at Companion Launch. Page 5 stays empty until Broadcast.
         if (pending.settlement === "launched" && pending.sheetSync) {
           const mirrored = await writeSheetMirrorFromBroadcast(pending.sheetSync);
           sheetMirror = mirrored.ok

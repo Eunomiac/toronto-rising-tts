@@ -99,7 +99,7 @@ const ProjectCard = ({
         <span className="increment">{INCREMENT_TEXT(snapshot, project.increment)}</span>
       </div>
       {project.phase !== PHASE.inProgress && project.phase !== PHASE.complete ? (
-        <span className="pc-proj-phase">{project.derived.autoPhase === PHASE.postLaunch && project.derived.beginEligible ? "Ready to begin" : "Setting up"}</span>
+        <span className="pc-proj-phase">{project.derived.autoPhase === PHASE.postLaunch && project.derived.beginEligible ? "Ready to Launch" : "Setting up"}</span>
       ) : null}
     </div>
   );

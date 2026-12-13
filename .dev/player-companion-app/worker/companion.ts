@@ -1078,8 +1078,8 @@ async function projectAction(
       ? await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null
       : null;
     // Critical Win with no card-imposed stake skips Stake and becomes lasting ongoing
-    // (Dashboard/TTS mirror via sheet-sync). Win (and Critical Win with requiredStakeMods)
-    // goes to Stake, then Lock & Begin.
+    // (TTS sheet mirror after Dashboard Broadcast). Win (and Critical Win with requiredStakeMods)
+    // goes to Stake, then Companion Launch.
     const critical = /critical/i.test(resultLabel);
     const needsStake = critical && Object.keys(confirmedDraft.requiredStakeMods ?? {}).length > 0;
     const ongoingNow = critical && !needsStake;

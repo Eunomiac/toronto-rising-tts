@@ -30,7 +30,7 @@ Multi-root Cursor workspaces may include **Toronto Rising (Project)** and **TTS 
 
 This is a first-class project rule: [`.cursor/rules/toronto-rising-author-voice.mdc`](.cursor/rules/toronto-rising-author-voice.mdc). It applies to **all author-facing writing** (chat, status summaries, Linear comments, Pending Author Verification, author playbooks), not only verify checklists. It overrides generic “be terse” defaults when terseness would feel like jargon.
 
-**Preferred terms:** **Author** = the chronicle owner talking to agents (in chat, **you**). **Player** = a seated TTS participant. **Storyteller / ST** = the in-game seat and permission, not the person in Cursor. Do not call the author **user**. Keep **user** only for Cursor/TTS/API/git/OS product wording. Full table: [toronto-rising-author-voice.mdc](.cursor/rules/toronto-rising-author-voice.mdc) § Preferred terms.
+**Preferred terms:** **Author** = the chronicle owner talking to agents (in chat, **you**). **Player** = a seated TTS participant. **Storyteller / ST** = the in-game seat and permission, not the person in Cursor. Companion Projects: say **Launch** (gold button / API `launch`) and **Broadcast** (Dashboard Rolls strip) — never “Lock & Begin” (retired). Do not call the author **user**. Keep **user** only for Cursor/TTS/API/git/OS product wording. Full table: [toronto-rising-author-voice.mdc](.cursor/rules/toronto-rising-author-voice.mdc) § Preferred terms.
 
 Agent-first `.dev` routing docs may stay compact for other agents; anything the author is expected to act on must stay readable.
 

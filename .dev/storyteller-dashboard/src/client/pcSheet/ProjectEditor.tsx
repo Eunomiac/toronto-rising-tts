@@ -258,7 +258,7 @@ export const ProjectEditor = ({
   };
 
   const derived = live?.derived;
-  // The next setup step glows: the launch roll's missing fields, then the roll's result, then the stakes for Begin.
+  // The next setup step glows: the launch roll's missing fields, then the roll's result, then stakes.
   const missing = new Set(started || readOnly ? [] : launchMissing(draft));
   const resultMissing = !readOnly && !started && missing.size === 0 ? launchResultMissing(draft) : null;
   const canLaunch = !readOnly && resultMissing !== null;
@@ -291,9 +291,6 @@ export const ProjectEditor = ({
             onClick={() => run(runOp("launchRoll"))}
           >
             Roll
-          </button>
-          <button type="button" className={derived?.beginEligible && !started ? "lit" : undefined} disabled={!derived?.beginEligible} onClick={() => run(runOp("begin"))}>
-            Lock &amp; Begin
           </button>
           <button type="button" disabled={phase !== PHASE.inProgress} onClick={() => run(runOp("complete"))}>Complete</button>
         </>
@@ -380,9 +377,9 @@ export const ProjectEditor = ({
             <dd>{derived.startText || "—"}{derived.endText ? ` — ${derived.endText}` : ""}</dd>
             <dt>Required stake</dt>
             <dd>{derived.requiredStake ?? "—"}</dd>
-            {derived.autoPhase === PHASE.postLaunch || derived.autoPhase === PHASE.preLaunch ? (
+            {!readOnly && (derived.autoPhase === PHASE.postLaunch || derived.autoPhase === PHASE.preLaunch) ? (
               <>
-                <dt>Begin</dt>
+                <dt>Stake</dt>
                 <dd className={derived.beginEligible ? "ok" : "warn"}>{derived.beginMessage}</dd>
               </>
             ) : null}
