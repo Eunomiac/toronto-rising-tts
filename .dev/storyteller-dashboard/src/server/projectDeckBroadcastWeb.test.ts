@@ -17,13 +17,6 @@ vi.mock("./ttsEvents.js", () => {
   };
 });
 
-vi.mock("./ttsExecuteLua.js", () => ({
-  dashboardTtsBridge: {
-    getBridgeStatus: vi.fn(async () => ({ usable: false })),
-    executeLua: vi.fn(async () => ({ timedOut: false })),
-  },
-}));
-
 describe("projectDeckBroadcastWeb passive cache", () => {
   afterEach(async () => {
     vi.resetModules();
@@ -139,7 +132,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(pending.activeOverlays).toEqual([]);
   });
 
-  it("clears the cache on reload so Broadcast can show again until hydrate", async () => {
+  it("clears the cache on reload so Broadcast can show again until a passive push", async () => {
     const { ttsEventHub } = await import("./ttsEvents.js") as {
       ttsEventHub: {
         _emit: (event: { topic: string; data?: unknown }) => void;
@@ -176,23 +169,14 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(pending.sessions[0]?.sessionId).toBe("sess-1");
   });
 
-  it("hydrates once from TTS statusOnly when the bridge is usable", async () => {
-    const { dashboardTtsBridge } = await import("./ttsExecuteLua.js") as {
+  it("does not call executeLua while listing pending Broadcasts", async () => {
+    const executeLua = vi.fn();
+    vi.doMock("./ttsExecuteLua.js", () => ({
       dashboardTtsBridge: {
-        getBridgeStatus: ReturnType<typeof vi.fn>;
-        executeLua: ReturnType<typeof vi.fn>;
-      };
-    };
-    dashboardTtsBridge.getBridgeStatus.mockResolvedValue({ usable: true });
-    dashboardTtsBridge.executeLua.mockResolvedValue({
-      timedOut: false,
-      returnValue: {
-        ok: true,
-        broadcasts: {
-          "already": { roomId: "r", effectsApplied: true, dismissed: true },
-        },
+        getBridgeStatus: vi.fn(async () => ({ usable: true })),
+        executeLua,
       },
-    });
+    }));
 
     const mod = await import("./projectDeckBroadcastWeb.js");
     mod.bindProjectLaunchBroadcastPassive();
@@ -203,14 +187,6 @@ describe("projectDeckBroadcastWeb passive cache", () => {
         ok: true,
         json: async () => ({
           sessions: [
-            {
-              sessionId: "already",
-              roomId: "r",
-              color: "Pink",
-              rollId: "r1",
-              settlement: "launched",
-              queue: [],
-            },
             {
               sessionId: "fresh",
               roomId: "r2",
@@ -226,12 +202,8 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     process.env.COMPLICATIONS_API_URL = "http://companion.test";
     process.env.COMPLICATIONS_HOST_SECRET = "secret";
 
-    const pending = await mod.fetchPendingProjectDeckBroadcasts();
-    expect(dashboardTtsBridge.executeLua).toHaveBeenCalledTimes(1);
-    expect(pending.sessions.map((row) => row.sessionId)).toEqual(["fresh"]);
-
-    // Second fetch must not re-hydrate.
     await mod.fetchPendingProjectDeckBroadcasts();
-    expect(dashboardTtsBridge.executeLua).toHaveBeenCalledTimes(1);
+    await mod.fetchPendingProjectDeckBroadcasts();
+    expect(executeLua).not.toHaveBeenCalled();
   });
 });
