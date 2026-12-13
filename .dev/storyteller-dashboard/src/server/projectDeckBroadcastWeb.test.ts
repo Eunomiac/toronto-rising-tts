@@ -2,15 +2,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./ttsEvents.js", () => {
   const listeners = new Set<(event: { topic: string; data?: unknown }) => void>();
+  const latest: { topic: string; data?: unknown }[] = [];
   return {
     ttsEventHub: {
       addListener(listener: (event: { topic: string; data?: unknown }) => void) {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
+      cached() {
+        return latest;
+      },
       /** Test helper */
       _emit(event: { topic: string; data?: unknown }) {
+        latest.push(event);
         for (const listener of listeners) listener(event);
+      },
+      _clear() {
+        latest.length = 0;
+        listeners.clear();
       },
       _listeners: listeners,
     },
@@ -19,6 +28,10 @@ vi.mock("./ttsEvents.js", () => {
 
 describe("projectDeckBroadcastWeb passive cache", () => {
   afterEach(async () => {
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _clear: () => void };
+    };
+    ttsEventHub._clear();
     vi.resetModules();
     vi.unstubAllGlobals();
   });
@@ -205,5 +218,19 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     await mod.fetchPendingProjectDeckBroadcasts();
     await mod.fetchPendingProjectDeckBroadcasts();
     expect(executeLua).not.toHaveBeenCalled();
+  });
+
+  it("connect resync asks TTS to re-print projectLaunchBroadcasts once", async () => {
+    const executeLua = vi.fn(async () => ({ prints: [], timedOut: false }));
+    vi.doMock("./ttsExecuteLua.js", () => ({
+      dashboardTtsBridge: {
+        executeLua,
+      },
+    }));
+
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    await mod.requestProjectLaunchBroadcastResync();
+    expect(executeLua).toHaveBeenCalledTimes(1);
+    expect(String(executeLua.mock.calls[0]?.[0])).toContain("projectLaunchBroadcasts");
   });
 });

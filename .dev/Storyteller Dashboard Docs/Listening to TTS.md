@@ -47,6 +47,7 @@ Every event reaching a tab has the shape `{ topic, color?, data?, at }`, where `
 | --- | --- | --- | --- |
 | `pcSeat` (with `color`) | Slim seat snapshot: identity, Desire/Ambition, attributes, skills, specialties, trackers, Hunger, Blood Potency and derived values, badges, conditions, connection flags, plus sheet-extension fields (disciplines, advantages, XP, relationships). Same shape as one seat of `GlobalDashboardPcSheetSnapshot`, minus `playerData` | End of every `Sync.player(color)` (any per-seat change), and once at the end of a CSHEET Desire edit | Once per changed seat; unchanged seats are skipped |
 | `projects` | none | Any project mutation; present-day clock change | Per mutation. Refetch with `GlobalDashboardProjectsSnapshot` if the view is showing projects |
+| `projectLaunchBroadcasts` | `{ broadcasts }` — save-backed map keyed by Companion session id (`effectsApplied`, `dismissed`, optional `roomId`) | Full UI refresh / load (`UpdateUIDisplays` refreshAll), after Broadcast show or dismiss, and once when the Dashboard TTS bridge newly connects (missed load-time push) | Rare. Server mirrors into the Broadcast save cache; Rolls strip refetches `/api/project-launch-broadcast` — do not timer-poll or hydrate from list endpoints |
 | `reload` | none | TTS starts loading a game (server-generated) | Per load. Drop everything and refetch once |
 | `notice` | `{ text }` | TTS refused or failed something the Storyteller started: scene Play refused before the blindfold (`refuseSceneApply` in `core/storyteller_scenes_panel.ttslua`), any table or scene change blocked by dice on the table (`RSL.alertAndBlockIfDiceOnTable`), a blindfold transition whose work failed (`reportTransitionFailure` in `core/hud_blindfold.ttslua`) | Per refusal. The Scenes tab shows it as a red notice with OK until dismissed; a replayed notice older than a minute is ignored |
 | `phase` | `phase`, `subPhase`, `sessionNum`, `sessionName`, `sessionStartDowntime`, `onboardingComplete` (true only after the host finishes the three onboarding steps; otherwise Intermission cannot advance to Play), `memoriamActive`, `memoriamSkyboxKey` (the live period's skybox key while a Memoriam period is playing; omitted for Just Smoke and whenever Memoriam is not active) | Phase or subphase change, Memoriam enter/leave, full UI refresh (session number and name ride along) | Rare |
@@ -78,7 +79,7 @@ World topics (`phase` … `rolls`) are built by `dashboard/world_snapshot.ttslua
 | The current narrative time | `clockNow(world.clock, now)` on your own animation or minute timer — browser-side only, never a TTS call |
 | Seat data | Follow `PcSheetTab.tsx`: fetch the full snapshot once, then merge `pcSeat` pushes with `mergeSeatPush` |
 | Any other topic | `subscribeTtsEvents(listener)` in a `useEffect`; return its unsubscribe |
-| A notice-only topic (`projects`) | Refetch that domain's snapshot, and only while the view is mounted |
+| A notice-only topic (`projects`, `projectLaunchBroadcasts`) | Refetch that domain's snapshot or list, and only while the view is mounted |
 | `reload` | Clear local copies and refetch once (the world store clears itself) |
 
 All subscribers share one `EventSource`; the browser reconnects it on its own and the server replays its cache, so a reconnect needs no special handling.

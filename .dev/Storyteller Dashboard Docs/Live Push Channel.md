@@ -58,6 +58,7 @@ console output; no request waits for a dashboard response.
 | --- | --- | --- | --- |
 | `pcSeat` | `DashPush.seat(color)` from `Sync.player` | `color`, `json` = slim seat snapshot (`snapshotSeat` without `playerData`) as a JSON string | PCs tab replaces that seat, keeping the previous `playerData` (only full fetches carry it) |
 | `projects` | `DashPush.projects()` from `Projects.refreshAfterMutation` and `PJP.onPresentDayChanged` | none | Page 5 refetches the projects snapshot (only while it is mounted) |
+| `projectLaunchBroadcasts` | `DashPush.projectLaunchBroadcasts()` from `core/project_launch_broadcast` (show/dismiss), full UI refresh, and Dashboard bridge connect resync | `json` = `{ broadcasts }` save map | Server updates Broadcast save cache; Rolls strip refetches pending Broadcast / active overlay list |
 | `reload` | dashboard server, on gateway `loadingANewGame` | none | Server clears its cache; PCs tab runs its one-shot `refresh(true)`; page 5 refetches; world store clears |
 | `notice` | `DashPush.notice(text)`: scene Play refusals, dice-on-table blocks, failed blindfold transitions | `json` = `{ text }` | Scenes tab shows a red notice with OK (`scenesPanel/notices.ts`); replays older than a minute are ignored |
 | `phase` | world flush (§ 3a) | phase, Play subphase, session number/name, first-Downtime flag, Memoriam active | world store replaces the slice (no UI yet) |

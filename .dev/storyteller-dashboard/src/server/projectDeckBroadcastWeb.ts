@@ -225,6 +225,23 @@ export function bindProjectLaunchBroadcastPassive(): void {
   if (passiveBound) return;
   passiveBound = true;
   ttsEventHub.addListener(onPassivePush);
+  // Apply any topic already in the hub (e.g. push arrived before this bind).
+  for (const event of ttsEventHub.cached()) {
+    onPassivePush(event);
+  }
+}
+
+/**
+ * Startup/connect one-shot: ask TTS to re-print the save-backed Broadcast map.
+ * Covers Dashboard restart while a game is already loaded (the load-time push was missed).
+ * Not a poll — call only when the TTS bridge newly connects.
+ */
+export async function requestProjectLaunchBroadcastResync(): Promise<void> {
+  bindProjectLaunchBroadcastPassive();
+  const { dashboardTtsBridge } = await import("./ttsExecuteLua.js");
+  await dashboardTtsBridge.executeLua(
+    'return require("dashboard.push").projectLaunchBroadcasts()',
+  );
 }
 
 export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunchBroadcastFetch> {

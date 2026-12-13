@@ -1121,8 +1121,15 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
 
   useEffect(() => {
     load();
+    // reload clears the server save cache; projectLaunchBroadcasts fills it again — must refetch both.
     const unsubscribe = subscribeTtsEvents((event) => {
-      if (event.topic === "projects" || event.topic === "reload") load();
+      if (
+        event.topic === "projects"
+        || event.topic === "reload"
+        || event.topic === "projectLaunchBroadcasts"
+      ) {
+        load();
+      }
     });
     return unsubscribe;
   }, [load]);

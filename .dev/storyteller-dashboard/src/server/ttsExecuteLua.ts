@@ -111,6 +111,17 @@ export class DashboardTtsBridge {
     });
     this.bindSession(session);
     this.detail = undefined;
+    // After connectPromise settles — do not await here (executeLua → ensureSession would deadlock).
+    queueMicrotask(() => {
+      void import("./projectDeckBroadcastWeb.js")
+        .then((mod) => mod.requestProjectLaunchBroadcastResync())
+        .catch((error: unknown) => {
+          console.warn(
+            "[dashboard] projectLaunchBroadcasts connect resync skipped:",
+            error instanceof Error ? error.message : String(error),
+          );
+        });
+    });
     return session;
   };
 
