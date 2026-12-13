@@ -68,6 +68,13 @@ const showingSessionIds = new Set<string>();
 /** Passive mirror of TTS gameState.projectLaunchBroadcasts — never filled by polling. */
 let saveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
 
+/**
+ * True after a successful passive push or statusOnly hydrate for this load.
+ * Cleared on TTS `reload` so the next list can one-shot hydrate again.
+ */
+let saveCacheSynced = false;
+let saveCacheHydrateInFlight: Promise<void> | null = null;
+
 let passiveBound = false;
 let onSaveCacheChanged: (() => void) | null = null;
 
@@ -172,6 +179,7 @@ export function replaceBroadcastSaveCache(
   map: Readonly<Record<string, ProjectLaunchBroadcastSaveRecord>>,
 ): void {
   saveCache = { ...map };
+  saveCacheSynced = true;
   showingSessionIds.clear();
   for (const [sessionId, row] of Object.entries(saveCache)) {
     if (row.effectsApplied === true && row.dismissed !== true) {
@@ -183,6 +191,7 @@ export function replaceBroadcastSaveCache(
 
 export function clearBroadcastSaveCache(): void {
   saveCache = {};
+  saveCacheSynced = false;
   showingSessionIds.clear();
 }
 
@@ -258,16 +267,16 @@ function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, Pr
 }
 
 /**
- * Startup/connect one-shot: read the save-backed Broadcast map via Global statusOnly.
- * Covers Dashboard restart while a game is already loaded (the load-time push was missed).
- * Publishes through the same hub path as a passive print so the Rolls strip refetches.
- * Not a poll — call only when the TTS bridge newly connects.
+ * One-shot: read the save-backed Broadcast map via Global statusOnly.
+ * Used on bridge connect and when the Broadcast list is fetched before any passive push arrived.
+ * Publishes through the same hub path as a tagged console print so SSE clients refetch.
+ * Not a poll — at most once per load until `reload` clears the sync flag.
  */
 export async function requestProjectLaunchBroadcastResync(): Promise<void> {
   bindProjectLaunchBroadcastPassive();
   const { dashboardTtsBridge } = await import("./ttsExecuteLua.js");
-  // Prefer GlobalDashboardProjectLaunchBroadcast — DashPush.projectLaunchBroadcasts may be
-  // missing until the next Save & Play on an older live Global.
+  // GlobalDashboardProjectLaunchBroadcast — do not require("dashboard.push") from executeLua
+  // (require is nil in that sandbox; DashPush may also be missing until Save & Play).
   const result = await dashboardTtsBridge.executeLua(
     'return type(GlobalDashboardProjectLaunchBroadcast)=="function" and GlobalDashboardProjectLaunchBroadcast([==[{"statusOnly":true}]==]) or [[{"ok":false,"error":"GlobalDashboardProjectLaunchBroadcast missing"}]]',
   );
@@ -285,8 +294,38 @@ export async function requestProjectLaunchBroadcastResync(): Promise<void> {
   });
 }
 
+/**
+ * If this load has no Broadcast map yet, one statusOnly hydrate (policy: view needs missing data).
+ * No timer; concurrent callers share one in-flight promise; success sticks until `reload`.
+ */
+export async function ensureBroadcastSaveCacheFromTts(): Promise<void> {
+  if (saveCacheSynced) return;
+  if (saveCacheHydrateInFlight) {
+    await saveCacheHydrateInFlight;
+    return;
+  }
+  saveCacheHydrateInFlight = (async () => {
+    try {
+      const { dashboardTtsBridge } = await import("./ttsExecuteLua.js");
+      const status = await dashboardTtsBridge.getBridgeStatus();
+      if (!status.usable) return;
+      await requestProjectLaunchBroadcastResync();
+    } catch (error: unknown) {
+      console.warn(
+        "[dashboard] projectLaunchBroadcasts list hydrate skipped:",
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      saveCacheHydrateInFlight = null;
+    }
+  })();
+  await saveCacheHydrateInFlight;
+}
+
 export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunchBroadcastFetch> {
   bindProjectLaunchBroadcastPassive();
+  // Connect-time resync is easy to miss; hydrate once when the strip actually lists.
+  await ensureBroadcastSaveCacheFromTts();
 
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");

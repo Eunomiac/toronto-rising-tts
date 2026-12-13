@@ -110,8 +110,13 @@ describe("projectDeckBroadcastWeb passive cache", () => {
   });
 
   it("still lists Companion-acked rows when TTS save has no Broadcast record (older File→Load)", async () => {
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
     const mod = await import("./projectDeckBroadcastWeb.js");
     mod.bindProjectLaunchBroadcastPassive();
+    // Empty map = synced from TTS with nothing applied (do not hide on companionAcked alone).
+    ttsEventHub._emit({ topic: "projectLaunchBroadcasts", data: { broadcasts: {} } });
 
     vi.stubGlobal(
       "fetch",
@@ -150,6 +155,17 @@ describe("projectDeckBroadcastWeb passive cache", () => {
   });
 
   it("clears the cache on reload so Broadcast can show again until a passive push", async () => {
+    const executeLua = vi.fn(async () => ({
+      prints: [],
+      timedOut: false,
+      returnValue: JSON.stringify({ ok: true, broadcasts: {} }),
+    }));
+    vi.doMock("./ttsExecuteLua.js", () => ({
+      dashboardTtsBridge: {
+        getBridgeStatus: vi.fn(async () => ({ usable: true })),
+        executeLua,
+      },
+    }));
     const { ttsEventHub } = await import("./ttsEvents.js") as {
       ttsEventHub: {
         _emit: (event: { topic: string; data?: unknown }) => void;
@@ -186,7 +202,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(pending.sessions[0]?.sessionId).toBe("sess-1");
   });
 
-  it("does not call executeLua while listing pending Broadcasts", async () => {
+  it("does not call executeLua while listing after the Broadcast map is already synced", async () => {
     const executeLua = vi.fn();
     vi.doMock("./ttsExecuteLua.js", () => ({
       dashboardTtsBridge: {
@@ -195,8 +211,15 @@ describe("projectDeckBroadcastWeb passive cache", () => {
       },
     }));
 
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
     const mod = await import("./projectDeckBroadcastWeb.js");
     mod.bindProjectLaunchBroadcastPassive();
+    ttsEventHub._emit({
+      topic: "projectLaunchBroadcasts",
+      data: { broadcasts: {} },
+    });
 
     vi.stubGlobal(
       "fetch",
@@ -222,6 +245,63 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     await mod.fetchPendingProjectDeckBroadcasts();
     await mod.fetchPendingProjectDeckBroadcasts();
     expect(executeLua).not.toHaveBeenCalled();
+  });
+
+  it("hydrates once via statusOnly when listing before any Broadcast push", async () => {
+    const executeLua = vi.fn(async () => ({
+      prints: [],
+      timedOut: false,
+      returnValue: JSON.stringify({
+        ok: true,
+        broadcasts: {
+          done: { effectsApplied: true, dismissed: true },
+        },
+      }),
+    }));
+    vi.doMock("./ttsExecuteLua.js", () => ({
+      dashboardTtsBridge: {
+        getBridgeStatus: vi.fn(async () => ({ usable: true })),
+        executeLua,
+      },
+    }));
+
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    mod.bindProjectLaunchBroadcastPassive();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          sessions: [
+            {
+              sessionId: "done",
+              roomId: "r1",
+              color: "Pink",
+              rollId: "r1",
+              settlement: "launched",
+              queue: [],
+            },
+            {
+              sessionId: "fresh",
+              roomId: "r2",
+              color: "Red",
+              rollId: "r2",
+              settlement: "launched",
+              queue: [],
+            },
+          ],
+        }),
+      })),
+    );
+    process.env.COMPLICATIONS_API_URL = "http://companion.test";
+    process.env.COMPLICATIONS_HOST_SECRET = "secret";
+
+    const first = await mod.fetchPendingProjectDeckBroadcasts();
+    const second = await mod.fetchPendingProjectDeckBroadcasts();
+    expect(executeLua).toHaveBeenCalledTimes(1);
+    expect(first.sessions.map((row) => row.sessionId)).toEqual(["fresh"]);
+    expect(second.sessions.map((row) => row.sessionId)).toEqual(["fresh"]);
   });
 
   it("connect resync reads statusOnly and publishes projectLaunchBroadcasts", async () => {
