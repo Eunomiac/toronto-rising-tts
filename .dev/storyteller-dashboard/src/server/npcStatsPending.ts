@@ -1,16 +1,11 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { NpcStatsFile } from "../shared/npcStats.js";
+import type { NpcStats, NpcStatsFile } from "../shared/npcStats.js";
 
-/**
- * Named NPCs whose stat block was edited in the dashboard and not yet written back to the Toronto Rising sheet
- * (`data/npc-stats-pending.json`, git-ignored): `{ <characterKey>: <ISO time of the last edit> }`. The server adds
- * keys when a Stats-window save changes a named block; `npm run npc-stats:push` (build time) writes them to the
- * sheet and removes them; `npm run npc-stats:import` leaves pending keys alone.
- */
-
-export type PendingEdits = Readonly<Record<string, string>>;
+/** The first local edit captures the common base. Older queues only held timestamps. */
+export type PendingEdit = string | { readonly at: string; readonly base: NpcStats };
+export type PendingEdits = Readonly<Record<string, PendingEdit>>;
 
 export const PENDING_FILE_NAME = "npc-stats-pending.json";
 
@@ -35,7 +30,12 @@ export const readPending = async (filePath: string): Promise<PendingEdits> => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`${filePath} is not an object of character keys`);
   }
-  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  for (const [key, edit] of Object.entries(value)) {
+    if (typeof edit !== "string" && !(edit && typeof edit.at === "string" && edit.base && typeof edit.base === "object")) {
+      throw new Error("Invalid pending NPC edit for " + key);
+    }
+  }
+  return value as PendingEdits;
 };
 
 const writePending = async (filePath: string, pending: PendingEdits): Promise<void> => {
@@ -45,15 +45,16 @@ const writePending = async (filePath: string, pending: PendingEdits): Promise<vo
   await rename(tmp, filePath);
 };
 
-/** Character keys (not `generic:` / `kept:`) in `keys` whose named block differs between the two files. */
-export const editedNamedKeys = (before: NpcStatsFile, after: NpcStatsFile, keys: readonly string[]): string[] =>
-  keys.filter((key) => !key.includes(":") && !isDeepStrictEqual(before[key]?.named, after[key]?.named));
+/** Kept characters have no corresponding authoring row. */
+export const editedStatsKeys = (before: NpcStatsFile, after: NpcStatsFile, keys: readonly string[]): string[] =>
+  keys.filter((key) => !key.startsWith("kept:") && !isDeepStrictEqual(before[key], after[key]));
 
-export const markPending = (filePath: string, keys: readonly string[], at: Date): Promise<void> =>
+export const markPending = async (filePath: string, keys: readonly string[], at: Date, before: NpcStatsFile): Promise<void> =>
   serial(async () => {
     const pending = { ...(await readPending(filePath)) };
     for (const key of keys) {
-      pending[key] = at.toISOString();
+      const prior = pending[key];
+      pending[key] = typeof prior === "string" ? at.toISOString() : { at: at.toISOString(), base: prior?.base ?? before[key] ?? {} };
     }
     await writePending(filePath, pending);
   });
@@ -63,7 +64,7 @@ export const clearPending = (filePath: string, done: PendingEdits): Promise<void
   serial(async () => {
     const pending = { ...(await readPending(filePath)) };
     for (const [key, at] of Object.entries(done)) {
-      if (pending[key] === at) {
+      if (isDeepStrictEqual(pending[key], at)) {
         delete pending[key];
       }
     }

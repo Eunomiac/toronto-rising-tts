@@ -1,16 +1,15 @@
-import { isDeepStrictEqual } from "node:util";
 import type { NpcPower, NpcStatBlock } from "../../src/shared/npcStats.ts";
 import { parseStatRecord, type DisciplinePowerLookup, type SheetRecord } from "./sheet.ts";
 
 export const WRITE_HEADERS = [
   "Kind", "Clan", "Generation", "Rank", "Blood Potency", "Humanity", "Difficulty", "Health", "Willpower",
-  "Phy", "Soc", "Men", "Pow", "Exceptional Pools", "Attacks", "Powers", "Advantages"
+  "Phy", "Soc", "Men", "Pow", "Exceptional Pools", "Attacks", "Powers", "Advantages", "RP Notes"
 ] as const;
 
 export type WritePlan = {
   readonly cells: Readonly<Record<string, string | number>>;
   readonly problems: readonly string[];
-  readonly notesDiffer: boolean;
+  readonly expected: Readonly<Record<string, string>>;
 };
 
 const EMPTY = "~";
@@ -35,6 +34,7 @@ const powerText = (block: NpcStatBlock, power: NpcPower): string => {
 };
 const value = (block: NpcStatBlock, header: (typeof WRITE_HEADERS)[number]): string | number => {
   switch (header) {
+    case "RP Notes": return block.roleplayNotes || "";
     case "Kind": return block.kind ? block.kind[0]!.toUpperCase() + block.kind.slice(1) : EMPTY;
     case "Clan": return block.kind === "vampire" ? block.clan ?? EMPTY : EMPTY;
     case "Generation": return block.generation ? GENERATIONS[block.generation - 1] ?? EMPTY : EMPTY;
@@ -62,39 +62,53 @@ const value = (block: NpcStatBlock, header: (typeof WRITE_HEADERS)[number]): str
   }
 };
 
-const comparable = (block: NpcStatBlock): unknown => ({
-  ...Object.fromEntries(Object.entries(block).filter(([key]) => !["notes", "exceptional", "attacks", "powers", "advantages"].includes(key))),
-  exceptional: block.exceptional.map(({ id: _id, ...pool }) => pool),
-  attacks: block.attacks.map(({ id: _id, pool, ...attack }) => ({ ...attack, pool: poolName(block, pool) })),
-  powers: block.powers.map((category) => ({ ...category,
-    powers: category.powers.map((power) => ({ ...power, pool: poolName(block, power.pool) }))
-  })),
-  advantages: block.advantages?.map((advantage) => advantage.name) ?? []
-});
+const conflict = (header: string, dashboard: unknown, sheet: unknown): string =>
+  header + " conflict. Dashboard = " + JSON.stringify(dashboard) + " | Sheet = " + JSON.stringify(sheet);
 
-export const planRowWrite = (key: string, block: NpcStatBlock, current: SheetRecord, catalogue?: DisciplinePowerLookup): WritePlan => {
-  if ((block.difficultyStrong === undefined) !== (block.difficultyWeak === undefined)) {
-    return { cells: {}, problems: ["Difficulty needs both exceptional and general values"], notesDiffer: false };
-  }
-  let currentBlock: NpcStatBlock;
-  try { currentBlock = parseStatRecord(current, key, true, catalogue); }
-  catch (reason) {
-    return { cells: {}, problems: [`the Sheet row cannot be read first (${reason instanceof Error ? reason.message : String(reason)})`], notesDiffer: false };
-  }
-  const cells = Object.fromEntries(WRITE_HEADERS.flatMap((header) => {
-    if (header === "Powers" && isDeepStrictEqual(block.powers, currentBlock.powers)) return [];
-    if (header === "Clan" && block.kind !== "vampire") return [];
-    const next = value(block, header);
-    return String(next) === (current[header] ?? "").trim() ? [] : [[header, next]];
-  }));
-  const merged = { ...current, ...Object.fromEntries(Object.entries(cells).map(([header, cell]) => [header, String(cell)])) };
+/**
+ * Compare semantic cell values so a reimported pool ID, alternate notation or blank
+ * marker cannot produce a spurious write. A legacy queue has no trustworthy base.
+ */
+export const planRowWrite = (
+  key: string, block: NpcStatBlock, current: SheetRecord, catalogue: DisciplinePowerLookup | undefined,
+  base: NpcStatBlock | null, named = true
+): WritePlan => {
+  const problems: string[] = [];
+  const cells: Record<string, string | number> = {};
+  const expected: Record<string, string> = {};
   try {
-    const reparsed = parseStatRecord(merged, key, true, catalogue);
-    if (!isDeepStrictEqual(comparable(block), comparable(reparsed))) {
-      return { cells: {}, problems: ["the edited block cannot make a lossless round trip through the Sheet notation"], notesDiffer: false };
+    const remote = parseStatRecord(current, key, named, catalogue);
+    if ((block.difficultyStrong === undefined) !== (block.difficultyWeak === undefined)) {
+      problems.push("Difficulty needs both exceptional and general values");
     }
-    return { cells, problems: [], notesDiffer: (block.notes ?? "") !== (reparsed.notes ?? "") };
+    for (const header of WRITE_HEADERS) {
+      const local = value(block, header);
+      const sheet = value(remote, header);
+      if (local === sheet || (base && local === value(base, header))) continue;
+      if (!base || value(base, header) !== sheet || !(header in current)) {
+        problems.push(conflict(header, local, current[header] ?? "(no matching column)"));
+        continue;
+      }
+      // An empty variant cell inherits its parent's value. Use ~ to explicitly clear it.
+      cells[header] = header === "RP Notes" && !local && current["Variant Of"] ? EMPTY : local;
+      expected[header] = current[header] ?? "";
+    }
+    // These notes combine several source columns, so there is no reversible single-cell write.
+    if (block.notes !== base?.notes && block.notes !== remote.notes) {
+      problems.push(conflict("Notes (derived from powers and Special Abilities)", block.notes ?? "", remote.notes ?? ""));
+    }
+    if (!problems.length) {
+      const merged = { ...current, ...Object.fromEntries(Object.entries(cells).map(([h, v]) => [h, String(v)])) };
+      const reparsed = parseStatRecord(merged, key, named, catalogue);
+      for (const header of WRITE_HEADERS) {
+        const intended = value(header in cells ? block : remote, header);
+        if (intended !== value(reparsed, header)) {
+          problems.push(conflict(header + " cannot round-trip", intended, current[header]));
+        }
+      }
+    }
   } catch (reason) {
-    return { cells: {}, problems: [`the new cells would not import (${reason instanceof Error ? reason.message : String(reason)})`], notesDiffer: false };
+    problems.push("Cannot merge this row. " + String(reason) + " " + conflict("Stats", block, current));
   }
+  return problems.length ? { cells: {}, expected: {}, problems } : { cells, expected, problems };
 };

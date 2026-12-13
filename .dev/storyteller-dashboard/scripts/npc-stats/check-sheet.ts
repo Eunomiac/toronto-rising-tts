@@ -6,6 +6,9 @@ import { pingSheet } from "./sheetWriter.ts";
  */
 
 const reply = await pingSheet();
+if (reply.version !== 2) {
+  throw new Error("The live NPC writer needs an update. Deploy scripts/npc-stats/apps-script/Code.gs as a new version of the existing web app.");
+}
 if (reply.missingHeaders.length > 0) {
   throw new Error(`The web app answered, but ${reply.tab} is missing header(s): ${reply.missingHeaders.join(", ")}`);
 }

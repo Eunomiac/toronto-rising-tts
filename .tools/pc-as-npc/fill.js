@@ -415,8 +415,8 @@ function fillNpcSheet(row, opts = {}) {
   noteBlock("npc_specialAbilities_label", "npc_special_ability_", 3, data["Special Abilities"], "Special Abilities");
 
   const roleplay =
-    (opts.tracker && typeof opts.tracker.roleplayNotes === "string" && opts.tracker.roleplayNotes) ||
-    data["Roleplay Notes"] ||
+    opts.tracker?.roleplayNotes ??
+    data["RP Notes"] ??
     "";
   if (blank(roleplay)) {
     hide(elements, "npc_roleplay_notes_label");

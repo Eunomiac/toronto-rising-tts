@@ -124,7 +124,7 @@ test("unmatched Ancilla warns", () => {
 });
 
 test("roleplay notes fill right pane; blank hides", () => {
-  const withNotes = fillNpcSheet({ ...ren, "Roleplay Notes": "Speak softly." });
+  const withNotes = fillNpcSheet({ ...ren, "RP Notes": "Speak softly." });
   assert.equal(withNotes.elements.npc_roleplay_notes_label.text, "Roleplay Notes");
   assert.equal(withNotes.elements.npc_roleplay_notes.text, "Speak softly.");
   const overridden = fillNpcSheet(ren, { tracker: { roleplayNotes: "From assignment" } });

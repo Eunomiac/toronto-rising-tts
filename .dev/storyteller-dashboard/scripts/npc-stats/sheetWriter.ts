@@ -2,11 +2,11 @@ import { loadEnvFile } from "../../src/server/loadEnv.ts";
 
 /**
  * Client for the Apps Script web app bound to the Toronto Rising sheet (`apps-script/Code.gs`), which writes stat
- * edits into the CHARACTERS tab. Needs NPC_SHEET_WRITE_URL and NPC_SHEET_WRITE_SECRET in the dashboard's `.env`.
+ * edits into CHARACTERS and STAT PROFILES. Needs NPC_SHEET_WRITE_URL and NPC_SHEET_WRITE_SECRET in the dashboard's `.env`.
  */
 
-export type PingReply = { readonly ok: boolean; readonly tab: string; readonly keys: number; readonly missingHeaders: readonly string[] };
-export type SheetWriteRow = { readonly key: string; readonly cells: Readonly<Record<string, string | number>> };
+export type PingReply = { readonly ok: boolean; readonly version?: number; readonly tab: string; readonly keys: number; readonly missingHeaders: readonly string[] };
+export type SheetWriteRow = { readonly key: string; readonly tier?: string; readonly expected: Readonly<Record<string, string>>; readonly cells: Readonly<Record<string, string | number>> };
 export type SheetChange = { readonly key: string; readonly column: string; readonly before: unknown; readonly after: unknown };
 export type WriteReply = { readonly ok: true; readonly dryRun: boolean; readonly changes: readonly SheetChange[] };
 
@@ -55,4 +55,4 @@ export const pingSheet = (): Promise<PingReply> => post<PingReply>({ action: "pi
 
 /** Writes the cells (only those that differ; `dryRun` reports without writing). */
 export const writeSheet = (rows: readonly SheetWriteRow[], dryRun: boolean): Promise<WriteReply> =>
-  post<WriteReply>({ action: "write", rows, dryRun });
+  post<WriteReply>({ action: "merge", rows, dryRun });

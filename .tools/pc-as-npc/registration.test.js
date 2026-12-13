@@ -44,14 +44,14 @@ test("ui_csheet_npc bans core.* and lib.constants requires", () => {
   assert.doesNotMatch(lua, /require\s*\(\s*["']dashboard\./);
 });
 
-test("export contract includes Roleplay Notes on named and generic", () => {
+test("export contract includes RP Notes on named and generic", () => {
   const contract = JSON.parse(
     fs.readFileSync(path.join(root, ".dev/Chronicle Data/Spreadsheet Export Contract.json"), "utf8")
   );
   const named = contract.exports.find((e) => e.name === "EXPORT_CHARACTERS_NAMED");
   const generic = contract.exports.find((e) => e.name === "EXPORT_CHARACTERS_GENERIC");
-  assert.ok(named.headers.includes("Roleplay Notes"));
-  assert.ok(generic.headers.includes("Roleplay Notes"));
+  assert.ok(named.headers.includes("RP Notes"));
+  assert.ok(generic.headers.includes("RP Notes"));
 });
 
 test(".tts stubs exist for all five NPC sheets", () => {

@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { configuredTiers, genericStatsKey, statBlockFor, type NpcStatsFile, type NpcTier } from "../shared/npcStats.js";
+import { normalizeNpcNotes } from "../shared/npcNotes.js";
 import { exportRecords } from "./sheetExports.js";
 
 const require = createRequire(import.meta.url);
@@ -15,30 +17,40 @@ const { fillNpcSheet } = require(fillPath) as {
 
 export type PlayAsFillRequest = {
   readonly key: string;
-  readonly roleplayNotes?: string;
+  readonly roleplayNotesTemp?: string;
+  readonly tier?: NpcTier;
+  readonly keptId?: string;
 };
 
-const rowsNamed = (name: string): Record<string, string>[] => exportRecords(name);
+/** Convert the editor's paragraphs and emphasis to the single Unity text field. */
+export const assignmentNotes = (permanent = "", temporary = ""): string => {
+  const text = normalizeNpcNotes(permanent)
+    .replace(/<p><br><\/p>/g, "\n")
+    .replace(/<p>/g, "").replace(/<\/p>|<br>/g, "\n")
+    .replace(/<(\/?)strong>/g, "<$1b>").replace(/<(\/?)em>/g, "<$1i>")
+    .replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+  return [text.trim(), temporary.trim()].filter(Boolean).join("\n\n");
+};
 
-/** Run the existing fill engine for each character key. Missing keys are omitted. */
+/** Resolve the current stats at play time, including when reopening a prepared scene. */
 export const fillPlayAsSheets = (
-  requests: readonly PlayAsFillRequest[]
-): Record<string, Record<string, { text?: string; active?: boolean; image?: string; tooltip?: string }>> => {
-  const byKey = new Map<string, Record<string, string>>();
-  for (const row of [...rowsNamed("CHARACTERS_NAMED"), ...rowsNamed("CHARACTERS_GENERIC")]) {
-    const key = row["API Key"];
-    if (key && !byKey.has(key)) {
-      byKey.set(key, row);
-    }
-  }
-  const sheets: Record<string, Record<string, { text?: string; active?: boolean; image?: string; tooltip?: string }>> = {};
+  requests: readonly PlayAsFillRequest[],
+  stats: NpcStatsFile
+): Record<string, ReturnType<typeof fillNpcSheet>["elements"]> => {
+  const named = exportRecords("CHARACTERS_NAMED");
+  const generics = exportRecords("CHARACTERS_GENERIC");
+  const sheets: Record<string, ReturnType<typeof fillNpcSheet>["elements"]> = {};
   for (const request of requests) {
-    const row = byKey.get(request.key);
-    if (!row || sheets[request.key]) {
-      continue;
-    }
-    const notes = request.roleplayNotes?.trim();
-    sheets[request.key] = fillNpcSheet(row, notes ? { tracker: { roleplayNotes: notes } } : {}).elements;
+    const { key, keptId } = request;
+    const tier = request.tier ?? configuredTiers(stats[genericStatsKey(key)])[0];
+    const row = named.find((r) => r["API Key"] === key) ??
+      generics.find((r) => r["API Key"] === key && (!tier || r.Tier?.toLowerCase() === tier));
+    if (!row) continue;
+    const block = statBlockFor(stats, { characterKey: key, generic: !!tier, tier, keptId });
+    const seed = row["RP Notes"]?.trim();
+    const permanent = block || keptId ? block?.roleplayNotes : seed === "~" ? "" : seed;
+    const roleplayNotes = assignmentNotes(permanent, request.roleplayNotesTemp);
+    sheets[key] = fillNpcSheet(row, { tracker: { roleplayNotes } }).elements;
   }
   return sheets;
 };

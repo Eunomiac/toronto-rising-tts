@@ -82,7 +82,7 @@ export type NpcStatBlock = {
   readonly powers: readonly NpcPowerCategory[];
   readonly advantages?: readonly NpcAdvantage[];
   readonly notes?: string;
-  /** Play-as-NPC confirm seed from EXPORT Roleplay Notes (not the powers Notes block). */
+  /** Player-facing rich text from RP Notes or a saved Dashboard edit. */
   readonly roleplayNotes?: string;
 };
 
@@ -226,7 +226,7 @@ export const normalizeStatBlock = (value: unknown): NpcStatBlock | null => {
     }
   }
   const notes = normalizeNpcNotes(text(value.notes, NOTES_MAX));
-  const roleplayNotes = text(value.roleplayNotes, NOTES_MAX);
+  const roleplayNotes = normalizeNpcNotes(text(value.roleplayNotes, NOTES_MAX));
   const block: NpcStatBlock = {
     ...optional("kind", kind),
     ...optional("generation", vampire ? intIn(value.generation, RANGES.generation) : undefined),
