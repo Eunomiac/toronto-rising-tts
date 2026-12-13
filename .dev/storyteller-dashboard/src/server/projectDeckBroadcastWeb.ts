@@ -115,10 +115,13 @@ export function clearProjectLaunchBroadcastShowing(sessionId: string): void {
 
 export function noteBroadcastApplied(sessionId: string, roomId?: string): void {
   if (!sessionId) return;
+  const resolvedRoomId = typeof roomId === "string" && roomId
+    ? roomId
+    : saveCache[sessionId]?.roomId;
   saveCache = {
     ...saveCache,
     [sessionId]: {
-      roomId: roomId ?? saveCache[sessionId]?.roomId,
+      ...(typeof resolvedRoomId === "string" ? { roomId: resolvedRoomId } : {}),
       effectsApplied: true,
       dismissed: false,
     },
@@ -132,8 +135,8 @@ export function noteBroadcastDismissed(sessionId: string): void {
   saveCache = {
     ...saveCache,
     [sessionId]: {
-      roomId: prior?.roomId,
-      effectsApplied: prior?.effectsApplied === true || true,
+      ...(typeof prior?.roomId === "string" ? { roomId: prior.roomId } : {}),
+      effectsApplied: true,
       dismissed: true,
     },
   };
