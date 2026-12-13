@@ -1,5 +1,7 @@
 -- Project Launch Result Broadcast overlay (all players). Shown from the Dashboard
 -- Rolls strip; stays up until the Storyteller dismisses it (no auto-timeout).
+-- Completion (effectsApplied / dismissed) is stored only in
+-- gameState.projectLaunchBroadcasts and therefore in the TTS JSON save.
 
 local PLB = {}
 

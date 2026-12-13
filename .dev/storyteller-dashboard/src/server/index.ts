@@ -58,7 +58,6 @@ import {
 } from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import {
-  acknowledgeProjectDeckBroadcast,
   buildProjectLaunchBroadcastLuaPayload,
   clearProjectLaunchBroadcastShowing,
   fetchPendingProjectDeckBroadcasts,
@@ -891,18 +890,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
       };
       if (!result.error && !result.timedOut && appliedOk !== false) {
+        // Completion lives only in TTS gameState.projectLaunchBroadcasts (JSON save).
         clearProjectLaunchBroadcastShowing(sessionId);
-        try {
-          await acknowledgeProjectDeckBroadcast(sessionId);
-        } catch (ackError: unknown) {
-          sendJson(response, 200, {
-            ...normalized,
-            warning: ackError instanceof Error
-              ? ackError.message
-              : "Overlay dismissed in Tabletop Simulator, but the companion still lists it.",
-          });
-          return;
-        }
       }
       sendJson(response, 200, normalized);
     } catch (error: unknown) {

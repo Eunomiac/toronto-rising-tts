@@ -930,7 +930,10 @@ export type ProjectLaunchBroadcastPending = {
   settlement: "launched" | "collapsed";
   /** Ongoing but end date already before present day. */
   completedAlready: boolean;
-  /** Companion-side dismiss ack (fallback when TTS is offline). TTS `projectLaunchBroadcasts` wins when live. */
+  /**
+   * Legacy Companion ack flag (informational only). Completion authority is TTS
+   * `gameState.projectLaunchBroadcasts` in the JSON save — never this field.
+   */
   companionAcked: boolean;
   queue: NonNullable<SessionRecord["finalizedDeckQueue"]>["queue"];
 };
@@ -989,8 +992,7 @@ export function pendingLaunchBroadcastSessions(
     if (session.kind !== "project-launch") return [];
     if (!hadLaunchRoll(session)) return [];
     if (!isLaunchSettled(session)) return [];
-    // Still return Companion-acked rows so a reloaded older TTS save (without the
-    // Broadcast record) can show the strip again; Dashboard filters using TTS gameState.
+    // Include Companion-acked rows: TTS save decides completion, not Companion.
 
     const draft = session.draft;
     const stage = normalizeProjectStage(session.stage);

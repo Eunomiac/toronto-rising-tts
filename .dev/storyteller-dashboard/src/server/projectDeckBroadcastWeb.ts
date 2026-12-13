@@ -1,10 +1,10 @@
 /**
  * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
- * First click shows the TTS overlay and applies any Deck queue; second click dismisses
- * and acknowledges the companion.
+ * First click shows the TTS overlay and applies any Deck queue; second click dismisses.
  *
- * When TTS is live, `gameState.projectLaunchBroadcasts` (JSON save) is the authority for
- * whether a Broadcast already completed. Companion `deckBroadcastAcked` is the offline fallback.
+ * Source of truth for “already Broadcast / effects applied / dismissed” is always the
+ * TTS JSON save: `gameState.projectLaunchBroadcasts`. Companion only supplies settlement
+ * payloads (who/what to show). Companion ack is never consulted for completion.
  */
 
 import { dashboardTtsBridge } from "./ttsExecuteLua.js";
@@ -28,7 +28,6 @@ export type ProjectLaunchBroadcastPending = {
   readonly endDateLabel: string | null;
   readonly settlement: "launched" | "collapsed";
   readonly completedAlready: boolean;
-  readonly companionAcked: boolean;
   readonly queue: readonly Record<string, unknown>[];
   readonly showing: boolean;
 };
@@ -93,7 +92,6 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
     endDateLabel: typeof value.endDateLabel === "string" ? value.endDateLabel : null,
     settlement,
     completedAlready: value.completedAlready === true,
-    companionAcked: value.companionAcked === true,
     queue,
     showing: showingSessionIds.has(value.sessionId),
   };
@@ -125,21 +123,24 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<
   });
 
   const saveMap = await fetchProjectLaunchBroadcastSaveMap();
-  if (saveMap) {
-    return all.flatMap((row) => {
-      const saved = saveMap[row.sessionId];
-      if (saved?.dismissed === true) return [];
-      if (saved?.effectsApplied === true) {
-        // Save already broadcast effects; keep the strip lit until Dismiss is recorded in that save.
-        showingSessionIds.add(row.sessionId);
-        return [{ ...row, showing: true }];
-      }
-      return [row];
-    });
+  if (!saveMap) {
+    // TTS offline: still list settlements (payloads), but do not invent completion from Companion.
+    return all;
   }
 
-  // TTS offline: Companion ack is the only filter.
-  return all.filter((row) => !row.companionAcked || showingSessionIds.has(row.sessionId));
+  return all.flatMap((row) => {
+    const saved = saveMap[row.sessionId];
+    // No save row → never Broadcast in this loaded game → show.
+    if (!saved) return [row];
+    // Dismissed in this save → done for this load.
+    if (saved.dismissed === true) return [];
+    // Effects applied in this save, overlay not dismissed → lit Dismiss.
+    if (saved.effectsApplied === true) {
+      showingSessionIds.add(row.sessionId);
+      return [{ ...row, showing: true }];
+    }
+    return [row];
+  });
 }
 
 /** Read save-backed Broadcast records from TTS. Null when the bridge is not usable. */
@@ -167,26 +168,6 @@ export async function fetchProjectLaunchBroadcastSaveMap(): Promise<
     return parsed.broadcasts;
   } catch {
     return null;
-  }
-}
-
-export async function acknowledgeProjectDeckBroadcast(sessionId: string): Promise<void> {
-  const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
-  const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
-  const response = await fetch(
-    `${apiBase}/api/projects/${encodeURIComponent(sessionId)}/ack-broadcast`,
-    {
-      method: "POST",
-      headers: {
-        "x-host-secret": hostSecret,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({}),
-    },
-  );
-  const body = (await response.json()) as { error?: string };
-  if (!response.ok) {
-    throw new Error(body.error || `Could not acknowledge Launch broadcast (${response.status})`);
   }
 }
 
