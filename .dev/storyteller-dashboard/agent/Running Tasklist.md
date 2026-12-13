@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
+
 - ✔️ Player tracker **Resonance** (and **Condition**) no longer crash the whole Scenes tab to a blank page. The panel hook used `useEffect` without importing it from React, so opening the grid threw and unmounted the app; the in-game sheet never saw a pick because the click never got that far.
 
 - ✔️ Dashboard↔TTS: zero **timer** polling (one-shot on restart / reload / Dashboard action is fine; agent rule in `toronto-rising-dashboard.mdc` + Listening to TTS §1). Project Launch Broadcast uses passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` + local apply/dismiss; Rolls strip also one-shot `statusOnly` hydrates when the list opens with an empty cache. No timer executeLua.

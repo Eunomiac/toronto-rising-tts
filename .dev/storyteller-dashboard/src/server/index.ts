@@ -17,7 +17,7 @@ import { createNpcOverrideStore, NpcOverrideError, parseNpcOverrideBody, require
 import { createDataFileStore, resolveDashboardBackupDir, type DataFileStore } from "./dataFileStore.js";
 import { parseSceneDeckPatch } from "../shared/sceneDeck.js";
 import { normalizeNpcStatsFile, parseNpcStatsPatch, type NpcStatsFile } from "../shared/npcStats.js";
-import { editedNamedKeys, markPending, PENDING_FILE_NAME } from "./npcStatsPending.js";
+import { editedStatsKeys, markPending, PENDING_FILE_NAME } from "./npcStatsPending.js";
 import { createSceneDeckStore } from "./sceneDeckStore.js";
 import { parseNpcRoster, type NpcRoster } from "../shared/npcRoster.js";
 import { normalizeSceneLibrary, parseSceneLibraryPatch, type SceneLibrary } from "../shared/sceneLibrary.js";
@@ -484,7 +484,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     try {
       const body = await readRequestJson(request) as { requests?: PlayAsFillRequest[] };
       const requests = Array.isArray(body.requests) ? body.requests.filter((row) => row && typeof row.key === "string" && row.key !== "") : [];
-      sendJson(response, 200, { sheets: fillPlayAsSheets(requests) });
+      sendJson(response, 200, { sheets: fillPlayAsSheets(requests, await (await npcStats).get()) });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Could not fill the NPC sheet.";
       sendJson(response, 500, { error: message });
@@ -1126,9 +1126,9 @@ const tryHandleDedicatedRoutes = async (request: IncomingMessage, response: Serv
 
   if (pathname === "/api/npc-stats") {
     await handleDataFile(request, response, await npcStats, parseNpcStatsPatch, async (before, after, patch) => {
-      const edited = editedNamedKeys(before, after, Object.keys(patch));
+      const edited = editedStatsKeys(before, after, Object.keys(patch));
       if (edited.length > 0) {
-        await markPending(npcStatsPendingPath, edited, new Date());
+        await markPending(npcStatsPendingPath, edited, new Date(), before);
       }
     });
     return true;

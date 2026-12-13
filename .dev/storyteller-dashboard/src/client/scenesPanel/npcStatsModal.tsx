@@ -51,6 +51,7 @@ type DraftBlock = {
   powers: DraftCategory[];
   advantages: { id: string; name: string }[];
   notes: string;
+  roleplayNotes: string;
 };
 
 const toDraft = (block: NpcStatBlock | undefined): DraftBlock => ({
@@ -59,7 +60,8 @@ const toDraft = (block: NpcStatBlock | undefined): DraftBlock => ({
   attacks: (block?.attacks ?? []).map((attack) => ({ ...attack })),
   powers: (block?.powers ?? []).map((category) => ({ ...category, id: newStatId(), powers: category.powers.map((power) => ({ ...power })) })),
   advantages: (block?.advantages ?? []).map((advantage) => ({ ...advantage })),
-  notes: block?.notes ?? ""
+  notes: block?.notes ?? "",
+  roleplayNotes: block?.roleplayNotes ?? ""
 });
 
 const replaceAt = <T,>(list: readonly T[], index: number, patch: Partial<T>): T[] =>
@@ -207,7 +209,13 @@ const StatsEditor = ({ statsKey, label, generic, saved, onDelete, onClose }: {
 
   return (
     <Overlay onClose={close}>
-      <div className="lab-modal npc-stats">
+      <div className="lab-modal npc-stats" onKeyDown={(event) => {
+        // Escape in an editor saves this dialog without closing an underlying scene preview.
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          close();
+        }
+      }}>
         <div className="npc-stats-head">
           <span
             className="lab-modal-title"
@@ -421,6 +429,11 @@ const StatsEditor = ({ statsKey, label, generic, saved, onDelete, onClose }: {
           ))}
         </Section>
         <NpcNotesEditor key={slot} value={draft.notes} onChange={(notes) => update({ notes })} />
+        <div className="npc-roleplay">
+          <span>Roleplay Notes</span>
+          <NpcNotesEditor key={slot} label="Roleplay Notes" value={draft.roleplayNotes}
+            onChange={(roleplayNotes) => update({ roleplayNotes })} />
+        </div>
         {error && <p className="lab-note">{error}</p>}
       </div>
     </Overlay>

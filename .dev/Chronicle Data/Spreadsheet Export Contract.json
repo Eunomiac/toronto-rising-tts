@@ -10,7 +10,7 @@
   "exports": [
     {
       "name": "EXPORT_CHARACTERS_NAMED",
-      "rangeAtVerification": "C3:BC3001",
+      "rangeAtVerification": "C3:BC3000",
       "headers": [
         "API Key",
         "Type",
@@ -64,7 +64,7 @@
         "Quote",
         "Bio",
         "Notes",
-        "Roleplay Notes"
+        "RP Notes"
       ],
       "source": "CHARACTERS with variant fields resolved in the sheet",
       "verifiedRows": 195,
@@ -87,7 +87,7 @@
     },
     {
       "name": "EXPORT_CHARACTERS_GENERIC",
-      "rangeAtVerification": "BE3:CK3001",
+      "rangeAtVerification": "BE3:CK3000",
       "headers": [
         "API Key",
         "Tier",
@@ -120,7 +120,7 @@
         "Ancilla Power(s)",
         "Elder Power(s)",
         "Special Abilities",
-        "Roleplay Notes",
+        "RP Notes",
         "Tags"
       ],
       "source": "GENERICS × STAT PROFILES joined in the sheet",

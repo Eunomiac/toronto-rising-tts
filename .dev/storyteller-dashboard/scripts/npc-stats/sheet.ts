@@ -1,6 +1,6 @@
 import type { CsvRows } from "../../src/shared/csv.ts";
 import { parseNpcDifficulty, type NpcRollMetadata } from "../../src/shared/npcCustomRolls.ts";
-import { npcNotesFromSheetSections } from "../../src/shared/npcNotes.ts";
+import { normalizeNpcNotes, npcNotesFromSheetSections } from "../../src/shared/npcNotes.ts";
 import {
   NPC_CLANS, NPC_KINDS, NPC_RANKS, NPC_TIERS, RANGES, usesRouse,
   type NpcAdvantage, type NpcAttack, type NpcPool, type NpcPower, type NpcPowerCategory,
@@ -209,7 +209,7 @@ export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, c
     { label: "Methuselah Powers", entries: splitPipe(row["Methuselah Power(s)"]) },
     { label: "Special Abilities", entries: splitPipe(row["Special Abilities"]) }
   ]);
-  const roleplayNotes = blank(row["Roleplay Notes"]) ? undefined : row["Roleplay Notes"]!.trim();
+  const roleplayNotes = blank(row["RP Notes"]) ? undefined : normalizeNpcNotes(row["RP Notes"]!);
   const block: NpcStatBlock = {
     kind,
     ...optional("generation", generation), ...optional("clan", clan), ...optional("rank", rank),

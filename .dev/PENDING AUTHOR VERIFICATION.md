@@ -77,6 +77,12 @@ Linear could not open a new issue for this. The workspace is at its issue cap. A
 
 **How to verify:** Save & Play a session-start save. Run Load Bundles, Place Stored, and Refresh HUD, then click **4 · Seat Players** and wait until the bar goes away. The open sheets should show their dots. Start the session and let the intro finish. The table should continue into the willpower notice without freezing. A character who had superficial Willpower damage should show that damage healed. The gold Daysleep Refresh button should still heal Willpower, and it should not rewrite every sheet.
 
+#### 🟡 TOR-95 · Permanent and temporary Roleplay Notes
+
+> **Agent-assessment note** Browser and sheet-fill tests cover both fields. The player sheet still needs a visual check in TTS.
+
+**How to verify** Restart the Dashboard. In Scenes, right-click a named NPC, open Stats, and save two lines under Roleplay Notes. Drag that NPC onto a seated player. Edit the permanent text, add a temporary instruction and confirm. The player sheet should show the edited text first and the instruction below. Assign the NPC again and check that only the permanent text returns. Repeat with a generic NPC and switch tiers before confirming.
+
 #### 🟡 Assigning an NPC puts their sheet in front of the player
 
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-95 (Play as NPC).

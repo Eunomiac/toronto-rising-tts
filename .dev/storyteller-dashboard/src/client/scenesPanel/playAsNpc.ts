@@ -1,4 +1,4 @@
-import type { NpcTier } from "../../shared/npcStats";
+import type { NpcTier, NpcStats } from "../../shared/npcStats";
 import type { ScenesCommand } from "./commands";
 
 export type PlayAsNpcAsk = {
@@ -9,7 +9,9 @@ export type PlayAsNpcAsk = {
   readonly isGeneric: boolean;
   /** Tiers that have a stat block for this generic figure (empty → name-only generic). */
   readonly availableTiers: readonly NpcTier[];
-  readonly seedRoleplayNotes: string;
+  readonly statsKey: string;
+  readonly stats: NpcStats;
+  readonly keptId?: string;
   readonly seedDisplayName?: string;
   readonly seedTier?: NpcTier;
 };
@@ -17,7 +19,7 @@ export type PlayAsNpcAsk = {
 export type PlayAsNpcConfirm = {
   readonly color: string;
   readonly npcKey: string;
-  readonly roleplayNotes: string;
+  readonly roleplayNotesTemp: string;
   readonly displayName?: string;
   readonly tier?: NpcTier;
 };
@@ -25,12 +27,15 @@ export type PlayAsNpcConfirm = {
 export type PlayAsSheetRequest = {
   readonly color: string;
   readonly key: string;
-  readonly roleplayNotes?: string;
+  readonly roleplayNotesTemp?: string;
+  readonly tier?: NpcTier;
+  readonly keptId?: string;
 };
 
 /** Seats in a scene body that are already portraying an NPC. */
 export const playAsSheetRequests = (
-  sessionScene: Readonly<Record<string, unknown>> | undefined
+  sessionScene: Readonly<Record<string, unknown>> | undefined,
+  generics: readonly { characterKey: string; tier?: NpcTier; keptId?: string }[] = []
 ): PlayAsSheetRequest[] => {
   const slots = sessionScene?.seatSlots;
   if (slots == null || typeof slots !== "object") {
@@ -41,12 +46,16 @@ export const playAsSheetRequests = (
     if (value == null || typeof value !== "object") {
       continue;
     }
-    const row = value as { isPlayingNPC?: boolean; npcCharacterKey?: string; playAsRoleplayNotes?: string };
+    const row = value as { isPlayingNPC?: boolean; npcCharacterKey?: string; playAsRoleplayNotesTemp?: string; playAsRoleplayNotes?: string };
     if (row.isPlayingNPC === true && typeof row.npcCharacterKey === "string" && row.npcCharacterKey !== "") {
+      const generic = generics.find((entry) => entry.characterKey === row.npcCharacterKey);
+      const temp = row.playAsRoleplayNotesTemp ?? row.playAsRoleplayNotes;
       requests.push({
         color,
         key: row.npcCharacterKey,
-        ...(typeof row.playAsRoleplayNotes === "string" ? { roleplayNotes: row.playAsRoleplayNotes } : {}),
+        ...(typeof temp === "string" ? { roleplayNotesTemp: temp } : {}),
+        ...(generic?.tier ? { tier: generic.tier } : {}),
+        ...(generic?.keptId ? { keptId: generic.keptId } : {}),
       });
     }
   }
@@ -55,7 +64,7 @@ export const playAsSheetRequests = (
 
 /** Ask the dashboard server to run the fill engine for these NPCs. Keyed by character key. */
 export const fetchPlayAsSheets = async (
-  requests: readonly { readonly key: string; readonly roleplayNotes?: string }[]
+  requests: readonly PlayAsSheetRequest[]
 ): Promise<Record<string, Record<string, unknown>>> => {
   if (requests.length === 0) {
     return {};
@@ -63,12 +72,7 @@ export const fetchPlayAsSheets = async (
   const response = await fetch("/api/pc-as-npc/sheets", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      requests: requests.map((request) => ({
-        key: request.key,
-        ...(request.roleplayNotes !== undefined ? { roleplayNotes: request.roleplayNotes } : {}),
-      })),
-    }),
+    body: JSON.stringify({ requests }),
   });
   if (!response.ok) {
     let detail = "";
@@ -94,7 +98,8 @@ export const playAsNpcCommand = (
   op: "playAsNpc",
   color: confirm.color,
   npcCharacterKey: confirm.npcKey,
-  roleplayNotes: confirm.roleplayNotes,
+  // The live Lua seat field keeps its existing wire name. The filled sheet has both notes.
+  roleplayNotes: confirm.roleplayNotesTemp,
   ...(confirm.displayName !== undefined && confirm.displayName.trim() !== ""
     ? { displayName: confirm.displayName.trim() }
     : {}),

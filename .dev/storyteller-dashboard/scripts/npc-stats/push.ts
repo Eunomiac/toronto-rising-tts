@@ -2,22 +2,21 @@ import { createRequire } from "node:module";
 import { appendFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { clearPending, PENDING_FILE_NAME, readPending } from "../../src/server/npcStatsPending.ts";
-import { normalizeNpcStatsFile } from "../../src/shared/npcStats.ts";
-import { disciplinePowerLookup, sheetRecords, type SheetRecord } from "./sheet.ts";
-import { fetchCharactersRows } from "./sheetFetch.ts";
+import { NPC_TIERS, normalizeNpcStatsFile } from "../../src/shared/npcStats.ts";
+import { disciplinePowerLookup, type SheetRecord } from "./sheet.ts";
 import { planRowWrite } from "./sheetWrite.ts";
-import { writeSheet, type SheetWriteRow } from "./sheetWriter.ts";
+import { pingSheet, writeSheet, type SheetWriteRow } from "./sheetWriter.ts";
 
 /**
- * npm run npc-stats:push — writes named NPC stat edits made in the dashboard (data/npc-stats-pending.json) to the
- * Toronto Rising sheet's CHARACTERS tab, then clears them. Runs at build time, before `npc-stats:import`; it never
+ * npm run npc-stats:push — merges named and generic NPC stat edits made in the dashboard (data/npc-stats-pending.json) to the
+ * Toronto Rising sheet's CHARACTERS and STAT PROFILES tabs, then clears them. Runs at build time, before `npc-stats:import`; it never
  * runs during play. With no pending edits it does nothing (no network). `--dry-run` shows the changes without
  * writing. Every written cell (with its old value) is appended to data/npc-stats-sheet-log.jsonl. An edit it cannot
  * write stays pending (the import keeps the dashboard's version) and fails the command.
  */
 
 const dashboardDir = path.resolve(import.meta.dirname, "..", "..");
-const dataDir = path.join(dashboardDir, "data");
+const dataDir = process.env.TR_DASHBOARD_DATA_DIR || path.join(dashboardDir, "data");
 const pendingPath = path.join(dataDir, PENDING_FILE_NAME);
 const logPath = path.join(dataDir, "npc-stats-sheet-log.jsonl");
 const dryRun = process.argv.includes("--dry-run");
@@ -38,41 +37,36 @@ const { loadSnapshot, dataOf } = createRequire(import.meta.url)("../../../script
   loadSnapshot: () => Promise<unknown>;
   dataOf: (snapshot: unknown, name: string) => SheetRecord[];
 };
-const disciplines = disciplinePowerLookup(dataOf(await loadSnapshot(), "DISCIPLINES"));
+const snapshot = await loadSnapshot();
+const disciplines = disciplinePowerLookup(dataOf(snapshot, "DISCIPLINES"));
 const stats = normalizeNpcStatsFile(JSON.parse(await readFile(path.join(dataDir, "npc-stats.json"), "utf8")));
-const rows = new Map<string, Readonly<Record<string, string>>>();
-for (const row of sheetRecords(await fetchCharactersRows(), "CHARACTERS")) {
-  const key = (row["API Key"] ?? "").trim();
-  if (key !== "") {
-    if (rows.has(key)) throw new Error(`Duplicate authoring key ${key}`);
-    rows.set(key, row);
-  }
-}
-
-const done: Record<string, string> = {};
+const named = dataOf(snapshot, "CHARACTERS_NAMED");
+const generics = dataOf(snapshot, "CHARACTERS_GENERIC");
 const writes: SheetWriteRow[] = [];
-const notes: string[] = [];
 const problems: string[] = [];
 for (const key of keys) {
-  const block = stats[key]?.named;
-  const row = rows.get(key);
-  if (!block || !row) {
-    problems.push(`${key}: pending edit requires a current named stats block and CHARACTERS row`);
-    continue;
-  }
-  const plan = planRowWrite(key, block, row, disciplines);
-  if (plan.problems.length > 0) {
-    problems.push(...plan.problems.map((problem) => `${key}: ${problem}`));
-    continue;
-  }
-  if (plan.notesDiffer) {
-    notes.push(`${key}: Notes edits are not written to the Sheet (Notes come from its custom-power and Special Abilities columns); the next import replaces them.`);
-  }
-  if (Object.keys(plan.cells).length === 0) {
-    done[key] = pending[key]!;
-  } else {
-    writes.push({ key, cells: plan.cells });
-    done[key] = pending[key]!;
+  const pendingEdit = pending[key]!;
+  const base = typeof pendingEdit === "string" ? undefined : pendingEdit.base;
+  const generic = key.startsWith("generic:");
+  const apiKey = generic ? key.slice("generic:".length) : key;
+  const slots = generic ? NPC_TIERS : ["named"] as const;
+  for (const slot of slots) {
+    const block = stats[key]?.[slot];
+    const before = base?.[slot];
+    if (!block && !before) continue;
+    const row = generic
+      ? generics.find(r => r["API Key"] === apiKey && r.Tier?.toLowerCase() === slot)
+      : named.find(r => r["API Key"] === apiKey);
+    const label = key + "/" + slot;
+    if (!block || !row || row["Is PC"] === "TRUE") {
+      problems.push(label + ": cannot merge missing or protected row. Dashboard = " + JSON.stringify(block ?? null) + " | Sheet = " + JSON.stringify(row ?? null));
+      continue;
+    }
+    const plan = planRowWrite(label, block, row, generic ? undefined : disciplines, before ?? null, !generic);
+    problems.push(...plan.problems.map(problem => label + ": " + problem));
+    if (Object.keys(plan.cells).length) {
+      writes.push({ key: apiKey, ...(generic ? { tier: slot } : {}), cells: plan.cells, expected: plan.expected });
+    }
   }
 }
 
@@ -83,7 +77,11 @@ if (problems.length > 0) {
 }
 
 if (writes.length > 0) {
+  if ((await pingSheet()).version !== 2) {
+    throw new Error("NPC edits remain pending. Deploy scripts/npc-stats/apps-script/Code.gs as a new version of the existing web app before syncing.");
+  }
   const reply = await writeSheet(writes, dryRun);
+  if (!reply.ok || reply.dryRun !== dryRun || !Array.isArray(reply.changes)) throw new Error("NPC writer did not confirm the merge.");
   for (const change of reply.changes) {
     console.log(`  ${change.key} · ${change.column}: ${short(change.before)}  →  ${short(change.after)}`);
   }
@@ -93,17 +91,11 @@ if (writes.length > 0) {
     if (lines.length > 0) {
       await appendFile(logPath, `${lines.join("\n")}\n`, "utf8");
     }
-    for (const write of writes) {
-      done[write.key] = pending[write.key]!;
-    }
   }
 }
 if (!dryRun) {
-  await clearPending(pendingPath, done);
+  await clearPending(pendingPath, pending);
 }
 
 const verb = dryRun ? "would write" : "wrote";
 console.log(`npc-stats:push: ${verb} ${writes.length} NPC(s) to the sheet${dryRun ? " (dry run: nothing written)" : ""}.`);
-for (const note of notes) {
-  console.log(`npc-stats:push: ${note}`);
-}

@@ -187,6 +187,9 @@ try {
   const roster = JSON.parse(
     fs.readFileSync(new URL("../data/npc-roster.json", import.meta.url)),
   ).layout;
+  await page.route("**/api/tts-bridge-status", (route) => route.fulfill({ json: { usable: true, message: "Browser fixture" } }));
+  await page.route("**/api/tts-snapshots*", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/tts-snapshots/**", (route) => route.fulfill({ json: {} }));
   await page.route("**/api/roll-chronicle", (route) => route.fulfill({ json: { entries: [], permanent: {} } }));
   await page.route("**/api/tts/events", (route) => route.fulfill({ contentType: "text/event-stream", body: ": browser fixture\n\n" }));
   let deckFile = { deck: [], previews: [], notes: {}, roster, seeded: true };
@@ -349,6 +352,21 @@ try {
   const playToken = openRoster.first();
   const playKey = await playToken.getAttribute("data-tr-dnd-roster");
   assert(playKey, "the preview roster has no NPC to assign");
+  await playToken.click({ button: "right" });
+  await page.getByRole("button", { name: "Stats", exact: true }).click();
+  const permanent = page.getByRole("textbox", { name: "Roleplay Notes", exact: true });
+  await permanent.click();
+  await page.keyboard.press("Control+b");
+  await page.keyboard.type("Speak softly.");
+  await page.keyboard.press("Control+b");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Pause.");
+  const statsSaved = page.waitForResponse(response => response.url().endsWith("/api/npc-stats") && response.request().method() === "PUT");
+  await page.keyboard.press("Escape");
+  await statsSaved;
+  await page.locator(".npc-stats").waitFor({ state: "detached" });
+  await page.locator(".lab-scrim").filter({ has: page.locator(".lab-npc-config") }).click({ position: { x: 4, y: 4 } });
+  assert.match(statsFile[playKey].named.roleplayNotes, /<strong>Speak softly.<\/strong>/);
   const playAsSaved = page.waitForResponse((response) => {
     if (!response.url().endsWith("/api/scene-deck") || response.request().method() !== "PUT") return false;
     const row = (response.request().postDataJSON().previews ?? []).find((entry) => entry.title === `${preloadScene.title} copy`);
@@ -356,8 +374,19 @@ try {
     return slot?.isPlayingNPC === true && slot?.npcCharacterKey === playKey;
   });
   await playToken.dragTo(previewSeat);
+  await permanent.waitFor();
+  assert.match(await permanent.innerText(), /Pause/);
+  const temporary = page.getByRole("textbox", { name: "Temporary Roleplay Notes" });
+  assert.equal(await temporary.inputValue(), "");
+  await permanent.fill("Speak slowly.");
+  await temporary.fill("Tonight only.");
   await page.getByRole("dialog", { name: "Assign Play as NPC" }).getByRole("button", { name: "Confirm", exact: true }).click();
-  await playAsSaved;
+  const savedAssignment = (await playAsSaved).request().postDataJSON().previews.find((row) => row.key === copy.key);
+  assert.equal(savedAssignment.sessionScene.seatSlots.Pink.playAsRoleplayNotesTemp, "Tonight only.");
+  assert.match(statsFile[playKey].named.roleplayNotes, /Speak slowly\./);
+  assert(!statsFile[playKey].named.roleplayNotes.includes("Tonight"));
+  assert.deepEqual(errors, []);
+  console.log("PASS rich Roleplay Notes shared across Stats and assignment, with separate temporary notes");
   assert.equal(commands.length, luaBeforePlayAs, "assigning in a preview must not talk to Tabletop Simulator");
   console.log("PASS preview Play as NPC is stored on the draft and does not reach the table");
   await page.locator(".lab-gpreview").getByRole("button", { name: preloadScene.title, exact: true }).click();
@@ -375,15 +404,15 @@ try {
 
   await page.locator('.lab-conditions-head').first().click();
   const conditionModal = page.locator('.lab-conditions-modal');
-  for (const id of ['WPRerollLimit2', 'WPRerollLimit1', 'WPRefreshLow', 'WPRefresh1', 'BestialNullBasicSuccess', 'BestialNullCrit', 'NoMessyReroll', 'ExpensiveMessyReroll', 'NoDisciplineBonus']) {
-    const condition = catalogs.conditions.find((row) => row.id === id);
+  for (const id of ['WPRerollLimit:2', 'WPRerollLimit:1', 'WPRefresh:low', 'WPRefresh:1', 'BestialNullBasicSuccess', 'BestialNullCrit', 'NoMessyReroll', 'ExpensiveMessyReroll', 'NoDisciplineBonus']) {
+    const condition = catalogs.mechanics.find((row) => row.id === id);
     assert(condition, `missing condition ${id}`);
     await conditionModal.getByRole('button', { name: condition.displayName, exact: true }).waitFor();
   }
   await conditionModal.getByRole('button', { name: 'Willpower Reroll Limit: 1', exact: true }).click();
   await conditionModal.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.waitForTimeout(150);
-  assert(commands.some((script) => script.includes('WPRerollLimit1') && script.includes('conditions')));
+  assert(commands.some((script) => script.includes('WPRerollLimit:1') && script.includes('mechanics')));
   console.log('PASS nine Complications conditions are available and selecting one sends its exact id');
 
   if (!process.argv.includes("--complications-only")) {
@@ -552,11 +581,16 @@ try {
   const categoryHead = page.locator("[data-tr-roster-category]").filter({ hasText: "Pin Filing" });
   await categoryHead.waitFor();
   const filingGroup = page.locator('.lab-group[draggable="true"]').first();
-  const filingLabel = (await filingGroup.locator(".lab-group-label").textContent()).trim();
+  // The roster scrolls during drag. Check the label of the group Chromium actually picked up.
+  await page.evaluate(() => document.addEventListener("dragstart", event => {
+    window.draggedLabel = event.target.closest(".lab-group")?.querySelector(".lab-group-label")?.textContent.trim();
+  }, { capture: true, once: true }));
   const filingSave = page.waitForRequest((request) => request.url().endsWith("/api/scene-deck") && request.method() === "PUT");
-  await filingGroup.dragTo(categoryHead);
+  await filingGroup.locator(".lab-group-label").dragTo(categoryHead);
   const filingBody = (await filingSave).postDataJSON();
   const filedSection = page.locator(".lab-cat").filter({ has: page.locator(".lab-cat-name", { hasText: "Pin Filing" }) });
+  const filingLabel = await page.evaluate(() => window.draggedLabel);
+  assert(filingLabel, "no roster group drag started");
   await filedSection.locator(".lab-group-label", { hasText: filingLabel }).waitFor();
   assert(Object.values(filingBody.roster.assigned).length > 0, "filing a group did not write a category assignment");
   console.log(`PASS dragging ${filingLabel} onto a Catalog category files that group there`);
@@ -593,7 +627,9 @@ try {
   const rosterMetrics = await openGroup.evaluate((node) => {
     const tokens = [...node.querySelectorAll(".lab-group-token")];
     while (node.querySelectorAll(".lab-group-token").length < 9) {
-      node.querySelector(".lab-group-tokens").append(tokens[node.querySelectorAll(".lab-group-token").length % tokens.length].cloneNode(true));
+      const clone = tokens[node.querySelectorAll(".lab-group-token").length % tokens.length].cloneNode(true);
+      clone.dataset.smokeClone = "true";
+      node.querySelector(".lab-group-tokens").append(clone);
     }
     const container = node.querySelector(".lab-group-tokens");
     const rendered = [...container.querySelectorAll(".lab-group-token")];
@@ -623,6 +659,7 @@ try {
   assert.notEqual(mutedStyle.filter, "none", "closed roster groups were not visually subdued");
   assert.notEqual(rosterMetrics.openBackground, mutedStyle.background, "open roster group did not gain foreground contrast");
   await page.screenshot({ path: path.join(output, "dnd-roster-open.png") });
+  await openGroup.locator("[data-smoke-clone]").evaluateAll(clones => clones.forEach(el => el.remove()));
   await openGroup.locator(".lab-group-label").click();
   console.log("PASS open roster group wraps compactly and subdues the closed groups");
 
@@ -631,29 +668,20 @@ try {
     .filter({ has: page.locator(".lab-group-cluster") })
     .first();
   await group.waitFor();
-  const keys = await group.locator(".headshot img").evaluateAll((imgs) =>
-    imgs.map((i) =>
-      decodeURIComponent(
-        i
-          .getAttribute("src")
-          .split("/")
-          .at(-1)
-          .replace(/\.webp$/, ""),
-      ),
-    ),
-  );
+  await group.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await page.evaluate(() => document.addEventListener("dragstart", event => {
+    const tokens = event.target.closest(".lab-group").querySelectorAll(".headshot > img");
+    window.draggedKeys = Array.from(tokens, img => decodeURIComponent(img.src.split("/").at(-1).replace(/\.webp$/, "")));
+  }, { capture: true, once: true }));
+  await start(group.locator(".lab-group-label"));
+  const keys = await page.evaluate(() => window.draggedKeys);
   assert(keys.length > 1, "test group must have several members");
-  await start(group);
   assert.equal(
     await page.locator("[data-tr-dnd-bin]").count(),
     0,
     "group opened character bins",
   );
-  assert(
-    (await page.locator(".tr-dnd-ghost-count").textContent()).includes(
-      String(keys.length),
-    ),
-  );
+  assert.equal(await page.locator(".tr-dnd-ghost-count").textContent(), keys.length + " characters");
   const layer = page.locator(".lab-stage-layer").first(),
     lb = await layer.boundingBox();
   await page.mouse.move(lb.x + lb.width * 0.3, lb.y + lb.height * 0.4, {
@@ -672,7 +700,7 @@ try {
     );
   console.log("PASS roster group → family, all members placed");
   const beforeInvalid = rollsBefore();
-  await start(group);
+  await start(group.locator(".lab-group-label"));
   await finish(rollCard);
   assert.equal(rollsBefore(), beforeInvalid);
   console.log("PASS roster group → roll rejected");
@@ -733,6 +761,11 @@ try {
 
   }
 
+  // Keep Complications inside the fixture and avoid touching the system clipboard.
+  await page.route("**/api/complications/create", route => route.fulfill({
+    json: { roomId: "fixture", stUrl: "/fixture/st", playerUrl: "/fixture/player" }
+  }));
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} } }));
   // Complications starts the exact displayed roll, including already-confirmed results.
   for (const [index, rollType] of ["launch", "goal", "standard", "willpowerRoll", "discipline"].entries()) {
     const target = world.rolls.pcs[0];
@@ -743,9 +776,12 @@ try {
     target.result = { text: "FAILURE -2", margin: -2 };
     target.canStartComplications = true;
     await page.reload({ waitUntil: "domcontentloaded" });
+    const creation = page.waitForRequest("**/api/complications/create");
     await page.getByRole("button", { name: "Play Deck of Complications", exact: true }).click();
-    await page.waitForTimeout(150);
-    assert(commands.some((c) => c.includes('"op":"complications"') && c.includes(`"rollId":"${target.rollId}"`) && c.includes('"color":"Pink"')));
+    const submitted = (await creation).postDataJSON().target;
+    assert.equal(submitted.color, "Pink");
+    assert.equal(submitted.rollType, rollType);
+    assert.equal(submitted.rollId, target.rollId);
   }
   world.rolls.pcs[0].canStartComplications = false;
   await page.reload({ waitUntil: "domcontentloaded" });

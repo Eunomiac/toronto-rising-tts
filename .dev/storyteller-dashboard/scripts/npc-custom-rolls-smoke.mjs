@@ -66,7 +66,7 @@ createRoot(document.getElementById('smoke-root')!).render(<Smoke/>);
     await page.getByRole("textbox", { name: `${name} difficulty rule`, exact: true }).fill("3-5");
     await expect(row).toHaveClass(/editing/);
     if (name === "Strike" && process.env.NPC_ROLLS_SCREENSHOT) await page.screenshot({ path: process.env.NPC_ROLLS_SCREENSHOT });
-    await page.locator(".npc-stats-notes").click();
+    await page.getByRole("textbox", { name: "Notes", exact: true }).click();
     await expect.poll(async () => (await top.boundingBox())?.height ?? 0).toBeLessThan(1);
   }
   await page.keyboard.press("Escape");

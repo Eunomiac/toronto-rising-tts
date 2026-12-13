@@ -412,6 +412,20 @@ $power-height: 20px;
   }
 }
 
+.npc-roleplay {
+  display: grid;
+  gap: 4px;
+  flex: none;
+
+  .npc-stats-notes, .ProseMirror {
+    min-height: 110px;
+  }
+
+  .ProseMirror {
+    column-count: 1;
+  }
+}
+
 // Tier and Memoriam-year badges: top-right, with additional badges extending left.
 .npc-token-badges {
   position: absolute;

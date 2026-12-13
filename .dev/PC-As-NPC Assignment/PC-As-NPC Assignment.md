@@ -43,7 +43,7 @@ A seated player can be assigned a **named** or **generic** NPC for a period of t
 
 **Generics:** reuse scene **generic membership** (`displayName` / `tier` / `keptId`) — same path as `genericAdd` / `GenericNpcs.importNamed`. Do not invent a parallel name/tier store on the seat.
 
-**Roleplay Notes:** chronicle column → `EXPORT_CHARACTERS_NAMED` / `EXPORT_CHARACTERS_GENERIC` → Dashboard catalogs. Assignment confirm seeds from that field; the ST may edit; the edited text is stored on the assignment (scene seat / Memoriam payload).
+**Roleplay Notes** come from `RP Notes` in both character exports. Stats and Play as NPC edit the same saved block. Generic notes follow the selected tier. On confirmation or scene playback the fill service places the current permanent text first, then a blank line and any temporary text. Only temporary notes go on the seat. Older `playAsRoleplayNotes` values are read as temporary.
 
 ## Assigning NPCs
 
@@ -51,7 +51,7 @@ A seated player can be assigned a **named** or **generic** NPC for a period of t
 
 When an NPC token is dragged from the roster or stage onto a seated PC, show a **confirmation** modal:
 
-- Multiline **Roleplay Notes** (seeded from export/catalog).
+- Rich-text **Roleplay Notes** above **Temporary Roleplay Notes**. Cancel discards the draft.
 - For **generics:** tier buttons (only tiers that have stats) + display name field.
 
 **Live table:** apply immediately — **no blindfold**. Mid-scene assign does not move map pins as a transition; stamp the PC's `lastActiveMapPin` to the **current** scene site/clock (“last seen here”), then while `isPlayingNPC` skip further pin stamps on scene/location apply.
@@ -151,4 +151,4 @@ Five seat-bound **double-wide** tiles `CSHEET_NPC_<COLOR>` live in the save:
 npm run test:pc-as-npc
 ```
 
-Covers fill engine fixtures, inject plan/apply, XML↔template id cross-check, selective-hide contract helpers, export `Roleplay Notes` header fixtures.
+Covers fill engine fixtures, inject plan/apply, XML↔template id cross-check, selective-hide contract helpers, export `RP Notes` header fixtures.

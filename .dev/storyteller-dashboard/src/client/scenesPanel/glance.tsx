@@ -211,7 +211,7 @@ export type PlayScene = (key: string, clock: SceneClock, edit?: SeatingEdit) => 
  * Then an ongoing scene goes straight back to its own time; a new scene (or a template's copy) opens the timing
  * menu. `modal` is whichever of the two is open, to render.
  */
-export const useSceneEntry = (): { enter: (key: string, at: Point, go: SceneGo) => void; modal: ReactElement | null } => {
+export const useSceneEntry = (): { preload: (key: string) => void; enter: (key: string, at: Point, go: SceneGo) => void; modal: ReactElement | null } => {
   const { clock, scene, seats } = useWorldState();
   const send = useScenesCommand();
   const [seating, setSeating] = useState<SeatingAsk | null>(null);

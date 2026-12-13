@@ -26,7 +26,7 @@ const { loadSnapshot, dataOf, namedRows } = require("../../../scripts/lib/sheet_
   dataOf: (snapshot: unknown, name: string) => Record<string, string>[];
   namedRows: (snapshot: unknown) => Record<string, string>[];
 };
-const hasStats = (row: SheetRecord): boolean => ["Difficulty", "Health", "Willpower", "Phy", "Soc", "Men", "Pow", "Exceptional Pools", "Attacks", "Powers"].some(header => !blank(row[header]));
+const hasStats = (row: SheetRecord): boolean => ["Difficulty", "Health", "Willpower", "Phy", "Soc", "Men", "Pow", "Exceptional Pools", "Attacks", "Powers", "RP Notes"].some(header => !blank(row[header]));
 const collectImports = async (): Promise<{ imported: Imported; skipped: string[]; errors: string[] }> => {
   const snapshot = await loadSnapshot();
   const disciplines = disciplinePowerLookup(dataOf(snapshot, "DISCIPLINES"));
@@ -82,8 +82,8 @@ const main = async (): Promise<void> => {
     const merged = (current[key]?.kept ? { kept: current[key].kept } : {}) as Partial<Record<NpcStatSlot, NpcStatBlock>> & { kept?: KeptNpc };
     for (const [slot, block] of Object.entries(slots) as [NpcStatSlot, NpcStatBlock][]) {
       const before = current[key]?.[slot];
-      if (!before) added++; else if (!isDeepStrictEqual(before, block)) changed++;
       merged[slot] = block;
+      if (!before) added++; else if (!isDeepStrictEqual(before, merged[slot])) changed++;
     }
     for (const slot of ["named", "weak", "average", "gifted", "deadly", "superhuman"] as const) {
       if (current[key]?.[slot] && !slots[slot]) changed++;

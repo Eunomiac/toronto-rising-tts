@@ -15,10 +15,39 @@ describe("Sheet write-back", () => {
     const block = parseStatRecord(row, "detective", true);
     const edited = { ...block, difficultyStrong: 4, exceptional: block.exceptional.map((pool) => ({ ...pool, dice: 8 })),
       advantages: [...(block.advantages ?? []), { id: "extra", name: "Contacts 3" }] };
-    const plan = planRowWrite("detective", edited, row);
+    const plan = planRowWrite("detective", edited, row, undefined, block);
     expect(plan.problems).toEqual([]);
     expect(plan.cells).toMatchObject({ Difficulty: "4/2", Advantages: "Resources 2|Contacts 3" });
     expect(plan.cells["Exceptional Pools"]).toBeUndefined();
+  });
+
+  it("merges unrelated Sheet edits without rewriting fields or changing notation", () => {
+    const base = parseStatRecord(row, "detective", true);
+    const edited = { ...base, health: 6, roleplayNotes: "<p>Ask <em>why</em>.</p>" };
+    const plan = planRowWrite("detective", edited, { ...row, Willpower: "7", "RP Notes": "" }, undefined, base);
+    expect(plan.problems).toEqual([]);
+    expect(plan.cells).toEqual({ Health: 6, "RP Notes": edited.roleplayNotes });
+    expect(plan.expected).toEqual({ Health: "5", "RP Notes": "" });
+  });
+
+  it("retains both sides of a conflict, and accepts matching concurrent edits", () => {
+    const base = parseStatRecord(row, "detective", true);
+    const edited = { ...base, health: 7, mental: 6 };
+    const conflict = planRowWrite("detective", edited, { ...row, Health: "8" }, undefined, base);
+    expect(conflict.cells).toEqual({});
+    expect(conflict.problems[0]).toContain('Health conflict. Dashboard = 7 | Sheet = "8"');
+    expect(planRowWrite("detective", edited, { ...row, Health: "7" }, undefined, base).cells).toEqual({ Men: 6 });
+    expect(planRowWrite("detective", edited, row, undefined, null).problems.length).toBeGreaterThan(0);
+  });
+
+  it("round trips multiline notes and explicit clears on a generic profile", () => {
+    const profile = { ...row, "RP Notes": "Quiet\nObservant" };
+    const base = parseStatRecord(profile, "extra", false);
+    expect(base.roleplayNotes).toBe("<p>Quiet</p><p>Observant</p>");
+    const { roleplayNotes, ...cleared } = base;
+    const plan = planRowWrite("extra", cleared, profile, undefined, base, false);
+    expect(plan.problems).toEqual([]);
+    expect(plan.cells).toEqual({ "RP Notes": "" });
   });
 
   it("uses only headers permitted by the Apps Script", () => {

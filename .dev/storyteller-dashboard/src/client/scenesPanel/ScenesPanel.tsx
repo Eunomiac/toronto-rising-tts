@@ -39,7 +39,6 @@ import { NpcTrackerPopup } from "./npcTrackers";
 import { PlayAsNpcModal } from "./playAsNpcModal";
 import { applyToDraft, draftGenerics, draftSeatRows, ensureDraftPcSlot } from "./library";
 import { fetchPlayAsSheets, playAsNpcCommand, type PlayAsNpcAsk } from "./playAsNpc";
-import { statBlockFor } from "../../shared/npcStats";
 import { getDndSession } from "./dnd/session";
 import { activeCanvas } from "./sketch";
 import { DndChrome } from "./dnd/DndChrome";
@@ -641,6 +640,10 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
     },
     openNpcTracker: (key) => { if (seats) setDndTracker({ key, name: characterName(key), ...dropPoint() }); else setDndNotice("Connect to Tabletop Simulator to read this NPC's trackers."); },
     openPlayAsNpc: (color, npcKey) => {
+      if (!npcStats) {
+        setDndNotice("NPC stats are unavailable. Wait for them to load before assigning this NPC.");
+        return;
+      }
       const draftKey = library.previewKey;
       setPlayAsDraftKey(draftKey);
       const draft = draftKey ? library.previews.find((row) => row.key === draftKey) : undefined;
@@ -648,17 +651,10 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
       const pc = seatRows.find((row) => row.kind === "pc" && row.seat === color);
       const draftGeneric = draft ? draftGenerics(draft).find((row) => row.characterKey === npcKey) : undefined;
       const generic = draftGeneric ?? seats?.generics.find((row) => row.characterKey === npcKey);
-      const isGeneric = generic !== undefined || memoriamCatalog.find((npc) => npc.key === npcKey)?.isGeneric === true;
-      const statsKey = isGeneric ? genericStatsKey(npcKey) : npcKey;
-      const availableTiers = configuredTiers(npcStats?.[statsKey]);
-      const block = npcStats
-        ? statBlockFor(npcStats, {
-            characterKey: npcKey,
-            generic: isGeneric,
-            tier: generic?.tier ?? availableTiers[0],
-            keptId: generic?.keptId,
-          })
-        : undefined;
+      const isGeneric = generic !== undefined || npcStats[genericStatsKey(npcKey)] !== undefined || memoriamCatalog.find((npc) => npc.key === npcKey)?.isGeneric === true;
+      const statsKey = generic?.keptId ? keptStatsKey(generic.keptId) : isGeneric ? genericStatsKey(npcKey) : npcKey;
+      const stats = npcStats[statsKey] ?? {};
+      const availableTiers = configuredTiers(stats);
       setPlayAsAsk({
         color,
         pcName: characterName(pc?.charKey ?? color),
@@ -666,7 +662,8 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
         npcLabel: characterName(npcKey),
         isGeneric,
         availableTiers,
-        seedRoleplayNotes: block?.roleplayNotes ?? "",
+        statsKey, stats,
+        ...(generic?.keptId ? { keptId: generic.keptId } : {}),
         seedDisplayName: generic?.name ?? characterName(npcKey),
         seedTier: generic?.tier,
       });
@@ -727,7 +724,10 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
                   try {
                     const sheets = await fetchPlayAsSheets([{
                       key: confirm.npcKey,
-                      roleplayNotes: confirm.roleplayNotes,
+                      color: confirm.color,
+                      roleplayNotesTemp: confirm.roleplayNotesTemp,
+                      ...(confirm.tier ? { tier: confirm.tier } : {}),
+                      ...(playAsAsk.keptId ? { keptId: playAsAsk.keptId } : {}),
                     }]);
                     elements = sheets[confirm.npcKey];
                   } catch (error) {
