@@ -1,30 +1,109 @@
+<!-- All seats. core/hunt_broadcast.ttslua fills the entire snapshot before showing this panel. -->
+<Defaults>
+  <Panel class="player_overlay_hunting_broadcast" active="false" width="1000" height="800"
+    rectAlignment="MiddleCenter" raycastTarget="false" showAnimation="FadeIn" hideAnimation="FadeOut" animationDuration="0.6" />
+  <!-- Bar widths and centered marker offsets use this 680-unit content width. -->
+  <VerticalLayout class="player_overlay_hunting_broadcast_container" width="680" height="600"
+    rectAlignment="MiddleCenter" offsetXY="100 0" childAlignment="MiddleCenter" spacing="10"
+    childForceExpandWidth="true" childForceExpandHeight="false" raycastTarget="false" />
+  <Image class="hunting_broadcast_image" ignoreLayout="true" rectAlignment="MiddleCenter" preserveAspect="true" raycastTarget="false" />
+  <Image class="player_overlay_hunting_broadcast_bg" width="1200" height="700" preserveAspect="false" />
+  <Image class="hunting_broadcast_image_figure" width="420" height="900" offsetXY="-390 0" />
+  <Image class="hunting_broadcast_image_border" width="680" height="90" />
+  <Image class="hunting_broadcast_image_border_top" offsetXY="0 260" />
+  <Image class="hunting_broadcast_image_border_bottom" offsetXY="0 -260" />
+
+  <Text class="hunt_text" fontStyle="Bold" alignment="MiddleCenter" color="#FFFFFF" raycastTarget="false"
+    outline="#000000" outlineSize="1 1" resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="32" />
+  <Text class="hunt_intro" preferredHeight="42" color="#ffe59d" />
+  <Text class="hunt_outcome" preferredHeight="58" resizeTextMaxSize="46" />
+  <Text class="hunt_basic" color="#c8c8c8" />
+  <Text class="hunt_critical" color="#ffffff" outline="#ffdd00" outlineSize="2 2" />
+  <Text class="hunt_messy" color="#ffffff" outline="#ff0000" outlineSize="3 3" />
+  <Text class="hunt_location" preferredHeight="42" resizeTextMaxSize="28" color="#ffe59d" />
+  <HorizontalLayout class="hunt_modifiers" preferredHeight="32" childAlignment="MiddleCenter" childForceExpandWidth="false" raycastTarget="false" />
+  <Text class="hunt_modifier" fontSize="22" resizeTextMaxSize="22" />
+  <Text class="hunt_positive" color="#ffe59d" />
+  <Text class="hunt_negative" color="#ff4949" />
+
+  <!-- Dynamic preferred widths follow the original odds, before the Dashboard enlarges the winners. -->
+  <HorizontalLayout class="hunt_bar" preferredHeight="40" childForceExpandWidth="false" childForceExpandHeight="true"
+    spacing="0" raycastTarget="false" outline="#000000" outlineSize="1 1" />
+  <Panel class="hunt_segment" preferredWidth="0" flexibleWidth="0" raycastTarget="false" />
+  <Panel class="hunt_light" color="#b22a35" />
+  <Panel class="hunt_dark" color="#5a1219" />
+  <Panel class="hunt_none" color="#24242b" />
+  <Panel class="hunt_fleeting" color="#4e1a20" />
+  <Panel class="hunt_intense" color="#8c2430" />
+  <Panel class="hunt_acute" color="#d8303e" />
+  <Text class="hunt_segment_label" width="100%" height="100%" resizeTextMaxSize="18" resizeTextMinSize="10" />
+  <Panel class="hunt_indicator" active="false" ignoreLayout="true" rectAlignment="MiddleCenter"
+    width="4" height="48" color="#FFFFFF" outline="#000000" outlineSize="1 1" raycastTarget="false"
+    showAnimation="SlideIn_Left" animationDuration="1" />
+  <Panel class="hunt_indicator_delayed" showAnimationDelay="0.4" />
+  <Text class="hunt_intensity" preferredHeight="44" resizeTextMaxSize="32" color="#ffe59d" />
+  <Text class="hunt_temperament" preferredHeight="62" resizeTextMaxSize="48" />
+</Defaults>
+
 <Panel id="player_overlay_hunting_broadcast" class="player_overlay_hunting_broadcast">
-
+  <Image id="db_player_overlay_hunting_broadcast_bg" class="hunting_broadcast_image player_overlay_hunting_broadcast_bg" image="resultsBG" />
+  <Image id="hunting_broadcast_content_figure" class="hunting_broadcast_image hunting_broadcast_image_figure" />
   <VerticalLayout id="db_player_overlay_hunting_broadcast_container" class="player_overlay_hunting_broadcast_container">
-    <Image id="db_player_overlay_hunting_broadcast_bg" class="player_overlay_hunting_broadcast_bg" image="resultsBG" />
-    <Image id="hunting_broadcast_content_figure" class="hunting_broadcast_image hunting_broadcast_image_figure" image="" />
+    <Image id="db_hunting_broadcast_image_border_top" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_top" image="resultsBorder" />
+    <Image id="db_hunting_broadcast_image_border_bottom" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_bottom" image="resultsBorderBottom" />
+    <Text id="hunt_intro" class="hunt_text hunt_intro" />
+    <Text id="hunt_outcome" class="hunt_text hunt_outcome hunt_basic" />
+    <Text id="hunt_location" class="hunt_text hunt_location" />
+    <HorizontalLayout id="db_hunt_modifiers" class="hunt_modifiers">
+      <Text id="hunt_modifier_1" class="hunt_text hunt_modifier" />
+      <Text id="hunt_modifier_2" class="hunt_text hunt_modifier" />
+      <Text id="hunt_modifier_3" class="hunt_text hunt_modifier" />
+      <!-- A district and a site can each supply both a plus and a minus. -->
+      <Text id="hunt_modifier_4" class="hunt_text hunt_modifier" />
+    </HorizontalLayout>
 
-    <Image id="db_hunting_broadcast_image_border_top" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_top" image="resultsBorder" offsetXY = "0 350" />
-    <Image id="db_hunting_broadcast_image_border_bottom" class="hunting_broadcast_image hunting_broadcast_image_border hunting_broadcast_image_border_bottom" image="resultsBorderBottom" offsetXY = "0 -200" />
+    <HorizontalLayout id="db_hunt_flavor_bar" class="hunt_bar">
+      <Panel id="hunt_flavor_1" class="hunt_segment hunt_light">
+        <Text id="hunt_flavor_1_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_2" class="hunt_segment hunt_dark">
+        <Text id="hunt_flavor_2_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_3" class="hunt_segment hunt_light">
+        <Text id="hunt_flavor_3_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_4" class="hunt_segment hunt_dark">
+        <Text id="hunt_flavor_4_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_5" class="hunt_segment hunt_light">
+        <Text id="hunt_flavor_5_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_6" class="hunt_segment hunt_dark">
+        <Text id="hunt_flavor_6_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_7" class="hunt_segment hunt_light">
+        <Text id="hunt_flavor_7_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_flavor_indicator" class="hunt_indicator" />
+    </HorizontalLayout>
 
-    <!-- Roll Result, styled and including margin as a signed integer-->
-    <!-- District / Site -->
-    <!-- Three Resonance Modifiers in a row, with negative modifiers colored red -->
-    <!-- Roll Results Bar: Flavor - A reproduction of the top flavor bar in the Storyteller Dashboard's hunting panel: a HorizontalLayout element with alternatingly-colored segments with widths corresponding to the chances of each flavor being found, accounting for margin and Win vs. Critical Win vs. Messy Critical -->
-    <!-- Roll Results Bar: Intensity - A reproduction of the bottom intensity bar in the Storyteller Dashboard's hunting panel: a HorizontalLayout element with segments of increasing brightness with widths corresponding to the chances of each intensity being found, accounting for margin and Win vs. Critical Win vs. Messy Critical -->
-    <!-- Both of the above bars should contain an ignoreLayout = "true" indicator element, which should be a narrow white panel that can be moved across the entire bar via offsetXY, both animated with SlideInLeft and one given a brief showAnimationDelay to stagger their appearances -->
-    <!-- Resonance Intensity Result -->
-    <!-- Resonance Temperament Result -->
-    <!-- Styles in general should align with those used in other broadcast panels -->
+    <HorizontalLayout id="db_hunt_intensity_bar" class="hunt_bar">
+      <Panel id="hunt_intensity_1" class="hunt_segment hunt_none">
+        <Text id="hunt_intensity_1_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_intensity_2" class="hunt_segment hunt_fleeting">
+        <Text id="hunt_intensity_2_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_intensity_3" class="hunt_segment hunt_intense">
+        <Text id="hunt_intensity_3_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_intensity_4" class="hunt_segment hunt_acute">
+        <Text id="hunt_intensity_4_label" class="hunt_text hunt_segment_label" />
+      </Panel>
+      <Panel id="hunt_intensity_indicator" class="hunt_indicator hunt_indicator_delayed" />
+    </HorizontalLayout>
 
-    <!-- When a hunting result is sent from the Storyteller Dashboard, elements should be dynamically set accordingly before UI.show() (not after UI.hide() as that will interrupt animations)
-      - Use `setClass()` (containing the full string of the `class` attribute, including other classes) and not setAttribute() to style text elements; setAttribute() should only be used on text elements to set their text attribute.
-      - The offsetXP attributes of both roll results bar indicators should be set so that it appears at the same position as it does in the Storyteller Dashboard's hunting panel, before the panel is shown. (This specific data might need to be added to the exported data from the Storyteller Dashboard's hunting panel.)
-
-    -->
-
-    <Text id="player_overlay_hunting_broadcast_title" class="player_overlay_hunting_broadcast_title" />
-    <Text id="player_overlay_hunting_broadcast_body" class="player_overlay_hunting_broadcast_body" />
+    <Text id="hunt_intensity" class="hunt_text hunt_intensity" />
+    <Text id="hunt_temperament" class="hunt_text hunt_temperament" />
   </VerticalLayout>
-
 </Panel>

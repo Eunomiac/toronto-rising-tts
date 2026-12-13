@@ -5,7 +5,7 @@
     Manages the three roll-related UI surfaces:
       1. ST Roll Dashboard  (rollDash_ST)          — Storyteller only; shows all active rolls
       2. Player Roll Panels (rollControl_<Color> PC; rollPanelST ST) — Per-player roll UI
-      3. Result Broadcast   (rollRes_panel)         — Shared; fullscreen roll result display
+      3. Result Broadcast   — Shared queue for rolls, NPC announcements and hunts
 
     This module is the ONLY place that calls UI.show/hide/setValue for roll elements.
     It is called by the RC.onRollStateChanged callback registered in global_script.
@@ -682,6 +682,8 @@ local BROADCAST_FIGURE_ID = "rollRes_screen_content_figure"
 local broadcastHideCleanupHandle
 local broadcastQueue = {}
 local broadcastBusy = false
+local Hunt = require("core.hunt_broadcast")
+local currentBroadcastPanel
 local broadcastHoldHandle
 local broadcastGapHandle
 
@@ -1875,9 +1877,28 @@ local function snapshotBroadcastPayload(color, result, label, historyEntryOverri
     }
 end
 
---- Fill and show rollRes_panel from a queued snapshot.
+local function hideBroadcastPanel()
+    if currentBroadcastPanel then
+        UI.hide(currentBroadcastPanel)
+        if currentBroadcastPanel == "rollRes_panel" then
+            scheduleBroadcastPanelCleanupAfterHide()
+        end
+        currentBroadcastPanel = nil
+    end
+end
+
+--- Fill the selected panel from a queued snapshot, or replace a pinned preview.
 -- @param payload table
 local function applyBroadcastPayload(payload)
+    local panel = payload.hunt and Hunt.panel or "rollRes_panel"
+    if currentBroadcastPanel ~= panel then
+        hideBroadcastPanel()
+    end
+    currentBroadcastPanel = panel
+    if payload.hunt then
+        Hunt.show(payload.hunt, payload.rollerName, payload.figure, formatSignedMargin(payload.hunt.margin))
+        return
+    end
     cancelBroadcastHideCleanup()
     resetBroadcastPanel()
 
@@ -1958,8 +1979,7 @@ pumpBroadcastQueue = function()
 
     broadcastHoldHandle = U.await(function()
         broadcastHoldHandle = nil
-        UI.hide("rollRes_panel")
-        scheduleBroadcastPanelCleanupAfterHide()
+        hideBroadcastPanel()
         broadcastGapHandle = U.await(function()
             broadcastGapHandle = nil
             broadcastBusy = false
@@ -1968,7 +1988,7 @@ pumpBroadcastQueue = function()
     end, payload.holdSeconds or C.ROLL_RESULT_BROADCAST_SECONDS)
 end
 
---- Pin rollRes_panel open from a snapshot. Does not queue or auto-hide.
+--- Pin a broadcast panel open from a snapshot. Does not queue or auto-hide.
 -- Drops any queued broadcasts. DEBUG.showBroadcast uses this for layout eye-checks.
 -- @param payload table  Same shape as enqueueBroadcast snapshots
 function RUI.previewBroadcast(payload)
@@ -2017,25 +2037,16 @@ function RUI.showResultBroadcastFromEntry(color, entry)
     RUI.showResultBroadcast(color, entry.result, entry.label, entry)
 end
 
-local HUNT_HEADLINE_CLASS = {
-    fleeting = "roll_text rollRes_resultDisplay rollRes_result_win",
-    intense = "roll_text rollRes_resultDisplay rollRes_result_criticalWin",
-    acute = "roll_text rollRes_resultDisplay rollRes_result_messyCritical",
-}
-
---- Broadcasts a hunt's resonance on the roll result panel (no dice; queued like roll results).
--- @param color string  hunting PC's seat
--- @param headline string  e.g. "INTENSE SANGUINE" or "NO RESONANCE"
--- @param intensity string  none | fleeting | intense | acute (headline styling)
-function RUI.showHuntBroadcast(color, headline, intensity)
-    U.Val("RUI.showHuntBroadcast()", { color = color, headline = headline },
-        U.Type(color) == "string" and U.Type(headline) == "string", "color and headline must be strings")
-    local payload = snapshotBroadcastPayload(color, nil, nil, {})
-    payload.heading = "Hunt"
-    payload.intro = payload.rollerName .. " feeds …"
-    payload.headline = headline
-    payload.headlineClass = HUNT_HEADLINE_CLASS[intensity]
-    enqueueBroadcast(payload)
+--- Capture the hunter now so a queued hunt never uses a later seat assignment.
+function RUI.showHuntBroadcast(hunt)
+    local color = hunt.color
+    local pid = S.getPlayerID(color)
+    local key = resolveRollFigureAssetKey(color, pid)
+    enqueueBroadcast({
+        hunt = U.clone(hunt, true),
+        rollerName = characterName(pid, color),
+        figure = key ~= "" and "rollFigure_" .. key or nil,
+    })
 end
 
 --- Announces an NPC's passive power on the roll result banner (no dice; queued like roll results).
@@ -2050,7 +2061,7 @@ function RUI.showNpcAnnouncement(label, npcCharacterKey, heading, line)
     payload.heading = heading
     payload.intro = line
     payload.headline = "ACTIVATED"
-    payload.headlineClass = HUNT_HEADLINE_CLASS.fleeting
+    payload.headlineClass = "roll_text rollRes_resultDisplay rollRes_result_win"
     enqueueBroadcast(payload)
 end
 
@@ -2060,8 +2071,7 @@ function RUI.hideResultBroadcast()
     clearBroadcastQueue()
     cancelBroadcastHoldAndGap()
     broadcastBusy = false
-    UI.hide("rollRes_panel")
-    scheduleBroadcastPanelCleanupAfterHide()
+    hideBroadcastPanel()
 end
 
 --- Restores the last result from a player's history to the broadcast panel.
