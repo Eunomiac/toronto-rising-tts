@@ -324,6 +324,10 @@ local function assignColor(color, npcKey, elements, index)
             interactable = true,
         }, function(obj)
             if obj ~= nil then
+                -- Drop PAGE_1 Blood Potency / decorative decals cloned onto this tile (object VM).
+                if type(obj.call) == "function" then
+                    obj.call("clearPlayAsNpcDecals")
+                end
                 schedulePaint(color, fill)
             else
                 print("[PcAsNpc] NPC sheet for " .. tostring(color) .. " stayed in storage.")

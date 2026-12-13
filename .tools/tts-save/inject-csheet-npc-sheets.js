@@ -160,6 +160,8 @@ function planInject(save, opts = {}) {
       LuaScriptState: "[]",
       XmlUI: NPC_XML,
       CustomUIAssets: [],
+      // PAGE_1 BP / decorative decals must not ride along onto the NPC face tile.
+      AttachedDecals: [],
       Interactable: false,
       InvisibleTo: [...PARKED_INVISIBLE_TO],
     };

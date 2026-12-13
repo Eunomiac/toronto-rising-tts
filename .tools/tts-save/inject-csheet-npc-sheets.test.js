@@ -35,6 +35,10 @@ function fakePage(page, color, guid, x, z = -20) {
     LuaScript: 'require("ui.ui_csheet")\n',
     XmlUI: `<Include src="ui/player/csheets/page${page}.xml" />`,
     CustomUIAssets: [{ Name: "keep_me", URL: "http://example" }],
+    AttachedDecals: [
+      { Name: "bloodSurge", Url: "http://example/bp.png" },
+      { Name: "plus2", Url: "http://example/plus.png" },
+    ],
   };
 }
 
@@ -82,6 +86,7 @@ test("planInject creates five double-wide parked NPC sheets", () => {
     assert.equal(clone.XmlUI, NPC_XML);
     assert.equal(clone.LuaScript, NPC_LUA);
     assert.deepEqual(clone.CustomUIAssets, []);
+    assert.deepEqual(clone.AttachedDecals, []);
     assert.equal(clone.Interactable, false);
     assert.ok(Array.isArray(clone.InvisibleTo) && clone.InvisibleTo.includes("Black"));
     assert.ok(clone.InvisibleTo.includes("Brown"));

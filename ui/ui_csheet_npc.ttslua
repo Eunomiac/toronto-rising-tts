@@ -1,3 +1,24 @@
 ---@diagnostic disable: undefined-global, lowercase-global
 -- Thin object stub for Play-as-NPC face sheets (TOR-95).
 -- No core.* / lib.constants — XmlUI is the Include on the tile; fill comes via Global.call later.
+-- Clones from PAGE_1 can still carry Blood Potency / decorative AttachedDecals in the save;
+-- clear them in this object VM (setDecals must not travel through Global.call).
+
+local function clearInheritedDecals()
+  if type(self.getDecals) ~= "function" or type(self.setDecals) ~= "function" then
+    error("[ui_csheet_npc] getDecals/setDecals missing on NPC sheet")
+  end
+  local decals = self.getDecals()
+  if type(decals) == "table" and #decals > 0 then
+    self.setDecals({})
+  end
+end
+
+function onLoad()
+  clearInheritedDecals()
+end
+
+--- Global asks after takeObject when onLoad already ran with PAGE_1 decals still attached.
+function clearPlayAsNpcDecals()
+  clearInheritedDecals()
+end
