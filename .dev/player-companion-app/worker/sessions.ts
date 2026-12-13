@@ -930,6 +930,8 @@ export type ProjectLaunchBroadcastPending = {
   settlement: "launched" | "collapsed";
   /** Ongoing but end date already before present day. */
   completedAlready: boolean;
+  /** Companion-side dismiss ack (fallback when TTS is offline). TTS `projectLaunchBroadcasts` wins when live. */
+  companionAcked: boolean;
   queue: NonNullable<SessionRecord["finalizedDeckQueue"]>["queue"];
 };
 
@@ -985,9 +987,10 @@ export function pendingLaunchBroadcastSessions(
   return list.flatMap((raw) => {
     const session = normalizeSession(raw);
     if (session.kind !== "project-launch") return [];
-    if (session.deckBroadcastAcked === true) return [];
     if (!hadLaunchRoll(session)) return [];
     if (!isLaunchSettled(session)) return [];
+    // Still return Companion-acked rows so a reloaded older TTS save (without the
+    // Broadcast record) can show the strip again; Dashboard filters using TTS gameState.
 
     const draft = session.draft;
     const stage = normalizeProjectStage(session.stage);
@@ -1047,6 +1050,7 @@ export function pendingLaunchBroadcastSessions(
       endDateLabel: formatProjectShortDate(endDate),
       settlement: collapsed ? "collapsed" : "launched",
       completedAlready,
+      companionAcked: session.deckBroadcastAcked === true,
       queue,
     }];
   });

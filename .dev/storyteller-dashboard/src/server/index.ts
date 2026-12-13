@@ -869,7 +869,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "sessionId is required." });
         return;
       }
-      const payloadJson = JSON.stringify({ dismiss: true });
+      const payloadJson = JSON.stringify({ dismiss: true, sessionId });
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;

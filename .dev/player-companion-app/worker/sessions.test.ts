@@ -721,7 +721,7 @@ describe("pending Launch broadcast", () => {
       roomId: "room-1",
     });
 
-    expect(pendingLaunchBroadcastSessions([{ ...launched, deckBroadcastAcked: true }])).toEqual([]);
+    expect(pendingLaunchBroadcastSessions([{ ...launched, deckBroadcastAcked: true }])[0]?.companionAcked).toBe(true);
     expect(pendingLaunchBroadcastSessions([{ ...launched, stage: "stake" }])).toEqual([]);
 
     const abandoned: SessionRecord = {

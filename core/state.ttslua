@@ -297,6 +297,11 @@ function S.GetDefaultGameState()
         },
         --- Fallback restore fields for `O.hideObject` / `O.restoreObject` (position?, lock?, interactable?, invisibleTo?).
         hiddenObjects = {},
+        --- Project Launch Broadcast records keyed by Companion session id (persists in the TTS JSON save).
+        --- `[sessionId] = { roomId, effectsApplied, dismissed }`. Dashboard strip trusts this over Companion ack when TTS is live.
+        projectLaunchBroadcasts = {},
+        --- Finished web-deck queue apply progress (`core.complications_queue_apply`), keyed by room id.
+        webComplicationResults = {},
         --- Objects packed into HIDDEN_STORAGE for the session-start save. `[guid] = { position, rotation, locked, interactable, wasHidden, releaseHidden }`.
         stagedObjects = {},
         seatLayout = {
@@ -836,6 +841,12 @@ function S.validateState()
     if not gameState.lights then gameState.lights = {} end
     if type(gameState.hiddenObjects) ~= "table" then
         gameState.hiddenObjects = {}
+    end
+    if type(gameState.projectLaunchBroadcasts) ~= "table" then
+        gameState.projectLaunchBroadcasts = {}
+    end
+    if type(gameState.webComplicationResults) ~= "table" then
+        gameState.webComplicationResults = {}
     end
     if type(gameState.stagedObjects) ~= "table" then
         gameState.stagedObjects = {}

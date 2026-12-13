@@ -5,6 +5,7 @@ local PLB = {}
 
 local PANEL_ID = "player_overlay_project_broadcast"
 local MAX_EFFECTS = 12
+local S = require("core.state")
 
 local OUTCOME_CLASS = {
     ["WIN"] = "win",
@@ -267,14 +268,55 @@ function PLB.show(payload)
         require("core.sync").player(color)
     end
 
+    local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
+    if sessionId and sessionId ~= "" then
+        -- Persist in the TTS JSON save so File→Load keeps Broadcast/effects completion with that save.
+        S.setStateVal({
+            roomId = roomId,
+            effectsApplied = true,
+            dismissed = false,
+        }, "projectLaunchBroadcasts", sessionId)
+    end
+
     UI.show(PANEL_ID)
     return nil
 end
 
 --- Hide and clear the overlay. Does not re-apply queue effects.
-function PLB.dismiss()
+--- @param sessionId string|nil Companion session id to mark dismissed in gameState
+function PLB.dismiss(sessionId)
     UI.hide(PANEL_ID)
     clearOverlay()
+    if type(sessionId) == "string" and sessionId ~= "" then
+        local prior = S.getStateVal("projectLaunchBroadcasts", sessionId)
+        if type(prior) ~= "table" then
+            prior = {}
+        end
+        S.setStateVal({
+            roomId = prior.roomId,
+            effectsApplied = prior.effectsApplied == true,
+            dismissed = true,
+        }, "projectLaunchBroadcasts", sessionId)
+    end
+end
+
+--- Snapshot of Broadcast completion records for the Dashboard (save-backed).
+function PLB.statusMap()
+    local raw = S.getStateVal("projectLaunchBroadcasts")
+    if type(raw) ~= "table" then
+        return {}
+    end
+    local out = {}
+    for sessionId, row in pairs(raw) do
+        if type(sessionId) == "string" and type(row) == "table" then
+            out[sessionId] = {
+                roomId = row.roomId,
+                effectsApplied = row.effectsApplied == true,
+                dismissed = row.dismissed == true,
+            }
+        end
+    end
+    return out
 end
 
 function PLB.applyFromParams(params)
@@ -282,8 +324,12 @@ function PLB.applyFromParams(params)
     if type(payload) ~= "table" then
         return { ok = false, error = "Project Launch Broadcast needs a JSON payload." }
     end
+    if payload.statusOnly == true then
+        return { ok = true, broadcasts = PLB.statusMap() }
+    end
     if payload.dismiss == true then
-        PLB.dismiss()
+        local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
+        PLB.dismiss(sessionId)
         return { ok = true, dismissed = true }
     end
     local err = PLB.show(payload)

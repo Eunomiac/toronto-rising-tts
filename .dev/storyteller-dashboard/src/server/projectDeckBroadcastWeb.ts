@@ -2,7 +2,12 @@
  * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
  * First click shows the TTS overlay and applies any Deck queue; second click dismisses
  * and acknowledges the companion.
+ *
+ * When TTS is live, `gameState.projectLaunchBroadcasts` (JSON save) is the authority for
+ * whether a Broadcast already completed. Companion `deckBroadcastAcked` is the offline fallback.
  */
+
+import { dashboardTtsBridge } from "./ttsExecuteLua.js";
 
 export type ProjectLaunchBroadcastPending = {
   readonly sessionId: string;
@@ -23,12 +28,19 @@ export type ProjectLaunchBroadcastPending = {
   readonly endDateLabel: string | null;
   readonly settlement: "launched" | "collapsed";
   readonly completedAlready: boolean;
+  readonly companionAcked: boolean;
   readonly queue: readonly Record<string, unknown>[];
   readonly showing: boolean;
 };
 
 /** @deprecated Prefer ProjectLaunchBroadcastPending. */
 export type ProjectDeckBroadcastPending = ProjectLaunchBroadcastPending;
+
+export type ProjectLaunchBroadcastSaveRecord = {
+  readonly roomId?: string;
+  readonly effectsApplied?: boolean;
+  readonly dismissed?: boolean;
+};
 
 const showingSessionIds = new Set<string>();
 
@@ -81,6 +93,7 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
     endDateLabel: typeof value.endDateLabel === "string" ? value.endDateLabel : null,
     settlement,
     completedAlready: value.completedAlready === true,
+    companionAcked: value.companionAcked === true,
     queue,
     showing: showingSessionIds.has(value.sessionId),
   };
@@ -106,10 +119,55 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<
   if (!response.ok) {
     throw new Error(body.error || `Could not list pending Launch broadcasts (${response.status})`);
   }
-  return (body.sessions ?? []).flatMap((row) => {
+  const all = (body.sessions ?? []).flatMap((row) => {
     const pending = normalizePending(row);
     return pending ? [pending] : [];
   });
+
+  const saveMap = await fetchProjectLaunchBroadcastSaveMap();
+  if (saveMap) {
+    return all.flatMap((row) => {
+      const saved = saveMap[row.sessionId];
+      if (saved?.dismissed === true) return [];
+      if (saved?.effectsApplied === true) {
+        // Save already broadcast effects; keep the strip lit until Dismiss is recorded in that save.
+        showingSessionIds.add(row.sessionId);
+        return [{ ...row, showing: true }];
+      }
+      return [row];
+    });
+  }
+
+  // TTS offline: Companion ack is the only filter.
+  return all.filter((row) => !row.companionAcked || showingSessionIds.has(row.sessionId));
+}
+
+/** Read save-backed Broadcast records from TTS. Null when the bridge is not usable. */
+export async function fetchProjectLaunchBroadcastSaveMap(): Promise<
+  Readonly<Record<string, ProjectLaunchBroadcastSaveRecord>> | null
+> {
+  const status = await dashboardTtsBridge.getBridgeStatus();
+  if (!status.usable) return null;
+  const script = "return GlobalDashboardProjectLaunchBroadcast([===[{\"statusOnly\":true}]===])";
+  try {
+    const result = await dashboardTtsBridge.executeLua(script);
+    let parsed: { ok?: boolean; broadcasts?: Record<string, ProjectLaunchBroadcastSaveRecord> } | undefined;
+    if (typeof result.returnValue === "string") {
+      try {
+        parsed = JSON.parse(result.returnValue) as typeof parsed;
+      } catch {
+        parsed = undefined;
+      }
+    } else if (result.returnValue && typeof result.returnValue === "object") {
+      parsed = result.returnValue as typeof parsed;
+    }
+    if (!parsed || parsed.ok === false || !parsed.broadcasts || typeof parsed.broadcasts !== "object") {
+      return {};
+    }
+    return parsed.broadcasts;
+  } catch {
+    return null;
+  }
 }
 
 export async function acknowledgeProjectDeckBroadcast(sessionId: string): Promise<void> {
