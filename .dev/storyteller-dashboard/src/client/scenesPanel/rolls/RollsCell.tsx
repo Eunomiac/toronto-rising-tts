@@ -949,7 +949,13 @@ type PendingLaunchBroadcast = {
   readonly initialOutcome?: string;
   readonly adjustedOutcome?: string | null;
   readonly queue: readonly unknown[];
-  readonly showing?: boolean;
+};
+
+type ActiveLaunchOverlay = {
+  readonly sessionId: string;
+  readonly charKey: string;
+  readonly label: string;
+  readonly playerLabel: string;
 };
 
 type OpenProjectLaunch = {
@@ -1084,19 +1090,26 @@ function CollectedProjects(): ReactElement | null {
 
 function PendingProjectLaunchBroadcasts(): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
+  const [overlays, setOverlays] = useState<ActiveLaunchOverlay[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     void fetch("/api/project-launch-broadcast")
       .then(async (response) => {
-        const body = (await response.json()) as { sessions?: PendingLaunchBroadcast[]; error?: string };
+        const body = (await response.json()) as {
+          sessions?: PendingLaunchBroadcast[];
+          activeOverlays?: ActiveLaunchOverlay[];
+          error?: string;
+        };
         if (!response.ok) throw new Error(body.error || "Could not list Launch broadcasts.");
         setRows(body.sessions ?? []);
+        setOverlays(body.activeOverlays ?? []);
         setError(null);
       })
       .catch((reason: unknown) => {
         setRows([]);
+        setOverlays([]);
         setError(reason instanceof Error ? reason.message : "Could not list Launch broadcasts.");
       });
   }, []);
@@ -1147,9 +1160,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
-        setRows((current) => current.map((item) => (
-          item.sessionId === row.sessionId ? { ...item, showing: true } : item
-        )));
+        load();
       })
       .catch((reason: unknown) => {
         window.alert(reason instanceof Error ? reason.message : "Could not broadcast Launch results.");
@@ -1157,12 +1168,12 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
       .finally(() => setBusy(null));
   };
 
-  const dismissBroadcast = (row: PendingLaunchBroadcast) => {
-    setBusy(row.sessionId);
+  const dismissBroadcast = (sessionId: string) => {
+    setBusy(sessionId);
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: row.sessionId }),
+      body: JSON.stringify({ sessionId }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);
@@ -1176,7 +1187,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
-        setRows((current) => current.filter((item) => item.sessionId !== row.sessionId));
+        load();
       })
       .catch((reason: unknown) => {
         window.alert(reason instanceof Error ? reason.message : "Could not dismiss Launch broadcast.");
@@ -1184,13 +1195,15 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
       .finally(() => setBusy(null));
   };
 
-  if (rows.length === 0 && !error) return null;
+  if (rows.length === 0 && overlays.length === 0 && !error) return null;
   return (
     <div className="roll-project-launch-broadcast">
-      <p className="lab-note">Project Launch ready to broadcast</p>
+      {rows.length > 0 && <p className="lab-note">Project Launch ready to broadcast</p>}
+      {overlays.length > 0 && rows.length === 0 && (
+        <p className="lab-note">Project Launch overlay on the table</p>
+      )}
       {error && <p className="lab-note">{error}</p>}
       {rows.map((row) => {
-        const lit = row.showing === true;
         const status = row.settlement === "collapsed"
           ? "Collapsed"
           : (row.completedAlready ? "Completed" : "Launched");
@@ -1208,17 +1221,28 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
             {effects}.{" "}
             <button
               type="button"
-              className={lit ? "lab-btn gold" : "lab-btn"}
+              className="lab-btn"
               disabled={busy === row.sessionId}
-              onClick={() => (lit ? dismissBroadcast(row) : showBroadcast(row))}
+              onClick={() => showBroadcast(row)}
             >
-              {busy === row.sessionId
-                ? (lit ? "Dismissing…" : "Broadcasting…")
-                : (lit ? "Dismiss broadcast" : "Broadcast")}
+              {busy === row.sessionId ? "Broadcasting…" : "Broadcast"}
             </button>
           </p>
         );
       })}
+      {overlays.map((row) => (
+        <p key={`overlay-${row.sessionId}`}>
+          {row.playerLabel || row.charKey || "Project"}: {row.label}.{" "}
+          <button
+            type="button"
+            className="lab-btn gold"
+            disabled={busy === row.sessionId}
+            onClick={() => dismissBroadcast(row.sessionId)}
+          >
+            {busy === row.sessionId ? "Dismissing…" : "Dismiss broadcast"}
+          </button>
+        </p>
+      ))}
     </div>
   );
 }

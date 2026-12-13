@@ -796,8 +796,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     && (pathname === "/api/project-deck-broadcast" || pathname === "/api/project-launch-broadcast")
   ) {
     try {
-      const sessions = await fetchPendingProjectDeckBroadcasts();
-      sendJson(response, 200, { sessions });
+      const { sessions, activeOverlays } = await fetchPendingProjectDeckBroadcasts();
+      sendJson(response, 200, { sessions, activeOverlays });
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not list pending Launch broadcasts.",
@@ -819,6 +819,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         return;
       }
       const pending = (await fetchPendingProjectDeckBroadcasts())
+        .sessions
         .find((row) => row.sessionId === sessionId);
       if (!pending) {
         sendJson(response, 404, { error: "That project is not waiting for a Launch broadcast." });

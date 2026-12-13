@@ -1,6 +1,6 @@
 # Running Tasklist for Storyteller Dashboard Work
 
-- ✔️ Project Launch Broadcast strip no longer polls TTS with executeLua for completion (that hung session start). Completion mirrors `gameState.projectLaunchBroadcasts` via passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` plus local apply/dismiss cache. Restart the Dashboard after pull; Save & Play for the Lua push. Pending author confirmation on session-start smoothness.
+- ✔️ Project Launch Broadcast strip: no polling loop for completion (passive `<@DASHBOARD@>` + local apply/dismiss cache). Already-Broadcast projects leave the Broadcast button list (they stay under open projects); a still-up overlay gets Dismiss only. Cold start does one statusOnly hydrate so prior Broadcasts are not offered again. Restart the Dashboard after pull.
 
 - ✔️ CSHEET display panel Broadcast composer: left-click a seated PC opens the composer above the tracker pop-up (SAVE / DELETE / BROADCAST / HIDE / CANCEL). Lua half needs Save & Play (`core.csheet_display_panel`, `dashboard.pc_sheet_display_panel`). Linear issue blocked by workspace cap — clear Fully Complete issues, then create under Character Sheets / TOR-38.
 
