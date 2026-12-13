@@ -5,7 +5,7 @@ import { useEffect, type ReactElement } from "react";
 import { normalizeNpcNotes } from "../../shared/npcNotes";
 
 /** A toolbar-free notes editor. Ctrl/Cmd+B and Ctrl/Cmd+I are the only rich-text commands retained on save. */
-export const NpcNotesEditor = ({ value, onChange }: { value: string; onChange: (html: string) => void }): ReactElement | null => {
+export const NpcNotesEditor = ({ value, onChange, label = "Notes" }: { label?: string; value: string; onChange: (html: string) => void }): ReactElement | null => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -20,10 +20,10 @@ export const NpcNotesEditor = ({ value, onChange }: { value: string; onChange: (
         strike: false,
         link: false
       }),
-      Placeholder.configure({ placeholder: "Notes (Ctrl/Cmd+B for bold; Ctrl/Cmd+I for italic)" })
+      Placeholder.configure({ placeholder: label + " (Ctrl/Cmd+B for bold, Ctrl/Cmd+I for italic)" })
     ],
     content: value,
-    editorProps: { attributes: { "aria-label": "Notes" } },
+    editorProps: { attributes: { "aria-label": label, "aria-multiline": "true", role: "textbox" } },
     onUpdate: ({ editor: current }) => onChange(current.isEmpty ? "" : normalizeNpcNotes(current.getHTML()))
   });
   useEffect(() => {

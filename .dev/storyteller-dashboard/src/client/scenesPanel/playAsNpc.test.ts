@@ -12,7 +12,7 @@ describe("playAsNpc commands", () => {
       playAsNpcCommand({
         color: "Pink",
         npcKey: "drake",
-        roleplayNotes: "Be charming",
+        roleplayNotesTemp: "Be charming",
       })
     ).toEqual({
       op: "playAsNpc",
@@ -24,7 +24,7 @@ describe("playAsNpc commands", () => {
       playAsNpcCommand({
         color: "Brown",
         npcKey: "extra_01",
-        roleplayNotes: "",
+        roleplayNotesTemp: "",
         displayName: "Thug",
         tier: "gifted",
       })
@@ -45,7 +45,7 @@ describe("playAsNpc commands", () => {
         Red: { isPlayingNPC: false, npcCharacterKey: "other" },
         Brown: { characterKey: "aishe" },
       },
-    })).toEqual([{ color: "Pink", key: "drake", roleplayNotes: "Quiet" }]);
+    })).toEqual([{ color: "Pink", key: "drake", roleplayNotesTemp: "Quiet" }]);
     expect(playAsSheetRequests(undefined)).toEqual([]);
   });
 

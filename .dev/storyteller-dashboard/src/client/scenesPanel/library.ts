@@ -352,22 +352,24 @@ export const applyToDraft = (scene: LibraryScene, command: ScenesCommand): Libra
       if (!isRecord(row) || typeof row.characterKey !== "string") {
         return scene;
       }
+      const { playAsRoleplayNotes: _legacy, ...seat } = row;
       let next = withSession(scene, {
         seatSlots: {
           ...slots,
           [command.color]: {
-            ...row,
+            ...seat,
             isPlayingNPC: true,
             npcCharacterKey: command.npcCharacterKey,
             isPresent: true,
-            ...(command.roleplayNotes !== undefined ? { playAsRoleplayNotes: command.roleplayNotes } : {}),
+            playAsRoleplayNotesTemp: command.roleplayNotes ?? "",
           },
         },
         seatPresent: { ...draftSeatPresent(scene), [command.color]: true },
       });
       if (command.displayName !== undefined || command.tier !== undefined) {
         const membership: Record<string, unknown> = { ...draftMembership(next) };
-        const prior = isRecord(membership[command.npcCharacterKey]) ? membership[command.npcCharacterKey] : {};
+        const entry = membership[command.npcCharacterKey];
+        const prior = isRecord(entry) ? entry : {};
         membership[command.npcCharacterKey] = {
           ...prior,
           key: command.npcCharacterKey,
@@ -384,7 +386,7 @@ export const applyToDraft = (scene: LibraryScene, command: ScenesCommand): Libra
       if (!isRecord(row)) {
         return scene;
       }
-      const { npcCharacterKey: _npc, playAsRoleplayNotes: _notes, isPlayingNPC: _playing, ...kept } = row;
+      const { npcCharacterKey: _npc, playAsRoleplayNotes: _legacy, playAsRoleplayNotesTemp: _notes, isPlayingNPC: _playing, ...kept } = row;
       return withSession(scene, {
         seatSlots: {
           ...slots,
@@ -519,7 +521,7 @@ const syncScatterPcPresence = (scene: LibraryScene, charKey: string | undefined,
     return scene;
   }
   let found = false;
-  const updated: Row = {};
+  const updated: Record<string, unknown> = {};
   for (const [key, area] of Object.entries(pack)) {
     if (!isRecord(area) || !isRecord(area.centerCharacters) || !isRecord(area.centerCharacters[charKey])) {
       updated[key] = area;

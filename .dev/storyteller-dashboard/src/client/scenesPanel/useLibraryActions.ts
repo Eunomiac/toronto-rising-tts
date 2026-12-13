@@ -14,7 +14,7 @@ import {
 } from "../sceneLibrary";
 import type { SceneSlice } from "../worldState";
 import type { SceneClock, ScenesCommand } from "./commands";
-import { livePresenceCommands, newLibraryScene, newSceneKey, newSceneTitle } from "./library";
+import { draftGenerics, livePresenceCommands, newLibraryScene, newSceneKey, newSceneTitle } from "./library";
 import { fetchPlayAsSheets, playAsSheetRequests } from "./playAsNpc";
 import { buildRelocatedScene, nextForkKey, relocateTitle } from "./liveRelocate";
 import { entryPlan, forkPreviewScene, nightLabel, templateCopy, uniqueSceneTitle } from "./sceneStatus";
@@ -154,7 +154,7 @@ export const useLibraryActions = ({ scene, present, sendBatch, removeFromDeck }:
   /** Fill NPC sheets for seats already playing someone, then send the scene. */
   const sendPlay = (row: LibraryScene, clock: SceneClock): void => {
     void (async () => {
-      const requests = playAsSheetRequests(row.sessionScene);
+      const requests = playAsSheetRequests(row.sessionScene, draftGenerics(row));
       let playAsSheets: Record<string, Record<string, unknown>> | undefined;
       if (requests.length > 0) {
         try {

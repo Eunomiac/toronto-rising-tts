@@ -129,6 +129,7 @@ export type SeatSketch = {
   readonly slot: number;
   /** TTS seat key (player colour or NPC seat); none for an empty chair. */
   readonly seatKey?: string;
+  readonly pcKey?: string;
   readonly name?: string;
   readonly characterKey?: string;
   readonly kind: "pc" | "npc" | "empty" | "nochair";
@@ -1053,7 +1054,7 @@ export const WideBoard = ({ w, h, live }: { w: number; h: number; live: LiveBoar
           name={npcPop.name}
           at={npcPop.at}
           send={command}
-          playingColor={seatsShown.find((seat) => seat.kind === "pc" && seat.playingNpcKey === npcPop.characterKey)?.color}
+          playingColor={seatsShown.find((seat) => seat.kind === "pc" && seat.playedBy && seat.characterKey === npcPop.characterKey)?.color}
         />
       </Overlay>
     )}

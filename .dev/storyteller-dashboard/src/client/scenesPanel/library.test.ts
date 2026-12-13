@@ -335,7 +335,7 @@ describe("draft seating", () => {
       { op: "playAsNpc", color: "Pink", npcCharacterKey: "drake", roleplayNotes: "Quiet" }
     );
     expect(assigned.sessionScene.seatSlots).toMatchObject({
-      Pink: { characterKey: "aishe", isPlayingNPC: true, npcCharacterKey: "drake", playAsRoleplayNotes: "Quiet", tableSlot: 1 },
+      Pink: { characterKey: "aishe", isPlayingNPC: true, npcCharacterKey: "drake", playAsRoleplayNotesTemp: "Quiet", tableSlot: 1 },
     });
   });
 
@@ -347,7 +347,7 @@ describe("draft seating", () => {
       roleplayNotes: "Be soft-spoken",
     });
     expect(assigned.sessionScene.seatSlots).toMatchObject({
-      Red: { characterKey: "lordLucien", isPlayingNPC: true, npcCharacterKey: "drake", isPresent: true, playAsRoleplayNotes: "Be soft-spoken" },
+      Red: { characterKey: "lordLucien", isPlayingNPC: true, npcCharacterKey: "drake", isPresent: true, playAsRoleplayNotesTemp: "Be soft-spoken" },
     });
     const cleared = applyToDraft(assigned, { op: "clearPlayAsNpc", color: "Red" });
     expect(cleared.sessionScene.seatSlots).toMatchObject({ Red: { characterKey: "lordLucien", isPlayingNPC: false } });

@@ -110,8 +110,7 @@ describe("seat condition controls", () => {
 
   it("says when No Resonance is hiding the resonance", async () => {
     const user = userEvent.setup();
-    const seat = pink();
-    seat.personalResonance = { temperament: "acutely", resonanceType: "Sanguine", suppressed: true };
+    const seat = { ...pink(), personalResonance: { temperament: "acutely", resonanceType: "Sanguine", suppressed: true } } as const;
     renderSeat(sheetFor(seat));
     await user.click(screen.getByText("Aishe"));
     await user.click(screen.getByRole("button", { name: "Resonance" }));
