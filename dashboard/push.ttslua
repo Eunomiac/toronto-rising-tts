@@ -4,6 +4,8 @@
   Tagged console messages to the dashboard server through the TTS Tools gateway (port 39998):
     { type = "dashboard", v = 1, topic = "pcSeat", color, data }  — slim seat snapshot
     { type = "dashboard", v = 1, topic = "projects" }              — project list changed; refetch
+    { type = "dashboard", v = 1, topic = "projectLaunchBroadcasts", data = { broadcasts = … } }
+                                                                  — Launch Broadcast completion map (save-backed)
     { type = "dashboard", v = 1, topic = <world slice>, data }     — phase / scene / clock / soundscape / seats
     { type = "dashboard", v = 1, topic = "notice", data }          — `{ text }`: a refusal the Storyteller must see
                                                                     (TTS broadcasts hide behind the blindfold)
@@ -86,6 +88,15 @@ end
 --- Tell the dashboard the project list changed (it refetches projects on demand).
 function DashPush.projects()
   emit({ topic = "projects" })
+end
+
+--- Push the save-backed Project Launch Broadcast completion map (passive; no Dashboard executeLua).
+function DashPush.projectLaunchBroadcasts()
+  local map = require("core.project_launch_broadcast").statusMap()
+  emit({
+    topic = "projectLaunchBroadcasts",
+    json = JSON.encode({ broadcasts = map }),
+  })
 end
 
 --- Show a refusal or failure on the dashboard (scene Play blocked by dice on the table, a transition that

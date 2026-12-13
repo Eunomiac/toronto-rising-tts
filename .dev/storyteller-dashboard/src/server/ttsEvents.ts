@@ -73,7 +73,11 @@ export class TtsEventHub {
 
   gameLoading(): void {
     this.latest.clear();
-    this.broadcast({ topic: "reload" });
+    const event: TtsPushEvent = { topic: "reload" };
+    this.broadcast(event);
+    for (const listener of this.listeners) {
+      listener(event);
+    }
   }
 
   /** Cached events in arrival order (for replay and tests). */

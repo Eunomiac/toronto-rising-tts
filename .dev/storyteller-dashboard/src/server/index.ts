@@ -58,10 +58,13 @@ import {
 } from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import {
+  bindProjectLaunchBroadcastPassive,
   buildProjectLaunchBroadcastLuaPayload,
   clearProjectLaunchBroadcastShowing,
   fetchPendingProjectDeckBroadcasts,
   markProjectLaunchBroadcastShowing,
+  noteBroadcastApplied,
+  noteBroadcastDismissed,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
@@ -138,6 +141,7 @@ const npcStatsPendingPath = path.join(dashboardRoot, "data", PENDING_FILE_NAME);
 const ttsOffline = createTtsOfflineStore(path.join(dashboardRoot, "data"));
 const projectCollect = createProjectCollectStore(path.join(dashboardRoot, "data"));
 bindProjectCollectStore(projectCollect, ttsOffline);
+bindProjectLaunchBroadcastPassive();
 const chroniclePushConfig = chroniclePushConfigFromEnv();
 let lastWorldSessionNum: number | undefined;
 const publicDir = path.join(distDir, "public");
@@ -841,6 +845,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (!result.error && !result.timedOut && appliedOk !== false) {
         markProjectLaunchBroadcastShowing(sessionId);
+        // Local mirror until the passive console push arrives (no status poll).
+        noteBroadcastApplied(sessionId, pending.roomId);
       }
       sendJson(response, 200, {
         ...result,
@@ -890,8 +896,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
       };
       if (!result.error && !result.timedOut && appliedOk !== false) {
-        // Completion lives only in TTS gameState.projectLaunchBroadcasts (JSON save).
         clearProjectLaunchBroadcastShowing(sessionId);
+        noteBroadcastDismissed(sessionId);
       }
       sendJson(response, 200, normalized);
     } catch (error: unknown) {

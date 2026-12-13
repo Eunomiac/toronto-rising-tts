@@ -2,12 +2,15 @@
  * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
  * First click shows the TTS overlay and applies any Deck queue; second click dismisses.
  *
- * Source of truth for “already Broadcast / effects applied / dismissed” is always the
- * TTS JSON save: `gameState.projectLaunchBroadcasts`. Companion only supplies settlement
- * payloads (who/what to show). Companion ack is never consulted for completion.
+ * Source of truth for “already Broadcast / effects applied / dismissed” is the TTS JSON
+ * save (`gameState.projectLaunchBroadcasts`). The Dashboard never polls TTS for that map.
+ * Completion arrives only via:
+ *   - passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` (after show/dismiss / full UI refresh)
+ *   - local cache updates when this Dashboard’s own apply/dismiss executeLua succeeds
+ * Companion only supplies settlement payloads (who/what to show).
  */
 
-import { dashboardTtsBridge } from "./ttsExecuteLua.js";
+import { ttsEventHub, type TtsPushEvent } from "./ttsEvents.js";
 
 export type ProjectLaunchBroadcastPending = {
   readonly sessionId: string;
@@ -42,6 +45,11 @@ export type ProjectLaunchBroadcastSaveRecord = {
 };
 
 const showingSessionIds = new Set<string>();
+
+/** Passive mirror of TTS gameState.projectLaunchBroadcasts — never filled by executeLua polling. */
+let saveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
+
+let passiveBound = false;
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -105,9 +113,83 @@ export function clearProjectLaunchBroadcastShowing(sessionId: string): void {
   showingSessionIds.delete(sessionId);
 }
 
+export function noteBroadcastApplied(sessionId: string, roomId?: string): void {
+  if (!sessionId) return;
+  saveCache = {
+    ...saveCache,
+    [sessionId]: {
+      roomId: roomId ?? saveCache[sessionId]?.roomId,
+      effectsApplied: true,
+      dismissed: false,
+    },
+  };
+  showingSessionIds.add(sessionId);
+}
+
+export function noteBroadcastDismissed(sessionId: string): void {
+  if (!sessionId) return;
+  const prior = saveCache[sessionId];
+  saveCache = {
+    ...saveCache,
+    [sessionId]: {
+      roomId: prior?.roomId,
+      effectsApplied: prior?.effectsApplied === true || true,
+      dismissed: true,
+    },
+  };
+  showingSessionIds.delete(sessionId);
+}
+
+export function replaceBroadcastSaveCache(
+  map: Readonly<Record<string, ProjectLaunchBroadcastSaveRecord>>,
+): void {
+  saveCache = { ...map };
+  showingSessionIds.clear();
+  for (const [sessionId, row] of Object.entries(saveCache)) {
+    if (row.effectsApplied === true && row.dismissed !== true) {
+      showingSessionIds.add(sessionId);
+    }
+  }
+}
+
+export function clearBroadcastSaveCache(): void {
+  saveCache = {};
+  showingSessionIds.clear();
+}
+
+function onPassivePush(event: TtsPushEvent): void {
+  if (event.topic === "reload") {
+    clearBroadcastSaveCache();
+    return;
+  }
+  if (event.topic !== "projectLaunchBroadcasts") return;
+  if (!event.data || typeof event.data !== "object") return;
+  const broadcasts = (event.data as { broadcasts?: unknown }).broadcasts;
+  if (!broadcasts || typeof broadcasts !== "object") return;
+  const next: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
+  for (const [sessionId, row] of Object.entries(broadcasts as Record<string, unknown>)) {
+    if (!sessionId || !row || typeof row !== "object") continue;
+    const record = row as Record<string, unknown>;
+    next[sessionId] = {
+      ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
+      effectsApplied: record.effectsApplied === true,
+      dismissed: record.dismissed === true,
+    };
+  }
+  replaceBroadcastSaveCache(next);
+}
+
+/** Wire passive TTS console pushes. Safe to call once at Dashboard server boot. */
+export function bindProjectLaunchBroadcastPassive(): void {
+  if (passiveBound) return;
+  passiveBound = true;
+  ttsEventHub.addListener(onPassivePush);
+}
+
 export async function fetchPendingProjectDeckBroadcasts(): Promise<
   readonly ProjectLaunchBroadcastPending[]
 > {
+  bindProjectLaunchBroadcastPassive();
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
   const response = await fetch(`${apiBase}/api/projects/pending-broadcast`, {
@@ -122,53 +204,17 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<
     return pending ? [pending] : [];
   });
 
-  const saveMap = await fetchProjectLaunchBroadcastSaveMap();
-  if (!saveMap) {
-    // TTS offline: still list settlements (payloads), but do not invent completion from Companion.
-    return all;
-  }
-
+  // Filter with the passive/local mirror of the TTS save — never executeLua here.
   return all.flatMap((row) => {
-    const saved = saveMap[row.sessionId];
-    // No save row → never Broadcast in this loaded game → show.
+    const saved = saveCache[row.sessionId];
     if (!saved) return [row];
-    // Dismissed in this save → done for this load.
     if (saved.dismissed === true) return [];
-    // Effects applied in this save, overlay not dismissed → lit Dismiss.
     if (saved.effectsApplied === true) {
       showingSessionIds.add(row.sessionId);
       return [{ ...row, showing: true }];
     }
     return [row];
   });
-}
-
-/** Read save-backed Broadcast records from TTS. Null when the bridge is not usable. */
-export async function fetchProjectLaunchBroadcastSaveMap(): Promise<
-  Readonly<Record<string, ProjectLaunchBroadcastSaveRecord>> | null
-> {
-  const status = await dashboardTtsBridge.getBridgeStatus();
-  if (!status.usable) return null;
-  const script = "return GlobalDashboardProjectLaunchBroadcast([===[{\"statusOnly\":true}]===])";
-  try {
-    const result = await dashboardTtsBridge.executeLua(script);
-    let parsed: { ok?: boolean; broadcasts?: Record<string, ProjectLaunchBroadcastSaveRecord> } | undefined;
-    if (typeof result.returnValue === "string") {
-      try {
-        parsed = JSON.parse(result.returnValue) as typeof parsed;
-      } catch {
-        parsed = undefined;
-      }
-    } else if (result.returnValue && typeof result.returnValue === "object") {
-      parsed = result.returnValue as typeof parsed;
-    }
-    if (!parsed || parsed.ok === false || !parsed.broadcasts || typeof parsed.broadcasts !== "object") {
-      return {};
-    }
-    return parsed.broadcasts;
-  } catch {
-    return null;
-  }
 }
 
 export function buildProjectLaunchBroadcastLuaPayload(

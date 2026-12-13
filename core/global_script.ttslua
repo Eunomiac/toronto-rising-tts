@@ -5942,6 +5942,8 @@ function UpdateUIDisplays(delta)
     local DashPush = require("dashboard.push")
     if refreshAll then
         DashPush.markAllWorldDirty()
+        -- One passive push of Launch Broadcast completion after load / full UI refresh.
+        DashPush.projectLaunchBroadcasts()
     else
         local phaseOrClock = wants("phase") or wants("gameStateOverlay")
         DashPush.markWorldDirty({

@@ -281,6 +281,8 @@ function PLB.show(payload)
     end
 
     UI.show(PANEL_ID)
+    -- Passive Dashboard mirror — never expect the Dashboard to poll this via executeLua.
+    require("dashboard.push").projectLaunchBroadcasts()
     return nil
 end
 
@@ -300,6 +302,7 @@ function PLB.dismiss(sessionId)
             dismissed = true,
         }, "projectLaunchBroadcasts", sessionId)
     end
+    require("dashboard.push").projectLaunchBroadcasts()
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
