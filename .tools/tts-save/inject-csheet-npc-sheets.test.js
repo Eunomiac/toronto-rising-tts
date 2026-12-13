@@ -2,6 +2,7 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { isManagedRoleKey } = require("../tts-object-stubs/tts-object-stub-identity.js");
 const {
   planInject,
   applyInject,
@@ -83,6 +84,7 @@ test("planInject creates five double-wide parked NPC sheets", () => {
     assert.equal(clone.Transform.scaleX, 8);
     assert.ok(clone.Tags.includes("HiddenObject"));
     assert.match(clone.GMNotes, /^CSHEET_NPC_/);
+    assert.ok(isManagedRoleKey(clone.GMNotes), "Save & Play must recognize the NPC sheet to restore its XML include");
     assert.equal(clone.XmlUI, NPC_XML);
     assert.equal(clone.LuaScript, NPC_LUA);
     assert.deepEqual(clone.CustomUIAssets, []);
