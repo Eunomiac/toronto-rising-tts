@@ -777,32 +777,17 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
               location={location}
               pcs={hunters}
               onConfirm={(hunt) => {
+                // Resonance is written only by the hunt op in TTS (same setResonance + Sync.player path as
+                // the seat Resonance grid). Do not also send personalResonance here: that op toggles off
+                // when the value already matches, so a second apply after the hunt cleared the sheet.
                 rollCommands.send({ op: "hunt", ...hunt });
-                // Mirror the Resonance grid so Acute dyscrasia can be saved without waiting on the hunt reply.
-                const temperament = hunt.intensity === "fleeting" ? "fleetingly"
-                  : hunt.intensity === "intense" ? "intensely"
-                    : hunt.intensity === "acute" ? "acutely"
-                      : null;
-                if (temperament && hunt.flavor && isSeatColor(hunt.color)) {
-                  const seat = liveSheet.sheet?.seats.find((row) => row.color === hunt.color);
-                  const same = seat?.personalResonance?.temperament === temperament
-                    && seat.personalResonance.resonanceType === hunt.flavor;
-                  if (!same) {
-                    liveSheet.apply({
-                      op: "personalResonance",
-                      color: hunt.color,
-                      temperament,
-                      resonanceType: hunt.flavor
-                    });
-                  }
-                  if (hunt.intensity === "acute") {
-                    const hunter = hunters.find((pc) => pc.color === hunt.color);
-                    setHuntDyscrasia({
-                      color: hunt.color,
-                      name: hunter?.name ?? hunt.color,
-                      flavor: hunt.flavor
-                    });
-                  }
+                if (hunt.intensity === "acute" && hunt.flavor && isSeatColor(hunt.color)) {
+                  const hunter = hunters.find((pc) => pc.color === hunt.color);
+                  setHuntDyscrasia({
+                    color: hunt.color,
+                    name: hunter?.name ?? hunt.color,
+                    flavor: hunt.flavor
+                  });
                 }
               }}
             />
