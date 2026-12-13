@@ -25,7 +25,6 @@ import {
   endDateFrom,
   fetchLibrary,
   hubHref,
-  isProjectContributor,
   isProjectDue,
   ongoingProgressFilled,
   patchProject,
@@ -44,6 +43,7 @@ import {
   type ProjectStakeRow,
   type StorytellerNotice,
 } from "./sessions";
+import { projectBelongsOnCharacterBoard } from "./projectBoardMembership";
 import { StorytellerAdminModal } from "./StorytellerAdminModal";
 import {
   isNpcLibrarySession,
@@ -1108,23 +1108,15 @@ export function ProjectDashboard({
       ? (boardChar as CharacterKey)
       : (user as CharacterKey);
 
-  const boardRows = useMemo(() => {
-    if (!rows) return [];
-    if (storyteller && !overview) {
-      return rows.filter((row) => row.charKey === boardChar || row.kind === "table-roll");
-    }
-    return rows;
-  }, [rows, storyteller, overview, boardChar]);
+  // Full library for membership. Storyteller PC tabs must mirror that player's board
+  // (owned + contributor stake/ongoing + visible NPC), not an owner-only subset.
+  const boardRows = useMemo(() => rows ?? [], [rows]);
 
   const projects = boardRows.filter((row) => {
     if (row.kind !== "project-launch") return false;
     if (overview) return true;
     if (boardCharKey == null) return false;
-    if (row.charKey === boardCharKey) return true;
-    // Visible NPC projects already filtered by the library response for this viewer.
-    if (isNpcLibrarySession(row) || row.charKey === "npc") return !storyteller;
-    // Stake / ongoing: also show on each contributor's board.
-    return isProjectContributor(row.draft, boardCharKey);
+    return projectBelongsOnCharacterBoard(row, boardCharKey);
   });
 
   const overviewProjects = useMemo(() => {
@@ -1272,9 +1264,10 @@ export function ProjectDashboard({
     onOpen(hubHref(next));
   };
 
-  // Storyteller overview is actionable-only; character boards show that player's drafts too.
+  // Storyteller overview is actionable-only; character boards show every section that
+  // has cards (including complications decks alone under Submitted).
   const showDraftSection = !overview && (!storyteller || drafts.length > 0);
-  const showSubmittedSection = !overview && (submittedBand.length > 0 || (!storyteller && ownDecks.length > 0));
+  const showSubmittedSection = !overview && (submittedBand.length > 0 || ownDecks.length > 0);
   const showProgressSection = !overview && inProgress.length > 0;
   const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
   const notices = storyteller ? (rows ?? []).flatMap((row) =>

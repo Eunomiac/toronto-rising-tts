@@ -38,7 +38,7 @@ That dashboard is where the player reaches:
 1. **Their projects** as portrait cards in **Draft Projects**, a merged **Submitted Projects** band (submitted + ready/roll + own complications decks), **In Progress**, and **RESOLVED** (complete then abandoned).
 2. **Own open Deck of Complications** sessions as complications-style cards in the Submitted band (not a separate “Your decks” list).
 3. **Other players’ live decks** as the top-right **WATCH** token stack (collapsed offset → expand on hover).
-4. Chrome: circular **Back to map** left of the title; player **Logged In As** dropdown (absolute, top-right); Storyteller **character strip** along the top of the viewport (Storyteller + seats; Storyteller tab shows every project with owner-colored borders).
+4. Chrome: circular **Back to map** left of the title; player **Logged In As** dropdown (absolute, top-right); Storyteller **character strip** along the top of the viewport (Storyteller + seats; Storyteller tab is an actionable-only flat board with owner-colored borders; each PC tab mirrors that player’s full dashboard — every owned phase, contributor stake/ongoing, visible NPC projects, and complications decks — so the Storyteller can open Admin on them).
 
 Clicking a **project card** opens that project’s modal. Clicking a **complications card** or **watch token** opens that deck session.
 
