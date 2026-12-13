@@ -406,6 +406,57 @@ const DueEdit = ({ row, sessionNum, apply }: {
   );
 };
 
+/**
+ * After an Acute hunt broadcast, ask for a dyscrasia. Resonance is already on the sheet from the
+ * hunt command; Cancel leaves the acute resonance without a dyscrasia title.
+ */
+export const HuntDyscrasiaModal = ({
+  color,
+  name,
+  flavor,
+  apply,
+  onClose
+}: {
+  color: SeatSnapshot["color"];
+  name: string;
+  flavor: string;
+  apply: (command: ApplyCommand) => void;
+  onClose: () => void;
+}): ReactElement => {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="lab-modal"
+        role="dialog"
+        aria-label="Dyscrasia"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="lab-modal-title">Dyscrasia for {name}</h2>
+        <p className="pc-cond-note">
+          Acute {flavor} is on the sheet. Add a dyscrasia, or cancel and leave that panel off.
+        </p>
+        <form
+          className="pc-cond-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            apply({ op: "personalDyscrasia", color, title, description });
+            onClose();
+          }}
+        >
+          <label className="pc-cond-field">Title<input value={title} onChange={(event) => setTitle(event.target.value)} autoFocus /></label>
+          <label className="pc-cond-field">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+          <div className="pc-cond-choices lab-modal-actions">
+            <button type="submit" className="lab-btn">Save dyscrasia</button>
+            <button type="button" className="lab-btn" onClick={onClose}>Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 /** One list of every seat's conditions that are ready to come off. */
 export const PersonalDueList = ({ rows, sessionNum, apply }: {
   rows: readonly PersonalDue[];

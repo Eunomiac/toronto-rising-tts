@@ -18,7 +18,7 @@ import {
   type StageQueueView
 } from "./glance";
 import { ScenePreview } from "./preview";
-import { PersonalDueList } from "./personalConditions";
+import { HuntDyscrasiaModal, PersonalDueList } from "./personalConditions";
 import { requestRollControl } from "./dnd/rollControls";
 import { DndUiContext } from "./dnd/uiContext";
 import type { DndUiHooks } from "./dnd/apply";
@@ -405,6 +405,8 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
   /** Set when the drop landed on an open preview, so confirm writes that draft and leaves the table alone. */
   const [playAsDraftKey, setPlayAsDraftKey] = useState<string | null>(null);
   const [relocateAsk, setRelocateAsk] = useState<SeatingAsk | null>(null);
+  /** Acute hunt broadcast: ask for a dyscrasia once TTS has set the resonance. */
+  const [huntDyscrasia, setHuntDyscrasia] = useState<{ color: string; name: string; flavor: string } | null>(null);
   const { catalogs } = useSceneCatalogs();
   const { data: chronicleLocations } = useChronicleLocations();
   const snapshotError = useWorldSnapshotOnce(active, world);
@@ -761,11 +763,48 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
             )}
           </Box>
           {relocateAsk && <TransitionSeatingModal ask={relocateAsk} onClose={() => setRelocateAsk(null)} />}
+          {huntDyscrasia && isSeatColor(huntDyscrasia.color) && (
+            <HuntDyscrasiaModal
+              color={huntDyscrasia.color}
+              name={huntDyscrasia.name}
+              flavor={huntDyscrasia.flavor}
+              apply={liveSheet.apply}
+              onClose={() => setHuntDyscrasia(null)}
+            />
+          )}
           <Box x={G} y={BODY_Y} w={LEFT_W} h={HUNT_H} className="lab-hunt-box lab-borderless">
             <HuntRoller
               location={location}
               pcs={hunters}
-              onConfirm={(hunt) => rollCommands.send({ op: "hunt", ...hunt })}
+              onConfirm={(hunt) => {
+                rollCommands.send({ op: "hunt", ...hunt });
+                // Mirror the Resonance grid so Acute dyscrasia can be saved without waiting on the hunt reply.
+                const temperament = hunt.intensity === "fleeting" ? "fleetingly"
+                  : hunt.intensity === "intense" ? "intensely"
+                    : hunt.intensity === "acute" ? "acutely"
+                      : null;
+                if (temperament && hunt.flavor && isSeatColor(hunt.color)) {
+                  const seat = liveSheet.sheet?.seats.find((row) => row.color === hunt.color);
+                  const same = seat?.personalResonance?.temperament === temperament
+                    && seat.personalResonance.resonanceType === hunt.flavor;
+                  if (!same) {
+                    liveSheet.apply({
+                      op: "personalResonance",
+                      color: hunt.color,
+                      temperament,
+                      resonanceType: hunt.flavor
+                    });
+                  }
+                  if (hunt.intensity === "acute") {
+                    const hunter = hunters.find((pc) => pc.color === hunt.color);
+                    setHuntDyscrasia({
+                      color: hunt.color,
+                      name: hunter?.name ?? hunt.color,
+                      flavor: hunt.flavor
+                    });
+                  }
+                }
+              }}
             />
           </Box>
           <Box x={G} y={ROSTER_Y} w={LEFT_W} h={CANVAS_H - G - ROSTER_Y} className="lab-borderless lab-dock-box">

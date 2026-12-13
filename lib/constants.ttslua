@@ -990,6 +990,9 @@ C.AUTO_ROUSE_IMPACT_FALLBACK_SECONDS = 2
 -- Seconds the shared roll-result broadcast panel stays visible after a resolve.
 -- Must match the delayed cleanup in global_script (dice destroy + drawer close).
 C.ROLL_RESULT_BROADCAST_SECONDS = 6
+-- Hunt panel: markers finish by ~1.4s; intensity/flavor labels FadeIn after that
+-- (showAnimationDelay 1.5 / 1.9). Hold ~3s of settled result before FadeOut.
+C.HUNT_RESULT_BROADCAST_SECONDS = 5
 -- Hold for dedicated Rouse / Oblivion Rouse results (left-click, ST-started, and
 -- idle-bag quick Rouse). Same cleanup coupling as ROLL_RESULT_BROADCAST_SECONDS.
 -- The hold starts at UI.show; rollRes_screen spends its first 1s on showAnimationDelay 0.5

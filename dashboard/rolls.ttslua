@@ -69,8 +69,9 @@
 
   Hunt:
     hunt          color, flavor?, intensity, margin, outcome, location, modifiers, flavorBar, intensityBar
-                                        show the hunt overlay with the original odds and draws and
-                                        record it on the PC (`playerData[pid].huntResonance`)
+                                        show the hunt overlay with the original odds and draws,
+                                        record `huntResonance`, and set sheet resonance (force) when
+                                        intensity is not none — Dashboard opens dyscrasia entry on acute
 
   Design: .dev/Storyteller Dashboard Docs/Listening to TTS.md § Commands
 ]]
@@ -294,6 +295,12 @@ local function applyOptions(cmd)
   return nil
 end
 
+local HUNT_TEMPERAMENT = {
+  fleeting = "fleetingly",
+  intense = "intensely",
+  acute = "acutely",
+}
+
 --- @param cmd table
 --- @return string|nil error
 local function applyHunt(cmd)
@@ -319,6 +326,15 @@ local function applyHunt(cmd)
       hour = tonumber(clock.hour), minute = tonumber(clock.minute),
     } or nil,
   }, "playerData", pid, "huntResonance")
+  local temperament = HUNT_TEMPERAMENT[cmd.intensity]
+  if temperament ~= nil and type(cmd.flavor) == "string" and cmd.flavor ~= "" then
+    local resonanceErr = require("core.personal_conditions").setResonance(
+      cmd.color, temperament, cmd.flavor, { force = true })
+    if resonanceErr ~= nil then
+      return resonanceErr
+    end
+    require("core.sync").player(cmd.color)
+  end
   require("core.roll_ui").showHuntBroadcast(cmd)
   require("dashboard.push").seat(cmd.color)
   return nil

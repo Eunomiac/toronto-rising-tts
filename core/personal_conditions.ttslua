@@ -282,8 +282,9 @@ end
 --- @param color string
 --- @param temperament string
 --- @param resonanceType string
+--- @param opts table|nil  `{ force = true }` keeps an identical resonance (hunt broadcast); omit for grid toggle-off
 --- @return string|nil error
-function P.setResonance(color, temperament, resonanceType)
+function P.setResonance(color, temperament, resonanceType, opts)
   local pid, err = requirePlayer(color)
   if pid == nil then
     return err
@@ -291,9 +292,13 @@ function P.setResonance(color, temperament, resonanceType)
   if not PC.isTemperament(temperament) or not PC.isResonanceType(resonanceType) then
     return "Unknown resonance."
   end
+  local force = type(opts) == "table" and opts.force == true
   local list = readList(pid)
   local existing = PC.resonanceCard(list)
   if existing ~= nil and existing.temperament == temperament and existing.resonanceType == resonanceType then
+    if force then
+      return nil
+    end
     for i = #list, 1, -1 do
       if list[i].displayType == "resonance" then
         table.remove(list, i)

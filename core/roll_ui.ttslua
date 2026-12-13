@@ -2046,6 +2046,7 @@ function RUI.showHuntBroadcast(hunt)
         hunt = U.clone(hunt, true),
         rollerName = characterName(pid, color),
         figure = key ~= "" and "rollFigure_" .. key or nil,
+        holdSeconds = C.HUNT_RESULT_BROADCAST_SECONDS,
     })
 end
 

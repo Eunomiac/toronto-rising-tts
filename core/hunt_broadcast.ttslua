@@ -89,12 +89,17 @@ function Hunt.show(hunt, name, figure, signedMargin)
     end
     paintBar("hunt_flavor", hunt.flavorBar, 7)
     paintBar("hunt_intensity", hunt.intensityBar, 4)
+    -- Restart delayed FadeIn each show (XmlUI only animates on active false → true).
+    UI.setAttribute("hunt_intensity", "active", "false")
+    UI.setAttribute("hunt_temperament", "active", "false")
     text("hunt_intensity", INTENSITIES[hunt.intensity])
     text("hunt_temperament", hunt.intensity == "none" and "" or string.upper(hunt.flavor))
 
     UI.show(Hunt.panel)
     UI.show("hunt_flavor_indicator")
     UI.show("hunt_intensity_indicator")
+    UI.show("hunt_intensity")
+    UI.show("hunt_temperament")
 end
 
 return Hunt

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ScenesCommandContext } from "./commands";
-import { PersonalDueList, durationForTrigger } from "./personalConditions";
+import { HuntDyscrasiaModal, PersonalDueList, durationForTrigger } from "./personalConditions";
 import { Seats } from "./sketch";
 import type { ApplyCommand, SeatSnapshot, SheetSnapshot } from "../pcSheet/types";
 import type { LiveSheetAccess } from "../pcSheet/useLiveSheet";
@@ -132,6 +132,34 @@ describe("seat condition controls", () => {
     await user.click(screen.getByRole("button", { name: "Condition" }));
     expect(screen.getByRole("button", { name: "Add condition" })).toBeDisabled();
     expect(screen.getByText(/already has eight conditions/)).toBeTruthy();
+  });
+});
+
+describe("hunt dyscrasia modal", () => {
+  it("saves a dyscrasia for the hunting PC or closes without one", async () => {
+    const user = userEvent.setup();
+    const apply = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <HuntDyscrasiaModal color="Pink" name="Aishe" flavor="Choleric" apply={apply} onClose={onClose} />
+    );
+    expect(screen.getByRole("dialog", { name: "Dyscrasia" })).toBeTruthy();
+    expect(screen.getByText(/Acute Choleric is on the sheet/)).toBeTruthy();
+    await user.type(screen.getByLabelText("Title"), "Thin blood");
+    await user.type(screen.getByLabelText("Description"), "It clots.");
+    await user.click(screen.getByRole("button", { name: "Save dyscrasia" }));
+    expect(apply).toHaveBeenCalledWith({
+      op: "personalDyscrasia",
+      color: "Pink",
+      title: "Thin blood",
+      description: "It clots."
+    } satisfies ApplyCommand);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(<HuntDyscrasiaModal color="Pink" name="Aishe" flavor="Choleric" apply={apply} onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -12084,8 +12084,11 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     width="4" height="48" color="#FFFFFF" outline="#000000" outlineSize="1 1" raycastTarget="false"
     showAnimation="SlideIn_Left" animationDuration="1" />
   <Panel class="hunt_indicator_delayed" showAnimationDelay="0.4" />
-  <Text class="hunt_intensity" preferredHeight="44" resizeTextMaxSize="32" color="#ffe59d" />
-  <Text class="hunt_temperament" preferredHeight="62" resizeTextMaxSize="48" />
+  <!-- Markers: flavor ends at 1.0s, intensity at 1.4s. Results FadeIn ~0.5s after each lands. -->
+  <Text class="hunt_intensity" active="false" preferredHeight="44" resizeTextMaxSize="32" color="#ffe59d"
+    showAnimation="FadeIn" hideAnimation="FadeOut" animationDuration="0.5" showAnimationDelay="1.9" />
+  <Text class="hunt_temperament" active="false" preferredHeight="62" resizeTextMaxSize="48"
+    showAnimation="FadeIn" hideAnimation="FadeOut" animationDuration="0.5" showAnimationDelay="1.5" />
 </Defaults>
 
 <Panel id="player_overlay_hunting_broadcast" class="player_overlay_hunting_broadcast">
