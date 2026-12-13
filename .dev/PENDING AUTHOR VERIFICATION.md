@@ -35,7 +35,7 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Page 3 sheet spam: resources owned by different scripts on load.” Related to TOR-830 (StatMod on page 3).
 
-**How to verify:** Save & Play so the Page 3 script changes load. File → Load a fresh 9001 save (or reload the current one from the main menu). Watch the TTS console while sheets refresh — you should not see repeated `Attempt to perform operations with resources owned by different scripts` lines for Lord Lucien Page 3 or the other Page 3 sheets. Then open a Page 3 spread and confirm Backgrounds, Merits, and Flaws still fill the three columns as before.
+**How to verify:** Save & Play again so both Global and every Page 3 object script reload (the first pass still returned nested tables from Global and kept spamming). File → Load a fresh 9001 save. The console should stay quiet for Black Caesar / Lord Lucien Page 3 and the other Page 3 sheets. Open a Page 3 spread and confirm Backgrounds, Merits, and Flaws still fill the three columns.
 
 #### 🟡 Companion lasting SoT — ongoing Projects on sheet Page 5 + stake dots
 

@@ -212,9 +212,9 @@ function M.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw)
   return TRAIT.buildTraitBoxXml(entry, sectionKey, entryIndex, isFlaw, CSHEET_TRAIT_OPTS)
 end
 
---- Page 3 asks Global (by playerID) to paint StatMod and return object-safe copies.
---- Do not pass Global-owned stats/mechanics tables back through Global.call — that throws
---- "resources owned by different scripts" (same rule as page 2 / page 4).
+--- Page 3 asks Global (by playerID) for StatMod-painted lists as JSON, then decodes locally.
+--- Nested tables returned from Global.call stay Global-owned and throw
+--- "resources owned by different scripts"; JSON.decode builds object-owned rows.
 --- @param playerID string|nil
 --- @return table|nil backgrounds
 --- @return table|nil merits
@@ -226,9 +226,12 @@ local function listsFromGlobal(playerID)
   if Global == nil or type(Global.call) ~= "function" then
     return nil
   end
-  local lists = Global.call("GlobalPage3AdvantageLists", {
-    playerID = playerID,
-  })
+  -- Bare string only — do not wrap in an object-owned params table for this call.
+  local raw = Global.call("GlobalPage3AdvantageLists", playerID)
+  if type(raw) ~= "string" or raw == "" then
+    return nil
+  end
+  local lists = JSON.decode(raw)
   if type(lists) ~= "table" then
     return nil
   end

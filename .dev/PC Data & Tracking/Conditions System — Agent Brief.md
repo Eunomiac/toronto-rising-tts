@@ -47,7 +47,7 @@ A hosted `StatMod:bloodPotency:1` waits until the character already has a Blood 
 
 ## Do not
 
-- Require `lib.mechanic_params` from a character-sheet object. Page 3 asks `GlobalPage3AdvantageLists` with `{ playerID }` so the parser is not copied onto every sheet and Global-owned stats tables are not round-tripped across script VMs.
+- Require `lib.mechanic_params` from a character-sheet object. Page 3 asks `GlobalPage3AdvantageLists` with a bare `playerID` and receives JSON (then `JSON.decode`) so the parser is not copied onto every sheet and nested tables never cross script VMs.
 - Put effect payloads inside `playerData.mechanics`. The registry and the parser own the effects.
 - Treat a location's mechanic list as a list of sheet Conditions.
 - Reintroduce `playerData.conditions`, `rollConditionOverlay`, or the removed registry ids.

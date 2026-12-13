@@ -3461,24 +3461,37 @@ function GlobalRegisterTrackerDisplay(cfg)
 end
 
 --- Page 3 advantage lists with StatMod painted on. Object scripts call this instead of bundling mechanic params.
---- Prefer `playerID` so sheets do not round-trip Global-owned stats tables across script VMs.
---- @param params table|nil `{ playerID }` or legacy `{ stats, mechanics }`
---- @return table|nil `{ backgrounds, merits, flaws }` (fresh scalar copies)
+--- Pass a bare `playerID` string (preferred) or `{ playerID }` / legacy `{ stats, mechanics }`.
+--- Returns a JSON string so the object VM can `JSON.decode` into locally owned tables — nested table
+--- returns from Global.call still trigger "resources owned by different scripts" on page 3 sheets.
+--- @param params string|table|nil
+--- @return string|nil JSON `{ backgrounds, merits, flaws }`
 function GlobalPage3AdvantageLists(params)
-    if type(params) ~= "table" then
+    local stats = nil
+    local mechanics = nil
+    local playerID = nil
+    if type(params) == "string" then
+        playerID = params
+    elseif type(params) == "table" then
+        playerID = params.playerID
+        stats = params.stats
+        mechanics = params.mechanics
+    else
         return nil
     end
-    local stats = params.stats
-    local mechanics = params.mechanics
-    if type(params.playerID) == "string" and params.playerID ~= "" then
-        local pd = S.getPlayerData(params.playerID)
+    if type(playerID) == "string" and playerID ~= "" then
+        local pd = S.getPlayerData(playerID)
         if type(pd) ~= "table" then
             return nil
         end
         stats = pd.stats
         mechanics = pd.mechanics
     end
-    return require("lib.mechanic_params").page3Lists(stats, mechanics)
+    local lists = require("lib.mechanic_params").page3Lists(stats, mechanics)
+    if type(lists) ~= "table" then
+        return nil
+    end
+    return JSON.encode(lists)
 end
 
 --- Build character sheet dot/box UI attribute updates (object scripts call via Global.call).
