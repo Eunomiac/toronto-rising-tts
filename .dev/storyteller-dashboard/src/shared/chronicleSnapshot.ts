@@ -78,7 +78,40 @@ export type ChronicleSnapshot = {
   readonly chronicleTenets: Readonly<Record<string, { readonly title: string; readonly description: string }>>;
 };
 
-const PC_KEYS = new Set(["fomorach", "rashid", "lordLucien", "aishe", "blackCaesar"]);
+const PC_KEYS = ["fomorach", "rashid", "lordLucien", "aishe", "blackCaesar"] as const;
+const PC_KEY_SET = new Set<string>(PC_KEYS);
+
+const PC_SOURCE_META: Readonly<Record<(typeof PC_KEYS)[number], { label: string; color: string }>> = {
+  fomorach: { label: "Fomórach", color: "Brown" },
+  rashid: { label: "Rashid", color: "Orange" },
+  lordLucien: { label: "Lord Lucien", color: "Red" },
+  aishe: { label: "Aishe", color: "Pink" },
+  blackCaesar: { label: "Black Caesar", color: "Purple" },
+};
+
+const COTERIE_ADVANTAGE_ARRAYS = [
+  "coterieBackgrounds",
+  "coterieMerits",
+  "domainBackgrounds",
+  "domainMerits",
+  "havenBackgrounds",
+  "havenMerits",
+] as const;
+
+const DOMAIN_RATING_STAKE_NAMES = {
+  chasse: "Chasse",
+  lien: "Lien",
+  portillon: "Portillon",
+  haven: "Haven",
+} as const;
+
+type ChronicleAdvantageRow = {
+  name: string;
+  focus: string;
+  label: string;
+  free: number;
+  category: "backgrounds" | "merits";
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,6 +120,82 @@ const asString = (value: unknown): string => (typeof value === "string" ? value 
 const asNumber = (value: unknown, fallback = 0): number =>
   typeof value === "number" && Number.isFinite(value) ? value : fallback;
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+/** Sheet free dots only — Companion subtracts open-project stakes later. */
+const sheetAdvantageFree = (row: Record<string, unknown>): number =>
+  Math.max(0, Math.floor(asNumber(row.base) + asNumber(row.temp) - asNumber(row.disabled)));
+
+const isListableAdvantage = (row: Record<string, unknown>): boolean =>
+  row.blank !== true && typeof row.name === "string" && row.name !== "";
+
+const advantageFromSheetRow = (
+  row: Record<string, unknown>,
+  category: "backgrounds" | "merits",
+): ChronicleAdvantageRow | null => {
+  if (!isListableAdvantage(row)) return null;
+  const name = row.name as string;
+  const focus = asString(row.focus);
+  return {
+    name,
+    focus,
+    label: focus ? `${name} (${focus})` : name,
+    free: sheetAdvantageFree(row),
+    category,
+  };
+};
+
+const parseSheetAdvantageList = (
+  value: unknown,
+  category: "backgrounds" | "merits",
+): ChronicleAdvantageRow[] =>
+  asArray(value).flatMap((row) => {
+    if (!isRecord(row)) return [];
+    const entry = advantageFromSheetRow(row, category);
+    return entry ? [entry] : [];
+  });
+
+const parseAdvantageCategory = (row: Record<string, unknown>): "backgrounds" | "merits" => {
+  const raw = asString(row.category);
+  if (raw === "merits" || raw === "backgrounds") return raw;
+  const arrayKey = asString(row.arrayKey);
+  if (arrayKey.includes("Merits")) return "merits";
+  return "backgrounds";
+};
+
+const parseProjectsAdvantageFallback = (value: unknown): ChronicleAdvantageRow[] =>
+  asArray(value).flatMap((row) => {
+    if (!isRecord(row) || typeof row.name !== "string") return [];
+    return [{
+      name: row.name,
+      focus: asString(row.focus),
+      label: asString(row.label) || row.name,
+      free: Math.floor(asNumber(row.free)),
+      category: parseAdvantageCategory(row),
+    }];
+  });
+
+const parseCoterieAdvantages = (coterieData: Record<string, unknown>): ChronicleAdvantageRow[] => {
+  const out: ChronicleAdvantageRow[] = [];
+  for (const arrayKey of COTERIE_ADVANTAGE_ARRAYS) {
+    const category = arrayKey.includes("Merits") ? "merits" : "backgrounds";
+    out.push(...parseSheetAdvantageList(coterieData[arrayKey], category));
+  }
+  for (const [ratingKey, stakeName] of Object.entries(DOMAIN_RATING_STAKE_NAMES)) {
+    const rating = coterieData[ratingKey];
+    if (!isRecord(rating) && typeof rating !== "number") continue;
+    const free = isRecord(rating)
+      ? sheetAdvantageFree(rating)
+      : Math.max(0, Math.floor(asNumber(rating)));
+    out.push({
+      name: stakeName,
+      focus: "",
+      label: stakeName,
+      free,
+      category: "backgrounds",
+    });
+  }
+  return out;
+};
 
 const parseDay = (value: unknown): ChroniclePresentDay | null =>
   isRecord(value)
@@ -181,14 +290,6 @@ const parseSpecialties = (
   return out;
 };
 
-const parseAdvantageCategory = (row: Record<string, unknown>): "backgrounds" | "merits" => {
-  const raw = asString(row.category);
-  if (raw === "merits" || raw === "backgrounds") return raw;
-  const arrayKey = asString(row.arrayKey);
-  if (arrayKey.includes("Merits")) return "merits";
-  return "backgrounds";
-};
-
 const beastDebilitation = (seat: Record<string, unknown>) =>
   asArray(seat.personalCards).flatMap((card) => {
     if (!isRecord(card)) return [];
@@ -253,7 +354,7 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
     (value): value is number => typeof value === "number" && Number.isSafeInteger(value),
   );
 
-  const sources = asArray(projectsRaw.sources).flatMap((row) => {
+  let sources = asArray(projectsRaw.sources).flatMap((row) => {
     if (!isRecord(row) || typeof row.key !== "string") return [];
     return [{
       key: row.key,
@@ -262,24 +363,8 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
     }];
   });
 
-  const advantages: Record<
-    string,
-    { name: string; focus: string; label: string; free: number; category: "backgrounds" | "merits" }[]
-  > = {};
-  if (isRecord(projectsRaw.advantages)) {
-    for (const [key, list] of Object.entries(projectsRaw.advantages)) {
-      advantages[key] = asArray(list).flatMap((row) => {
-        if (!isRecord(row) || typeof row.name !== "string") return [];
-        return [{
-          name: row.name,
-          focus: asString(row.focus),
-          label: asString(row.label) || row.name,
-          free: Math.floor(asNumber(row.free)),
-          category: parseAdvantageCategory(row),
-        }];
-      });
-    }
-  }
+  const projectsAdvantages = isRecord(projectsRaw.advantages) ? projectsRaw.advantages : {};
+  const advantages: Record<string, ChronicleAdvantageRow[]> = {};
 
   const projects = asArray(projectsRaw.projects).flatMap((row) => {
     if (!isRecord(row) || typeof row.id !== "string") return [];
@@ -310,8 +395,16 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
   for (const seat of asArray(pcsRaw.seats)) {
     if (!isRecord(seat)) continue;
     const charKey = asString(seat.charKey);
-    if (!PC_KEYS.has(charKey)) continue;
+    if (!PC_KEY_SET.has(charKey)) continue;
     const playerData = isRecord(seat.playerData) ? seat.playerData : {};
+    const stats = isRecord(playerData.stats) ? playerData.stats : {};
+    const fromSheet = [
+      ...parseSheetAdvantageList(stats.backgrounds, "backgrounds"),
+      ...parseSheetAdvantageList(stats.merits, "merits"),
+    ];
+    advantages[charKey] = fromSheet.length > 0
+      ? fromSheet
+      : parseProjectsAdvantageFallback(projectsAdvantages[charKey]);
     pcs[charKey] = {
       skills: parseSkills(seat, playerData),
       specialties: parseSpecialties(seat, playerData),
@@ -322,6 +415,29 @@ export function buildChronicleSnapshot(input: BuildChronicleInput): ChronicleSna
       touchstones: touchstones(seat, charKey),
       domainControl: parsePcDomainControl(seat, playerData),
     };
+  }
+
+  // Keep projects-snapshot advantages for sources that had no PCS seat this push.
+  for (const [key, list] of Object.entries(projectsAdvantages)) {
+    if (advantages[key]?.length) continue;
+    const fallback = parseProjectsAdvantageFallback(list);
+    if (fallback.length) advantages[key] = fallback;
+  }
+
+  const coterieFromSheet = parseCoterieAdvantages(coterieData);
+  advantages.coterie = coterieFromSheet.length > 0
+    ? coterieFromSheet
+    : (advantages.coterie ?? parseProjectsAdvantageFallback(projectsAdvantages.coterie));
+
+  if (sources.length === 0) {
+    sources = [
+      ...PC_KEYS.map((key) => ({
+        key,
+        label: PC_SOURCE_META[key].label,
+        color: PC_SOURCE_META[key].color,
+      })),
+      { key: "coterie", label: "Coterie" },
+    ];
   }
 
   let compulsions: Compulsions;

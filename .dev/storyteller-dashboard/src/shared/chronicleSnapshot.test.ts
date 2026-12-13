@@ -103,5 +103,122 @@ describe("buildChronicleSnapshot", () => {
     ]);
     expect(snapshot.chronicleTenets.torontoMustRise?.title).toBe("Toronto Must Rise");
     expect(snapshot.projects[0]?.die).toBe(5);
+    // Projects-snapshot advantage remains when the seat has no sheet Backgrounds/Merits.
+    expect(snapshot.advantages.aishe).toEqual([
+      { name: "Status", focus: "", label: "Status", free: 2, category: "backgrounds" },
+    ]);
+  });
+
+  it("derives advantages from PCS sheet stats when projects.advantages is empty", () => {
+    const snapshot = buildChronicleSnapshot({
+      sessionCode: "tts-tr",
+      source: "live",
+      projects: { ok: true, advantages: {}, sources: [], projects: [], increments: [] },
+      pcs: {
+        seats: [{
+          charKey: "lordLucien",
+          clan: "Ventrue",
+          convictions: [],
+          playerData: {
+            stats: {
+              backgrounds: [
+                {
+                  name: "Status",
+                  focus: "Camarilla",
+                  base: 3,
+                  temp: 1,
+                  disabled: 1,
+                  blank: false,
+                  sheetDisplay: false,
+                },
+                { name: "", focus: "", base: 0, blank: true },
+              ],
+              merits: [
+                { name: "Luck of the Devil", focus: "", base: 4, temp: 0, disabled: 0 },
+              ],
+            },
+          },
+        }],
+        coterieData: {
+          coterieBackgrounds: [
+            { name: "Allies", focus: "Court", base: 2, temp: 0, disabled: 0 },
+          ],
+          chasse: { base: 3, temp: 0, disabled: 1 },
+        },
+      },
+      compulsions: {},
+    });
+
+    expect(snapshot.advantages.lordLucien).toEqual([
+      {
+        name: "Status",
+        focus: "Camarilla",
+        label: "Status (Camarilla)",
+        free: 3,
+        category: "backgrounds",
+      },
+      {
+        name: "Luck of the Devil",
+        focus: "",
+        label: "Luck of the Devil",
+        free: 4,
+        category: "merits",
+      },
+    ]);
+    expect(snapshot.advantages.coterie).toEqual(expect.arrayContaining([
+      {
+        name: "Allies",
+        focus: "Court",
+        label: "Allies (Court)",
+        free: 2,
+        category: "backgrounds",
+      },
+      { name: "Chasse", focus: "", label: "Chasse", free: 2, category: "backgrounds" },
+    ]));
+    expect(snapshot.sources.map((row) => row.key)).toEqual([
+      "fomorach",
+      "rashid",
+      "lordLucien",
+      "aishe",
+      "blackCaesar",
+      "coterie",
+    ]);
+  });
+
+  it("prefers PCS sheet free over projects.advantages when both are present", () => {
+    const snapshot = buildChronicleSnapshot({
+      sessionCode: "tts-tr",
+      source: "live",
+      projects: {
+        advantages: {
+          aishe: [{ name: "Status", focus: "Camarilla", label: "Status (Camarilla)", free: 9 }],
+        },
+      },
+      pcs: {
+        seats: [{
+          charKey: "aishe",
+          clan: "Ravnos",
+          convictions: [],
+          playerData: {
+            stats: {
+              backgrounds: [
+                { name: "Status", focus: "Camarilla", base: 2, temp: 0, disabled: 0 },
+              ],
+            },
+          },
+        }],
+      },
+      compulsions: {},
+    });
+
+    expect(snapshot.advantages.aishe).toEqual([
+      {
+        name: "Status",
+        focus: "Camarilla",
+        label: "Status (Camarilla)",
+        free: 2,
+        category: "backgrounds",
+      },
+    ]);
   });
 });
