@@ -33,19 +33,23 @@ The GitHub remote is **public**. Never commit `.env`, API keys, vector-store sec
 
 ## TTS interaction — zero polling (mandatory)
 
-The Dashboard may talk to Tabletop Simulator **only** in these cases:
+The hard rule is **no timers**. One-shot TTS contact is fine whenever the Storyteller (or a Dashboard restart / browser reload / Save & Play `reload` push) caused the need — those do not interrupt animated sequences the way a background poll does.
 
-1. **Startup / connect** — one-shot bridge connect, optional one-shot snapshots when a view first needs missing data, and the passive SSE listen for `<@DASHBOARD@>` pushes (`GET /api/tts/events`).
-2. **Author-triggered actions** — a click, drag-send, tab open, Claim/Release Port, Lua tab Run, Broadcast/Dismiss, sheet edit apply, scene apply, and so on.
+**Allowed** (each is a one-time event, not a loop):
 
-**Zero polling of any kind** that reaches TTS or the TTS bridge on a timer:
+1. **Startup / connect / Dashboard restart** — bridge connect, SSE subscribe (`GET /api/tts/events`), and one-shot snapshots or status reads when a view mounts or the server comes up with missing data.
+2. **Browser reload / TTS `reload`** — refetch or re-hydrate once after the push or page load.
+3. **Author-triggered Dashboard changes** — clicks, tab open, Claim/Release Port, Broadcast/Dismiss, sheet apply, scene apply, Lua Run, list endpoints hit because the UI just opened or something on the Dashboard changed, and so on.
+4. **Passive listen** — `<@DASHBOARD@>` tagged console → SSE; no Lua from the Dashboard.
 
-- Do **not** add `setInterval` / recurring timers that call `executeLua`, `/api/tts/execute-lua`, bridge status probes that keep a session warm, or any path that queues Lua while the table is idle.
-- Do **not** “hydrate once” from a list endpoint that the UI refreshes on a timer — that becomes a poll (this hung session start for Project Launch Broadcast).
-- Companion HTTP may load **on mount**, **after a Dashboard action**, or **when a TTS push** (`reload` / `projects` / …) says to refetch. No timer loops for Companion lists either unless the author explicitly asks for an exception.
+**Forbidden:**
+
+- `setInterval` / recurring timers that call `executeLua`, `/api/tts/execute-lua`, bridge status probes that keep a session warm, or any path that queues Lua while the table is idle.
+- Hydrating from TTS on a timer-driven list refresh (that hung session start for Project Launch Broadcast). The same hydrate on mount, restart, or after a Dashboard action is allowed.
+- Companion HTTP timer loops (mount / action / TTS push refetch only), unless the author asks for an exception.
 - SSE heartbeats (`: ping`) are fine — they are not TTS Lua.
 
-Session start, Save & Play, and heavy transitions must never compete with Dashboard timer traffic. Prefer a new push field over a new fetch; prefer a fetch on open over a timer.
+Prefer a push field when TTS already emits the data; a one-shot fetch on open/restart/action is the right fallback. Never a timer.
 
 Canonical detail: [Listening to TTS.md](../../.dev/Storyteller%20Dashboard%20Docs/Listening%20to%20TTS.md) §1 and checklist §4.
 

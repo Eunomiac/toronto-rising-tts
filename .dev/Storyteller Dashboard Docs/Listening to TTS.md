@@ -26,16 +26,17 @@ Status:
 
 ## 1. The model in one paragraph
 
-All game state lives in TTS (`gameState`). TTS pushes small one-way messages whenever something the dashboard cares about changes; the dashboard server relays them to every open tab over Server-Sent Events and keeps the latest one per topic (per seat for `pcSeat`). **The dashboard never polls TTS — zero polling of any kind toward TTS or the TTS bridge.**
+All game state lives in TTS (`gameState`). TTS pushes small one-way messages whenever something the dashboard cares about changes; the dashboard server relays them to every open tab over Server-Sent Events and keeps the latest one per topic (per seat for `pcSeat`). **Never poll TTS on a timer.** One-shot fetches are fine on Dashboard restart, browser reload, TTS `reload`, or any Storyteller-driven Dashboard change — those are single events and will not fight animated sequences the way a background poll does.
 
 Allowed TTS contact:
 
-1. **Startup / connect** — bridge connect, SSE subscribe (`GET /api/tts/events`), and at most one execute-lua snapshot when a view opens or after a `reload` and data is missing.
-2. **Author-triggered actions** — clicks and other Dashboard controls that intentionally send a command or open a one-shot fetch (sheet apply, scene apply, Broadcast, Claim Port, Lua Run, …).
+1. **Startup / connect / Dashboard restart** — bridge connect, SSE subscribe (`GET /api/tts/events`), and one-shot execute-lua when a view mounts or the server needs missing data (e.g. Broadcast completion map).
+2. **Browser reload / TTS `reload`** — refetch or re-hydrate once.
+3. **Author-triggered Dashboard changes** — clicks and other controls that send a command or open a one-shot fetch (sheet apply, scene apply, Broadcast, Claim Port, Lua Run, opening a list the strip just showed, …).
 
-Forbidden: `setInterval` (or any recurring timer) that calls `executeLua`, warms the bridge, or hydrates from TTS because a Companion list endpoint is refreshed on a timer. That pattern hung session start when Project Launch Broadcast listed pending rows every few seconds and each pass tried a status hydrate. Companion lists load on mount, after a Dashboard action, or when a TTS push says to refetch — not on a poll loop.
+Forbidden: `setInterval` (or any recurring timer) that calls `executeLua`, warms the bridge, or hydrates from TTS because a Companion list is refreshed on a timer. That pattern hung session start when Project Launch Broadcast listed pending rows every few seconds and each pass tried a status hydrate. The same status read once on mount/restart/list open is allowed. Companion lists load on mount, after a Dashboard action, or when a TTS push says to refetch — not on a poll loop.
 
-A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) at most one execute-lua fetch when it opens or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
+A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) one-shot execute-lua when it opens, the Dashboard restarts, or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
 
 **Offline:** successful world / PC / projects reads also write durable snapshots under `.dev/storyteller-dashboard/data/tts-snapshot-*.json`. When the TTS bridge is down, the Dashboard hydrates from those files. DATA edits queue in `tts-offline-queue.json` (with a `gameStateOverlay` for FULL-build merge into save 230); live ACTIONs stay blocked. See the Offline mode section in [`.dev/storyteller-dashboard/README.md`](../storyteller-dashboard/README.md).
 
