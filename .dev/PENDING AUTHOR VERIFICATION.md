@@ -35,7 +35,7 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Page 3 sheet spam: resources owned by different scripts on load.” Related to TOR-830 (StatMod on page 3).
 
-**How to verify:** Save & Play again so both Global and every Page 3 object script reload (the first pass still returned nested tables from Global and kept spamming). File → Load a fresh 9001 save. The console should stay quiet for Black Caesar / Lord Lucien Page 3 and the other Page 3 sheets. Open a Page 3 spread and confirm Backgrounds, Merits, and Flaws still fill the three columns.
+**How to verify:** The live Page 3 objects were still on the Dec 4 script (confirmed on Lord Lucien `d405a8`: old `listsFromGlobal(stats, mechanics)`, no JSON path). `.tts/objects` had no CSHEET stubs, so ordinary Save & Play never rebundled those sheets. In the TTS editor: **Get Lua Scripts**, then run `npm run tts-objects:fix-stubs`, then **Save & Play**. Confirm Lucien Page 3’s script mentions `JSON.decode` / bare `playerID` (not `stats, mechanics`). File → Load a fresh 9001 save. The console should stay quiet on Page 3 refresh, and Backgrounds / Merits / Flaws should still fill the columns.
 
 #### 🟡 Companion lasting SoT — ongoing Projects on sheet Page 5 + stake dots
 
