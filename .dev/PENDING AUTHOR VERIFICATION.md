@@ -313,6 +313,8 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 **How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player, add roleplay notes, and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled with that NPC's name, pools, and your notes — without the player's Blood Potency or plus-sign decals from their own page 1. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine back and shows only pages 1 and 2 again — pages 3–8 stay parked, and hunger smoke only appears if that PC's Hunger is 4 or higher. The player's real character does not change. Ending the scene should put them back as well.
 
+**Check the sheet layout** with a vampire who has several powers and a few lines of notes. At the usual sheet camera distance, compare each half with one page of a nearby player sheet. Check that the dots and boxes are distinct, the pool labels and power names fit, and hovering a power still shows its rules. On the right, the notes should start just below the Advantages and wrap inside the page. Try a mortal too and check that the remaining trackers line up when Hunger disappears.
+
 #### 🟡 TOR-796 — Deck of Complications public web app
 
 > **Agent-assessment note:** The revised card rules passed automated Companion checks. The local Worker kept private effect data out of the player and observer views. The Dashboard sent the finished effect to a test Tabletop Simulator bridge. Applying a roll and its effects in a live save still needs confirmation.

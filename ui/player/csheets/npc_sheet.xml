@@ -6,44 +6,56 @@
   Root scaling matches PC `page_root` (csheet_defaults), width doubled for two panes.
 -->
 <Defaults>
-  <Text color="#FFFFFF" fontStyle="Bold" resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="36" horizontalOverflow="Wrap" verticalOverflow="Truncate" />
+  <!-- Each half is one page_root with padded_border plus vertical_section_container insets. -->
   <Panel class="npc_sheet_root" active="true" rectAlignment="MiddleCenter" width="3090" height="2000" scale="0.1 0.1 0.1" position="0 0 -13" rotation="0 0 180" pivot="0.5 0.5" />
-  <HorizontalLayout class="npc_sheet_halves" width="100%" height="100%" spacing="0" childForceExpandWidth="true" childForceExpandHeight="true" padding="40 40 80 60" />
-  <VerticalLayout class="npc_page_pane" preferredWidth="1505" flexibleWidth="1" height="100%" spacing="12" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" padding="20 30 20 20" />
-  <Text class="npc_name_title" fontSize="42" preferredHeight="48" alignment="MiddleCenter" />
-  <Text class="npc_clan_sect_rank" fontSize="28" preferredHeight="36" alignment="MiddleCenter" />
-  <Text class="npc_kind_subkind_coterie" fontSize="26" preferredHeight="34" alignment="MiddleCenter" />
-  <HorizontalLayout class="npc_status_row" preferredHeight="34" spacing="20" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_sect_status" fontSize="24" alignment="MiddleLeft" />
-  <Text class="npc_clan_status" fontSize="24" alignment="MiddleRight" />
-  <Text class="npc_section_label" fontSize="30" preferredHeight="40" alignment="MiddleLeft" color="#c5c799" />
-  <Text class="npc_tracker_label" fontSize="22" preferredWidth="100" alignment="MiddleLeft" />
-  <HorizontalLayout class="npc_tracker_block" preferredHeight="36" spacing="6" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <HorizontalLayout class="npc_tracker_slots" preferredHeight="36" spacing="2" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <Image class="npc_tracker_dot" preferredHeight="28" preferredWidth="28" preserveAspect="true" raycastTarget="false" active="false" />
-  <Image class="npc_tracker_box" preferredHeight="32" preferredWidth="32" preserveAspect="true" raycastTarget="false" active="false" />
-  <HorizontalLayout class="npc_trackers_row" preferredHeight="36" spacing="16" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <HorizontalLayout class="npc_standard_pool_row" preferredHeight="34" spacing="16" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_standard_pool" fontSize="24" alignment="MiddleCenter" />
-  <HorizontalLayout class="npc_exceptional_pool_columns" preferredHeight="120" spacing="12" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <VerticalLayout class="npc_exceptional_pool_column" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_exceptional_pool" fontSize="22" preferredHeight="28" alignment="MiddleLeft" />
-  <HorizontalLayout class="npc_attack_columns" preferredHeight="120" spacing="12" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <VerticalLayout class="npc_attack_column" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_attack" fontSize="22" preferredHeight="28" alignment="MiddleLeft" />
-  <VerticalLayout class="npc_powers_list" spacing="4" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <HorizontalLayout class="npc_power_row" preferredHeight="32" spacing="0" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <Text class="npc_power_category" fontSize="22" preferredHeight="30" alignment="MiddleLeft" />
-  <HorizontalLayout class="npc_power_names" spacing="0" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <Text class="npc_power_name" fontSize="22" preferredHeight="30" alignment="MiddleLeft" />
-  <Text class="npc_power_sep" fontSize="22" preferredHeight="30" preferredWidth="16" alignment="MiddleLeft" />
-  <Text class="npc_power_paren" fontSize="22" preferredHeight="30" preferredWidth="20" alignment="MiddleLeft" />
-  <VerticalLayout class="npc_note_list" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_note_power" fontSize="22" preferredHeight="30" alignment="MiddleLeft" />
-  <HorizontalLayout class="npc_advantage_columns" spacing="12" childForceExpandWidth="true" childForceExpandHeight="false" flexibleHeight="1" />
-  <VerticalLayout class="npc_advantage_column" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_advantage" fontSize="22" preferredHeight="28" alignment="MiddleLeft" />
-  <Text class="npc_roleplay_notes" fontSize="24" alignment="UpperLeft" flexibleHeight="1" minHeight="400" horizontalOverflow="Wrap" verticalOverflow="Overflow" />
+  <HorizontalLayout class="npc_sheet_halves" width="100%" height="100%" spacing="0" childForceExpandWidth="true" childForceExpandHeight="true" />
+  <VerticalLayout class="npc_page_pane" preferredWidth="1545" flexibleWidth="1" padding="90 90 140 100" spacing="10" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
+
+  <!-- Best fit uses resizeTextMaxSize, even when fontSize is set. -->
+  <Text color="#FFFFFF" fontStyle="Bold" fontSize="28" resizeTextForBestFit="true" resizeTextMinSize="14" resizeTextMaxSize="28" horizontalOverflow="Wrap" verticalOverflow="Truncate" alignment="MiddleLeft" />
+  <Text class="npc_name_title" preferredHeight="64" resizeTextMaxSize="48" alignment="MiddleCenter" outline="#000000" outlineSize="2 2" shadow="#000000" shadowDistance="5 -5" />
+  <Text class="npc_clan_sect_rank" preferredHeight="40" resizeTextMaxSize="32" alignment="MiddleCenter" color="#F0E2C4" />
+  <Text class="npc_kind_subkind_coterie" preferredHeight="36" alignment="MiddleCenter" color="#DDDDDD" />
+  <HorizontalLayout class="npc_status_row" spacing="20" childForceExpandWidth="true" childForceExpandHeight="false" />
+  <Text class="npc_sect_status" preferredWidth="0" preferredHeight="36" />
+  <Text class="npc_clan_status" preferredWidth="0" preferredHeight="36" alignment="MiddleRight" />
+  <Text class="npc_section_label" preferredHeight="42" resizeTextMaxSize="32" alignment="MiddleCenter" color="#c5c799" outline="#000000" outlineSize="1 1" />
+
+  <!-- The shared sprites include transparent margins. Match the 35-unit page 2 dot
+       pitch and 42-unit page 1 box pitch, centering only the visible slots. -->
+  <HorizontalLayout class="npc_trackers_row" spacing="40" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
+  <VerticalLayout class="npc_tracker_block" spacing="0" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
+  <Text class="npc_tracker_label" preferredHeight="36" alignment="MiddleCenter" />
+  <HorizontalLayout class="npc_tracker_slots" preferredHeight="80" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter" />
+  <HorizontalLayout class="npc_dotline" spacing="-28" />
+  <HorizontalLayout class="npc_boxline" spacing="-38" />
+  <Image class="npc_tracker_dot" preferredHeight="63" preferredWidth="63" preserveAspect="true" raycastTarget="false" active="false" />
+  <Image class="npc_tracker_box" preferredHeight="80" preferredWidth="80" preserveAspect="true" raycastTarget="false" active="false" />
+
+  <!-- The catalog sends each pool or status with its dots in the same Text.
+       Equal columns keep long labels from displacing adjacent ratings. -->
+  <HorizontalLayout class="npc_standard_pool_row" spacing="10" padding="10 10 5 5" childForceExpandWidth="true" childForceExpandHeight="false" color="#000000" outline="#cb995c" outlineSize="2 -2" />
+  <Text class="npc_standard_pool" preferredWidth="0" preferredHeight="36" alignment="MiddleCenter" />
+  <HorizontalLayout class="npc_columns" spacing="10" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
+  <VerticalLayout class="npc_column" preferredWidth="0" flexibleWidth="1" spacing="5" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" />
+  <Text class="npc_exceptional_pool" preferredHeight="34" />
+  <Text class="npc_attack" preferredHeight="34" />
+
+  <!-- Keep each power name separate for its rules tooltip. -->
+  <VerticalLayout class="npc_powers_list" spacing="5" childForceExpandWidth="true" childForceExpandHeight="false" />
+  <HorizontalLayout class="npc_power_row" preferredHeight="36" spacing="0" childForceExpandWidth="false" childForceExpandHeight="true" childAlignment="MiddleLeft" flexibleHeight="0" />
+  <Text class="npc_power_category" color="#F0E2C4" />
+  <HorizontalLayout class="npc_power_names" spacing="0" childForceExpandWidth="false" childForceExpandHeight="true" childAlignment="MiddleLeft" />
+  <Text class="npc_power_name" color="#AAAAAA" />
+  <Text class="npc_power_sep" minWidth="16" preferredWidth="16" color="#AAAAAA" />
+  <Text class="npc_power_paren" minWidth="12" preferredWidth="12" color="#F0E2C4" />
+  <VerticalLayout class="npc_note_list" spacing="5" childForceExpandWidth="true" childForceExpandHeight="false" />
+  <Text class="npc_note_power" preferredHeight="32" resizeTextMaxSize="24" />
+
+  <!-- Advantages take only their populated rows. Notes get the rest of the page. -->
+  <VerticalLayout class="npc_advantage_column" spacing="15" />
+  <Text class="npc_advantage" preferredHeight="60" resizeTextMaxSize="24" />
+  <Text class="npc_roleplay_notes" preferredHeight="0" flexibleHeight="1" resizeTextMaxSize="32" alignment="UpperLeft" color="#DDDDDD" />
 </Defaults>
 
 <Panel id="npc_sheet_root" class="npc_sheet_root">
@@ -62,20 +74,20 @@
       <Text id="npc_trackers_label" class="npc_section_label">Trackers</Text>
       <HorizontalLayout id="db_npc_trackersRow" class="npc_trackers_row">
         <!-- Hunger: Custom UI assets dot_blank / dot_red (cloud job csheetSharedDotsBlankRed). -->
-        <HorizontalLayout id="npc_hunger" class="npc_tracker_block">
+        <VerticalLayout id="npc_hunger" class="npc_tracker_block">
           <Text id="npc_hunger_label" class="npc_tracker_label">Hunger</Text>
-          <HorizontalLayout id="db_npc_hunger_slots" class="npc_tracker_slots">
+          <HorizontalLayout id="db_npc_hunger_slots" class="npc_tracker_slots npc_dotline">
             <Image id="npc_hunger_1" class="npc_tracker_dot" image="dot_blank" />
             <Image id="npc_hunger_2" class="npc_tracker_dot" image="dot_blank" />
             <Image id="npc_hunger_3" class="npc_tracker_dot" image="dot_blank" />
             <Image id="npc_hunger_4" class="npc_tracker_dot" image="dot_blank" />
             <Image id="npc_hunger_5" class="npc_tracker_dot" image="dot_blank" />
           </HorizontalLayout>
-        </HorizontalLayout>
+        </VerticalLayout>
         <!-- Health / Willpower: box_white / box_grey_slash / box_red_x (cloud job csheetSharedBoxes). -->
-        <HorizontalLayout id="npc_health" class="npc_tracker_block">
+        <VerticalLayout id="npc_health" class="npc_tracker_block">
           <Text id="npc_health_label" class="npc_tracker_label">Health</Text>
-          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots">
+          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots npc_boxline">
             <Image id="npc_health_1" class="npc_tracker_box" image="box_white" />
             <Image id="npc_health_2" class="npc_tracker_box" image="box_white" />
             <Image id="npc_health_3" class="npc_tracker_box" image="box_white" />
@@ -87,10 +99,10 @@
             <Image id="npc_health_9" class="npc_tracker_box" image="box_white" />
             <Image id="npc_health_10" class="npc_tracker_box" image="box_white" />
           </HorizontalLayout>
-        </HorizontalLayout>
-        <HorizontalLayout id="npc_willpower" class="npc_tracker_block">
+        </VerticalLayout>
+        <VerticalLayout id="npc_willpower" class="npc_tracker_block">
           <Text id="npc_willpower_label" class="npc_tracker_label">Willpower</Text>
-          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots">
+          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots npc_boxline">
             <Image id="npc_willpower_1" class="npc_tracker_box" image="box_white" />
             <Image id="npc_willpower_2" class="npc_tracker_box" image="box_white" />
             <Image id="npc_willpower_3" class="npc_tracker_box" image="box_white" />
@@ -102,7 +114,7 @@
             <Image id="npc_willpower_9" class="npc_tracker_box" image="box_white" />
             <Image id="npc_willpower_10" class="npc_tracker_box" image="box_white" />
           </HorizontalLayout>
-        </HorizontalLayout>
+        </VerticalLayout>
       </HorizontalLayout>
 
       <Text id="npc_standardPools_label" class="npc_section_label">Standard Pools</Text>
@@ -114,18 +126,18 @@
       </HorizontalLayout>
 
       <Text id="npc_exceptionalPools_label" class="npc_section_label">Exceptional Pools</Text>
-      <HorizontalLayout id="db_exceptionalPoolColumns" class="npc_exceptional_pool_columns">
-        <VerticalLayout id="db_exceptionalPoolColumn_1" class="npc_exceptional_pool_column">
+      <HorizontalLayout id="db_exceptionalPoolColumns" class="npc_columns">
+        <VerticalLayout id="db_exceptionalPoolColumn_1" class="npc_column">
           <Text id="npc_exceptional_pool_1" class="npc_exceptional_pool">Exceptional Pool 1 ••••• ••</Text>
           <Text id="npc_exceptional_pool_4" class="npc_exceptional_pool">Exceptional Pool 2 ••••• ••</Text>
           <Text id="npc_exceptional_pool_7" class="npc_exceptional_pool">Exceptional Pool 3 ••••• ••</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_exceptionalPoolColumn_2" class="npc_exceptional_pool_column">
+        <VerticalLayout id="db_exceptionalPoolColumn_2" class="npc_column">
           <Text id="npc_exceptional_pool_2" class="npc_exceptional_pool">Exceptional Pool 1 ••••• ••</Text>
           <Text id="npc_exceptional_pool_5" class="npc_exceptional_pool">Exceptional Pool 2 ••••• ••</Text>
           <Text id="npc_exceptional_pool_8" class="npc_exceptional_pool">Exceptional Pool 3 ••••• ••</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_exceptionalPoolColumn_3" class="npc_exceptional_pool_column">
+        <VerticalLayout id="db_exceptionalPoolColumn_3" class="npc_column">
           <Text id="npc_exceptional_pool_3" class="npc_exceptional_pool">Exceptional Pool 1 ••••• ••</Text>
           <Text id="npc_exceptional_pool_6" class="npc_exceptional_pool">Exceptional Pool 2 ••••• ••</Text>
           <Text id="npc_exceptional_pool_9" class="npc_exceptional_pool">Exceptional Pool 3 ••••• ••</Text>
@@ -133,18 +145,18 @@
       </HorizontalLayout>
 
       <Text id="npc_attacks_label" class="npc_section_label">Attacks</Text>
-      <HorizontalLayout id="db_attackColumns" class="npc_attack_columns">
-        <VerticalLayout id="db_attackColumn_1" class="npc_attack_column">
+      <HorizontalLayout id="db_attackColumns" class="npc_columns">
+        <VerticalLayout id="db_attackColumn_1" class="npc_column">
           <Text id="npc_attack_1" class="npc_attack">Attack 1</Text>
           <Text id="npc_attack_4" class="npc_attack">Attack 4</Text>
           <Text id="npc_attack_7" class="npc_attack">Attack 7</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_attackColumn_2" class="npc_attack_column">
+        <VerticalLayout id="db_attackColumn_2" class="npc_column">
           <Text id="npc_attack_2" class="npc_attack">Attack 2</Text>
           <Text id="npc_attack_5" class="npc_attack">Attack 5</Text>
           <Text id="npc_attack_8" class="npc_attack">Attack 8</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_attackColumn_3" class="npc_attack_column">
+        <VerticalLayout id="db_attackColumn_3" class="npc_column">
           <Text id="npc_attack_3" class="npc_attack">Attack 3</Text>
           <Text id="npc_attack_6" class="npc_attack">Attack 6</Text>
           <Text id="npc_attack_9" class="npc_attack">Attack 9</Text>
@@ -316,22 +328,22 @@
     <!-- Right half: Advantages + Roleplay Notes -->
     <VerticalLayout id="npc_page_right" class="npc_page_pane">
       <Text id="npc_advantages_label" class="npc_section_label">Advantages</Text>
-      <HorizontalLayout id="db_advantageColumns" class="npc_advantage_columns">
-        <VerticalLayout id="db_advantageColumn_1" class="npc_advantage_column">
+      <HorizontalLayout id="db_advantageColumns" class="npc_columns">
+        <VerticalLayout id="db_advantageColumn_1" class="npc_column npc_advantage_column">
           <Text id="npc_advantage_1" class="npc_advantage">Advantage 1</Text>
           <Text id="npc_advantage_4" class="npc_advantage">Advantage 4</Text>
           <Text id="npc_advantage_7" class="npc_advantage">Advantage 7</Text>
           <Text id="npc_advantage_10" class="npc_advantage">Advantage 10</Text>
           <Text id="npc_advantage_13" class="npc_advantage">Advantage 13</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_advantageColumn_2" class="npc_advantage_column">
+        <VerticalLayout id="db_advantageColumn_2" class="npc_column npc_advantage_column">
           <Text id="npc_advantage_2" class="npc_advantage">Advantage 2</Text>
           <Text id="npc_advantage_5" class="npc_advantage">Advantage 5</Text>
           <Text id="npc_advantage_8" class="npc_advantage">Advantage 8</Text>
           <Text id="npc_advantage_11" class="npc_advantage">Advantage 11</Text>
           <Text id="npc_advantage_14" class="npc_advantage">Advantage 14</Text>
         </VerticalLayout>
-        <VerticalLayout id="db_advantageColumn_3" class="npc_advantage_column">
+        <VerticalLayout id="db_advantageColumn_3" class="npc_column npc_advantage_column">
           <Text id="npc_advantage_3" class="npc_advantage">Advantage 3</Text>
           <Text id="npc_advantage_6" class="npc_advantage">Advantage 6</Text>
           <Text id="npc_advantage_9" class="npc_advantage">Advantage 9</Text>
