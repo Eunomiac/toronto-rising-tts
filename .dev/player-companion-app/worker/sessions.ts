@@ -208,8 +208,9 @@ export type SessionRecord = {
   /** Last sheet-sync revision the Dashboard acknowledged (ops only; never deletes the row). */
   ttsMirrorRevision?: string;
   /**
-   * Storyteller already dismissed the Project Launch Broadcast on the Dashboard
-   * (overlay hide + any Deck queue apply already ran on the first click).
+   * Dashboard has Broadcast this Launch at least once (overlay + first sheet mirror).
+   * TTS `gameState.projectLaunchBroadcasts` remains SoT for Broadcast completion UI;
+   * this flag only releases Companion→TTS sheet-sync (Page 5 / stake dots) afterward.
    */
   deckBroadcastAcked?: boolean;
 };
@@ -749,8 +750,10 @@ function shapePcCoterieStakeRows(draft: ProjectDraft): {
 }
 
 /**
- * True when Companion should keep a TTS sheet mirror: ongoing, not finished/abandoned,
+ * Content eligibility for a TTS sheet mirror: ongoing, not finished/abandoned,
  * not due-complete, and either a PC-owned project or any PC/coterie committed stake.
+ * Does **not** require Broadcast — use `isSheetMirrorLive` before emitting sync /
+ * pending-collect. Broadcast apply builds the first upsert from this alone.
  */
 export function isSheetEligibleOngoing(
   session: SessionRecord,
@@ -765,6 +768,18 @@ export function isSheetEligibleOngoing(
   if (isCharacterKey(session.charKey)) return true;
   const { stakeRows } = shapePcCoterieStakeRows(session.draft);
   return stakeRows.some((row) => row.qty >= 1);
+}
+
+/**
+ * True when Companion may push sheet mirrors to TTS: content-eligible **and**
+ * the Storyteller has Broadcast this Launch (first click on the Rolls strip).
+ */
+export function isSheetMirrorLive(
+  session: SessionRecord,
+  presentDay?: ProjectDate | null,
+): boolean {
+  if (session.deckBroadcastAcked !== true) return false;
+  return isSheetEligibleOngoing(session, presentDay);
 }
 
 function displaySourcesForSheet(session: SessionRecord, stakeRows: readonly TtsCollectStakeRow[]): string[] {
@@ -880,14 +895,23 @@ export function buildTtsSheetRemovePayload(sessionId: string): TtsSheetRemovePay
   };
 }
 
-/** All sheet-eligible ongoing projects for Dashboard poll / startup sync. */
+/**
+ * Broadcast-released ongoing projects whose mirror revision still needs a TTS write
+ * (Dashboard poll / startup sync / post-Broadcast catch-up).
+ */
 export function pendingCollectSessions(
   list: readonly SessionRecord[],
   presentDay?: ProjectDate | null,
 ): TtsCollectPayload[] {
   return list.flatMap((session) => {
-    const payload = buildTtsCollectPayload(normalizeSession(session), presentDay);
-    return payload ? [payload] : [];
+    const normalized = normalizeSession(session);
+    if (!isSheetMirrorLive(normalized, presentDay)) return [];
+    const payload = buildTtsCollectPayload(normalized, presentDay);
+    if (!payload) return [];
+    if (normalized.ttsMirrorRevision && normalized.ttsMirrorRevision === payload.revision) {
+      return [];
+    }
+    return [payload];
   });
 }
 
@@ -897,6 +921,14 @@ export function wasSheetEligibleOngoing(
 ): boolean {
   if (!session) return false;
   return isSheetEligibleOngoing(normalizeSession(session), presentDay);
+}
+
+export function wasSheetMirrorLive(
+  session: SessionRecord | null | undefined,
+  presentDay?: ProjectDate | null,
+): boolean {
+  if (!session) return false;
+  return isSheetMirrorLive(normalizeSession(session), presentDay);
 }
 
 export type ProjectLaunchBroadcastOutcomeLabel =
@@ -931,10 +963,16 @@ export type ProjectLaunchBroadcastPending = {
   /** Ongoing but end date already before present day. */
   completedAlready: boolean;
   /**
-   * Legacy Companion ack flag (informational only). Completion authority is TTS
-   * `gameState.projectLaunchBroadcasts` in the JSON save — never this field.
+   * Companion flag that sheet-sync is released (set when Dashboard Broadcasts).
+   * Completion authority for the Rolls strip remains TTS
+   * `gameState.projectLaunchBroadcasts` — never this field alone.
    */
   companionAcked: boolean;
+  /**
+   * First sheet upsert for a launched settlement (content-eligible only).
+   * Dashboard writes this on Broadcast; null when collapsed / not sheet-eligible.
+   */
+  sheetSync: TtsCollectPayload | null;
   queue: NonNullable<SessionRecord["finalizedDeckQueue"]>["queue"];
 };
 
@@ -1030,6 +1068,10 @@ export function pendingLaunchBroadcastSessions(
       ? CHARACTER_SEAT_COLOR[session.charKey]
       : (session.subject.color || "Black");
     const title = draft?.title?.trim() || draft?.goal?.trim() || session.subject.playerLabel || "Project";
+    const settlement = collapsed ? "collapsed" as const : "launched" as const;
+    const sheetSync = settlement === "launched"
+      ? buildTtsCollectPayload(session, presentDay)
+      : null;
 
     return [{
       sessionId: session.id,
@@ -1050,9 +1092,10 @@ export function pendingLaunchBroadcastSessions(
       endDate,
       startDateLabel: formatProjectShortDate(startDate),
       endDateLabel: formatProjectShortDate(endDate),
-      settlement: collapsed ? "collapsed" : "launched",
+      settlement,
       completedAlready,
       companionAcked: session.deckBroadcastAcked === true,
+      sheetSync,
       queue,
     }];
   });

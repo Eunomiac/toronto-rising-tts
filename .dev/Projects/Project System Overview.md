@@ -65,10 +65,11 @@ XML: `ui/storyteller/project_editor_modal.xml`.
 
 ### Storyteller Dashboard (sheet Page 5)
 
-**Player Companion is the lasting source of truth** for Project lifecycle and status. Dashboard Page 5 and TTS `gameState.projects` hold a **mirror of sheet-eligible ongoing** projects (PC owner or PC/coterie committed stake), including stake rows so Page 3 paints `dot_project`.
+**Player Companion is the lasting source of truth** for Project lifecycle and status. Dashboard Page 5 and TTS `gameState.projects` hold a **mirror of Broadcast-released ongoing** projects (PC owner or PC/coterie committed stake), including stake rows so Page 3 paints `dot_project`. Sheets stay empty until the Storyteller Broadcasts that Launch; afterward Companion edits keep syncing to TTS.
 
 - **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**.
-- **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed. Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
+- **First write:** Dashboard Broadcast apply (`upsertFromCompanion` from the pending `sheetSync` payload), then Companion `deckBroadcastAcked` releases ongoing sheet-sync.
+- **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed (and Broadcast). Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
 - **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`).
 
 Sheet-sync mutations end with `Projects.refreshAfterMutation()` — all PC sheets (Page 5 + Page 3 stakes), the coterie sheet, and the Court cards. `PJP.onPresentDayChanged` also refreshes the Court cards so their project dice follow the clock. It announces a PC seat (`Sync.player`) only when that seat's `Projects.fingerprintPage5` changed since the last present-day move, because a running real-time clock moves present day every narrative minute (TOR-681).

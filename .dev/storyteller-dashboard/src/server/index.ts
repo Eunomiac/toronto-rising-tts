@@ -55,6 +55,7 @@ import {
   flushProjectCollectQueue,
   listCollectedProjects,
   syncPendingProjectCollects,
+  writeSheetMirrorFromBroadcast,
 } from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import {
@@ -65,6 +66,7 @@ import {
   markProjectLaunchBroadcastShowing,
   noteBroadcastApplied,
   noteBroadcastDismissed,
+  releaseCompanionSheetMirror,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
@@ -843,16 +845,34 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         applied = result.returnValue as { ok?: boolean; error?: string | null; showing?: boolean };
       }
       const appliedOk = applied?.ok;
+      let sheetMirror: { ok: boolean; error?: string } | undefined;
       if (!result.error && !result.timedOut && appliedOk !== false) {
         markProjectLaunchBroadcastShowing(sessionId);
         // Local mirror until the passive console push arrives (no status poll).
         noteBroadcastApplied(sessionId, pending.roomId);
+        // First sheet write happens here — not at Lock & Begin. Page 5 stays empty until Broadcast.
+        if (pending.settlement === "launched" && pending.sheetSync) {
+          const mirrored = await writeSheetMirrorFromBroadcast(pending.sheetSync);
+          sheetMirror = mirrored.ok
+            ? { ok: true }
+            : { ok: false, error: mirrored.error };
+        }
+        // Release Companion→TTS sheet-sync for later edits (TTS save remains Broadcast SoT).
+        try {
+          await releaseCompanionSheetMirror(sessionId);
+        } catch (error: unknown) {
+          sheetMirror = {
+            ok: false,
+            error: error instanceof Error ? error.message : "Could not release Companion sheet sync.",
+          };
+        }
       }
       sendJson(response, 200, {
         ...result,
         showing: true,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
+        ...(sheetMirror ? { sheetMirror } : {}),
       });
     } catch (error: unknown) {
       sendJson(response, 500, {

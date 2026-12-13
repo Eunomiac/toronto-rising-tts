@@ -31,6 +31,8 @@ export type ProjectLaunchBroadcastPending = {
   readonly endDateLabel: string | null;
   readonly settlement: "launched" | "collapsed";
   readonly completedAlready: boolean;
+  /** First Page 5 / stake-dot upsert; present when settlement is launched and sheet-eligible. */
+  readonly sheetSync: Record<string, unknown> | null;
   readonly queue: readonly Record<string, unknown>[];
   readonly showing: boolean;
 };
@@ -50,6 +52,7 @@ const showingSessionIds = new Set<string>();
 let saveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
 
 let passiveBound = false;
+let onSaveCacheChanged: (() => void) | null = null;
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -100,6 +103,9 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
     endDateLabel: typeof value.endDateLabel === "string" ? value.endDateLabel : null,
     settlement,
     completedAlready: value.completedAlready === true,
+    sheetSync: value.sheetSync && typeof value.sheetSync === "object" && !Array.isArray(value.sheetSync)
+      ? (value.sheetSync as Record<string, unknown>)
+      : null,
     queue,
     showing: showingSessionIds.has(value.sessionId),
   };
@@ -127,6 +133,7 @@ export function noteBroadcastApplied(sessionId: string, roomId?: string): void {
     },
   };
   showingSessionIds.add(sessionId);
+  onSaveCacheChanged?.();
 }
 
 export function noteBroadcastDismissed(sessionId: string): void {
@@ -153,11 +160,24 @@ export function replaceBroadcastSaveCache(
       showingSessionIds.add(sessionId);
     }
   }
+  onSaveCacheChanged?.();
 }
 
 export function clearBroadcastSaveCache(): void {
   saveCache = {};
   showingSessionIds.clear();
+}
+
+/** Session ids whose TTS save record already has Broadcast effects applied (including dismissed). */
+export function listEffectsAppliedSessionIds(): readonly string[] {
+  return Object.entries(saveCache)
+    .filter(([, row]) => row.effectsApplied === true)
+    .map(([sessionId]) => sessionId);
+}
+
+/** Dashboard boot / passive push: release Companion sheet-sync for Broadcast-complete rows. */
+export function setBroadcastSaveCacheListener(listener: (() => void) | null): void {
+  onSaveCacheChanged = listener;
 }
 
 function onPassivePush(event: TtsPushEvent): void {
@@ -218,6 +238,23 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<
     }
     return [row];
   });
+}
+
+/** Tell Companion sheet-sync may run (after Broadcast). Does not decide TTS Broadcast completion. */
+export async function releaseCompanionSheetMirror(sessionId: string): Promise<void> {
+  const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
+  const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
+  const response = await fetch(
+    `${apiBase}/api/projects/${encodeURIComponent(sessionId)}/ack-broadcast`,
+    {
+      method: "POST",
+      headers: { "x-host-secret": hostSecret },
+    },
+  );
+  const body = (await response.json()) as { error?: string };
+  if (!response.ok) {
+    throw new Error(body.error || `Could not release Companion sheet sync (${response.status})`);
+  }
 }
 
 export function buildProjectLaunchBroadcastLuaPayload(

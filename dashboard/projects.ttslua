@@ -435,6 +435,17 @@ function M.apply(jsonText)
     PJP.refresh()
     Projects.refreshAfterMutation()
   end
+  -- Companion sheet-sync needs a tiny return (createdId first). Full snapshots are huge and
+  -- can truncate on the Dashboard bridge, which looked like a failed upsert.
+  if cmd.op == "upsertFromCompanion" or cmd.op == "removeFromCompanion" then
+    local slim = { ok = true }
+    if type(extra) == "table" then
+      for k, v in pairs(extra) do
+        slim[k] = v
+      end
+    end
+    return encode(slim)
+  end
   return encode(snapshotPayload(extra))
 end
 

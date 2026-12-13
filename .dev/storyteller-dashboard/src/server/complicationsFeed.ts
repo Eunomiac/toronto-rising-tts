@@ -9,12 +9,36 @@ import {
   syncPendingProjectCollects,
 } from "./projectCollectFeed.js";
 import {
+  listEffectsAppliedSessionIds,
+  releaseCompanionSheetMirror,
+  setBroadcastSaveCacheListener,
+} from "./projectDeckBroadcastWeb.js";
+import {
   normalizeCompanionCollectPayload,
   type CompanionCollectPayload,
 } from "../shared/projectCollect.js";
 
 let finished: FinishedDeckSession[] = [];
 let started = false;
+const releasedSheetSessions = new Set<string>();
+
+/** TTS save says Broadcast already ran — release Companion sheet-sync and catch up mirrors. */
+async function releaseSheetsForKnownBroadcasts(): Promise<void> {
+  let releasedAny = false;
+  for (const sessionId of listEffectsAppliedSessionIds()) {
+    if (releasedSheetSessions.has(sessionId)) continue;
+    try {
+      await releaseCompanionSheetMirror(sessionId);
+      releasedSheetSessions.add(sessionId);
+      releasedAny = true;
+    } catch (error: unknown) {
+      console.error(error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (releasedAny) {
+    await syncPendingProjectCollects({ tryLiveWrite: true });
+  }
+}
 
 export function listFinishedDeckSessions(): readonly FinishedDeckSession[] {
   return finished;
@@ -39,7 +63,15 @@ export function startComplicationsFeed() {
   const secret = process.env.COMPLICATIONS_HOST_SECRET?.trim();
   if (!apiBase || !secret) return;
   started = true;
+  setBroadcastSaveCacheListener(() => {
+    void releaseSheetsForKnownBroadcasts().catch((error: unknown) => {
+      console.error(error instanceof Error ? error.message : String(error));
+    });
+  });
   void checkFinishedDeckSessions().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+  });
+  void releaseSheetsForKnownBroadcasts().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
   });
   void syncPendingProjectCollects({ tryLiveWrite: true }).catch((error: unknown) => {

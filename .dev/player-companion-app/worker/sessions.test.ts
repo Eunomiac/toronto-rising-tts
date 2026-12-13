@@ -15,6 +15,7 @@ import {
   buildTtsCollectPayload,
   coerceLaunchOutcome,
   isSheetEligibleOngoing,
+  isSheetMirrorLive,
   emptyProjectDraft,
   endDateFrom,
   finishedSessions,
@@ -635,6 +636,8 @@ describe("sheet eligibility", () => {
       status: "open", finalTotal: 1, createdAt: 1,
     };
     expect(isSheetEligibleOngoing(pc)).toBe(true);
+    expect(isSheetMirrorLive(pc)).toBe(false);
+    expect(isSheetMirrorLive({ ...pc, deckBroadcastAcked: true })).toBe(true);
     expect(buildTtsCollectPayload(pc)?.displaySources).toEqual(["aishe"]);
 
     const npc: SessionRecord = {
@@ -720,6 +723,8 @@ describe("pending Launch broadcast", () => {
       completedAlready: false,
       roomId: "room-1",
     });
+    expect(pending[0]?.sheetSync?.action).toBe("upsert");
+    expect(pending[0]?.sheetSync?.fields.owner).toBe("aishe");
 
     expect(pendingLaunchBroadcastSessions([{ ...launched, deckBroadcastAcked: true }])[0]?.companionAcked).toBe(true);
     expect(pendingLaunchBroadcastSessions([{ ...launched, stage: "stake" }])).toEqual([]);
@@ -842,7 +847,9 @@ describe("Dashboard sheet-sync payload", () => {
     expect(payload?.stakeRows).toEqual([{ source: "aishe", name: "Resources", focus: "", qty: 2 }]);
     expect(payload?.warnings.some((row) => row.includes("npc-ally"))).toBe(true);
     expect(typeof payload?.revision).toBe("string");
-    expect(pendingCollectSessions([session])).toHaveLength(1);
+    // Sheet sync waits for Broadcast (deckBroadcastAcked).
+    expect(pendingCollectSessions([session])).toHaveLength(0);
+    expect(pendingCollectSessions([{ ...session, deckBroadcastAcked: true }])).toHaveLength(1);
   });
 
   it("acks sheet sync by keeping the companion session and recording revision", async () => {
@@ -851,6 +858,7 @@ describe("Dashboard sheet-sync payload", () => {
       charKey: "aishe",
       kind: "project-launch",
       stage: "ongoing",
+      deckBroadcastAcked: true,
       subject: {
         rollId: "launch-1", color: "Pink", rollType: "project-launch",
         playerLabel: "Aishe", margin: 1, result: "Win",

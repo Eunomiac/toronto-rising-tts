@@ -86,9 +86,9 @@ export async function applyCollectedProjectToTts(
   if (upserted?.ok === false) {
     return { ok: false, error: upserted.error || "Upsert failed." };
   }
-  const createdId = upserted?.createdId;
-  if (!createdId) {
-    return { ok: false, error: "Tabletop Simulator did not return a project id." };
+  if (upserted?.ok !== true) {
+    return { ok: false, error: "Tabletop Simulator did not confirm the sheet mirror write." };
   }
-  return { ok: true, createdId };
+  const createdId = typeof upserted.createdId === "string" ? upserted.createdId : undefined;
+  return { ok: true, ...(createdId ? { createdId } : {}) };
 }

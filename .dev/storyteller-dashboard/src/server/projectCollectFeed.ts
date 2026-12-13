@@ -1,5 +1,6 @@
 import {
   collectEntryLabel,
+  normalizeCompanionCollectPayload,
   type CompanionCollectPayload,
 } from "../shared/projectCollect.js";
 import { applyCollectedProjectToTts } from "./projectCollectApply.js";
@@ -33,25 +34,25 @@ export async function listCollectedProjects() {
   return store.read();
 }
 
+async function acknowledgeAfterWrite(payload: CompanionCollectPayload): Promise<string | undefined> {
+  try {
+    await acknowledgeCollectedProject(
+      payload.sessionId,
+      payload.revision || undefined,
+    );
+    if (store) await store.markAcked(payload.sessionId);
+    return undefined;
+  } catch (error: unknown) {
+    return error instanceof Error ? error.message : "Could not acknowledge the companion project.";
+  }
+}
+
 async function acceptPayload(
   payload: CompanionCollectPayload,
   opts: { tryLiveWrite: boolean },
 ): Promise<{ queued: boolean; written: boolean; error?: string }> {
   if (!store) return { queued: false, written: false, error: "Collect store is not ready." };
   await store.upsert(payload, false);
-  try {
-    await acknowledgeCollectedProject(
-      payload.sessionId,
-      payload.revision || undefined,
-    );
-    await store.markAcked(payload.sessionId);
-  } catch (error: unknown) {
-    return {
-      queued: true,
-      written: false,
-      error: error instanceof Error ? error.message : "Could not acknowledge the companion project.",
-    };
-  }
 
   if (!opts.tryLiveWrite) {
     return { queued: true, written: false };
@@ -72,11 +73,18 @@ async function acceptPayload(
       ...(softOffline ? {} : { error: applied.error }),
     };
   }
+
+  // Ack Companion only after TTS confirms the mirror write — keeps pending-collect retryable.
+  const ackError = await acknowledgeAfterWrite(payload);
   await store.remove(payload.sessionId);
-  return { queued: false, written: true };
+  return {
+    queued: false,
+    written: true,
+    ...(ackError ? { error: ackError } : {}),
+  };
 }
 
-/** Host WebSocket / check: durable enqueue + companion ack, then live write when TTS is up. */
+/** Host WebSocket / check: durable enqueue, then live write when TTS is up; ack after write. */
 export async function ingestProjectCollectNotice(
   payload: CompanionCollectPayload,
 ): Promise<void> {
@@ -133,9 +141,35 @@ export async function flushProjectCollectQueue(): Promise<{
       );
       break;
     }
+    const ackError = await acknowledgeAfterWrite(entry);
+    if (ackError) errors.push(`${collectEntryLabel(entry)}: ${ackError}`);
     await store.remove(entry.sessionId);
     applied += 1;
   }
   const remaining = (await store.read()).entries.length;
   return { applied, remaining, errors };
+}
+
+/**
+ * First sheet mirror for a launched Project at Broadcast time (before Companion
+ * `deckBroadcastAcked` releases ongoing sheet-sync).
+ */
+export async function writeSheetMirrorFromBroadcast(
+  sheetSync: Record<string, unknown>,
+): Promise<{ ok: true; sessionId: string } | { ok: false; error: string }> {
+  const payload = normalizeCompanionCollectPayload({ ...sheetSync, action: "upsert" });
+  if (!payload || payload.action !== "upsert") {
+    return { ok: false, error: "Broadcast sheet payload is missing project fields." };
+  }
+  if (store) await store.upsert(payload, false);
+  const applied = await applyCollectedProjectToTts(payload);
+  if (!applied.ok) {
+    return { ok: false, error: applied.error };
+  }
+  const ackError = await acknowledgeAfterWrite(payload);
+  if (store) await store.remove(payload.sessionId);
+  if (ackError) {
+    return { ok: false, error: ackError };
+  }
+  return { ok: true, sessionId: payload.sessionId };
 }

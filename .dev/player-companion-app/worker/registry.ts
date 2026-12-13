@@ -18,7 +18,7 @@ import {
   isCharacterKey,
   buildTtsCollectPayload,
   buildTtsSheetRemovePayload,
-  isSheetEligibleOngoing,
+  isSheetMirrorLive,
   markOngoingForSheet,
   normalizeProjectStage,
   normalizeSession,
@@ -28,7 +28,7 @@ import {
   sessionOwnerLabel,
   stakeRequirementsMet,
   updateSession,
-  wasSheetEligibleOngoing,
+  wasSheetMirrorLive,
   type SessionRecord,
   type ProjectDate,
   type TableRollSubject,
@@ -434,15 +434,16 @@ export class SessionRegistryV2 implements DurableObject {
     before: SessionRecord | null,
     after: SessionRecord | null,
   ) {
-    const priorEligible = wasSheetEligibleOngoing(before);
+    // Sheet mirrors start only after Dashboard Broadcast (deckBroadcastAcked).
+    const priorLive = wasSheetMirrorLive(before);
     const next = after ? normalizeSession(after) : null;
-    const nextEligible = next ? isSheetEligibleOngoing(next) : false;
-    if (nextEligible && next) {
+    const nextLive = next ? isSheetMirrorLive(next) : false;
+    if (nextLive && next) {
       const upsert = buildTtsCollectPayload(next);
       if (upsert) this.broadcastSheetSync(upsert);
       return;
     }
-    if (priorEligible && before) {
+    if (priorLive && before) {
       this.broadcastSheetSync(buildTtsSheetRemovePayload(before.id));
     }
   }
