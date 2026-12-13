@@ -53,20 +53,17 @@ local function setText(id, text)
     UI.setValue(id, text or "")
 end
 
---- XmlUI Defaults need element-scoped style tokens (e.g. `…_initial_result_text_win`), not bare `win`.
-local function prefixedStyle(baseClass, styleToken)
-    if type(baseClass) ~= "string" or baseClass == "" then
-        return baseClass or ""
+--- One complete Defaults class per look (XmlUI does not merge a base class with a color token).
+local function standaloneClass(baseClass, styleToken)
+    local anchor = type(baseClass) == "string" and (baseClass:match("^(%S+)") or baseClass) or ""
+    if type(styleToken) == "string" and styleToken ~= "" and anchor ~= "" then
+        return anchor .. "_" .. styleToken
     end
-    if type(styleToken) ~= "string" or styleToken == "" then
-        return baseClass
-    end
-    local anchor = baseClass:match("^(%S+)") or baseClass
-    return baseClass .. " " .. anchor .. "_" .. styleToken
+    return anchor
 end
 
 local function setClass(id, baseClass, styleToken)
-    UI.setAttribute(id, "class", prefixedStyle(baseClass, styleToken))
+    UI.setAttribute(id, "class", standaloneClass(baseClass, styleToken))
 end
 
 local function setActive(id, active)
@@ -77,7 +74,7 @@ local function clearEffects()
     for index = 1, MAX_EFFECTS do
         local id = "player_overlay_project_broadcast_doc_item_" .. tostring(index)
         setText(id, "")
-        setClass(id, "player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_" .. tostring(index))
+        setClass(id, "player_overlay_project_broadcast_doc_item")
         setActive(id, false)
     end
 end
@@ -107,9 +104,11 @@ local function fillEffects(queue)
                         end
                     end
                 end
-                local base = "player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_"
-                    .. tostring(filled)
-                setClass(id, base, enhanced and "enhanced-effect" or nil)
+                setClass(
+                    id,
+                    "player_overlay_project_broadcast_doc_item",
+                    enhanced and "enhanced-effect" or nil
+                )
                 setActive(id, true)
             end
         end

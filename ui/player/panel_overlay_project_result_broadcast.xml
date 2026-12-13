@@ -47,8 +47,8 @@ UISet("project_broadcast_content_figure", {
 
     <!-- Initial Result -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_initial_result" class="player_overlay_project_broadcast_initial_result">
-      <Text id="player_overlay_project_broadcast_initial_result_text" class="player_overlay_project_broadcast_initial_result_text" /> <!-- Outcome label; Lua adds `player_overlay_project_broadcast_initial_result_text_<win|critical-win|failure|total-failure>` -->
-      <Text id="player_overlay_project_broadcast_initial_result_margin" class="player_overlay_project_broadcast_initial_result_margin" /> <!-- Signed margin; Lua adds `…_margin_positive` or `…_margin_negative` (+0 is positive) -->
+      <Text id="player_overlay_project_broadcast_initial_result_text" /> <!-- Lua sets `…_initial_result_text_<win|critical-win|failure|total-failure>` -->
+      <Text id="player_overlay_project_broadcast_initial_result_margin" /> <!-- Lua sets `…_margin_positive` or `…_margin_negative` -->
     </HorizontalLayout>
 
     <!-- Post-Launch Section -->
@@ -60,17 +60,17 @@ UISet("project_broadcast_content_figure", {
       </HorizontalLayout>
       <HorizontalLayout id="db_player_overlay_post_launch_doc_results" class="player_overlay_post_launch_results">
         <Text id="player_overlay_post_launch_doc_results_label" class="player_overlay_post_launch_doc_results_label" text="Final Score:" />
-        <Text id="player_overlay_post_launch_doc_results_score" class="player_overlay_post_launch_doc_results_score" /> <!-- Deck final score; Lua adds `…_score_positive` or `…_score_negative` -->
+        <Text id="player_overlay_post_launch_doc_results_score" /> <!-- Lua sets `…_score_positive` or `…_score_negative` -->
       </HorizontalLayout>
       <HorizontalLayout id="db_player_overlay_post_launch_doc_adjusted_outcome" class="player_overlay_post_launch_doc_adjusted_outcome">
         <Text id="player_overlay_post_launch_doc_adjusted_outcome_label" class="player_overlay_post_launch_doc_adjusted_outcome_label" text="Adjusted Outcome:" />
-        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" class="player_overlay_post_launch_doc_adjusted_outcome_text" /> <!-- Adjusted outcome; Lua adds `…_outcome_text_<win|critical-win|failure|total-failure>` -->
-        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" class="player_overlay_post_launch_doc_adjusted_outcome_value" /> <!-- Adjusted margin; Lua adds `…_outcome_value_positive` or `…_negative` -->
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_text" /> <!-- Lua sets `…_outcome_text_<win|critical-win|failure|total-failure>` -->
+        <Text id="player_overlay_post_launch_doc_adjusted_outcome_value" /> <!-- Lua sets `…_outcome_value_positive` or `…_negative` -->
       </HorizontalLayout>
     </VerticalLayout>
 
     <!-- Project Status -->
-    <Text id="player_overlay_project_broadcast_project_status_header" class="player_overlay_project_broadcast_project_status_header" /> <!-- Launched / collapsed / completed copy; Lua adds `…_header_launched` or `…_header_collapsed` -->
+    <Text id="player_overlay_project_broadcast_project_status_header" /> <!-- Lua sets `…_header_launched` or `…_header_collapsed` -->
     <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe">
       <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date" /> <!-- The start date of the project, in short date format, e.g. "Sep. 22, 2026" -->
       <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
@@ -80,19 +80,19 @@ UISet("project_broadcast_content_figure", {
     <!-- Deck of Complications Effects Queue -->
     <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->
     <VerticalLayout id="player_overlay_project_broadcast_doc_effects_queue" class="player_overlay_project_broadcast_doc_effects_queue">
-      <!-- One queued effect per element; Lua adds `player_overlay_project_broadcast_doc_item_enhanced-effect` when styled enhanced. -->
-      <Text id="player_overlay_project_broadcast_doc_item_1" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_1" />
-      <Text id="player_overlay_project_broadcast_doc_item_2" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_2" />
-      <Text id="player_overlay_project_broadcast_doc_item_3" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_3" />
-      <Text id="player_overlay_project_broadcast_doc_item_4" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_4" />
-      <Text id="player_overlay_project_broadcast_doc_item_5" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_5" />
-      <Text id="player_overlay_project_broadcast_doc_item_6" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_6" />
-      <Text id="player_overlay_project_broadcast_doc_item_7" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_7" />
-      <Text id="player_overlay_project_broadcast_doc_item_8" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_8" />
-      <Text id="player_overlay_project_broadcast_doc_item_9" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_9" />
-      <Text id="player_overlay_project_broadcast_doc_item_10" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_10" />
-      <Text id="player_overlay_project_broadcast_doc_item_11" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_11" />
-      <Text id="player_overlay_project_broadcast_doc_item_12" class="player_overlay_project_broadcast_doc_item player_overlay_project_broadcast_doc_item_12" />
+      <!-- Lua sets `player_overlay_project_broadcast_doc_item` or `player_overlay_project_broadcast_doc_item_enhanced-effect`. -->
+      <Text id="player_overlay_project_broadcast_doc_item_1" />
+      <Text id="player_overlay_project_broadcast_doc_item_2" />
+      <Text id="player_overlay_project_broadcast_doc_item_3" />
+      <Text id="player_overlay_project_broadcast_doc_item_4" />
+      <Text id="player_overlay_project_broadcast_doc_item_5" />
+      <Text id="player_overlay_project_broadcast_doc_item_6" />
+      <Text id="player_overlay_project_broadcast_doc_item_7" />
+      <Text id="player_overlay_project_broadcast_doc_item_8" />
+      <Text id="player_overlay_project_broadcast_doc_item_9" />
+      <Text id="player_overlay_project_broadcast_doc_item_10" />
+      <Text id="player_overlay_project_broadcast_doc_item_11" />
+      <Text id="player_overlay_project_broadcast_doc_item_12" />
     </VerticalLayout>
   </VerticalLayout>
 
