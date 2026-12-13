@@ -79,9 +79,11 @@ Linear could not open a new issue for this. The workspace is at its issue cap. A
 
 #### 🟡 Assigning an NPC puts their sheet in front of the player
 
-Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number.
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows TOR-95 (Play as NPC).
 
-**How to verify:** Restart the Storyteller Dashboard, then Save & Play. Assign an NPC to a connected player. The "could not be filled" notice should stay away, and that seat's NPC sheet should appear in front of them with the character's name on it. Put them back to themselves and the NPC sheet should leave.
+> **Agent-assessment note:** Live cold-bag assign on Brown left the sheet blank before this fix; warm Pink painted. The retry path is in scripts. You still need Save & Play, then a first assign of the session on a seat whose NPC sheet was still in the bag.
+
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play so the NPC sheets start in the storage bag. Assign an NPC to a connected player and type roleplay notes in the confirm dialog. The "could not be filled" notice should stay away. That seat's wide NPC sheet should appear with the character's name, pools, and your notes — not the blank template. Put them back to Themselves and the NPC sheet should leave.
 
 #### 🟡 Disconnected player's objects stay in the storage bag
 
@@ -307,9 +309,9 @@ An agent can confirm the saved names after a load. You still need to see the liv
 
 #### 🟡 TOR-95 — Play as NPC swaps the figurine and sheet on the table
 
-> **Agent-assessment note:** The fill engine and the keep/hide list check pass in Node. The live swap still needs Save & Play. Memoriam drag-onto-a-name and the map-pin last-seen stamp are not in this pass.
+> **Agent-assessment note:** Cold-bag assign left a blank sheet before the paint-retry fix; fill API and warm-sheet paint worked in a live probe. Memoriam drag-onto-a-name and the map-pin last-seen stamp are not in this pass.
 
-**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled in with the NPC. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine and sheets back. The player's real character does not change. Ending the scene should put them back as well.
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. On Scenes, drag an NPC onto a seated player, add roleplay notes, and confirm. That seat's own figurine and character-sheet pages should leave. The NPC figurine should stand at the chair, and the wide NPC sheet should sit between that seat's page 1 and page 2, filled with that NPC's name, pools, and your notes. A **Themselves** button on that seat (or Unassign on the NPC tracker) puts the player's own figurine and sheets back. The player's real character does not change. Ending the scene should put them back as well.
 
 #### 🟡 TOR-796 — Deck of Complications public web app
 

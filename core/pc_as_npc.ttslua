@@ -62,9 +62,16 @@ local SHOW_WHILE_ASSIGNED = {
     "CSHEET_NPC",
 }
 
+--- Bag takeObject leaves XmlUI unreadable for a beat; retry until the name sticks.
+local PAINT_RETRY_SECONDS = 0.15
+local PAINT_MAX_ATTEMPTS = 24
+
 local applied = {}
 local remembered = {}
 local staged = nil
+--- Filled element maps kept until Unassign so bag-extract paint can retry.
+local retainedSheets = {}
+local paintGeneration = {}
 
 local function roleMatches(role, prefixes)
     local upper = string.upper(role)
@@ -142,17 +149,22 @@ local function npcSheet(color)
     return getObjectFromGUID(guid)
 end
 
---- @param color string
 --- @param elements table|nil
-local function paintSheet(color, elements)
+--- @return string|nil
+local function expectedNameText(elements)
     if type(elements) ~= "table" then
-        return
+        return nil
     end
-    local sheet = npcSheet(color)
-    if sheet == nil or sheet.UI == nil or type(sheet.UI.setAttributes) ~= "function" then
-        print("[PcAsNpc] No NPC sheet UI for " .. tostring(color))
-        return
+    local spec = elements.npc_name_title
+    if type(spec) == "table" and spec.text ~= nil then
+        return tostring(spec.text)
     end
+    return nil
+end
+
+--- @param sheet Object
+--- @param elements table
+local function applySheetAttributes(sheet, elements)
     for id, spec in pairs(elements) do
         if type(id) == "string" and type(spec) == "table" then
             local attrs = {}
@@ -165,16 +177,65 @@ local function paintSheet(color, elements)
             if spec.image ~= nil then
                 attrs.image = tostring(spec.image)
             end
+            -- Object XmlUI is reliable with string active values (same as Global HUD paint).
             if spec.active == true then
-                attrs.active = true
+                attrs.active = "true"
             elseif spec.active == false then
-                attrs.active = false
+                attrs.active = "false"
             end
             if next(attrs) ~= nil then
                 sheet.UI.setAttributes(id, attrs)
             end
         end
     end
+end
+
+--- @param sheet Object
+--- @param elements table
+--- @return boolean
+local function sheetPaintMatches(sheet, elements)
+    local want = expectedNameText(elements)
+    if want == nil then
+        return true
+    end
+    local got = sheet.UI.getAttribute("npc_name_title", "text")
+    return got == want
+end
+
+--- Paint now, or keep trying until XmlUI accepts the name (bag extract is cold for a few frames).
+--- @param color string
+--- @param elements table|nil
+local function schedulePaint(color, elements)
+    if type(elements) ~= "table" then
+        print("[PcAsNpc] No filled sheet elements for " .. tostring(color))
+        return
+    end
+    retainedSheets[color] = elements
+    local gen = (paintGeneration[color] or 0) + 1
+    paintGeneration[color] = gen
+    local attempt = 0
+
+    local function tryPaint()
+        if paintGeneration[color] ~= gen then
+            return
+        end
+        attempt = attempt + 1
+        local sheet = npcSheet(color)
+        if sheet ~= nil and sheet.UI ~= nil and type(sheet.UI.setAttributes) == "function" then
+            applySheetAttributes(sheet, elements)
+            if sheetPaintMatches(sheet, elements) then
+                return
+            end
+        end
+        if attempt >= PAINT_MAX_ATTEMPTS then
+            print("[PcAsNpc] NPC sheet UI never accepted paint for " .. tostring(color)
+                .. " after " .. tostring(attempt) .. " tries.")
+            return
+        end
+        U.await(tryPaint, PAINT_RETRY_SECONDS)
+    end
+
+    tryPaint()
 end
 
 --- Layout may show the PC pile again on a later sync. Park those objects once more.
@@ -234,6 +295,10 @@ local function assignColor(color, npcKey, elements, index)
     elseif page2Pos ~= nil then
         sheetPos, sheetRot = page2Pos, page2Rot
     end
+    local fill = type(elements) == "table" and elements or retainedSheets[color]
+    if type(fill) == "table" then
+        retainedSheets[color] = fill
+    end
     local guid = npcSheetGuid(color)
     if guid ~= nil and sheetPos ~= nil then
         -- The NPC sheet tile waits in hidden storage. Restoring a bagged object does not
@@ -245,7 +310,7 @@ local function assignColor(color, npcKey, elements, index)
             interactable = true,
         }, function(obj)
             if obj ~= nil then
-                paintSheet(color, elements)
+                schedulePaint(color, fill)
             else
                 print("[PcAsNpc] NPC sheet for " .. tostring(color) .. " stayed in storage.")
             end
@@ -274,6 +339,8 @@ end
 --- @param npcKey string|nil
 --- @param index table
 local function restoreColor(color, npcKey, index)
+    paintGeneration[color] = (paintGeneration[color] or 0) + 1
+    retainedSheets[color] = nil
     local rows = rolesForColor(index, color)
     for i = 1, #rows do
         local row = rows[i]
@@ -321,7 +388,16 @@ end
 --- Sheet element maps from the dashboard fill engine, keyed by seat color.
 --- @param map table|nil
 function PcAsNpc.stageSheets(map)
-    staged = type(map) == "table" and map or nil
+    if type(map) ~= "table" then
+        staged = nil
+        return
+    end
+    staged = map
+    for color, elements in pairs(map) do
+        if type(color) == "string" and type(elements) == "table" then
+            retainedSheets[color] = elements
+        end
+    end
 end
 
 --- Put the table in line with seatSlots. Safe to call when nothing is assigned.
@@ -348,13 +424,13 @@ function PcAsNpc.reconcileFromState()
         end
     end
     for color, key in pairs(want) do
-        local elements = staged and staged[color] or nil
+        local elements = (staged and staged[color]) or retainedSheets[color]
         if applied[color] ~= key then
             assignColor(color, key, elements, index)
         else
             ensureHidden(color, index)
             if type(elements) == "table" then
-                paintSheet(color, elements)
+                schedulePaint(color, elements)
             end
         end
     end

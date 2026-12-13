@@ -732,6 +732,11 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
                     elements = sheets[confirm.npcKey];
                   } catch (error) {
                     setDndNotice(error instanceof Error ? error.message : "The NPC sheet could not be filled.");
+                    return;
+                  }
+                  if (elements == null) {
+                    setDndNotice("The NPC sheet could not be filled for that character.");
+                    return;
                   }
                   send(playAsNpcCommand(confirm, elements));
                 })();

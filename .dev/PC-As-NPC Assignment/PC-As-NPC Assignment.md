@@ -115,6 +115,8 @@ Frozen role lists for tests: `.tools/pc-as-npc/selective-hide.json`.
 
 Live apply is `core/pc_as_npc.ttslua` (`O.hideObject` / `O.restoreObject` only). The dashboard runs `.tools/pc-as-npc/fill.js` and sends the element map with the assign, and again when a scene that already has the assignment is played. The real PC `characterKey` is not changed.
 
+**Sheet fill after bag extract:** the five `CSHEET_NPC_*` tiles often start in hidden storage. XmlUI is not ready in the same `takeObject` callback, so paint retries until `npc_name_title` matches (or a short give-up). The fill map is kept for that seat until Unassign so a later reconcile can repaint. The live Dashboard assign refuses to send when fill returns no elements.
+
 ### Show
 
 - NPC figurine at that chair (or Scatter group center as a PC)
