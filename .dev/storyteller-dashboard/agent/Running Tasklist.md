@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
+
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
 
 - ✔️ Player tracker **Resonance** (and **Condition**) no longer crash the whole Scenes tab to a blank page. The panel hook used `useEffect` without importing it from React, so opening the grid threw and unmounted the app; the in-game sheet never saw a pick because the click never got that far.

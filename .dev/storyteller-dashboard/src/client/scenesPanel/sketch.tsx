@@ -19,6 +19,7 @@ import { ConditionPanel } from "./personalConditions";
 import { SeatBroadcastComposer } from "./SeatBroadcastComposer";
 import { GENERIC_SKY, presentConnectedPcSeats, stageName, tableUsesRandomSeating } from "./liveScene";
 import { clearPlayAsNpcCommand } from "./playAsNpc";
+import { seatTrackerOpen } from "./seatTrackers";
 import { SignalFlame } from "./signal";
 import { RollsCommandContext } from "./rolls/commands";
 import { beginDrag, endDrag } from "./dnd/session";
@@ -317,8 +318,10 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         const togglesPresence = onPresence !== undefined && seat.seatKey !== undefined && (seat.kind === "pc" || seat.kind === "npc") && seat.state !== "disconnected";
         const presenceButton = onTogglePresence !== undefined && seat.seatKey !== undefined && (seat.kind === "pc" || seat.kind === "npc") && seat.state !== "disconnected";
         const outOfScene = seat.state === "absent";
-        const controllable = !onPresence && liveSheet !== undefined && seat.color !== undefined && seat.kind === "pc";
-        const npcTrackers = !onPresence && seat.kind === "npc" && seat.characterKey !== undefined ? onNpcTrackers : undefined;
+        const trackerTarget = !onPresence ? seatTrackerOpen(seat) : null;
+        const controllable = !onPresence && liveSheet !== undefined && seat.color !== undefined && seat.kind === "pc"
+          && trackerTarget?.kind === "pc";
+        const npcTrackers = trackerTarget?.kind === "npc" && onNpcTrackers !== undefined ? onNpcTrackers : undefined;
         const menu = onMenu && (seat.kind === "pc" || seat.kind === "npc") ? onMenu : undefined;
         const seatKey = seat.seatKey ?? (seat.kind === "pc" ? seat.color : undefined);
         // DnD session (slide-out bins, out, etc.) works in downtime too; chair swaps still need `seating`.
@@ -327,10 +330,11 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         const accepts = (event: DragEvent<HTMLElement>): boolean =>
           seating !== undefined
           && (event.dataTransfer.types.includes(SEAT_DRAG_TYPE) || (takesNpc && event.dataTransfer.types.includes(NPC_DRAG_TYPE)));
-        const opensSheet = controllable && openPcSheet !== null;
+        const opensSheet = !onPresence && liveSheet !== undefined && seat.color !== undefined && seat.kind === "pc"
+          && openPcSheet !== null;
         const hints = [
           controllable && !open ? "Click for this PC's trackers" : undefined,
-          npcTrackers ? "Click for this NPC's trackers" : undefined,
+          npcTrackers && trackerTarget?.kind === "npc" ? "Click for this NPC's trackers" : undefined,
           opensSheet ? "Double-click for their character sheet" : undefined,
           togglesPresence || presenceButton ? (outOfScene ? "Out of this scene — click to bring them in" : "In this scene — click to take them out") : undefined,
           menu && !togglesPresence ? "Right-click to roll, or to take them out of the scene / bring them back" : undefined,
@@ -417,8 +421,8 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 onPresence(seat.seatKey, outOfScene);
                 return;
               }
-              if (npcTrackers && seat.characterKey) {
-                npcTrackers(event, seat.characterKey, seat.name ?? seat.characterKey);
+              if (npcTrackers && trackerTarget?.kind === "npc") {
+                npcTrackers(event, trackerTarget.characterKey, trackerTarget.name);
                 return;
               }
               if (!controllable || (event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
@@ -429,7 +433,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               liveSheet?.load();
             }}
             onDoubleClick={() => {
-              if (opensSheet && seat.color) {
+              if (opensSheet && seat.color && openPcSheet) {
                 setOpenColor(null);
                 openPcSheet(seat.color);
               }

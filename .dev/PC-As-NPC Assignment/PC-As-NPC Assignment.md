@@ -133,7 +133,8 @@ NPCs may be assigned to Scatter PCs. The player moves between Scatter groups lik
 - Max Health / Willpower from export; Hunger/Rage from live `npc_trackers` for `npcCharacterKey`.
 - Face sheet uses Shared Custom UI images (`pc-as-npc-template.jsonc` → `trackerImages`): Hunger `dot_blank` / `dot_red`; Health & Willpower `box_white` / `box_grey_slash` / `box_red_x`.
 - Those assets land on the five `CSHEET_NPC_*` tiles via cloud jobs `csheetSharedDotsBlankRed` and `csheetSharedBoxes` (`assets/CSheets/Shared`).
-- PC Hunger / XP stay on the PC. NPC-body damage does not convert onto the PC on unassign / Memoriam exit.
+- Storyteller Dashboard: a left-click on a PC seat that is playing an NPC opens that **NPC's** tracker pop-up (`npcTracker` commands). Damage there updates `npc_trackers`, not the PC sheet.
+- PC Hunger / XP stay on the PC (seat droplet / XP awards). NPC-body damage does not convert onto the PC on unassign / Memoriam exit.
 
 ## Physical NPC sheet objects
 
