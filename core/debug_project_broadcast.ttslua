@@ -341,7 +341,7 @@ local function findEntry(key)
     end
     local needle = string.lower(key)
     for _, entry in ipairs(CATALOG) do
-        if entry.key == needle then
+        if string.lower(entry.key) == needle then
             return entry
         end
     end
