@@ -312,10 +312,8 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   const sessions: ProjectLaunchBroadcastPending[] = [];
   for (const row of all) {
     const saved = saveCache[row.sessionId];
-    // Already Broadcast in TTS save — never offer Broadcast again.
+    // TTS save only — Companion deckBroadcastAcked must not hide Broadcast after File→Load of an older save.
     if (saved?.effectsApplied === true || saved?.dismissed === true) continue;
-    // Companion ack after a prior Broadcast (cache miss / TTS offline) — same rule.
-    if (!saved && row.companionAcked) continue;
     sessions.push(row);
   }
 

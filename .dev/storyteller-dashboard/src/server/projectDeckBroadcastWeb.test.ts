@@ -99,7 +99,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(pending.activeOverlays[0]?.label).toBe("Showing Project");
   });
 
-  it("excludes Companion-acked rows when TTS cache has no record yet", async () => {
+  it("still lists Companion-acked rows when TTS save has no Broadcast record (older File→Load)", async () => {
     const mod = await import("./projectDeckBroadcastWeb.js");
     mod.bindProjectLaunchBroadcastPassive();
 
@@ -135,7 +135,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     process.env.COMPLICATIONS_HOST_SECRET = "secret";
 
     const pending = await mod.fetchPendingProjectDeckBroadcasts();
-    expect(pending.sessions.map((row) => row.sessionId)).toEqual(["fresh"]);
+    expect(pending.sessions.map((row) => row.sessionId)).toEqual(["acked", "fresh"]);
     expect(pending.activeOverlays).toEqual([]);
   });
 
