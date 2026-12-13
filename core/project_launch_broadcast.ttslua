@@ -210,6 +210,8 @@ function PLB.show(payload)
         roomId = payload.sessionId or "project-launch"
     end
 
+    -- Arm inner visibility/copy while the panel is still hidden, then UI.show (FadeIn).
+    -- Do not toggle inner `active` on dismiss — that snaps children off mid hideAnimation.
     clearOverlay()
     applyFigure(payload)
 
@@ -331,11 +333,11 @@ function PLB.show(payload)
     return nil
 end
 
---- Hide and clear the overlay. Does not re-apply queue effects.
+--- Hide the overlay with hideAnimation. Inner elements stay as they were until the next show.
+--- Does not re-apply queue effects.
 --- @param sessionId string|nil Companion session id to mark dismissed in gameState
 function PLB.dismiss(sessionId)
     UI.hide(PANEL_ID)
-    clearOverlay()
     if type(sessionId) == "string" and sessionId ~= "" then
         local prior = S.getStateVal("projectLaunchBroadcasts", sessionId)
         if type(prior) ~= "table" then
