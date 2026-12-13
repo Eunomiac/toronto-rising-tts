@@ -1,1 +1,24 @@
-{"notes":[]}
+{
+  "notes": [
+    {
+      "id": 1,
+      "sketch": "scenes",
+      "x": 562,
+      "y": 904,
+      "text": "Remove the numbers indicating slot number from the seated characters row.",
+      "status": "open",
+      "createdAt": "2026-12-13T08:57:52.520Z",
+      "updatedAt": "2026-12-13T08:57:52.520Z"
+    },
+    {
+      "id": 2,
+      "sketch": "scenes",
+      "x": 1102,
+      "y": 908,
+      "text": "Rather than a tooltip, the contents of the \"high hunger\" indicator should be displayed permanently above the player's Desire, in the same font size. Additionally, the player portrait should be given a pulsing red inner glow, with the intensity proportional to the Hunger rating.  (Incorporate interaction with the \"HungerSensitivity\" condition, which increases the character's effective hunger for the purpose of these frenzy difficulties -- i.e. a character with Hunger 3 and \"HungerSensitivity\" should show the same text and pulse with the same intensity as a standard character at Hunger 4.)",
+      "status": "open",
+      "createdAt": "2026-12-13T08:58:40.177Z",
+      "updatedAt": "2026-12-13T08:59:50.911Z"
+    }
+  ]
+}

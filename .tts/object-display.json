@@ -1,0 +1,147 @@
+{
+  "404716": {
+    "label": "CSheet Display Panel (Orange)",
+    "color": "terminal.ansiBrightCyan",
+    "icon": "board"
+  },
+  "992733": {
+    "label": "Dice Circle - Rouse (Brown)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "2cb469": {
+    "label": "Dice Circle - Blood Surge (Brown)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "6d1c15": {
+    "label": "Dice Circle - Blood Surge (Red)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "846db1": {
+    "label": "Dice Circle - Blood Surge (Orange)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "496dd5": {
+    "label": "Dice Circle - Blood Surge (Purple)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "90f17d": {
+    "label": "Dice Circle - Blood Surge (Pink)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "398b83": {
+    "label": "CSheet Display Panel (Brown)",
+    "color": "terminal.ansiBrightCyan",
+    "icon": "board"
+  },
+  "6d0572": {
+    "label": "CSheet Display Panel (Pink)",
+    "color": "terminal.ansiBrightCyan",
+    "icon": "board"
+  },
+  "a97528": {
+    "label": "CSheet Display Panel (Red)",
+    "color": "terminal.ansiBrightCyan",
+    "icon": "board"
+  },
+  "adce6b": {
+    "label": "CSheet Display Panel (Purple)",
+    "color": "terminal.ansiBrightCyan",
+    "icon": "board"
+  },
+  "7b1ac2": {
+    "label": "Companion Toggle (Purple)",
+    "color": "charts.yellow",
+    "icon": "figure"
+  },
+  "84f7d4": {
+    "label": "Companion Toggle (Red)",
+    "color": "charts.yellow",
+    "icon": "figure"
+  },
+  "b1f52e": {
+    "label": "Companion Toggle (Brown)",
+    "color": "charts.yellow",
+    "icon": "figure"
+  },
+  "0b6b1e": {
+    "label": "Dice Circle - Oblivion Rouse (Purple)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "1f5ceb": {
+    "label": "Dice Circle - Rouse (Pink)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "70c7cf": {
+    "label": "Dice Circle - Rouse (Purple)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "77f88c": {
+    "label": "Dice Circle - Rouse (Red)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "c37d58": {
+    "label": "Dice Circle - Rouse (Orange)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "03cb81": {
+    "label": "Dice Circle - STANDARD (Purple)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "4637da": {
+    "label": "Dice Circle - STANDARD (Pink)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "a0766e": {
+    "label": "Dice Circle - STANDARD (Orange)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "a3ae6c": {
+    "label": "Dice Circle - STANDARD (Red)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "b5b3bd": {
+    "label": "Dice Circle - STANDARD (Brown)",
+    "color": "charts.orange",
+    "icon": "die"
+  },
+  "083515": {
+    "label": "Signal Light (Brown)",
+    "color": "charts.blue",
+    "icon": "block"
+  },
+  "31adbe": {
+    "label": "Signal Light (Orange)",
+    "color": "charts.blue",
+    "icon": "block"
+  },
+  "99d5f2": {
+    "label": "Signal Light (Purple)",
+    "color": "charts.blue",
+    "icon": "block"
+  },
+  "c81772": {
+    "label": "Signal Light (Red)",
+    "color": "charts.blue",
+    "icon": "block"
+  },
+  "e6836c": {
+    "label": "Signal Light (Pink)",
+    "color": "charts.blue",
+    "icon": "block"
+  }
+}
