@@ -1,4 +1,4 @@
-/** Seat hunger-frenzy droplet cue (Storyteller Dashboard). */
+/** Seat hunger-frenzy cue (Storyteller Dashboard). */
 
 export type HungerFrenzyTier = 0 | 1 | 2;
 
@@ -15,27 +15,37 @@ const TIER2_LINES = [
 
 export type HungerFrenzyCue = {
   tier: HungerFrenzyTier;
+  /** Raw Hunger on the sheet (not raised by HungerSensitivity). */
   digit: number;
+  /** Hunger used for frenzy difficulty tiers and portrait pulse (HungerSensitivity adds +1). */
+  effectiveHunger: number;
   lines: readonly string[];
 };
 
+/** Sheet Hunger plus one when HungerSensitivity is active, capped at 5. */
+export function effectiveHunger(hunger: number, hungerSensitivityActive: boolean): number {
+  const h = Math.max(0, Math.floor(Number(hunger) || 0));
+  return Math.min(5, h + (hungerSensitivityActive === true ? 1 : 0));
+}
+
 /**
- * Tier 2 when Hunger is 5, or 4 with HungerSensitivity.
- * Tier 1 when Hunger is 4, or 3 with HungerSensitivity (and not already tier 2).
+ * Tier 2 when effective Hunger is 5 (Hunger 5, or 4 with HungerSensitivity).
+ * Tier 1 when effective Hunger is 4 (Hunger 4, or 3 with HungerSensitivity).
  */
 export function hungerFrenzyCue(
   hunger: number,
   hungerSensitivityActive: boolean,
 ): HungerFrenzyCue | null {
   const h = Math.max(0, Math.floor(Number(hunger) || 0));
-  const sensitive = hungerSensitivityActive === true;
+  const effective = effectiveHunger(h, hungerSensitivityActive);
   let tier: HungerFrenzyTier = 0;
-  if (h >= 5 || (h >= 4 && sensitive)) tier = 2;
-  else if (h >= 4 || (h >= 3 && sensitive)) tier = 1;
+  if (effective >= 5) tier = 2;
+  else if (effective >= 4) tier = 1;
   if (tier === 0) return null;
   return {
     tier,
     digit: h,
+    effectiveHunger: effective,
     lines: tier === 2 ? TIER2_LINES : TIER1_LINES,
   };
 }

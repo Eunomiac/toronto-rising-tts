@@ -12,7 +12,8 @@ import { LIGHTING_PRESETS, SEAT_COLORS, lightingLabel, type LightingPreset } fro
 import type { NpcTier } from "../../shared/npcStats";
 import { GenericTiersContext, useScenesCommand, type StageChanges } from "./commands";
 import { CompulsionBadge } from "./compulsionBadge";
-import { HungerFrenzyDroplet } from "./hungerFrenzyDroplet";
+import { HungerFrenzyDroplet, HungerFrenzyLines } from "./hungerFrenzyDroplet";
+import { effectiveHunger, hungerFrenzyCue } from "./hungerFrenzyCue";
 import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
@@ -311,7 +312,6 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
   return (
     <div className="lab-seats">
       {seats.filter((seat) => seat.kind !== "nochair").map((seat) => {
-        const className = `lab-seat ${seat.kind}${seat.state ? ` ${seat.state}` : ""}${seat.playedBy ? " role" : ""}`;
         const style = seat.color ? ({ "--seat-color": SEAT_ACCENT[seat.color] } as CSSProperties) : undefined;
         const open = seat.color !== undefined && seat.color === openColor;
         const togglesPresence = onPresence !== undefined && seat.seatKey !== undefined && (seat.kind === "pc" || seat.kind === "npc") && seat.state !== "disconnected";
@@ -342,11 +342,28 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         ].filter(Boolean);
         const pcSheet = seat.kind === "pc" ? sheet.seats.find((entry) => entry.color === seat.color) : undefined;
         const desire = pcSheet?.desire ?? "";
+        const hungerPulse = pcSheet
+          ? effectiveHunger(pcSheet.hunger, pcSheet.hungerSensitivity === true)
+          : 0;
+        const hungerCue = pcSheet
+          ? hungerFrenzyCue(pcSheet.hunger, pcSheet.hungerSensitivity === true)
+          : null;
+        const seatStyle = {
+          ...(style ?? {}),
+          ...(hungerPulse > 0 ? { "--hunger-pulse": String(hungerPulse) } as CSSProperties : {}),
+        } as CSSProperties | undefined;
+        const seatClass = [
+          "lab-seat",
+          seat.kind,
+          seat.state,
+          seat.playedBy ? "role" : undefined,
+          hungerPulse > 0 ? "hunger-glow" : undefined,
+        ].filter(Boolean).join(" ");
         return (
           <div
             key={seat.slot}
             className={`lab-seat-slot${controllable || npcTrackers ? " controllable" : ""}${open ? " open" : ""}${seat.signal ? " signal" : ""}${draggable ? " draggable" : ""}${dropChair === seat.slot ? " drop" : ""}`}
-            style={style}
+            style={seatStyle}
             title={hints.length > 0 ? hints.join(". ") : undefined}
             data-chair={seat.slot}
             data-chair-holder={seat.kind === "npc" ? seat.characterKey ?? "" : seat.kind === "pc" ? "pc" : ""}
@@ -474,31 +491,41 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 {outOfScene ? "Out" : "In"}
               </button>
             )}
-            {desire !== "" && seat.color && (
-              <span
-                className="lab-seat-desire"
-                title="Double-click to clear Desire and heal 1 Superficial Willpower (if any)"
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => event.stopPropagation()}
-                onDoubleClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (!liveSheet || !seat.color || !pcSheet) {
-                    return;
-                  }
-                  apply({ op: "desire", color: seat.color, text: "" });
-                  if (pcSheet.willpower.superficial > 0) {
-                    apply({
-                      op: "damage",
-                      color: seat.color,
-                      which: "willpower",
-                      mode: "removeSuper",
-                    });
-                  }
-                }}
-              >
-                {desire}
-              </span>
+            {(hungerCue || desire !== "") && (
+              <div className="lab-seat-above">
+                {pcSheet && (
+                  <HungerFrenzyLines
+                    hunger={pcSheet.hunger}
+                    hungerSensitivity={pcSheet.hungerSensitivity}
+                  />
+                )}
+                {desire !== "" && seat.color && (
+                  <span
+                    className="lab-seat-desire"
+                    title="Double-click to clear Desire and heal 1 Superficial Willpower (if any)"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
+                    onDoubleClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (!liveSheet || !seat.color || !pcSheet) {
+                        return;
+                      }
+                      apply({ op: "desire", color: seat.color, text: "" });
+                      if (pcSheet.willpower.superficial > 0) {
+                        apply({
+                          op: "damage",
+                          color: seat.color,
+                          which: "willpower",
+                          mode: "removeSuper",
+                        });
+                      }
+                    }}
+                  >
+                    {desire}
+                  </span>
+                )}
+              </div>
             )}
             {pcSheet && (
               <HungerFrenzyDroplet
@@ -525,11 +552,11 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               </button>
             )}
             {seat.characterKey ? (
-              <Headshot characterKey={seat.characterKey} className={className}>
+              <Headshot characterKey={seat.characterKey} className={seatClass}>
                 <SeatContent seat={seat} tier={seat.kind === "npc" ? tiers[seat.characterKey] : undefined} />
               </Headshot>
             ) : (
-              <div className={className}>
+              <div className={seatClass}>
                 <SeatContent seat={seat} tier={undefined} />
               </div>
             )}
