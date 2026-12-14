@@ -3720,7 +3720,7 @@ export const PhaseStrip = ({ library, libraryActions, scenes, linkMenu, onSwitch
   const onboardingOwed = phase === "Intermission" && live.onboardingComplete !== true;
   const playBlocked = phase === "Intermission" && (sessionTitleBlank || onboardingOwed);
   const playBlockedTitle = onboardingOwed
-    ? "Run onboarding before advancing to Play. Use Prepare Onboarding, then the three steps on the host's bar."
+    ? "Run onboarding before advancing to Play. Use Prepare Onboarding, then the steps on the host's bar."
     : sessionTitleBlank
       ? "Enter a session title before advancing to Play"
       : undefined;

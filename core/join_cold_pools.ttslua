@@ -22,6 +22,47 @@ local Catalog = require("lib.soundscape_catalog")
 
 local JoinColdPools = {}
 
+--- Largest soundtrack packs first (Steam Cloud sizes), then everything else still cold.
+--- Theme stays in the session-start save and is never part of this list.
+local WARM_PACKS = {
+    {
+        buttonId = "sessionStartJoinPackLocationA",
+        buttonLabel = "1 · Location A",
+        status = "Load the Location A soundtrack bundle (largest ambience pack).",
+        guidKeys = { "SOUNDSCAPE_LOCATION_A_1", "SOUNDSCAPE_LOCATION_A_2" },
+    },
+    {
+        buttonId = "sessionStartJoinPackLocationB",
+        buttonLabel = "2 · Location B",
+        status = "Load the Location B soundtrack bundle.",
+        guidKeys = { "SOUNDSCAPE_LOCATION_B_1", "SOUNDSCAPE_LOCATION_B_2" },
+    },
+    {
+        buttonId = "sessionStartJoinPackMusicC",
+        buttonLabel = "3 · Music C",
+        status = "Load the Music C soundtrack bundle.",
+        guidKeys = { "SOUNDSCAPE_MUSIC_C_1", "SOUNDSCAPE_MUSIC_C_2" },
+    },
+    {
+        buttonId = "sessionStartJoinPackMusicB",
+        buttonLabel = "4 · Music B",
+        status = "Load the Music B soundtrack bundle.",
+        guidKeys = { "SOUNDSCAPE_MUSIC_B_1", "SOUNDSCAPE_MUSIC_B_2" },
+    },
+    {
+        buttonId = "sessionStartJoinPackMusicA",
+        buttonLabel = "5 · Music A",
+        status = "Load the Music A soundtrack bundle.",
+        guidKeys = { "SOUNDSCAPE_MUSIC_A_1", "SOUNDSCAPE_MUSIC_A_2" },
+    },
+    {
+        buttonId = "sessionStartJoinPackRest",
+        buttonLabel = "6 · Other Bundles",
+        status = "Load the remaining soundtrack bundles (weather, thunder, session starters).",
+        guidKeys = nil,
+    },
+}
+
 --- @type table|nil `{ entries = { { kind, guid, channelKey?, data } } }`
 local runtimeBackup = nil
 
@@ -157,6 +198,89 @@ function JoinColdPools.statusSuffix()
     return JoinColdPools.hasColdEmitters() and "emit:cold" or "emit:warm"
 end
 
+--- Button ids for the split Load Bundles pack steps (onboarding bar).
+--- @return string[]
+function JoinColdPools.warmPackButtonIds()
+    local ids = {}
+    for i = 1, #WARM_PACKS do
+        ids[i] = WARM_PACKS[i].buttonId
+    end
+    return ids
+end
+
+--- @param guidKey string
+--- @return string|nil lowercase guid
+local function activeGuidForKey(guidKey)
+    local guidRef = G.GUIDS[guidKey]
+    if not G.isGuidRef(guidRef) then
+        return nil
+    end
+    local guid = G.getActiveGuid(guidRef)
+    if type(guid) ~= "string" or guid == "" then
+        return nil
+    end
+    return string.lower(guid)
+end
+
+--- @param pack table
+--- @return table<string, true>|nil lowercase guid set, or nil for "all remaining"
+local function packGuidSet(pack)
+    if pack.guidKeys == nil then
+        return nil
+    end
+    local set = {}
+    for i = 1, #pack.guidKeys do
+        local guid = activeGuidForKey(pack.guidKeys[i])
+        if guid ~= nil then
+            set[guid] = true
+        end
+    end
+    return set
+end
+
+--- @param entry table
+--- @param guidSet table<string, true>|nil
+--- @return boolean
+local function entryMatchesPack(entry, guidSet)
+    if type(entry) ~= "table" or type(entry.guid) ~= "string" or entry.guid == "" then
+        return false
+    end
+    if guidSet == nil then
+        return true
+    end
+    return guidSet[string.lower(entry.guid)] == true
+end
+
+--- @param backup table
+--- @param pack table
+--- @return boolean
+local function backupHasPack(backup, pack)
+    local guidSet = packGuidSet(pack)
+    for i = 1, #backup.entries do
+        if entryMatchesPack(backup.entries[i], guidSet) then
+            return true
+        end
+    end
+    return false
+end
+
+--- Next pack button while cold emitters remain; nil when every pack is warm.
+--- @return string|nil buttonId
+--- @return string|nil status
+function JoinColdPools.nextWarmPackStep()
+    local backup = resolveBackup()
+    if backup == nil or type(backup.entries) ~= "table" or #backup.entries == 0 then
+        return nil, nil
+    end
+    for i = 1, #WARM_PACKS do
+        local pack = WARM_PACKS[i]
+        if backupHasPack(backup, pack) then
+            return pack.buttonId, pack.status
+        end
+    end
+    return WARM_PACKS[#WARM_PACKS].buttonId, WARM_PACKS[#WARM_PACKS].status
+end
+
 --- Snapshot + destroy one live object; GUID must match expected.
 --- @param obj table
 --- @param expectedGuid string
@@ -189,11 +313,12 @@ local function snapshotAndDestroy(obj, expectedGuid, meta)
     return entry
 end
 
---- Collect fixed soundscape emitters.
+--- Collect fixed soundscape emitters (theme stays resident for TR_Loop).
 --- @return table[] entries destroyed
 local function coldSoundscapeEmitters()
     local getObj = getGetObjectFromGUID()
     local entries = {}
+    local seenGuids = {}
     local channelKeys = {}
     for channelKey, _ in pairs(Catalog.CHANNELS or {}) do
         channelKeys[#channelKeys + 1] = channelKey
@@ -202,7 +327,9 @@ local function coldSoundscapeEmitters()
 
     for _, channelKey in ipairs(channelKeys) do
         local channelDef = Catalog.CHANNELS[channelKey]
-        if type(channelDef) == "table" and type(channelDef.guidKey) == "string" then
+        if type(channelDef) == "table" and type(channelDef.guidKey) == "string"
+            and channelDef.guidKey ~= "SOUNDSCAPE_MUSIC_THEME"
+            and channelKey ~= "theme" then
             local guidRef = G.GUIDS[channelDef.guidKey]
             if not G.isGuidRef(guidRef) then
                 error("[JoinColdPools] Missing GUID for soundscape " .. tostring(channelDef.guidKey))
@@ -211,13 +338,16 @@ local function coldSoundscapeEmitters()
             if type(guid) ~= "string" or guid == "" then
                 error("[JoinColdPools] Empty active GUID for soundscape " .. tostring(channelDef.guidKey))
             end
-            local obj = getObj(guid)
-            if obj ~= nil then
-                entries[#entries + 1] = snapshotAndDestroy(obj, guid, {
-                    kind = "soundscape_emitter",
-                    channelKey = channelKey,
-                    guidKey = channelDef.guidKey,
-                })
+            if seenGuids[guid] ~= true then
+                seenGuids[guid] = true
+                local obj = getObj(guid)
+                if obj ~= nil then
+                    entries[#entries + 1] = snapshotAndDestroy(obj, guid, {
+                        kind = "soundscape_emitter",
+                        channelKey = channelKey,
+                        guidKey = channelDef.guidKey,
+                    })
+                end
             end
         end
     end
@@ -417,49 +547,67 @@ local function beginWarmFiltered(kindPredicate, label, afterWarm)
     end
 end
 
+local function afterWarmEmitters(validateHealth)
+    local SS = rawget(_G, "SS")
+    if SS == nil then
+        SS = require("core.soundscape")
+    end
+    if type(SS.clearEmitterObjectCache) == "function" then
+        SS.clearEmitterObjectCache()
+    end
+    if type(SS.bootstrapSilenceStrayEmitterLoops) == "function" then
+        SS.bootstrapSilenceStrayEmitterLoops()
+    end
+    if validateHealth == true and type(SS.validateEmitterHealth) == "function" then
+        local health = SS.validateEmitterHealth()
+        print("[JoinColdPools] Emitter health after warm: " .. JSON.encode(health))
+        if health.ok ~= true then
+            require("dashboard.push").notice(
+                "Soundscape emitters restored incompletely; play can continue, but inspect the TTS console."
+            )
+        end
+    end
+end
+
 --- @return function
 function JoinColdPools.beginWarmEmitters()
     return beginWarmFiltered(function(entry)
         return entry ~= nil and entry.kind == "soundscape_emitter"
     end, "emitters", function()
-        local SS = rawget(_G, "SS")
-        if SS == nil then
-            SS = require("core.soundscape")
-        end
-        if type(SS.clearEmitterObjectCache) == "function" then
-            SS.clearEmitterObjectCache()
-        end
-        if type(SS.bootstrapSilenceStrayEmitterLoops) == "function" then
-            SS.bootstrapSilenceStrayEmitterLoops()
-        end
-        if type(SS.validateEmitterHealth) == "function" then
-            local health = SS.validateEmitterHealth()
-            print("[JoinColdPools] Emitter health after warm: " .. JSON.encode(health))
-            if health.ok ~= true then
-                require("dashboard.push").notice(
-                    "Soundscape emitters restored incompletely; play can continue, but inspect the TTS console."
-                )
-            end
-        end
+        afterWarmEmitters(true)
     end)
 end
 
---- Warm everything still in the cold backup (convenience; prefer staged buttons).
+--- Warm one soundtrack pack from the onboarding bar (or every leftover for Other Bundles).
+--- @param buttonId string
+--- @return function
+function JoinColdPools.beginWarmPack(buttonId)
+    local pack = nil
+    for i = 1, #WARM_PACKS do
+        if WARM_PACKS[i].buttonId == buttonId then
+            pack = WARM_PACKS[i]
+            break
+        end
+    end
+    if pack == nil then
+        error("[JoinColdPools] Unknown warm pack button: " .. tostring(buttonId), 2)
+    end
+    local guidSet = packGuidSet(pack)
+    local label = pack.buttonLabel or buttonId
+    return beginWarmFiltered(function(entry)
+        return entryMatchesPack(entry, guidSet)
+    end, label, function()
+        afterWarmEmitters(guidSet == nil)
+    end)
+end
+
+--- Warm everything still in the cold backup (convenience; prefer staged pack buttons).
 --- @return function
 function JoinColdPools.beginWarm()
     return beginWarmFiltered(function()
         return true
     end, "all", function()
-        local SS = rawget(_G, "SS")
-        if SS == nil then
-            SS = require("core.soundscape")
-        end
-        if type(SS.clearEmitterObjectCache) == "function" then
-            SS.clearEmitterObjectCache()
-        end
-        if type(SS.bootstrapSilenceStrayEmitterLoops) == "function" then
-            SS.bootstrapSilenceStrayEmitterLoops()
-        end
+        afterWarmEmitters(false)
     end)
 end
 

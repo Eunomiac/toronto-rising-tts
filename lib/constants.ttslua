@@ -637,7 +637,7 @@ C.ClickableSeatControls[G.GUIDS.COMPANION_TOGGLE_TOKEN_A_PURPLE] = true
 
 -- C.StagedObjects lists every object, by GUID, that the session-start save (9001) puts into
 -- G.GUIDS.HIDDEN_STORAGE. The build records each object's position and whether it was hidden.
--- Onboarding step 2 (after Load Bundles, before Refresh HUD) then:
+-- Onboarding Place Stored (after soundtrack pack steps, before Refresh HUD) then:
 --  * shows any stored object that was not hidden, back where it was (`true` or `false`)
 --  * parks a stored object that was hidden and marked `true` at its usual hidden place
 --  * leaves a stored object that was hidden and marked `false` in the bag until a show asks for it

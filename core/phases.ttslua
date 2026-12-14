@@ -1272,7 +1272,7 @@ function Phases.intermissionOnboardingBlock()
     if S.getStateVal("connectionControls", "onboardingComplete") == true then
         return nil
     end
-    return "Run onboarding before leaving Intermission. Use Prepare Onboarding, then the three steps on the host's bar."
+    return "Run onboarding before leaving Intermission. Use Prepare Onboarding, then the steps on the host's bar."
 end
 
 --- @param newPhase string

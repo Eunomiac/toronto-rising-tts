@@ -1,21 +1,38 @@
 <Panel id="sessionStartJoinBar" visibility="Host" active="false" rectAlignment="MiddleCenter"
-  width="860" height="112" color="rgba(0.08,0.07,0.10,0.97)">
-  <VerticalLayout padding="16 16 12 12" spacing="8" childForceExpandHeight="false">
-    <Text id="sessionStartJoinStatus" preferredHeight="28" fontSize="17" color="#FFFFFF"
+  width="1180" height="168" color="rgba(0.08,0.07,0.10,0.97)">
+  <VerticalLayout padding="14 14 10 10" spacing="8" childForceExpandHeight="false">
+    <Text id="sessionStartJoinStatus" preferredHeight="28" fontSize="16" color="#FFFFFF"
       alignment="MiddleCenter">Preparing the table…</Text>
-    <HorizontalLayout spacing="10" preferredHeight="44" childForceExpandWidth="false" childAlignment="MiddleCenter">
-      <Button id="sessionStartJoinBundles" onClick="HUD_sessionStartJoinStep" interactable="false"
-        minWidth="190" preferredWidth="190" flexibleWidth="0"
-        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="16">1 · Load Bundles</Button>
+    <HorizontalLayout spacing="6" preferredHeight="40" childForceExpandWidth="false" childAlignment="MiddleCenter">
+      <Button id="sessionStartJoinPackLocationA" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="150" preferredWidth="150" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">1 · Location A</Button>
+      <Button id="sessionStartJoinPackLocationB" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="150" preferredWidth="150" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">2 · Location B</Button>
+      <Button id="sessionStartJoinPackMusicC" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="140" preferredWidth="140" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">3 · Music C</Button>
+      <Button id="sessionStartJoinPackMusicB" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="140" preferredWidth="140" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">4 · Music B</Button>
+      <Button id="sessionStartJoinPackMusicA" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="140" preferredWidth="140" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">5 · Music A</Button>
+      <Button id="sessionStartJoinPackRest" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="160" preferredWidth="160" flexibleWidth="0"
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="13">6 · Other Bundles</Button>
+    </HorizontalLayout>
+    <HorizontalLayout spacing="10" preferredHeight="40" childForceExpandWidth="false" childAlignment="MiddleCenter">
       <Button id="sessionStartJoinStaged" onClick="HUD_sessionStartJoinStep" interactable="false"
         minWidth="190" preferredWidth="190" flexibleWidth="0"
-        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="16">2 · Place Stored</Button>
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="15">7 · Place Stored</Button>
       <Button id="sessionStartJoinHud" onClick="HUD_sessionStartJoinStep" interactable="false"
         minWidth="190" preferredWidth="190" flexibleWidth="0"
-        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="16">3 · Refresh HUD</Button>
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="15">8 · Refresh HUD</Button>
       <Button id="sessionStartJoinFinish" onClick="HUD_sessionStartJoinStep" interactable="false"
         minWidth="190" preferredWidth="190" flexibleWidth="0"
-        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="16">4 · Seat Players</Button>
+        colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="15">9 · Seat Players</Button>
     </HorizontalLayout>
   </VerticalLayout>
 </Panel>

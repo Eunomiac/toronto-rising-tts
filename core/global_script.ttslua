@@ -1401,8 +1401,12 @@ local function waitEnsureGlobalHudDocumentMounted()
 end
 
 local function nextSessionStartJoinStep()
-    if require("core.join_cold_pools").isActive() then
-        return "sessionStartJoinBundles", "When your players have connected, load the deferred bundles."
+    local JoinColdPools = require("core.join_cold_pools")
+    if JoinColdPools.isActive() then
+        local packId, packStatus = JoinColdPools.nextWarmPackStep()
+        if packId ~= nil then
+            return packId, packStatus or "Load the next soundtrack bundle."
+        end
     end
     if S.getStateVal("connectionControls", "sessionStartJoinStagedReady") ~= true then
         return "sessionStartJoinStaged", "Bundles ready. Place the stored objects."
@@ -1411,6 +1415,14 @@ local function nextSessionStartJoinStep()
         return "sessionStartJoinHud", "Stored objects placed. Refresh the HUD."
     end
     return "sessionStartJoinFinish", "HUD ready. Seat the connected players to finish."
+end
+
+local function sessionStartJoinBarButtonIds()
+    local ids = require("core.join_cold_pools").warmPackButtonIds()
+    ids[#ids + 1] = "sessionStartJoinStaged"
+    ids[#ids + 1] = "sessionStartJoinHud"
+    ids[#ids + 1] = "sessionStartJoinFinish"
+    return ids
 end
 
 local function syncSessionStartJoinBar(busyLabel, failed)
@@ -1425,12 +1437,7 @@ local function syncSessionStartJoinBar(busyLabel, failed)
     elseif failed then
         status = "Step failed. Check the host console, then retry."
     end
-    for _, id in ipairs({
-        "sessionStartJoinBundles",
-        "sessionStartJoinStaged",
-        "sessionStartJoinHud",
-        "sessionStartJoinFinish",
-    }) do
+    for _, id in ipairs(sessionStartJoinBarButtonIds()) do
         U.setAttributes(id, { interactable = not startupCoverHeld and not pendingFullUiRemount and id == nextButton })
     end
     UI.setValue("sessionStartJoinStatus", status)
@@ -4914,11 +4921,25 @@ function HUD_sessionStartJoinStep(player, button, id)
         or S.getStateVal("connectionControls", "sessionStartJoin") ~= true or id ~= nextSessionStartJoinStep() then
         return
     end
-    if id == "sessionStartJoinBundles" then
-        performJoinRestoreStep("Loading bundles", {
-            require("core.join_cold_pools").beginWarm,
-            function() O.ApplyLockedAndHiddenAtStartupGate() end,
-        }, { "warmBundles", "applyObjectVisibility" })
+    local JoinColdPools = require("core.join_cold_pools")
+    local isPackStep = false
+    for _, packId in ipairs(JoinColdPools.warmPackButtonIds()) do
+        if id == packId then
+            isPackStep = true
+            break
+        end
+    end
+    if isPackStep then
+        performJoinRestoreStep("Loading " .. tostring(id), {
+            function()
+                return JoinColdPools.beginWarmPack(id)
+            end,
+            function()
+                if not JoinColdPools.isActive() then
+                    O.ApplyLockedAndHiddenAtStartupGate()
+                end
+            end,
+        }, { "warmPack", "applyObjectVisibilityIfDone" })
     elseif id == "sessionStartJoinStaged" then
         performJoinRestoreStep("Placing stored objects", {
             function()
@@ -7658,7 +7679,7 @@ function HUD_prepareOnboarding(player, value, id)
                 syncStorytellerPhaseButtons()
             end
             HUDBF.scheduleEnd(0)
-            print("[PrepareOnboarding] Downtime onboarding is open. Run Load Bundles → Place Stored → Refresh HUD → Seat Players, then Play the parked scene.")
+            print("[PrepareOnboarding] Downtime onboarding is open. Run the soundtrack pack steps → Place Stored → Refresh HUD → Seat Players, then Play the parked scene.")
             return true
         end,
     }, {

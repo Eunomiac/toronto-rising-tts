@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 630,
-      "y": 626,
-      "text": "We need to further separate the onboarding process, by splitting the \"Load Bundles\" step such that the largest soundtrack bundles can be loaded individually as individual steps.",
-      "status": "open",
-      "createdAt": "2026-12-14T04:32:06.363Z",
-      "updatedAt": "2026-12-14T04:32:06.363Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 953,
