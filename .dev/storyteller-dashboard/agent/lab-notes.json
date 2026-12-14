@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 1,
-      "sketch": "scenes",
-      "x": 562,
-      "y": 904,
-      "text": "Remove the numbers indicating slot number from the seated characters row.",
-      "status": "open",
-      "createdAt": "2026-12-13T08:57:52.520Z",
-      "updatedAt": "2026-12-13T08:57:52.520Z"
-    },
-    {
       "id": 2,
       "sketch": "scenes",
       "x": 1102,
@@ -19,6 +9,36 @@
       "status": "open",
       "createdAt": "2026-12-13T08:58:40.177Z",
       "updatedAt": "2026-12-13T08:59:50.911Z"
+    },
+    {
+      "id": 3,
+      "sketch": "scenes",
+      "x": 731,
+      "y": 731,
+      "text": "Remove the red bg and the black bg image from the private message broadcast (the one attached to each character's CSHEET_BACK), and replace them with red (#FF0000) and black (#050505) fills.\n\nAlso, when a player has been assigned to play the role of an NPC, the secret message broadcast should appear when that character is clicked on the seat panel.",
+      "status": "open",
+      "createdAt": "2026-12-14T04:31:13.668Z",
+      "updatedAt": "2026-12-14T04:31:13.668Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 630,
+      "y": 626,
+      "text": "We need to further separate the onboarding process, by splitting the \"Load Bundles\" step such that the largest soundtrack bundles can be loaded individually as individual steps.",
+      "status": "open",
+      "createdAt": "2026-12-14T04:32:06.363Z",
+      "updatedAt": "2026-12-14T04:32:06.363Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 953,
+      "y": 725,
+      "text": "When a roll has been opened by the Storyteller and is ready to roll (i.e. the ST has set the difficulty), the player's roll dialogue should get a bright green outline to indicate the change.",
+      "status": "open",
+      "createdAt": "2026-12-14T04:32:51.863Z",
+      "updatedAt": "2026-12-14T04:32:51.863Z"
     }
   ]
 }

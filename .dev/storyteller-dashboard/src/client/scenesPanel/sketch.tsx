@@ -230,7 +230,6 @@ const TrackerPopup = ({ seat, sessionNum, manualConditions, onRing, onHunger, on
 
 const SeatContent = ({ seat, tier }: { seat: SeatSketch; tier: NpcTier | undefined }): ReactElement => (
   <>
-    <span className="lab-seat-badge">{seat.slot}</span>
     {seat.characterKey && <TokenBadges characterKey={seat.characterKey} tier={tier} where="seat" />}
     {seat.kind === "npc" && seat.characterKey && <NpcLevelBadge characterKey={seat.characterKey} where="seat" />}
     <span className="lab-seat-text">

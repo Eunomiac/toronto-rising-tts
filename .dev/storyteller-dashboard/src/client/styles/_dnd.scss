@@ -306,7 +306,7 @@
 .lab-seat-slot.draggable {
   user-select: none;
   -webkit-user-drag: element;
-  > .headshot, .headshot > img, .lab-seat-name, .lab-seat-badge { pointer-events: none; }
+  > .headshot, .headshot > img, .lab-seat-name { pointer-events: none; }
 }
 
 .tr-dnd-panel {
