@@ -191,7 +191,10 @@ export function resolveNpcCreateStage(
   margin: number,
   presentDay: ProjectDate | null | undefined,
 ): { stage: SessionStage; status: SessionRecord["status"]; finalTotal: number | null } {
-  const met = stakeRequirementsMet(draft, margin, undefined);
+  // Critical Win skips Stake entirely (same as post-Complications Critical Win routing).
+  const critical = draft.launchOutcome?.hasCriticalPair === true
+    || draft.launchOutcome?.label === "Critical Win";
+  const met = critical || stakeRequirementsMet(draft, margin, undefined);
   if (!met) {
     return { stage: "stake", status: "open", finalTotal: margin };
   }

@@ -108,6 +108,44 @@ describe("NPC create staging", () => {
     expect(stage.status).toBe("open");
   });
 
+  it("opens ongoing when owner stake covers the requirement", () => {
+    const draft = {
+      ...emptyProjectDraft("Spy", null),
+      scope: 2,
+      startDate: { year: 2026, month: 6, day: 1 },
+      incrementUnit: "months" as const,
+      incrementNum: 3,
+      stakeRows: [{ source: "Prince", name: "", focus: "", qty: 3, customLabel: "Favor" }],
+    };
+    const stage = resolveNpcCreateStage(draft, 0, { year: 2026, month: 1, day: 1 });
+    expect(stage.stage).toBe("ongoing");
+    expect(stage.status).toBe("open");
+  });
+
+  it("skips Stake on Critical Win even with no stake rows", () => {
+    const draft = {
+      ...emptyProjectDraft("Spy", null),
+      scope: 2,
+      startDate: { year: 2026, month: 6, day: 1 },
+      incrementUnit: "months" as const,
+      incrementNum: 3,
+      launchOutcome: {
+        dice: [],
+        pairedCrit: [10, 10],
+        poolSize: 5,
+        difficulty: 3,
+        successes: 4,
+        tens: 2,
+        margin: 2,
+        label: "Critical Win" as const,
+        hasCriticalPair: true,
+      },
+    };
+    const stage = resolveNpcCreateStage(draft, 2, { year: 2026, month: 1, day: 1 });
+    expect(stage.stage).toBe("ongoing");
+    expect(stage.status).toBe("open");
+  });
+
   it("finishes when stake is met and project is due", () => {
     const draft = {
       ...emptyProjectDraft("Spy", null),
