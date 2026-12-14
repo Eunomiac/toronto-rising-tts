@@ -267,6 +267,37 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     }
   }
 
+  .project-dashboard-session-num {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 4.5rem;
+
+    > span {
+      font-family: $sans;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #dbc772;
+    }
+
+    input {
+      width: 4.25rem;
+      min-height: 1.85rem;
+      padding: 0.2rem 0.35rem;
+      border: 1px solid rgba(219, 199, 114, 0.55);
+      border-radius: 0.25rem;
+      background: rgba(12, 12, 14, 0.92);
+      color: #f3ead2;
+      font-family: $sans;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: center;
+    }
+  }
+
   .project-dashboard-logged-in {
     display: flex;
     flex-direction: column;
@@ -3927,6 +3958,14 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &--active {
     background: rgba(111, 191, 115, 0.2);
   }
+}
+
+.project-admin__partial-hint {
+  margin: 0.45rem 0 0;
+  font-family: $sans;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: rgba(243, 234, 210, 0.62);
 }
 
 .project-admin__partial-stake-input {

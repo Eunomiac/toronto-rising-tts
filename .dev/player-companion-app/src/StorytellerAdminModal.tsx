@@ -364,10 +364,47 @@ export function StorytellerAdminModal({
   };
 
   const removePartialStakeAt = (index: number) => {
+    const removed = partial.stakeRows[index];
+    const stakeRows = partial.stakeRows.filter((_, i) => i !== index);
+    const source = removed?.source?.trim() ?? "";
+    const stillHasSource = source
+      && stakeRows.some((row) => row.source === source);
+    const contributors = source && !stillHasSource
+      ? partial.contributors.filter((name) => name !== source)
+      : partial.contributors;
+    schedulePartialSave({ ...partial, stakeRows, contributors });
+  };
+
+  const removePartialContributor = (name: string) => {
     schedulePartialSave({
       ...partial,
-      stakeRows: partial.stakeRows.filter((_, i) => i !== index),
+      contributors: partial.contributors.filter((entry) => entry !== name),
+      stakeRows: partial.stakeRows.filter((row) => row.source !== name),
     });
+  };
+
+  const addPartialLateNpc = () => {
+    const name = lateNpcName.trim();
+    const advantage = lateNpcAdvantage.trim();
+    const qtyRaw = lateNpcQty.trim();
+    const qty = qtyRaw === "" ? null : Math.max(1, Math.floor(Number(qtyRaw) || 1));
+    if (!name) return;
+    const contributors = partial.contributors.includes(name)
+      ? partial.contributors
+      : [...partial.contributors, name];
+    const stakeRows = advantage
+      ? [...partial.stakeRows, {
+        source: name,
+        name: "",
+        focus: "",
+        customLabel: advantage,
+        qty,
+      } satisfies NpcPartialStakeRow]
+      : partial.stakeRows;
+    schedulePartialSave({ ...partial, contributors, stakeRows });
+    setLateNpcName("");
+    setLateNpcAdvantage("");
+    setLateNpcQty("1");
   };
 
   const onRevert = async () => {
@@ -1181,28 +1218,34 @@ export function StorytellerAdminModal({
 
               <div className="project-stake-editor" aria-label="Project owner stake">
                 {editingPartial
-                  ? partial.stakeRows.map((row, index) => (
-                    <div
-                      key={`partial:${row.source}:${row.customLabel || row.name}:${index}`}
-                      className="project-stake-commit-row has-stake"
-                    >
-                      <span className="project-stake-commit-row__label">
-                        {row.customLabel || (row.focus ? `${row.name}: ${row.focus}` : row.name) || "Stake"}
-                      </span>
-                      {row.qty != null ? (
-                        <span className="project-admin__stake-qty">×{row.qty}</span>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="project-stake-commit-row__clear"
-                        aria-label="Remove stake row"
-                        disabled={busy}
-                        onClick={() => removePartialStakeAt(index)}
+                  ? partial.stakeRows.map((row, index) => {
+                    // Contributor-named stakes are listed under Contributors; keep owner stakes here.
+                    if (partial.contributors.includes(row.source) && row.source !== ownerSource) {
+                      return null;
+                    }
+                    return (
+                      <div
+                        key={`partial:${row.source}:${row.customLabel || row.name}:${index}`}
+                        className="project-stake-commit-row has-stake"
                       >
-                        ×
-                      </button>
-                    </div>
-                  ))
+                        <span className="project-stake-commit-row__label">
+                          {row.customLabel || (row.focus ? `${row.name}: ${row.focus}` : row.name) || "Stake"}
+                        </span>
+                        {row.qty != null ? (
+                          <span className="project-admin__stake-qty">×{row.qty}</span>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="project-stake-commit-row__clear"
+                          aria-label="Remove stake row"
+                          disabled={busy}
+                          onClick={() => removePartialStakeAt(index)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    );
+                  })
                   : ownerStakeRows.map((row) => (
                     <div key={`${row.source}:${stakeRowLabel(row)}:${row.qty}`} className="project-stake-commit-row has-stake">
                       <span className="project-stake-commit-row__label">{stakeRowLabel(row)}</span>
@@ -1268,95 +1311,185 @@ export function StorytellerAdminModal({
                 <div className="project-ready-rewards-heading">
                   <span className="project-ready-rewards-label">Contributors</span>
                 </div>
-                <div className="project-admin__contributors">
-                  {contributorKeys.map((key) => {
-                    const defaultRequired = key === pcOwner ? 0 : 1;
-                    const value = draft.requiredStakeMods[key] ?? defaultRequired;
-                    return (
-                      <div key={key} className="project-admin__contributor">
-                        <span className="project-admin__contributor-name">{characterLabel(key)}</span>
-                        <label className="project-admin__contributor-required">
-                          <input
-                            type="number"
-                            min={0}
-                            value={value}
-                            disabled={busy}
-                            onChange={(event) => {
-                              const next = Math.max(0, Math.floor(Number(event.target.value) || 0));
-                              const requiredStakeMods = { ...draft.requiredStakeMods };
-                              if (next <= 0 && key !== pcOwner) delete requiredStakeMods[key];
-                              else if (next <= 0) requiredStakeMods[key] = 0;
-                              else requiredStakeMods[key] = next;
-                              scheduleSave({ ...draft, requiredStakeMods });
-                            }}
-                          />
-                          <span>Required</span>
-                        </label>
-                      </div>
-                    );
-                  })}
-                  {draft.otherContributors.map((name) => {
-                    const stakes = draft.stakeRows.filter((row) => row.source === name && row.qty > 0);
-                    return (
-                      <div key={name} className="project-admin__contributor project-admin__contributor--npc">
-                        <span className="project-admin__contributor-name">{name}</span>
-                        {stakes.map((row) => (
-                          <div key={`${name}:${stakeRowLabel(row)}`} className="project-stake-commit-row has-stake">
-                            <span className="project-stake-commit-row__label">{stakeRowLabel(row)}</span>
-                            <span className="project-admin__stake-qty">×{row.qty}</span>
+                {editingPartial ? (
+                  <>
+                    <div className="project-admin__contributors" aria-label="Partial contributors list">
+                      {partial.contributors.map((name) => {
+                        const stakes = partial.stakeRows
+                          .map((row, index) => ({ row, index }))
+                          .filter(({ row }) => row.source === name);
+                        return (
+                          <div key={name} className="project-admin__contributor project-admin__contributor--npc">
+                            <span className="project-admin__contributor-name">{name}</span>
                             <button
                               type="button"
                               className="project-stake-commit-row__clear"
-                              aria-label={`Remove ${stakeRowLabel(row)}`}
+                              aria-label={`Remove contributor ${name}`}
                               disabled={busy}
-                              onClick={() => removeStakeAt(row)}
+                              onClick={() => removePartialContributor(name)}
                             >
                               ×
                             </button>
+                            {stakes.map(({ row, index }) => (
+                              <div
+                                key={`partial-contrib:${name}:${row.customLabel || row.name}:${index}`}
+                                className="project-stake-commit-row has-stake"
+                              >
+                                <span className="project-stake-commit-row__label">
+                                  {row.customLabel || (row.focus ? `${row.name}: ${row.focus}` : row.name) || "Stake"}
+                                </span>
+                                {row.qty != null ? (
+                                  <span className="project-admin__stake-qty">×{row.qty}</span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className="project-stake-commit-row__clear"
+                                  aria-label={`Remove ${row.customLabel || row.name || "stake"}`}
+                                  disabled={busy}
+                                  onClick={() => removePartialStakeAt(index)}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
+                        );
+                      })}
+                    </div>
+                    <form
+                      className="project-stake-late-npc"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addPartialLateNpc();
+                      }}
+                    >
+                      <input
+                        name="name"
+                        aria-label="Partial NPC name"
+                        placeholder="NPC name"
+                        value={lateNpcName}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcName(event.target.value)}
+                      />
+                      <input
+                        name="advantage"
+                        aria-label="Partial NPC Advantage"
+                        placeholder="Advantage (optional)"
+                        value={lateNpcAdvantage}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcAdvantage(event.target.value)}
+                      />
+                      <input
+                        name="qty"
+                        type="number"
+                        min={0}
+                        step={1}
+                        aria-label="Partial NPC stake dots"
+                        value={lateNpcQty}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcQty(event.target.value)}
+                      />
+                      <button type="submit" className="project-modal__btn project-modal__btn--gold" disabled={busy}>
+                        Add NPC
+                      </button>
+                    </form>
+                    <p className="project-admin__partial-hint">
+                      Partial contributors are spoof display only — they do not change the real Project.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="project-admin__contributors">
+                      {contributorKeys.map((key) => {
+                        const defaultRequired = key === pcOwner ? 0 : 1;
+                        const value = draft.requiredStakeMods[key] ?? defaultRequired;
+                        return (
+                          <div key={key} className="project-admin__contributor">
+                            <span className="project-admin__contributor-name">{characterLabel(key)}</span>
+                            <label className="project-admin__contributor-required">
+                              <input
+                                type="number"
+                                min={0}
+                                value={value}
+                                disabled={busy}
+                                onChange={(event) => {
+                                  const next = Math.max(0, Math.floor(Number(event.target.value) || 0));
+                                  const requiredStakeMods = { ...draft.requiredStakeMods };
+                                  if (next <= 0 && key !== pcOwner) delete requiredStakeMods[key];
+                                  else if (next <= 0) requiredStakeMods[key] = 0;
+                                  else requiredStakeMods[key] = next;
+                                  scheduleSave({ ...draft, requiredStakeMods });
+                                }}
+                              />
+                              <span>Required</span>
+                            </label>
+                          </div>
+                        );
+                      })}
+                      {draft.otherContributors.map((name) => {
+                        const stakes = draft.stakeRows.filter((row) => row.source === name && row.qty > 0);
+                        return (
+                          <div key={name} className="project-admin__contributor project-admin__contributor--npc">
+                            <span className="project-admin__contributor-name">{name}</span>
+                            {stakes.map((row) => (
+                              <div key={`${name}:${stakeRowLabel(row)}`} className="project-stake-commit-row has-stake">
+                                <span className="project-stake-commit-row__label">{stakeRowLabel(row)}</span>
+                                <span className="project-admin__stake-qty">×{row.qty}</span>
+                                <button
+                                  type="button"
+                                  className="project-stake-commit-row__clear"
+                                  aria-label={`Remove ${stakeRowLabel(row)}`}
+                                  disabled={busy}
+                                  onClick={() => removeStakeAt(row)}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
 
-                <form
-                  className="project-stake-late-npc"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addLateNpc();
-                  }}
-                >
-                  <input
-                    name="name"
-                    aria-label="Late NPC name"
-                    placeholder="NPC name"
-                    value={lateNpcName}
-                    disabled={busy}
-                    onChange={(event) => setLateNpcName(event.target.value)}
-                  />
-                  <input
-                    name="advantage"
-                    aria-label="Late NPC Advantage"
-                    placeholder="Advantage"
-                    value={lateNpcAdvantage}
-                    disabled={busy}
-                    onChange={(event) => setLateNpcAdvantage(event.target.value)}
-                  />
-                  <input
-                    name="qty"
-                    type="number"
-                    min={1}
-                    step={1}
-                    aria-label="Late NPC stake dots"
-                    value={lateNpcQty}
-                    disabled={busy}
-                    onChange={(event) => setLateNpcQty(event.target.value)}
-                  />
-                  <button type="submit" className="project-modal__btn project-modal__btn--gold" disabled={busy}>
-                    Add NPC
-                  </button>
-                </form>
+                    <form
+                      className="project-stake-late-npc"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        addLateNpc();
+                      }}
+                    >
+                      <input
+                        name="name"
+                        aria-label="Late NPC name"
+                        placeholder="NPC name"
+                        value={lateNpcName}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcName(event.target.value)}
+                      />
+                      <input
+                        name="advantage"
+                        aria-label="Late NPC Advantage"
+                        placeholder="Advantage"
+                        value={lateNpcAdvantage}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcAdvantage(event.target.value)}
+                      />
+                      <input
+                        name="qty"
+                        type="number"
+                        min={1}
+                        step={1}
+                        aria-label="Late NPC stake dots"
+                        value={lateNpcQty}
+                        disabled={busy}
+                        onChange={(event) => setLateNpcQty(event.target.value)}
+                      />
+                      <button type="submit" className="project-modal__btn project-modal__btn--gold" disabled={busy}>
+                        Add NPC
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
             </div>
           </div>
