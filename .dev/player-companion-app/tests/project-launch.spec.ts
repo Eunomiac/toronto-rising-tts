@@ -438,8 +438,14 @@ test.describe("Project Dashboard hub", () => {
       const store = await mockProjectApis(page, { draft, stage: "stake" });
       await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
       const modal = page.locator('[data-note-surface="project-modal-admin"]');
-      await modal.locator(".project-modal__field--goal-ready input").fill("Keep the haven watched");
-      await modal.locator(".project-modal__field--goal-ready input").blur();
+      const goal = modal.getByLabel("Goal");
+      await goal.click();
+      await goal.fill("");
+      // Type slowly across the autosave debounce: fields must stay enabled (no busy lock).
+      await goal.pressSequentially("Keep the haven watched", { delay: 80 });
+      await expect(goal).toBeEnabled();
+      await expect(goal).toHaveValue("Keep the haven watched");
+      await goal.blur();
       await expect.poll(() => store.draft.goal).toBe("Keep the haven watched");
       await modal.getByRole("button", { name: "Open Data Editor" }).click();
       const editor = page.locator('[data-note-surface="project-modal-admin-editor"]');

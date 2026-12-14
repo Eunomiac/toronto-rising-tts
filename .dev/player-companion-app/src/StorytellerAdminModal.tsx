@@ -162,6 +162,18 @@ export function StorytellerAdminModal({
   const snapshot = useRef(session ? cloneSession(session) : null);
   const saveTimer = useRef<number | undefined>(undefined);
   const liveId = useRef(session?.id ?? null);
+  const draftRef = useRef(draft);
+  const partialRef = useRef(partial);
+  const resultLabelRef = useRef(resultLabel);
+  const marginRef = useRef(margin);
+  const visibilityRef = useRef(visibility);
+  const npcOwnerInputRef = useRef(npcOwnerInput);
+  draftRef.current = draft;
+  partialRef.current = partial;
+  resultLabelRef.current = resultLabel;
+  marginRef.current = margin;
+  visibilityRef.current = visibility;
+  npcOwnerInputRef.current = npcOwnerInput;
 
   useEffect(() => {
     if (!session) return;
@@ -213,19 +225,24 @@ export function StorytellerAdminModal({
   const flush = async (
     nextDraft: ProjectDraft,
     extra: Record<string, unknown> = {},
-    nextPartial: NpcPartialPresentation = partial,
+    nextPartial: NpcPartialPresentation = partialRef.current,
+    opts: { quiet?: boolean } = {},
   ) => {
     if (!liveId.current || createMode) return;
-    onBusy(true);
+    const quiet = Boolean(opts.quiet);
+    // Quiet autosave must not flip `busy` — every Admin text field is disabled while busy,
+    // which tears focus out of Goal/Title mid-keystroke after the debounce fires.
+    if (!quiet) onBusy(true);
     onError(null);
+    const marginValue = Number(marginRef.current);
     try {
       await patchProject(liveId.current, "storyteller", token, {
         ...nextDraft,
-        resultLabel,
-        margin: Number.isFinite(marginNum) ? marginNum : 0,
-        visibilityByPc: npc ? visibility : undefined,
-        npcOwnerLabel: npc ? resolveNpcLabel(npcOwnerInput, npcOwners).label : undefined,
-        npcOwnerKey: npc ? resolveNpcLabel(npcOwnerInput, npcOwners).key : undefined,
+        resultLabel: resultLabelRef.current,
+        margin: Number.isFinite(marginValue) ? marginValue : 0,
+        visibilityByPc: npc ? visibilityRef.current : undefined,
+        npcOwnerLabel: npc ? resolveNpcLabel(npcOwnerInputRef.current, npcOwners).label : undefined,
+        npcOwnerKey: npc ? resolveNpcLabel(npcOwnerInputRef.current, npcOwners).key : undefined,
         ...(npc ? { partialPresentation: nextPartial } : {}),
         ...extra,
       });
@@ -233,14 +250,18 @@ export function StorytellerAdminModal({
     } catch (reason: unknown) {
       onError(reason instanceof Error ? reason.message : "Could not save.");
     } finally {
-      onBusy(false);
+      if (!quiet) onBusy(false);
     }
   };
 
   const schedulePartialSave = (next: NpcPartialPresentation) => {
+    partialRef.current = next;
     setPartial(next);
     window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => void flush(draft, {}, next), 350);
+    saveTimer.current = window.setTimeout(
+      () => void flush(draftRef.current, {}, partialRef.current, { quiet: true }),
+      350,
+    );
   };
 
   const enterPartialEditor = () => {
@@ -258,15 +279,17 @@ export function StorytellerAdminModal({
   };
 
   const scheduleSave = (nextDraft: ProjectDraft) => {
+    draftRef.current = nextDraft;
     setDraft(nextDraft);
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
-      void flush(nextDraft);
+      void flush(draftRef.current, {}, partialRef.current, { quiet: true });
     }, 400);
   };
 
   const update = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) => {
-    scheduleSave({ ...draft, [key]: value });
+    const next = { ...draftRef.current, [key]: value };
+    scheduleSave(next);
   };
 
   const onCreateSave = async () => {
