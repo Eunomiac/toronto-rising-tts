@@ -1,26 +1,4 @@
 {
   "nextId": 43,
-  "notes": [
-    {
-      "id": 42,
-      "anchor": {
-        "kind": "interface",
-        "surface": "deck-results",
-        "x": 0.35661764705882354,
-        "y": 0.659682502626357
-      },
-      "text": "The Queued Effect for \"Irresistible Opportunity\" shoudl describe the effect (it currently only lists the name)",
-      "context": {
-        "url": "/g/59112e91305e?role=player&token=5f62725126870e0242d15076030ef5f9&user=fomorach&project=21b0344febe3",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:19:07.182Z",
-      "updatedAt": "2026-12-14T14:19:07.182Z"
-    }
-  ]
+  "notes": []
 }

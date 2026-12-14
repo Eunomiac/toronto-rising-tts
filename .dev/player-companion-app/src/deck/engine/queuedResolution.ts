@@ -205,13 +205,30 @@ export function prepareQueuedResolution(
       ? render(face.notice.replace("<CHOSEN_PROJECT.title>", "a known NPC Project"))
       : questions[choice!])
     : face.notice && render(face.notice);
+  const waitingOnChoice = Boolean(prompt || pendingManualChoice);
+  const guidance = choiceGuidance[card.name];
+  const guidanceDetail = typeof guidance === "string"
+    ? guidance
+    : guidance?.[version === "enhanced" ? 1 : 0];
+  // While a choice is open, still show effect wording (not only the card name) so Results
+  // / queue previews describe what will happen — especially Irresistible Opportunity.
+  const pendingDescription = waitingOnChoice
+    ? render(
+      (guidanceDetail || face.display || card.name)
+        .replace(/<CHOSEN_PROJECT\.title>/g, "a known NPC Project"),
+    )
+    : "";
   const entry: QueuedEffect = {
     id: card.publicId,
     isProjectEffect: Boolean(projectEffect),
     styles: card.category === "Benefit" ? [version, "benefit"] : [version],
-    listDisplay: prompt || pendingManualChoice ? card.name : render(face.display),
-    broadcastMsg: prompt || pendingManualChoice || !face.broadcast ? "" : render(face.broadcast),
-    ...(prompt || pendingManualChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers, sessionNum)),
+    listDisplay: waitingOnChoice ? (pendingDescription || card.name) : render(face.display),
+    broadcastMsg: waitingOnChoice
+      ? (face.broadcast
+        ? render(face.broadcast.replace(/<CHOSEN_PROJECT\.title>/g, "a known NPC Project"))
+        : pendingDescription)
+      : (face.broadcast ? render(face.broadcast) : ""),
+    ...(waitingOnChoice ? { helper: "queueNote" } : tableEffect(face, card.name, version, render, answers, sessionNum)),
     ...(!prompt && (notice || projectChange) ? {
       postGame: {
         notice: notice || undefined,

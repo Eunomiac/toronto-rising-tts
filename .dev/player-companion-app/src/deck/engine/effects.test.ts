@@ -66,6 +66,21 @@ function place(g: ReturnType<typeof createGame>, index: number) {
 }
 
 describe("queued effects", () => {
+  it("describes Irresistible Opportunity while waiting on a known-project choice (pin 42)", () => {
+    const opportunity = card({ index: 33, name: "Irresistible Opportunity", rarity: "Uncommon" });
+    const g = createGame({ ...target, rollType: "launch" }, [opportunity, filler], () => 0);
+    g.projects = [{
+      id: "current", title: "Watch", current: true, ownerKey: "lordLucien", die: 5, dieMod: 0,
+      incrementNum: 1, incrementUnit: "weeks",
+    }];
+    const instance = place(g, opportunity.index);
+    const prepared = prepareQueuedResolution(g, instance, undefined, () => 0);
+    expect(prepared.prompt || prepared.entry?.helper === "queueNote").toBeTruthy();
+    expect(prepared.entry?.listDisplay).not.toBe("Irresistible Opportunity");
+    expect(prepared.entry?.listDisplay?.toLowerCase()).toMatch(/hijack|loot/);
+    expect(prepared.entry?.broadcastMsg?.toLowerCase()).toMatch(/hijack|loot/);
+  });
+
   it("queues owner and coterie-mate stake for both faces without applying it during play", () => {
     const red = card({ index: 30, name: "In the Red", rarity: "Common" });
     const bind = card({ index: 29, name: "In A Bind", rarity: "Common" });
@@ -599,7 +614,9 @@ describe("queue text", () => {
     const g = createGame(target, [filler, bus], () => 0);
     const opened = place(g, 64);
     reveal(g, opened.publicId, g.catalog || []);
-    expect(g.play.queue[0]?.listDisplay).toBe("Under the Bus");
+    expect(g.play.queue[0]?.listDisplay).toBe(
+      "Their player draws and resolves a Complication with Value zero.",
+    );
     expect(g.play.prompt?.input).toBe("select");
     expect(g.play.prompt?.subtext).toBe("Their player draws and resolves a Complication with Value zero.");
     expect(g.play.prompt?.options.map((option) => option.label)).toEqual([
