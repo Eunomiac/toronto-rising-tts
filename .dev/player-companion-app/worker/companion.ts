@@ -41,6 +41,7 @@ import {
   stepBackStage,
 } from "./projectAdmin";
 import { authorizeStorytellerMutation } from "./storytellerAuth";
+import { effectiveLaunchModifier } from "../src/launchRoll";
 
 function seatColorForSession(session: SessionRecord): string {
   return isCharacterKey(session.charKey) ? CHARACTER_SEAT_COLOR[session.charKey] : "Black";
@@ -1254,7 +1255,7 @@ async function createNpcProject(request: Request, env: Env, origin: string): Pro
     launchOutcome: {
       dice: [],
       pairedCrit: [],
-      poolSize: (draft.launchSkillDots ?? 0) + (draft.launchAdvantageDots ?? 0) + (draft.specialty ? 1 : 0) + (draft.launchModifier || 0),
+      poolSize: (draft.launchSkillDots ?? 0) + (draft.launchAdvantageDots ?? 0) + (draft.specialty ? 1 : 0) + effectiveLaunchModifier(draft),
       difficulty: draft.difficulty ?? 0,
       successes: 0,
       tens: 0,

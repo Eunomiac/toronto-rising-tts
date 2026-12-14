@@ -55,6 +55,23 @@ export function formatSkillLabel(skill: string): string {
     .replace(/^./, (char) => char.toUpperCase());
 }
 
+/**
+ * Always-on coterie Domain Control for Launch rolls: +2 when the chosen Skill is
+ * Politics or Etiquette. Does not write into `draft.launchModifier` (ST edits stay separate).
+ */
+export function domainControlLaunchModifier(launchSkill: string | null | undefined): number {
+  const key = (launchSkill || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (key === "politics" || key === "etiquette") return 2;
+  return 0;
+}
+
+/** ST launchModifier plus Domain Control skill bonus. */
+export function effectiveLaunchModifier(
+  draft: Pick<ProjectDraft, "launchSkill" | "launchModifier">,
+): number {
+  return Math.floor(draft.launchModifier || 0) + domainControlLaunchModifier(draft.launchSkill);
+}
+
 export function titleCaseWords(value: string): string {
   return value
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -118,7 +135,7 @@ export function projectLaunchPool(
     advLabel: `${coterie ? "Coterie " : ""}${name}${focus ? `: ${titleCaseWords(focus)}` : ""}`,
     advDots: effectiveAdvantageFree(chronicleFree, reserved),
     specialty: draft.specialty,
-    launchModifier: draft.launchModifier,
+    launchModifier: effectiveLaunchModifier(draft),
   };
 }
 

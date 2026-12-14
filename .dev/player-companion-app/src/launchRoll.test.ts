@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildLaunchPoolSize,
   countLaunchSuccesses,
+  domainControlLaunchModifier,
+  effectiveLaunchModifier,
   faceForValue,
   formatLaunchPoolSummary,
   formatLaunchResultHeadline,
@@ -130,6 +132,40 @@ describe("scoreLaunchRoll", () => {
     const outcome = scoreLaunchRoll([die(1), die(2), die(5)], 3);
     expect(outcome.label).toBe("Total Failure");
     expect(formatLaunchResultHeadline(outcome)).toBe("TOTAL FAILURE");
+  });
+});
+
+describe("domainControlLaunchModifier", () => {
+  it("adds +2 for Politics or Etiquette and nothing else", () => {
+    expect(domainControlLaunchModifier("Politics")).toBe(2);
+    expect(domainControlLaunchModifier("etiquette")).toBe(2);
+    expect(domainControlLaunchModifier("Investigation")).toBe(0);
+    expect(domainControlLaunchModifier("")).toBe(0);
+  });
+
+  it("stacks Domain Control on top of the ST launchModifier without mutating draft storage", () => {
+    expect(effectiveLaunchModifier({ launchSkill: "Politics", launchModifier: 1 })).toBe(3);
+    expect(effectiveLaunchModifier({ launchSkill: "Streetwise", launchModifier: 1 })).toBe(1);
+  });
+
+  it("folds Domain Control into projectLaunchPool", () => {
+    const snapshot = {
+      pcs: { aishe: { skills: { politics: 2, investigation: 3 } } },
+      advantages: { aishe: [] },
+    };
+    const politics = projectLaunchPool(
+      { ...emptyProjectDraft("P", "aishe"), launchSkill: "politics", launchModifier: 0 },
+      "aishe",
+      snapshot,
+    );
+    const investigation = projectLaunchPool(
+      { ...emptyProjectDraft("I", "aishe"), launchSkill: "investigation", launchModifier: 0 },
+      "aishe",
+      snapshot,
+    );
+    expect(politics.launchModifier).toBe(2);
+    expect(buildLaunchPoolSize({ ...politics, advantageDots: politics.advDots })).toBe(4);
+    expect(investigation.launchModifier).toBe(0);
   });
 });
 

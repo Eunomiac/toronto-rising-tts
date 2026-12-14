@@ -59,7 +59,7 @@ import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { HoldButton } from "./HoldButton";
 import {
-  buildLaunchPoolSize, parseAdvantageOptionValue,
+  buildLaunchPoolSize, effectiveLaunchModifier, parseAdvantageOptionValue,
   projectLaunchPool, titleCaseWords, type LaunchRollOutcome,
 } from "./launchRoll";
 import {
@@ -3681,7 +3681,7 @@ function ReadyLaunchPanel({
     ? `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}: ${titleCaseWords(advFocus)}`
     : `${launchAdvParsed.source === "coterie" ? "Coterie " : ""}${advName}`;
   const advDots = formatDots(adv?.free ?? 0);
-  const mod = draft.launchModifier || 0;
+  const mod = effectiveLaunchModifier(draft);
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   return (
     <section className="project-modal__section project-modal__ready-launch">

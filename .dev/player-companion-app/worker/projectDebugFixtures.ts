@@ -18,7 +18,14 @@ import {
 } from "./sessions";
 import { devChronicleFixture } from "../scripts/dev-chronicle-fixture";
 import type { ChroniclePcSlice, ChronicleSnapshot } from "../src/chronicleSnapshot";
-import { advantageOptionValue, buildLaunchPoolSize, faceForValue, projectLaunchPool, scoreLaunchRoll } from "../src/launchRoll";
+import {
+  advantageOptionValue,
+  buildLaunchPoolSize,
+  domainControlLaunchModifier,
+  faceForValue,
+  projectLaunchPool,
+  scoreLaunchRoll,
+} from "../src/launchRoll";
 import { withAutomaticLaunchStake } from "./projectStake";
 
 export type DebugSeedTokenFactory = {
@@ -164,9 +171,12 @@ function session(
     const outcome = fixtureOutcome(chronicle, draft, opts.charKey, result, margin);
     margin = outcome.margin;
     result = outcome.label;
+    // Pool launchModifier is effective (ST + Domain Control). Draft stores ST-only so
+    // projectLaunchPool does not double-count Domain Control on later reads.
+    const effectiveMod = outcome.pool?.launchModifier ?? draft.launchModifier;
     draft = {
       ...draft,
-      launchModifier: outcome.pool?.launchModifier ?? draft.launchModifier,
+      launchModifier: effectiveMod - domainControlLaunchModifier(draft.launchSkill),
       difficulty: outcome.difficulty - draft.retryDifficultyBonus,
       launchOutcome: opts.stage === "outcome" || opts.stage === "complications" ? outcome : null,
       reviewLaunchOutcome: opts.stage === "outcome" || opts.stage === "complications" ? undefined : outcome,
