@@ -1260,7 +1260,6 @@ export function ProjectDashboard({
                 if (next === snapshot?.sessionNum) return;
                 const token = stToken
                   || rows?.find((row) => row.kind === "project-launch" && row.join.role === "storyteller")?.join.token
-                  || rows?.[0]?.join.token
                   || "";
                 void (async () => {
                   setBusy(true);

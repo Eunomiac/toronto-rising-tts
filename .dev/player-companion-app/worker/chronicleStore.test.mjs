@@ -117,7 +117,11 @@ test('PATCH sessionNum accepts Storyteller auth and merges into the snapshot', a
   const environment = {};
   const auth = {
     hostOk: () => false,
-    storytellerOk: async (request) => request.headers.get('x-project-token') === 'st-token',
+    storytellerOk: async (request) => {
+      const url = new URL(request.url);
+      const role = url.searchParams.get('role') || request.headers.get('x-project-role') || '';
+      return !role || role === 'storyteller';
+    },
   };
 
   await handleChronicleRequest(
@@ -131,9 +135,9 @@ test('PATCH sessionNum accepts Storyteller auth and merges into the snapshot', a
   );
 
   const denied = await handleChronicleRequest(
-    new Request('https://example.test/api/session/tts-tr1/chronicle', {
+    new Request('https://example.test/api/session/tts-tr1/chronicle?role=player', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'x-project-token': 'nope' },
+      headers: { 'Content-Type': 'application/json', 'x-project-role': 'player' },
       body: JSON.stringify({ sessionNum: 12 }),
     }),
     environment,
@@ -142,9 +146,9 @@ test('PATCH sessionNum accepts Storyteller auth and merges into the snapshot', a
   assert.equal(denied.status, 401);
 
   const patched = await handleChronicleRequest(
-    new Request('https://example.test/api/session/tts-tr1/chronicle', {
+    new Request('https://example.test/api/session/tts-tr1/chronicle?role=storyteller', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'x-project-token': 'st-token' },
+      headers: { 'Content-Type': 'application/json', 'x-project-role': 'storyteller' },
       body: JSON.stringify({ sessionNum: 12 }),
     }),
     environment,

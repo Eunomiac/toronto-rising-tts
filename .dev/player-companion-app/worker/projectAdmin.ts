@@ -10,6 +10,7 @@ import {
   endDateFrom,
   isCharacterKey,
   isProjectDue,
+  markOngoingForSheet,
   normalizeProjectStage,
   projectCommittedStake,
   requiredStake,
@@ -186,22 +187,61 @@ export function stepBackStage(session: SessionRecord): {
   return { patch: {}, error: "Cannot step this project back." };
 }
 
+function npcLaunchIsCritical(
+  draft: ProjectDraft,
+  resultLabel?: string | null,
+): boolean {
+  const label = (resultLabel || draft.launchOutcome?.label || "").trim();
+  return draft.launchOutcome?.hasCriticalPair === true || label === "Critical Win";
+}
+
+/** True when an NPC Project in Stake is ready to leave Stake (Critical Win or stake met). */
+export function npcStakeReadyToAdvance(
+  draft: ProjectDraft,
+  margin: number,
+  resultLabel?: string | null,
+): boolean {
+  return npcLaunchIsCritical(draft, resultLabel)
+    || stakeRequirementsMet(draft, margin, undefined);
+}
+
 export function resolveNpcCreateStage(
   draft: ProjectDraft,
   margin: number,
   presentDay: ProjectDate | null | undefined,
 ): { stage: SessionStage; status: SessionRecord["status"]; finalTotal: number | null } {
   // Critical Win skips Stake entirely (same as post-Complications Critical Win routing).
-  const critical = draft.launchOutcome?.hasCriticalPair === true
-    || draft.launchOutcome?.label === "Critical Win";
-  const met = critical || stakeRequirementsMet(draft, margin, undefined);
-  if (!met) {
+  if (!npcStakeReadyToAdvance(draft, margin, draft.launchOutcome?.label)) {
     return { stage: "stake", status: "open", finalTotal: margin };
   }
   if (isProjectDue(draft, presentDay)) {
     return { stage: "ongoing", status: "finished", finalTotal: margin };
   }
   return { stage: "ongoing", status: "open", finalTotal: margin };
+}
+
+/**
+ * When Storyteller Admin finishes stake for an NPC Project that already has a
+ * launch result, promote Stake → Ongoing (NPC projects never use the PC Launch button).
+ */
+export function npcAdminAdvanceFromStake(
+  session: SessionRecord,
+  draft: ProjectDraft,
+  opts: { margin: number; resultLabel?: string | null; presentDay?: ProjectDate | null },
+): Partial<SessionRecord> | null {
+  if (!isNpcOwnedProject(session)) return null;
+  const stage = normalizeProjectStage(session.stage);
+  if (stage !== "stake" && stage !== "storyteller-finish") return null;
+  const resultLabel = opts.resultLabel
+    || session.subject.result
+    || draft.launchOutcome?.label
+    || null;
+  if (!resultLabel) return null;
+  if (!npcStakeReadyToAdvance(draft, opts.margin, resultLabel)) return null;
+  if (isProjectDue(draft, opts.presentDay ?? null)) {
+    return { stage: "ongoing", status: "finished", finalTotal: opts.margin, deckBroadcastAcked: false };
+  }
+  return { ...markOngoingForSheet(), finalTotal: opts.margin, deckBroadcastAcked: false };
 }
 
 export function coerceVisibilityMap(raw: unknown): ProjectVisibilityMap {

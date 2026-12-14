@@ -7,6 +7,7 @@ import {
   adminReplaceSession,
   coerceVisibilityMap,
   isStakeBoardPatch,
+  npcAdminAdvanceFromStake,
   removeQueuedEffect,
   resolveNpcCreateStage,
   stepBackStage,
@@ -159,6 +160,78 @@ describe("NPC create staging", () => {
     // required stake with margin 0 and scope 0 → 0; met with empty stake is true when required is 0
     const stage = resolveNpcCreateStage(draft, 0, { year: 2026, month: 1, day: 1 });
     expect(stage.status === "finished" || stage.stage === "ongoing").toBe(true);
+  });
+
+  it("Admin save advances an in-Stake NPC Project once stake is met", () => {
+    const session = baseSession({
+      ownerKind: "npc",
+      charKey: "npc",
+      stage: "stake",
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Prince",
+        margin: 1,
+        result: "Win",
+      },
+      finalTotal: 1,
+      npcOwnerLabel: "Prince",
+    });
+    const draft = {
+      ...emptyProjectDraft("Spy Ring", null),
+      scope: 2,
+      startDate: { year: 2026, month: 6, day: 1 },
+      incrementUnit: "months" as const,
+      incrementNum: 3,
+      stakeRows: [{ source: "Prince", name: "", focus: "", qty: 3, customLabel: "Favor" }],
+      launchOutcome: {
+        dice: [],
+        pairedCrit: [],
+        poolSize: 5,
+        difficulty: 4,
+        successes: 3,
+        tens: 0,
+        margin: 1,
+        label: "Win" as const,
+        hasCriticalPair: false,
+      },
+    };
+    const advance = npcAdminAdvanceFromStake(session, draft, {
+      margin: 1,
+      resultLabel: "Win",
+      presentDay: { year: 2026, month: 1, day: 1 },
+    });
+    expect(advance?.stage).toBe("ongoing");
+    expect(advance?.status).toBe("open");
+  });
+
+  it("Admin save does not advance when stake is still short", () => {
+    const session = baseSession({
+      ownerKind: "npc",
+      charKey: "npc",
+      stage: "stake",
+      subject: {
+        rollId: "",
+        color: "",
+        rollType: "project-launch",
+        playerLabel: "Prince",
+        margin: 0,
+        result: "Win",
+      },
+      finalTotal: 0,
+      npcOwnerLabel: "Prince",
+    });
+    const draft = {
+      ...emptyProjectDraft("Spy Ring", null),
+      scope: 2,
+      stakeRows: [],
+    };
+    expect(npcAdminAdvanceFromStake(session, draft, {
+      margin: 0,
+      resultLabel: "Win",
+      presentDay: { year: 2026, month: 1, day: 1 },
+    })).toBeNull();
   });
 });
 

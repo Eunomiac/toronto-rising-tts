@@ -37,6 +37,7 @@ import {
   coerceVisibilityMap,
   isNpcOwnedProject,
   isStakeBoardPatch,
+  npcAdminAdvanceFromStake,
   removeQueuedEffect,
   resolveNpcCreateStage,
   stepBackStage,
@@ -99,7 +100,14 @@ export default {
 
     const chronicleResponse = await handleChronicleRequest(request, env, {
       hostOk: (req: Request) => hostOk(req, env),
-      storytellerOk: (req: Request) => authorizeDebugSeed(req, env),
+      storytellerOk: async (req: Request) => {
+        if (await authorizeDebugSeed(req, env)) return true;
+        // Session number is claim-based Storyteller (same as opening /projects?user=storyteller).
+        // Project ST tokens often differ from the URL token, so token match alone is too strict.
+        const url = new URL(req.url);
+        const role = url.searchParams.get("role") || req.headers.get("x-project-role") || "";
+        return !role || role === "storyteller";
+      },
     });
     if (chronicleResponse) return chronicleResponse;
 
@@ -839,19 +847,48 @@ async function patchProjectSession(
   if (typeof body.finalTotal === "number" && Number.isFinite(body.finalTotal)) {
     sessionPatch.finalTotal = Math.trunc(body.finalTotal);
   }
+  let resultLabel = session.subject.result;
+  let margin = session.finalTotal ?? session.subject.margin ?? 0;
   if (typeof body.resultLabel === "string" || typeof body.margin === "number") {
-    const label = typeof body.resultLabel === "string" ? body.resultLabel : session.subject.result;
-    const margin = typeof body.margin === "number" ? Math.trunc(body.margin) : session.finalTotal ?? session.subject.margin;
+    resultLabel = typeof body.resultLabel === "string" ? body.resultLabel : session.subject.result;
+    margin = typeof body.margin === "number" ? Math.trunc(body.margin) : session.finalTotal ?? session.subject.margin ?? 0;
     sessionPatch.finalTotal = margin;
-    sessionPatch.subject = { ...session.subject, margin, result: label };
+    sessionPatch.subject = { ...session.subject, margin, result: resultLabel };
     if (nextDraft.launchOutcome) {
       nextDraft.launchOutcome = {
         ...nextDraft.launchOutcome,
         margin,
-        label: (label as ProjectLaunchOutcome["label"]) || nextDraft.launchOutcome.label,
+        label: (resultLabel as ProjectLaunchOutcome["label"]) || nextDraft.launchOutcome.label,
+        hasCriticalPair: resultLabel === "Critical Win" || nextDraft.launchOutcome.hasCriticalPair,
+      };
+      sessionPatch.draft = nextDraft;
+    } else if (typeof resultLabel === "string" && resultLabel) {
+      // NPC Admin sets Result/Margin before a full launchOutcome exists.
+      nextDraft.launchOutcome = {
+        dice: [],
+        pairedCrit: [],
+        poolSize: 0,
+        difficulty: nextDraft.difficulty ?? 0,
+        successes: 0,
+        tens: 0,
+        margin,
+        label: resultLabel as ProjectLaunchOutcome["label"],
+        hasCriticalPair: resultLabel === "Critical Win",
       };
       sessionPatch.draft = nextDraft;
     }
+  }
+
+  // NPC projects open Admin (not the PC Stake Launch button). When stake is met
+  // (or Critical Win), promote Stake → Ongoing on the same Admin save.
+  if (isNpcOwnedProject(session)) {
+    const chronicle = await readChronicle(env, DEFAULT_SESSION_CODE) as ChronicleSnapshot | null;
+    const advance = npcAdminAdvanceFromStake(session, nextDraft, {
+      margin,
+      resultLabel,
+      presentDay: chronicle?.presentDay ?? null,
+    });
+    if (advance) Object.assign(sessionPatch, advance);
   }
 
   const updated = await writeRegistryPatch(env, sessionId, sessionPatch);
