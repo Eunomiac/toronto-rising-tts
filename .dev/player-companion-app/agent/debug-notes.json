@@ -1,26 +1,152 @@
 {
-  "nextId": 36,
+  "nextId": 43,
   "notes": [
     {
-      "id": 32,
+      "id": 36,
       "anchor": {
         "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.07552083333333333,
-        "y": 0.3918525703200776
+        "surface": "project-modal-admin",
+        "x": 0.2699652777777778,
+        "y": 0.10908136003470874
       },
-      "text": "On a Critical Win, a Project with an end-date of Nov 6th was inexplicably marked \"Completed\" (rather than \"Ongoing\") despite the in-game date being Sept 22, 2026.",
+      "text": "The following values have to be \"spoofable\" by the Partial Visibility Data mask when viewed by players, without changes on the Partial Visibility Data interface overwriting real Project data (i.e. it's only a mask to be displayed to the players instead of the truth):\n\n- Project Title\n- Project Owner (can be blank, in which case the subtitle should not be shown)\n- Goal\n- Increment Unit (text string)\n- Increment Number (number; dynamic calculation of end date requires incrementUnit, incrementNum AND startDate all be value values, otherwise endDate remains custom-set)\n- Required/Committed values. If any are empty, their entire box display, label, and digit should not be shown.\n- Contributors (currently there is no way to hide/mask NPC contributors)\n- Rewards",
       "context": {
-        "url": "/projects?user=lordLucien",
+        "url": "/projects?user=storyteller&char=storyteller",
         "viewport": {
           "width": 1920,
-          "height": 1031
+          "height": 1065
         },
         "selectedDistrict": null
       },
       "status": "open",
-      "createdAt": "2026-12-12T00:08:58.236Z",
-      "updatedAt": "2026-12-12T00:08:58.236Z"
+      "createdAt": "2026-12-14T13:58:20.812Z",
+      "updatedAt": "2026-12-14T13:58:20.812Z"
+    },
+    {
+      "id": 37,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-modal-admin",
+        "x": 0.2994791666666667,
+        "y": 0.11784988468476697
+      },
+      "text": "(from Pin 2)\nAdditionally, all headers should be checked and only shown if there is data to be displayed in their section. This includes:\n\n- The \"Rewards\" header should be hidden if Partial Visibility Rewards has been cleared\n- The \"Stake\" header should be hidden if Required Stake and Committed Stake are blank, and there are no staked rows in the main block\n- The \"Contributors\" header should be hidden if there are no contributors or contributed stake in the Partial Visibility Data.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:00:43.749Z",
+      "updatedAt": "2026-12-14T14:00:43.749Z"
+    },
+    {
+      "id": 38,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-modal-admin",
+        "x": 0.3359375,
+        "y": 0.11200420158472815
+      },
+      "text": "(from 3)\nConversely, when a player's visibility setting is set to \"Visible\", the full truth of the Project should be revealed to them, as if it were a PC project.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:01:58.402Z",
+      "updatedAt": "2026-12-14T14:01:58.402Z"
+    },
+    {
+      "id": 39,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-dashboard",
+        "x": 0.32083333333333336,
+        "y": 0.29389671361502345
+      },
+      "text": "Divide the Storyteller dashboard into three sections.\n\n## Active PC Projects\n- **Include:** PC Projects in the \"submitted\", \"for-review\" or  \"complications\" stage, or in the \"stake\" stage AND there is an NPC contributor.\n- **Sorting:** In order of seniority (i.e. the Project that has been in its current phase the longest should be at the front)\n\n## Ongoing PC Projects\n- **Include:** \"status\": \"open\" PC Projects in the \"ongoing\" stage, PLUS \"status\": \"finished\" PC Projects in the \"ongoing\" stage provided their end date is within two weeks of the in-game date.\n- **Sorting:** By end date, with the Project closest to finishing at the start of the line.\n\n## NPC Projects\n- **Include:** All NPC Projects\n- **Sorting:** Invariant: Unless deleted, NPC Projects should remain in the same position regardless of stage change.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:04:01.249Z",
+      "updatedAt": "2026-12-14T14:12:19.484Z"
+    },
+    {
+      "id": 40,
+      "anchor": {
+        "kind": "interface",
+        "surface": "deck-prompt",
+        "x": 0.67578125,
+        "y": 0.4226069246435845
+      },
+      "text": "The prompt for the \"Cathexis\" card is wrong: Not \"... this NPC before Complications resolves\", it should be \"... this NPC before this Project resolves\".",
+      "context": {
+        "url": "/g/7966d8f23cf7?role=player&token=e5460ffcbf3ed34283bc0df8a1b3deaf&user=rashid&project=eb26ac860f87",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:14:04.327Z",
+      "updatedAt": "2026-12-14T14:14:04.327Z"
+    },
+    {
+      "id": 41,
+      "anchor": {
+        "kind": "interface",
+        "surface": "deck-results",
+        "x": 0.4411764705882353,
+        "y": 0.40546875
+      },
+      "text": "I know I've asked for this before, but it still hasn't been implemented.\n\nThe Deck of Complications game should have access to the current session number, as this should be provided from the Dashboard along with, e.g., character data.\n\nUsing this number, ALL language in the Queued Effects broadcast text reading \"until the end of the next Session\" or \"until the end of the session after next\" should instead read \"until the end of Session Four\" or \"until the end of Session Sixty-Five\".",
+      "context": {
+        "url": "/g/0b4916042c73?role=player&token=b3ff3d1050828f4b32182f1ef710a2fb&user=rashid&project=e842f8409b9a",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:17:32.327Z",
+      "updatedAt": "2026-12-14T14:17:32.327Z"
+    },
+    {
+      "id": 42,
+      "anchor": {
+        "kind": "interface",
+        "surface": "deck-results",
+        "x": 0.35661764705882354,
+        "y": 0.659682502626357
+      },
+      "text": "The Queued Effect for \"Irresistible Opportunity\" shoudl describe the effect (it currently only lists the name)",
+      "context": {
+        "url": "/g/59112e91305e?role=player&token=5f62725126870e0242d15076030ef5f9&user=fomorach&project=21b0344febe3",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-14T14:19:07.182Z",
+      "updatedAt": "2026-12-14T14:19:07.182Z"
     }
   ]
 }

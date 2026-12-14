@@ -21,6 +21,7 @@ import {
   finishedSessions,
   finishSession,
   normalizeProjectStage,
+  normalizeSession,
   pendingCollectSessions,
   pendingLaunchBroadcastSessions,
   projectDashboardTitle,
@@ -560,6 +561,39 @@ describe("post-Complications project finish", () => {
       adjustedMargin: 0,
       resultLabel: "Win",
     });
+  });
+
+  it("reopens legacy finished+collected-pending as open ongoing", () => {
+    const session: SessionRecord = {
+      id: "legacy-1",
+      charKey: "lordLucien",
+      kind: "project-launch",
+      stage: "collected-pending",
+      subject: {
+        rollId: "legacy-1",
+        color: "Brown",
+        rollType: "project-launch",
+        playerLabel: "Lord Lucien",
+        margin: 2,
+        result: "Critical Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Handoff", "lordLucien"),
+        startDate: { year: 2026, month: 9, day: 8 },
+        incrementUnit: "weeks",
+        incrementNum: 1,
+        projectDie: 8,
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "finished",
+      finalTotal: 2,
+      createdAt: 1,
+    };
+    const next = normalizeSession(session);
+    expect(next.stage).toBe("ongoing");
+    expect(next.status).toBe("open");
   });
 
   it("marks a recovered Critical Win ongoing for lasting Companion + sheet sync", () => {

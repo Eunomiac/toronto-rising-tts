@@ -25,7 +25,7 @@ import {
   endDateFrom,
   fetchLibrary,
   hubHref,
-  isProjectDue,
+  isCompletedProject,
   ongoingProgressFilled,
   patchProject,
   projectAction,
@@ -552,11 +552,6 @@ function storytellerActionRank(row: LibrarySession): number {
   return 40;
 }
 
-function isCompletedProject(row: LibrarySession, presentDay?: ChroniclePresentDay | null): boolean {
-  // Legacy `collected-pending` was a TTS handoff wait (now lasting `ongoing`); treat due ongoing as complete.
-  return row.status === "finished" || (row.status === "open" && row.stage === "ongoing" && isProjectDue(row.draft, presentDay));
-}
-
 function cardPropsForProject(
   row: LibrarySession,
   viewer: CompanionUser,
@@ -644,7 +639,8 @@ function cardPropsForProject(
       attention: stakeNeedsAttention(row, viewer),
     };
   }
-  if (row.status === "open" && row.stage === "ongoing") {
+  // Open or legacy finished handoff — Complete is handled above via end-date due check.
+  if (row.stage === "ongoing" || row.stage === "collected-pending") {
     return {
       cardType: "ongoing",
       banner: "",
@@ -999,10 +995,14 @@ export function ProjectDashboard({
   const inProgress = sortForStorytellerAction(
     pcProjects.filter((row) => {
       const stage = row.stage;
-      if (row.status !== "open") return false;
-      if (stage === "complications-failed") return true;
-      if (stage === "stake" || stage === "storyteller-finish") return true;
-      return stage === "ongoing" && !isCompletedProject(row, presentDay);
+      if (row.status === "abandoned") return false;
+      if (stage === "complications-failed") return row.status === "open";
+      if (stage === "stake" || stage === "storyteller-finish") return row.status === "open";
+      // Include legacy finished Critical-Win handoffs that are not yet due.
+      if (stage === "ongoing" || stage === "collected-pending") {
+        return !isCompletedProject(row, presentDay);
+      }
+      return false;
     }),
   );
   const completed = pcProjects.filter((row) => isCompletedProject(row, presentDay));

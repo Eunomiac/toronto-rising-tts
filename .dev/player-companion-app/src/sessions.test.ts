@@ -133,6 +133,56 @@ describe("approve and endDate", () => {
   });
 });
 
+describe("isCompletedProject (pin 32)", () => {
+  it("does not treat legacy finished Critical Win as Complete when end date is still ahead", async () => {
+    const { isCompletedProject, emptyProjectDraft, endDateFrom, normalizeSession } =
+      await import("../worker/sessions");
+    const present = { year: 2026, month: 9, day: 22 };
+    // Zero remaining die → end equals start; Nov 6 is still after Sept 22.
+    const nov6Draft = {
+      ...emptyProjectDraft("Legacy Crit", "lordLucien"),
+      startDate: { year: 2026, month: 11, day: 6 },
+      incrementUnit: "months" as const,
+      incrementNum: 1,
+      projectDie: 0,
+      projectDieModifier: 0,
+    };
+    expect(endDateFrom(nov6Draft)).toEqual({ year: 2026, month: 11, day: 6 });
+    expect(isProjectDue(nov6Draft, present)).toBe(false);
+    expect(isCompletedProject({ status: "finished", stage: "ongoing", draft: nov6Draft }, present)).toBe(false);
+    expect(isCompletedProject({
+      status: "finished",
+      stage: "ongoing",
+      draft: { ...nov6Draft, startDate: { year: 2025, month: 1, day: 1 }, projectDie: 1 },
+    }, present)).toBe(true);
+
+    const normalized = normalizeSession({
+      id: "legacy-crit",
+      charKey: "lordLucien",
+      kind: "project-launch",
+      stage: "collected-pending",
+      subject: {
+        rollId: "legacy-crit",
+        color: "Brown",
+        rollType: "project-launch",
+        playerLabel: "Lord Lucien",
+        margin: 3,
+        result: "Critical Win",
+      },
+      draft: nov6Draft,
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "finished",
+      finalTotal: 3,
+      createdAt: 1,
+    });
+    expect(normalized.stage).toBe("ongoing");
+    expect(normalized.status).toBe("open");
+    expect(isCompletedProject(normalized, present)).toBe(false);
+  });
+});
+
 describe("post-Complications resolution", () => {
   it("routes negative margin to abandon-only failure", async () => {
     const { resolveProjectAfterComplications } = await import("../worker/sessions");

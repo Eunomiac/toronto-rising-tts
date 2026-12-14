@@ -1241,7 +1241,13 @@ export function stakeNeedsAttention(
 
 export function normalizeSession(session: SessionRecord): SessionRecord {
   if (session.kind !== "project-launch") return session;
+  // Legacy Critical Win / Lock&Begin handoff: finished + collected-pending meant
+  // "awaiting Dashboard collect", not board Complete. Lasting ongoing is open.
+  const wasCollectedPending = session.stage === "collected-pending";
   const stage = normalizeProjectStage(session.stage);
+  const status = wasCollectedPending && session.status === "finished"
+    ? "open" as const
+    : session.status;
   const owner = isCharacterKey(session.charKey) ? session.charKey : null;
   const draft = coerceDraft(session.draft, owner);
   const ownerKind = session.ownerKind === "npc" || session.charKey === NPC_PROJECT_CHAR_KEY
@@ -1258,6 +1264,7 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
   return {
     ...session,
     stage,
+    status,
     draft,
     ownerKind,
     ...(visibilityByPc ? { visibilityByPc } : {}),
@@ -1434,6 +1441,22 @@ export function isProjectDue(
   if (!end) return false;
   return compareProjectDates(present, end) >= 0;
 }
+
+/**
+ * Board "Complete" / Resolved membership for an ongoing Project.
+ * End date is the authority — legacy Critical Win used `status: "finished"` while
+ * still waiting on collect / lasting ongoing, so bare finished must not skip the date check.
+ */
+export function isCompletedProject(
+  session: Pick<SessionRecord, "status" | "stage" | "draft">,
+  present: ProjectDate | null | undefined,
+): boolean {
+  if (session.status === "abandoned") return false;
+  const stage = normalizeProjectStage(session.stage);
+  if (stage !== "ongoing") return false;
+  return isProjectDue(session.draft, present);
+}
+
 /** Blocks of incrementNum × incrementUnit added (projectDie + projectDieModifier) times to startDate. */
 export function endDateFrom(draft: Pick<
   ProjectDraft,
