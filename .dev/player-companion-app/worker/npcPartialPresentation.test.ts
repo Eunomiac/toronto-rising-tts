@@ -75,6 +75,22 @@ describe("npcPartialPresentation", () => {
     expect(ui?.hideStakeHeader).toBe(false);
   });
 
+  it("hides Rewards, Stake, and Contributors headers when Partial sections are empty (pin 37)", () => {
+    const presentation = {
+      ...emptyNpcPartialPresentation(),
+      title: "Mask",
+      rewards: "",
+      contributors: [],
+      requiredText: "",
+      committedText: "",
+      stakeRows: [],
+    };
+    const ui = buildNpcPartialPlayerUi(presentation, emptyProjectDraft("T", null), "aishe");
+    expect(ui?.hideRewards).toBe(true);
+    expect(ui?.hideStakeHeader).toBe(true);
+    expect(ui?.hideContributors).toBe(true);
+  });
+
   it("derives end date only when unit, num, and ISO start are all valid", () => {
     const draft = {
       ...emptyProjectDraft("T", null),

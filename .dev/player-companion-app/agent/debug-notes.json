@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 37,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-modal-admin",
-        "x": 0.2994791666666667,
-        "y": 0.11784988468476697
-      },
-      "text": "(from Pin 2)\nAdditionally, all headers should be checked and only shown if there is data to be displayed in their section. This includes:\n\n- The \"Rewards\" header should be hidden if Partial Visibility Rewards has been cleared\n- The \"Stake\" header should be hidden if Required Stake and Committed Stake are blank, and there are no staked rows in the main block\n- The \"Contributors\" header should be hidden if there are no contributors or contributed stake in the Partial Visibility Data.",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:00:43.749Z",
-      "updatedAt": "2026-12-14T14:00:43.749Z"
-    },
-    {
       "id": 38,
       "anchor": {
         "kind": "interface",
