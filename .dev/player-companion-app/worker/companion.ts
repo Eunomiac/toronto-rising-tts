@@ -99,6 +99,7 @@ export default {
 
     const chronicleResponse = await handleChronicleRequest(request, env, {
       hostOk: (req: Request) => hostOk(req, env),
+      storytellerOk: (req: Request) => authorizeDebugSeed(req, env),
     });
     if (chronicleResponse) return chronicleResponse;
 

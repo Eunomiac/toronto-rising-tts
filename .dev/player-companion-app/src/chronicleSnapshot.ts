@@ -420,3 +420,30 @@ export async function fetchChronicleSnapshot(
   if (!response.ok) throw new Error(`Could not load chronicle snapshot (${response.status})`);
   return response.json() as Promise<ChronicleSnapshot>;
 }
+
+/** Storyteller / host: set the chronicle session number used by Deck Queued Effects naming. */
+export async function patchChronicleSessionNum(
+  sessionCode: string,
+  sessionNum: number,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ChronicleSnapshot> {
+  const qs = new URLSearchParams({ role: "storyteller", token: token.trim() || "storyteller" });
+  const response = await fetchImpl(
+    `/api/session/${encodeURIComponent(sessionCode)}/chronicle?${qs}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "x-project-token": token.trim() || "storyteller",
+        "x-project-role": "storyteller",
+      },
+      body: JSON.stringify({ sessionNum }),
+    },
+  );
+  const body = await response.json().catch(() => ({})) as ChronicleSnapshot & { error?: string };
+  if (!response.ok) {
+    throw new Error(body.error || `Could not update session number (${response.status})`);
+  }
+  return body;
+}

@@ -51,6 +51,7 @@ import {
 } from "./storytellerAdminTypes";
 import {
   fetchChronicleSnapshot,
+  patchChronicleSessionNum,
   type ChronicleAdvantage,
   type ChroniclePresentDay,
   type ChronicleSnapshot,
@@ -855,6 +856,7 @@ export function ProjectDashboard({
   const [newTitle, setNewTitle] = useState("");
   const npcStakeDrafts = useRef(new Map<string, typeof EMPTY_NPC_STAKE>());
   const [snapshot, setSnapshot] = useState<ChronicleSnapshot | null>(null);
+  const [sessionNumDraft, setSessionNumDraft] = useState("");
   const [noticeId, setNoticeId] = useState<string | null>(null);
   const [npcOwners, setNpcOwners] = useState<NpcOwnerOption[]>([]);
   const reloadVersion = useRef(0);
@@ -923,7 +925,9 @@ export function ProjectDashboard({
     let alive = true;
     fetchChronicleSnapshot(DEFAULT_SESSION_CODE)
       .then((doc) => {
-        if (alive) setSnapshot(doc);
+        if (!alive) return;
+        setSnapshot(doc);
+        if (doc?.sessionNum != null) setSessionNumDraft(String(doc.sessionNum));
       })
       .catch(() => {
         if (alive) setSnapshot(null);
@@ -932,6 +936,10 @@ export function ProjectDashboard({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (snapshot?.sessionNum != null) setSessionNumDraft(String(snapshot.sessionNum));
+  }, [snapshot?.sessionNum]);
 
   useEffect(() => {
     if (!storyteller) return;
@@ -1229,6 +1237,50 @@ export function ProjectDashboard({
             <span className="project-dashboard-watch-label">Watch</span>
           </div>
         )}
+        {storyteller ? (
+          <label className="project-dashboard-session-num">
+            <span>Session</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              step={1}
+              aria-label="Chronicle session number"
+              value={sessionNumDraft}
+              disabled={busy}
+              onChange={(event) => setSessionNumDraft(event.target.value)}
+              onBlur={() => {
+                const next = Math.trunc(Number(sessionNumDraft));
+                if (!Number.isSafeInteger(next)) {
+                  setSessionNumDraft(
+                    snapshot?.sessionNum != null ? String(snapshot.sessionNum) : "",
+                  );
+                  return;
+                }
+                setSessionNumDraft(String(next));
+                if (next === snapshot?.sessionNum) return;
+                const token = stToken
+                  || rows?.find((row) => row.kind === "project-launch" && row.join.role === "storyteller")?.join.token
+                  || rows?.[0]?.join.token
+                  || "";
+                void (async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const doc = await patchChronicleSessionNum(DEFAULT_SESSION_CODE, next, token);
+                    setSnapshot(doc);
+                  } catch (reason: unknown) {
+                    setError(reason instanceof Error ? reason.message : "Could not update session number.");
+                    setSessionNumDraft(
+                      snapshot?.sessionNum != null ? String(snapshot.sessionNum) : "",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            />
+          </label>
+        ) : null}
         {!storyteller && isCharacterKey(user) && (
           <label className="project-dashboard-logged-in">
             <span>Logged in as</span>

@@ -112,3 +112,46 @@ test('GET chronicle is 404 until POST; POST requires host secret', async () => {
   assert.equal(got.status, 200);
   assert.deepEqual(await got.json(), fixture);
 });
+
+test('PATCH sessionNum accepts Storyteller auth and merges into the snapshot', async () => {
+  const environment = {};
+  const auth = {
+    hostOk: () => false,
+    storytellerOk: async (request) => request.headers.get('x-project-token') === 'st-token',
+  };
+
+  await handleChronicleRequest(
+    new Request('https://example.test/api/session/tts-tr1/chronicle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-host-secret': 'host-secret' },
+      body: JSON.stringify(fixture),
+    }),
+    environment,
+    { hostOk: () => true },
+  );
+
+  const denied = await handleChronicleRequest(
+    new Request('https://example.test/api/session/tts-tr1/chronicle', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-project-token': 'nope' },
+      body: JSON.stringify({ sessionNum: 12 }),
+    }),
+    environment,
+    auth,
+  );
+  assert.equal(denied.status, 401);
+
+  const patched = await handleChronicleRequest(
+    new Request('https://example.test/api/session/tts-tr1/chronicle', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-project-token': 'st-token' },
+      body: JSON.stringify({ sessionNum: 12 }),
+    }),
+    environment,
+    auth,
+  );
+  assert.equal(patched.status, 200);
+  const body = await patched.json();
+  assert.equal(body.sessionNum, 12);
+  assert.equal(body.sessionCode, 'tts-tr1');
+});

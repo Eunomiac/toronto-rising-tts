@@ -17,5 +17,8 @@ export function writeChronicle(
 export function handleChronicleRequest(
   request: Request,
   environment: unknown,
-  auth: { hostOk: (request: Request) => boolean },
+  auth: {
+    hostOk: (request: Request) => boolean;
+    storytellerOk?: (request: Request) => boolean | Promise<boolean>;
+  },
 ): Promise<Response | null>;

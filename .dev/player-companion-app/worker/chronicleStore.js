@@ -272,8 +272,9 @@ function json(status, body) {
     status,
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type, x-host-secret',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers':
+        'Authorization, Content-Type, x-host-secret, x-project-token, x-project-role',
     },
   });
 }
@@ -309,6 +310,35 @@ export async function handleChronicleRequest(request, environment, auth) {
     if (error) return json(400, { error });
     await writeChronicle(environment, sessionCode, body);
     return json(200, { ok: true });
+  }
+  if (request.method === 'PATCH') {
+    const storytellerOk = typeof auth.storytellerOk === 'function'
+      ? await auth.storytellerOk(request)
+      : false;
+    if (!auth.hostOk(request) && !storytellerOk) return json(401, { error: 'Unauthorized' });
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json(400, { error: 'Invalid JSON' });
+    }
+    if (!isRecord(body) || body.sessionNum === undefined) {
+      return json(400, { error: 'sessionNum is required' });
+    }
+    if (!Number.isSafeInteger(body.sessionNum)) {
+      return json(400, { error: 'sessionNum must be an integer' });
+    }
+    const existing = await readChronicle(environment, sessionCode);
+    if (!existing || !isRecord(existing)) {
+      return json(404, { error: 'No chronicle snapshot for this session' });
+    }
+    const next = {
+      ...existing,
+      sessionNum: body.sessionNum,
+      updatedAt: new Date().toISOString(),
+    };
+    await writeChronicle(environment, sessionCode, next);
+    return json(200, next);
   }
   return json(405, { error: 'Method not allowed' });
 }
