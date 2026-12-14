@@ -978,9 +978,18 @@ export function ProjectDashboard({
     });
   };
 
-  const drafts = projects.filter((row) => projectSection(row) === "draft");
+  // NPC projects visible to this character board live in their own section (not mixed
+  // into Draft / Submitted / In Progress / Resolved).
+  const knownNpcProjects = sortForStorytellerAction(
+    projects.filter((row) => isNpcLibrarySession(row) || row.charKey === "npc"),
+  );
+  const pcProjects = projects.filter(
+    (row) => !(isNpcLibrarySession(row) || row.charKey === "npc"),
+  );
+
+  const drafts = pcProjects.filter((row) => projectSection(row) === "draft");
   const submittedBand = sortForStorytellerAction(
-    projects.filter((row) => {
+    pcProjects.filter((row) => {
       if (row.status === "finished" || row.status === "abandoned") return false;
       const sec = projectSection(row);
       return sec === "submitted" || sec === "ready";
@@ -988,7 +997,7 @@ export function ProjectDashboard({
   );
   const presentDay = snapshot?.presentDay ?? null;
   const inProgress = sortForStorytellerAction(
-    projects.filter((row) => {
+    pcProjects.filter((row) => {
       const stage = row.stage;
       if (row.status !== "open") return false;
       if (stage === "complications-failed") return true;
@@ -996,8 +1005,8 @@ export function ProjectDashboard({
       return stage === "ongoing" && !isCompletedProject(row, presentDay);
     }),
   );
-  const completed = projects.filter((row) => isCompletedProject(row, presentDay));
-  const abandoned = projects.filter((row) => projectSection(row) === "abandoned");
+  const completed = pcProjects.filter((row) => isCompletedProject(row, presentDay));
+  const abandoned = pcProjects.filter((row) => projectSection(row) === "abandoned");
   const isOpenDeckRow = (row: LibrarySession) =>
     row.status === "open" &&
     Boolean(row.deckRoomId) &&
@@ -1108,6 +1117,7 @@ export function ProjectDashboard({
   const showDraftSection = !overview && (!storyteller || drafts.length > 0);
   const showSubmittedSection = !overview && (submittedBand.length > 0 || ownDecks.length > 0);
   const showProgressSection = !overview && inProgress.length > 0;
+  const showKnownNpcSection = !overview && knownNpcProjects.length > 0;
   const showResolvedSection = !overview && (completed.length > 0 || abandoned.length > 0);
   const notices = storyteller ? (rows ?? []).flatMap((row) =>
     (row.storytellerNotices ?? []).map((notice) => ({ row, notice })))
@@ -1437,6 +1447,34 @@ export function ProjectDashboard({
                   title={projectLabel(row)}
                   progress={props.cardType === "ongoing" ? props.progress : undefined}
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  ownerColor={ownerTint(row)}
+                  onClick={() => openProject(row)}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showKnownNpcSection && (
+        <section className="project-dashboard-section project-dashboard-section-known-npc">
+          <div className="project-dashboard-section-header">
+            <h2>Known NPC Projects</h2>
+          </div>
+          <div className="project-dashboard-projects-container">
+            {knownNpcProjects.map((row) => {
+              const props = cardPropsForProject(row, user, presentDay);
+              return (
+                <ProjectCard
+                  key={row.id}
+                  cardType={props.cardType}
+                  banner={props.banner}
+                  icon={props.icon}
+                  attention={props.attention}
+                  title={projectLabel(row)}
+                  progress={props.cardType === "ongoing" ? props.progress : undefined}
+                  endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                  retryBonus={props.retryBonus}
                   ownerColor={ownerTint(row)}
                   onClick={() => openProject(row)}
                 />

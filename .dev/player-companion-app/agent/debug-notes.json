@@ -23,27 +23,6 @@
       "updatedAt": "2026-12-12T00:08:58.236Z"
     },
     {
-      "id": 34,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.11666666666666667,
-        "y": 0.3671361502347418
-      },
-      "text": "Create a new section above \"Resolved\" in each player's Project dashboard, which will contain detected NPC Projects.  The section name should be \"Known NPC Projects\"",
-      "context": {
-        "url": "/projects?user=rashid&char=rashid",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T05:50:56.016Z",
-      "updatedAt": "2026-12-14T05:50:56.016Z"
-    },
-    {
       "id": 35,
       "anchor": {
         "kind": "interface",
