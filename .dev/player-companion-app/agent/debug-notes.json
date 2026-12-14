@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 38,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-modal-admin",
-        "x": 0.3359375,
-        "y": 0.11200420158472815
-      },
-      "text": "(from 3)\nConversely, when a player's visibility setting is set to \"Visible\", the full truth of the Project should be revealed to them, as if it were a PC project.",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:01:58.402Z",
-      "updatedAt": "2026-12-14T14:01:58.402Z"
-    },
-    {
       "id": 39,
       "anchor": {
         "kind": "interface",

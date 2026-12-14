@@ -6,6 +6,7 @@ import { createStorytellerNotice, deckNoticeDrafts } from "./storytellerNotices"
 import { SessionRegistryV2 } from "./registry";
 import { patchProjectStake } from "./projectStake";
 import { createGame, reveal } from "../src/deck/engine/game";
+import { emptyNpcPartialPresentation } from "./npcPartialPresentation";
 import {
   addSession,
   addsDuplicateStakeAdvantage,
@@ -412,6 +413,65 @@ describe("session registry", () => {
     };
     expect(publicSessions([project], "rashid").map((row) => row.id)).toEqual(["p1"]);
     expect(publicSessions([project], "fomorach")).toEqual([]);
+  });
+
+  it("shows full NPC Project truth for VISIBLE and the Partial mask for PARTIAL (pin 38)", () => {
+    const npc: SessionRecord = {
+      id: "npc-vis",
+      charKey: "npc",
+      ownerKind: "npc",
+      npcOwnerLabel: "True Owner",
+      kind: "project-launch",
+      stage: "ongoing",
+      subject: {
+        rollId: "npc-vis",
+        color: "Black",
+        rollType: "project-launch",
+        playerLabel: "True Title",
+        margin: 2,
+        result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("True Title", null),
+        goal: "True Goal",
+        rewards: "True Rewards",
+        otherContributors: ["Secret Ally"],
+      },
+      visibilityByPc: {
+        aishe: "VISIBLE",
+        blackCaesar: "HIDDEN",
+        fomorach: "HIDDEN",
+        lordLucien: "HIDDEN",
+        rashid: "PARTIAL",
+      },
+      partialPresentation: {
+        ...emptyNpcPartialPresentation(),
+        title: "Cover Title",
+        ownerLabel: "Cover Owner",
+        goal: "Cover Goal",
+        rewards: "Cover Rewards",
+        contributors: ["Public Friend"],
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "open",
+      finalTotal: 2,
+      createdAt: 1,
+    };
+    const visible = publicSessions([npc], "aishe")[0];
+    expect(visible?.draft?.title).toBe("True Title");
+    expect(visible?.draft?.goal).toBe("True Goal");
+    expect(visible?.draft?.rewards).toBe("True Rewards");
+    expect(visible?.npcOwnerLabel).toBe("True Owner");
+    expect(visible?.partialPlayerUi).toBeUndefined();
+
+    const partial = publicSessions([npc], "rashid")[0];
+    expect(partial?.draft?.title).toBe("Cover Title");
+    expect(partial?.draft?.goal).toBe("Cover Goal");
+    expect(partial?.npcOwnerLabel).toBe("Cover Owner");
+    expect(partial?.partialPlayerUi?.title).toBe("Cover Title");
+    expect(publicSessions([npc], "fomorach")).toEqual([]);
   });
 
   it("gates stake attention for owner vs contributors", () => {
