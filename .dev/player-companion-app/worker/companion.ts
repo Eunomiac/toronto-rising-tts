@@ -42,6 +42,7 @@ import {
 } from "./projectAdmin";
 import { authorizeStorytellerMutation } from "./storytellerAuth";
 import { effectiveLaunchModifier } from "../src/launchRoll";
+import { coerceNpcPartialPresentation } from "./npcPartialPresentation";
 
 function seatColorForSession(session: SessionRecord): string {
   return isCharacterKey(session.charKey) ? CHARACTER_SEAT_COLOR[session.charKey] : "Black";
@@ -820,6 +821,11 @@ async function patchProjectSession(
   };
   if (body.visibilityByPc !== undefined) {
     sessionPatch.visibilityByPc = coerceVisibilityMap(body.visibilityByPc);
+  }
+  if (body.partialPresentation !== undefined) {
+    sessionPatch.partialPresentation = body.partialPresentation === null
+      ? undefined
+      : coerceNpcPartialPresentation(body.partialPresentation);
   }
   if (typeof body.npcOwnerKey === "string" || body.npcOwnerKey === null) {
     sessionPatch.npcOwnerKey = typeof body.npcOwnerKey === "string" ? body.npcOwnerKey : undefined;

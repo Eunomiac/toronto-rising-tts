@@ -1181,6 +1181,34 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     0 2px 4px rgba(0, 0, 0, 0.65);
   --modal-max-height: calc(100dvh - 1.5rem);
 
+  // NPC Partial Visibility editor (pin 35) — green chrome instead of gold.
+  &--admin-partial {
+    --modal-gold: #6fbf73;
+    --modal-gold-bright: #a8e0ab;
+    --modal-line: #6fbf73;
+    --modal-muted: rgba(168, 224, 171, 0.72);
+    border-color: #6fbf73;
+    box-shadow:
+      0 22px 56px rgba(0, 0, 0, 0.78),
+      0 0 0 1px rgba(0, 0, 0, 0.9),
+      0 0 28px rgba(111, 191, 115, 0.18);
+    color: var(--modal-paper);
+
+    .project-modal__title-input,
+    .project-modal__field span,
+    .project-admin__visibility h3,
+    .project-ready-rewards-label {
+      color: var(--modal-gold-bright);
+    }
+
+    input,
+    select,
+    textarea {
+      border-color: var(--modal-gold);
+      color: var(--modal-gold-bright);
+    }
+  }
+
   width: min(42rem, calc(100vw - 1.5rem));
   max-height: var(--modal-max-height);
   display: flex;
@@ -3876,6 +3904,40 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     text-transform: uppercase;
     color: var(--modal-gold);
   }
+}
+
+.project-admin__partial-toggle {
+  margin-top: 0.65rem;
+  width: 100%;
+  min-height: 2.1rem;
+  border: 1px solid var(--modal-gold);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--modal-gold-bright);
+  font-family: 'Penumbra Flare', $serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(111, 191, 115, 0.12);
+  }
+
+  &--active {
+    background: rgba(111, 191, 115, 0.2);
+  }
+}
+
+.project-admin__partial-stake-input {
+  width: 4.5rem;
+  min-height: 1.6rem;
+  border: 1px solid var(--modal-gold);
+  border-radius: 3px;
+  background: #000;
+  color: var(--modal-gold-bright);
+  font-family: 'Caudex', $serif;
+  text-align: center;
 }
 
 .project-admin__visibility-grid {

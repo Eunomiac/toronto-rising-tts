@@ -90,6 +90,7 @@ export function sessionEditorPayload(session: LibrarySession): Record<string, un
     npcOwnerKey: session.npcOwnerKey,
     npcOwnerLabel: session.npcOwnerLabel,
     visibilityByPc: session.visibilityByPc,
+    partialPresentation: session.partialPresentation,
     stage: session.stage,
     status: session.status,
     finalTotal: session.finalTotal,

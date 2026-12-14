@@ -22,26 +22,5 @@
       "createdAt": "2026-12-12T00:08:58.236Z",
       "updatedAt": "2026-12-12T00:08:58.236Z"
     },
-    {
-      "id": 35,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-modal-admin",
-        "x": 0.2612847222222222,
-        "y": 0.8517541423678607
-      },
-      "text": "I'd like more control over what players see when they open NPC Projects with \"Partial\" Visibility. \n\nTo make this happen, I'd like NPC Projects to store two sets of data: The \"real\" data, and then the data the players will see when their view is set to \"Partial\".\n\nThe \"Partial\" data should be configurable in a modal identical to the Storyteller Admin modal, except with green text and borders instead of gold, and the following changes:\n\n## Duration Row\nOnly three input fields: \"Start Date\", \"End Date\", and \"Project Die\". \n- All three should accept any string, and display that string as it was written on the player's Partial view (this is to enable things like \"Soon\" for \"End Date\", or \"Almost at Zero\" for \"Project Die\")\n- The em-dash separator between them should be hidden if either one of those values is blank\n- The Project Die label and field should be hidden if \"Project Die\" is blank.\n\n## Launch Roll Definition\nUnchanged. However, any fields left blank should be omitted from the Partial Player view display.\n\n## Launch Roll Result\nThe \"Result\" dropdown should be converted into a text field, and displayed faithfully as written.  Margin should be omitted if it is left blank.\n\n## Stake\n- Both the \"Required\" and \"Committed\" numbers should be editable. They should be populated with the dynamically-calculated results if enough information is provided to derive them, but direct edits should override the dynamic values. The box containing the values for either one should be omitted if the corresponding value is blank. If both are blank, the \"Stake\" header should appear on its own without boxes on either side.\n- Entered stake rows and contributor stake rows should exist as they work now. If value is omitted, it should only show the text entered into the text field without giving an indication of the number of dots spent.\n\nAccessing the \"Partial\" version of the Storyteller Admin modal should be handled via a toggle button beneath the \"Visibility\" section in the main modal. Clicking it converts the modal over to the Partial Visibility modal, where the same button appears to enable easy return to the main modal.",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T06:03:32.438Z",
-      "updatedAt": "2026-12-14T06:03:32.438Z"
-    }
   ]
 }

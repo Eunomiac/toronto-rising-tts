@@ -1,4 +1,10 @@
 import type { QueuedEffect } from "../src/deck/engine/types";
+import type { NpcPartialPlayerUi, NpcPartialPresentation } from "./npcPartialPresentation";
+import {
+  buildNpcPartialPlayerUi,
+  coerceNpcPartialPresentation,
+  draftFromNpcPartialPresentation,
+} from "./npcPartialPresentation";
 
 /**
  * Hard-coded chronicle pin + snapshot bucket for the live Toronto Rising table.
@@ -205,6 +211,8 @@ export type SessionRecord = {
   npcOwnerLabel?: string;
   /** Per-PC visibility for NPC projects (defaults HIDDEN). */
   visibilityByPc?: ProjectVisibilityMap;
+  /** Storyteller-authored Partial face for NPC projects (pin 35). */
+  partialPresentation?: NpcPartialPresentation;
   /** Last sheet-sync revision the Dashboard acknowledged (ops only; never deletes the row). */
   ttsMirrorRevision?: string;
   /**
@@ -241,6 +249,10 @@ export type PublicSession = {
   npcOwnerKey?: string;
   npcOwnerLabel?: string;
   visibilityByPc?: ProjectVisibilityMap;
+  /** Storyteller-authored Partial face (ST sees full object; players get playerUi). */
+  partialPresentation?: NpcPartialPresentation;
+  /** PARTIAL viewers only — free-string duration / stake / result overlay. */
+  partialPlayerUi?: NpcPartialPlayerUi;
   /** Storyteller-only: finalized Deck effects for Admin Modal cancel/undo. */
   finalizedDeckQueue?: SessionRecord["finalizedDeckQueue"];
 };
@@ -1240,12 +1252,16 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
       ? { ...emptyVisibilityByPc(), ...session.visibilityByPc }
       : emptyVisibilityByPc())
     : session.visibilityByPc;
+  const partialPresentation = ownerKind === "npc"
+    ? coerceNpcPartialPresentation(session.partialPresentation)
+    : undefined;
   return {
     ...session,
     stage,
     draft,
     ownerKind,
     ...(visibilityByPc ? { visibilityByPc } : {}),
+    ...(partialPresentation ? { partialPresentation } : { partialPresentation: undefined }),
     ...(ownerKind === "npc" ? { charKey: NPC_PROJECT_CHAR_KEY } : {}),
   };
 }
@@ -1502,7 +1518,7 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
       if (visibility === "HIDDEN") return [];
       const pub = toPublic(session, "observer", session.observerToken);
       if (visibility === "PARTIAL" && pub.draft) {
-        return [redactPublicSessionPartial(pub, asKey)];
+        return [redactPublicSessionPartial(pub, asKey, session.partialPresentation)];
       }
       return [redactPublicSessionVisible(pub)];
     }
@@ -1564,8 +1580,25 @@ export function redactDraftForPartial(draft: ProjectDraft, viewer: CharacterKey)
   };
 }
 
-function redactPublicSessionPartial(session: PublicSession, viewer: CharacterKey): PublicSession {
+function redactPublicSessionPartial(
+  session: PublicSession,
+  viewer: CharacterKey,
+  presentation: NpcPartialPresentation | undefined,
+): PublicSession {
   if (!session.draft) return session;
+  if (presentation) {
+    const playerUi = buildNpcPartialPlayerUi(presentation, session.draft, viewer);
+    return {
+      ...session,
+      draft: draftFromNpcPartialPresentation(session.draft, presentation, viewer),
+      subject: {
+        ...session.subject,
+        result: playerUi?.resultText || undefined,
+      },
+      ...(playerUi ? { partialPlayerUi: playerUi } : {}),
+      partialPresentation: undefined,
+    };
+  }
   return {
     ...session,
     draft: redactDraftForPartial(session.draft, viewer),
@@ -1594,6 +1627,9 @@ function toPublic(
     ...(normalized.npcOwnerKey ? { npcOwnerKey: normalized.npcOwnerKey } : {}),
     ...(normalized.npcOwnerLabel ? { npcOwnerLabel: normalized.npcOwnerLabel } : {}),
     ...(normalized.visibilityByPc ? { visibilityByPc: normalized.visibilityByPc } : {}),
+    ...(role === "storyteller" && normalized.partialPresentation
+      ? { partialPresentation: normalized.partialPresentation }
+      : {}),
     ...(role === "storyteller" && normalized.finalizedDeckQueue
       ? { finalizedDeckQueue: normalized.finalizedDeckQueue }
       : {}),

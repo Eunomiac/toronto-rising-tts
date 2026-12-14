@@ -40,6 +40,12 @@ import {
   ratedSkillOptions,
   skillOptionStyle,
 } from "./projectAdvantageSelect";
+import {
+  emptyNpcPartialPresentation,
+  seedNpcPartialFromDraft,
+  type NpcPartialPresentation,
+  type NpcPartialStakeRow,
+} from "./npcPartialPresentation";
 
 const INCREMENT_UNITS = ["days", "weeks", "fortnights", "months", "seasons", "years", "decades"] as const;
 const SHORT_MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."];
@@ -139,6 +145,10 @@ export function StorytellerAdminModal({
     ...defaultVisibility(),
     ...(session?.visibilityByPc ?? {}),
   }));
+  const [editingPartial, setEditingPartial] = useState(false);
+  const [partial, setPartial] = useState<NpcPartialPresentation>(() =>
+    session?.partialPresentation ?? emptyNpcPartialPresentation(),
+  );
   const [otherText, setOtherText] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorText, setEditorText] = useState("");
@@ -147,6 +157,8 @@ export function StorytellerAdminModal({
   const [lateNpcName, setLateNpcName] = useState("");
   const [lateNpcAdvantage, setLateNpcAdvantage] = useState("");
   const [lateNpcQty, setLateNpcQty] = useState("1");
+  const [partialStakeLabel, setPartialStakeLabel] = useState("");
+  const [partialStakeQty, setPartialStakeQty] = useState("");
   const snapshot = useRef(session ? cloneSession(session) : null);
   const saveTimer = useRef<number | undefined>(undefined);
   const liveId = useRef(session?.id ?? null);
@@ -163,6 +175,8 @@ export function StorytellerAdminModal({
     setResultLabel(session.subject.result || session.draft?.launchOutcome?.label || "Win");
     setMargin(String(session.finalTotal ?? session.subject.margin ?? 0));
     setVisibility({ ...defaultVisibility(), ...(session.visibilityByPc ?? {}) });
+    setPartial(session.partialPresentation ?? emptyNpcPartialPresentation());
+    setEditingPartial(false);
   }, [session?.id]);
 
   const end = useMemo(() => endDateFrom(draft), [draft]);
@@ -196,7 +210,11 @@ export function StorytellerAdminModal({
     return [...keys];
   }, [draft.pcContributors, draft.requiredStakeMods, pcOwner]);
 
-  const flush = async (nextDraft: ProjectDraft, extra: Record<string, unknown> = {}) => {
+  const flush = async (
+    nextDraft: ProjectDraft,
+    extra: Record<string, unknown> = {},
+    nextPartial: NpcPartialPresentation = partial,
+  ) => {
     if (!liveId.current || createMode) return;
     onBusy(true);
     onError(null);
@@ -208,6 +226,7 @@ export function StorytellerAdminModal({
         visibilityByPc: npc ? visibility : undefined,
         npcOwnerLabel: npc ? resolveNpcLabel(npcOwnerInput, npcOwners).label : undefined,
         npcOwnerKey: npc ? resolveNpcLabel(npcOwnerInput, npcOwners).key : undefined,
+        ...(npc ? { partialPresentation: nextPartial } : {}),
         ...extra,
       });
       await onRefresh();
@@ -216,6 +235,25 @@ export function StorytellerAdminModal({
     } finally {
       onBusy(false);
     }
+  };
+
+  const schedulePartialSave = (next: NpcPartialPresentation) => {
+    setPartial(next);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => void flush(draft, {}, next), 350);
+  };
+
+  const enterPartialEditor = () => {
+    const seeded = seedNpcPartialFromDraft(draft, {
+      endLabel: formatDate(end),
+      resultLabel,
+      margin: Number.isFinite(marginNum) ? marginNum : 0,
+      required,
+      committed,
+      existing: partial,
+    });
+    setPartial(seeded);
+    setEditingPartial(true);
   };
 
   const scheduleSave = (nextDraft: ProjectDraft) => {
@@ -264,8 +302,42 @@ export function StorytellerAdminModal({
       onClose();
       return;
     }
-    await flush(draft);
+    await flush(draft, {}, partial);
     onClose();
+  };
+
+  const updatePartial = <K extends keyof NpcPartialPresentation>(
+    key: K,
+    value: NpcPartialPresentation[K],
+  ) => {
+    const next = { ...partial, [key]: value };
+    if (key === "requiredText") next.requiredOverride = true;
+    if (key === "committedText") next.committedOverride = true;
+    schedulePartialSave(next);
+  };
+
+  const addPartialStakeRow = () => {
+    const label = partialStakeLabel.trim();
+    if (!label) return;
+    const qtyRaw = partialStakeQty.trim();
+    const qty = qtyRaw === "" ? null : Math.max(0, Math.floor(Number(qtyRaw) || 0));
+    const row: NpcPartialStakeRow = {
+      source: ownerSource || "NPC",
+      name: "",
+      focus: "",
+      customLabel: label,
+      qty,
+    };
+    schedulePartialSave({ ...partial, stakeRows: [...partial.stakeRows, row] });
+    setPartialStakeLabel("");
+    setPartialStakeQty("");
+  };
+
+  const removePartialStakeAt = (index: number) => {
+    schedulePartialSave({
+      ...partial,
+      stakeRows: partial.stakeRows.filter((_, i) => i !== index),
+    });
   };
 
   const onRevert = async () => {
@@ -424,7 +496,9 @@ export function StorytellerAdminModal({
   return (
     <div className="project-modal-backdrop" role="presentation">
       <div
-        className="project-modal project-modal--roomy project-modal--admin"
+        className={`project-modal project-modal--roomy project-modal--admin${
+          editingPartial ? " project-modal--admin-partial" : ""
+        }`}
         data-note-surface="project-modal-admin"
         role="dialog"
         aria-modal="true"
@@ -495,194 +569,345 @@ export function StorytellerAdminModal({
             />
           </label>
 
-          <div className="project-modal__row project-modal__row--duration">
-            <label className="project-modal__field">
-              <span>Unit</span>
-              <select
-                value={draft.incrementUnit}
-                disabled={busy}
-                onChange={(event) => update("incrementUnit", event.target.value as ProjectDraft["incrementUnit"])}
-              >
-                <option value="">—</option>
-                {INCREMENT_UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
-              </select>
-            </label>
-            <label className="project-modal__field">
-              <span>× Num</span>
-              <input
-                type="number"
-                min={1}
-                value={draft.incrementNum}
-                disabled={busy}
-                onChange={(event) => update("incrementNum", Math.max(1, Number(event.target.value) || 1))}
-              />
-            </label>
-            <label className="project-modal__field">
-              <span>Start Date</span>
-              <input
-                type="date"
-                disabled={busy}
-                value={draft.startDate
-                  ? `${draft.startDate.year}-${String(draft.startDate.month).padStart(2, "0")}-${String(draft.startDate.day).padStart(2, "0")}`
-                  : ""}
-                onChange={(event) => {
-                  const [year, month, day] = event.target.value.split("-").map(Number);
-                  update("startDate", year && month && day ? { year, month, day } : null);
-                }}
-              />
-            </label>
-            <div className="project-admin__end-die">
-              <p className="project-admin__end">
+          {editingPartial ? (
+            <div className="project-modal__row project-modal__row--duration project-admin__partial-duration">
+              <label className="project-modal__field">
+                <span>Start Date</span>
+                <input
+                  value={partial.startDateText}
+                  disabled={busy}
+                  placeholder="e.g. Soon"
+                  onChange={(event) => updatePartial("startDateText", event.target.value)}
+                />
+              </label>
+              <label className="project-modal__field">
                 <span>End Date</span>
-                <strong>{formatDate(end)}</strong>
-              </p>
-              <p className="project-admin__die">
-                <span>Die: {draft.projectDie}</span>
-                <label>
-                  Mod
-                  <input
-                    type="number"
-                    value={draft.projectDieModifier}
-                    disabled={busy}
-                    onChange={(event) => update("projectDieModifier", Number(event.target.value) || 0)}
-                  />
-                </label>
-              </p>
+                <input
+                  value={partial.endDateText}
+                  disabled={busy}
+                  placeholder="e.g. Soon"
+                  onChange={(event) => updatePartial("endDateText", event.target.value)}
+                />
+              </label>
+              <label className="project-modal__field">
+                <span>Project Die</span>
+                <input
+                  value={partial.projectDieText}
+                  disabled={busy}
+                  placeholder="e.g. Almost at Zero"
+                  onChange={(event) => updatePartial("projectDieText", event.target.value)}
+                />
+              </label>
             </div>
-          </div>
-
-          <div className={`project-modal__row project-modal__row--launch${npc ? " project-modal__row--launch-npc" : ""}`}>
-            <label className="project-modal__field">
-              <span>Scope</span>
-              <input
-                type="number"
-                value={draft.scope ?? ""}
-                disabled={busy}
-                onChange={(event) => update("scope", event.target.value === "" ? null : Number(event.target.value))}
-              />
-            </label>
-            <label className="project-modal__field">
-              <span>Diff</span>
-              <input
-                type="number"
-                value={draft.difficulty ?? ""}
-                disabled={busy}
-                onChange={(event) => update("difficulty", event.target.value === "" ? null : Number(event.target.value))}
-              />
-            </label>
-            {npc ? (
-              <>
-                <label className="project-modal__field project-admin__skill-with-dots">
-                  <span>Skill</span>
-                  <div className="project-admin__inline-pair">
-                    <input value={draft.launchSkill} disabled={busy} onChange={(event) => update("launchSkill", event.target.value)} />
-                    <input
-                      type="number"
-                      min={0}
-                      aria-label="Skill dots"
-                      value={draft.launchSkillDots ?? 0}
-                      disabled={busy}
-                      onChange={(event) => update("launchSkillDots", Number(event.target.value) || 0)}
-                    />
-                  </div>
-                </label>
-              </>
-            ) : (
-              <label className="project-modal__field project-modal__field--shrink">
-                <span>Skill</span>
-                <select value={draft.launchSkill} disabled={busy} onChange={(event) => update("launchSkill", event.target.value)}>
+          ) : (
+            <div className="project-modal__row project-modal__row--duration">
+              <label className="project-modal__field">
+                <span>Unit</span>
+                <select
+                  value={draft.incrementUnit}
+                  disabled={busy}
+                  onChange={(event) => update("incrementUnit", event.target.value as ProjectDraft["incrementUnit"])}
+                >
                   <option value="">—</option>
-                  {skills.map(({ skill, value, label, specialties }) => {
-                    const specialtySuffix =
-                      specialties.length > 0 ? ` (${specialties.join(", ")})` : "";
-                    return (
-                      <option key={skill} value={skill} style={skillOptionStyle(value)}>
-                        {value >= 4 ? label.toUpperCase() : label} ({value})
-                        {specialtySuffix}
-                      </option>
-                    );
-                  })}
+                  {INCREMENT_UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
                 </select>
               </label>
-            )}
-            <label className="project-modal__field project-modal__field--check">
-              <span>Specialty +1</span>
-              <input
-                type="checkbox"
-                checked={draft.specialty}
-                disabled={busy}
-                onChange={(event) => update("specialty", event.target.checked)}
-              />
-            </label>
-            {npc ? (
+              <label className="project-modal__field">
+                <span>× Num</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={draft.incrementNum}
+                  disabled={busy}
+                  onChange={(event) => update("incrementNum", Math.max(1, Number(event.target.value) || 1))}
+                />
+              </label>
+              <label className="project-modal__field">
+                <span>Start Date</span>
+                <input
+                  type="date"
+                  disabled={busy}
+                  value={draft.startDate
+                    ? `${draft.startDate.year}-${String(draft.startDate.month).padStart(2, "0")}-${String(draft.startDate.day).padStart(2, "0")}`
+                    : ""}
+                  onChange={(event) => {
+                    const [year, month, day] = event.target.value.split("-").map(Number);
+                    update("startDate", year && month && day ? { year, month, day } : null);
+                  }}
+                />
+              </label>
+              <div className="project-admin__end-die">
+                <p className="project-admin__end">
+                  <span>End Date</span>
+                  <strong>{formatDate(end)}</strong>
+                </p>
+                <p className="project-admin__die">
+                  <span>Die: {draft.projectDie}</span>
+                  <label>
+                    Mod
+                    <input
+                      type="number"
+                      value={draft.projectDieModifier}
+                      disabled={busy}
+                      onChange={(event) => update("projectDieModifier", Number(event.target.value) || 0)}
+                    />
+                  </label>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {editingPartial ? (
+            <div className={`project-modal__row project-modal__row--launch project-modal__row--launch-npc`}>
+              <label className="project-modal__field">
+                <span>Scope</span>
+                <input
+                  type="number"
+                  value={partial.scope ?? ""}
+                  disabled={busy}
+                  onChange={(event) => updatePartial(
+                    "scope",
+                    event.target.value === "" ? null : Number(event.target.value),
+                  )}
+                />
+              </label>
+              <label className="project-modal__field">
+                <span>Diff</span>
+                <input
+                  type="number"
+                  value={partial.difficulty ?? ""}
+                  disabled={busy}
+                  onChange={(event) => updatePartial(
+                    "difficulty",
+                    event.target.value === "" ? null : Number(event.target.value),
+                  )}
+                />
+              </label>
+              <label className="project-modal__field project-admin__skill-with-dots">
+                <span>Skill</span>
+                <div className="project-admin__inline-pair">
+                  <input
+                    value={partial.launchSkill}
+                    disabled={busy}
+                    onChange={(event) => updatePartial("launchSkill", event.target.value)}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    aria-label="Skill dots"
+                    value={partial.launchSkillDots ?? ""}
+                    disabled={busy}
+                    onChange={(event) => updatePartial(
+                      "launchSkillDots",
+                      event.target.value === "" ? null : Number(event.target.value),
+                    )}
+                  />
+                </div>
+              </label>
+              <label className="project-modal__field project-modal__field--check">
+                <span>Specialty +1</span>
+                <input
+                  type="checkbox"
+                  checked={partial.specialty === true}
+                  disabled={busy}
+                  onChange={(event) => updatePartial(
+                    "specialty",
+                    event.target.checked ? true : null,
+                  )}
+                />
+              </label>
               <label className="project-modal__field project-admin__skill-with-dots">
                 <span>Advantage</span>
                 <div className="project-admin__inline-pair">
-                  <input value={draft.launchAdvantage} disabled={busy} onChange={(event) => update("launchAdvantage", event.target.value)} />
+                  <input
+                    value={partial.launchAdvantage}
+                    disabled={busy}
+                    onChange={(event) => updatePartial("launchAdvantage", event.target.value)}
+                  />
                   <input
                     type="number"
                     min={0}
                     aria-label="Advantage dots"
-                    value={draft.launchAdvantageDots ?? 0}
+                    value={partial.launchAdvantageDots ?? ""}
                     disabled={busy}
-                    onChange={(event) => update("launchAdvantageDots", Number(event.target.value) || 0)}
+                    onChange={(event) => updatePartial(
+                      "launchAdvantageDots",
+                      event.target.value === "" ? null : Number(event.target.value),
+                    )}
                   />
                 </div>
               </label>
-            ) : (
               <label className="project-modal__field">
-                <span>Advantage</span>
-                <select
-                  value={draft.launchAdvantage}
+                <span>Modifier</span>
+                <input
+                  type="number"
+                  value={partial.launchModifier ?? ""}
                   disabled={busy}
-                  onChange={(event) => update("launchAdvantage", event.target.value)}
-                >
-                  <AdvantageSelectOptions
-                    pcAdvantages={pcAdvantages}
-                    coterieAdvantages={coterieAdvantages}
-                  />
-                </select>
+                  onChange={(event) => updatePartial(
+                    "launchModifier",
+                    event.target.value === "" ? null : Number(event.target.value),
+                  )}
+                />
               </label>
-            )}
-            <label className="project-modal__field">
-              <span>Modifier</span>
-              <input
-                type="number"
-                value={draft.launchModifier}
-                disabled={busy}
-                onChange={(event) => update("launchModifier", Number(event.target.value) || 0)}
-              />
-            </label>
-          </div>
+            </div>
+          ) : (
+            <div className={`project-modal__row project-modal__row--launch${npc ? " project-modal__row--launch-npc" : ""}`}>
+              <label className="project-modal__field">
+                <span>Scope</span>
+                <input
+                  type="number"
+                  value={draft.scope ?? ""}
+                  disabled={busy}
+                  onChange={(event) => update("scope", event.target.value === "" ? null : Number(event.target.value))}
+                />
+              </label>
+              <label className="project-modal__field">
+                <span>Diff</span>
+                <input
+                  type="number"
+                  value={draft.difficulty ?? ""}
+                  disabled={busy}
+                  onChange={(event) => update("difficulty", event.target.value === "" ? null : Number(event.target.value))}
+                />
+              </label>
+              {npc ? (
+                <>
+                  <label className="project-modal__field project-admin__skill-with-dots">
+                    <span>Skill</span>
+                    <div className="project-admin__inline-pair">
+                      <input value={draft.launchSkill} disabled={busy} onChange={(event) => update("launchSkill", event.target.value)} />
+                      <input
+                        type="number"
+                        min={0}
+                        aria-label="Skill dots"
+                        value={draft.launchSkillDots ?? 0}
+                        disabled={busy}
+                        onChange={(event) => update("launchSkillDots", Number(event.target.value) || 0)}
+                      />
+                    </div>
+                  </label>
+                </>
+              ) : (
+                <label className="project-modal__field project-modal__field--shrink">
+                  <span>Skill</span>
+                  <select value={draft.launchSkill} disabled={busy} onChange={(event) => update("launchSkill", event.target.value)}>
+                    <option value="">—</option>
+                    {skills.map(({ skill, value, label, specialties }) => {
+                      const specialtySuffix =
+                        specialties.length > 0 ? ` (${specialties.join(", ")})` : "";
+                      return (
+                        <option key={skill} value={skill} style={skillOptionStyle(value)}>
+                          {value >= 4 ? label.toUpperCase() : label} ({value})
+                          {specialtySuffix}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              )}
+              <label className="project-modal__field project-modal__field--check">
+                <span>Specialty +1</span>
+                <input
+                  type="checkbox"
+                  checked={draft.specialty}
+                  disabled={busy}
+                  onChange={(event) => update("specialty", event.target.checked)}
+                />
+              </label>
+              {npc ? (
+                <label className="project-modal__field project-admin__skill-with-dots">
+                  <span>Advantage</span>
+                  <div className="project-admin__inline-pair">
+                    <input value={draft.launchAdvantage} disabled={busy} onChange={(event) => update("launchAdvantage", event.target.value)} />
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label="Advantage dots"
+                      value={draft.launchAdvantageDots ?? 0}
+                      disabled={busy}
+                      onChange={(event) => update("launchAdvantageDots", Number(event.target.value) || 0)}
+                    />
+                  </div>
+                </label>
+              ) : (
+                <label className="project-modal__field">
+                  <span>Advantage</span>
+                  <select
+                    value={draft.launchAdvantage}
+                    disabled={busy}
+                    onChange={(event) => update("launchAdvantage", event.target.value)}
+                  >
+                    <AdvantageSelectOptions
+                      pcAdvantages={pcAdvantages}
+                      coterieAdvantages={coterieAdvantages}
+                    />
+                  </select>
+                </label>
+              )}
+              <label className="project-modal__field">
+                <span>Modifier</span>
+                <input
+                  type="number"
+                  value={draft.launchModifier}
+                  disabled={busy}
+                  onChange={(event) => update("launchModifier", Number(event.target.value) || 0)}
+                />
+              </label>
+            </div>
+          )}
 
           <div className="project-admin__result-row">
-            <label className="project-modal__field">
-              <span>Result</span>
-              <select
-                value={resultLabel}
-                disabled={busy}
-                onChange={(event) => {
-                  setResultLabel(event.target.value);
-                  window.clearTimeout(saveTimer.current);
-                  saveTimer.current = window.setTimeout(() => void flush(draft), 200);
-                }}
-              >
-                {RESULT_LABELS.map((label) => <option key={label} value={label}>{label}</option>)}
-              </select>
-            </label>
-            <label className="project-modal__field">
-              <span>Margin</span>
-              <input
-                type="number"
-                value={margin}
-                disabled={busy}
-                onChange={(event) => {
-                  setMargin(event.target.value);
-                  window.clearTimeout(saveTimer.current);
-                  saveTimer.current = window.setTimeout(() => void flush(draft), 200);
-                }}
-              />
-            </label>
+            {editingPartial ? (
+              <>
+                <label className="project-modal__field">
+                  <span>Result</span>
+                  <input
+                    value={partial.resultText}
+                    disabled={busy}
+                    onChange={(event) => updatePartial("resultText", event.target.value)}
+                  />
+                </label>
+                <label className="project-modal__field">
+                  <span>Margin</span>
+                  <input
+                    value={partial.marginText}
+                    disabled={busy}
+                    placeholder="omit if blank"
+                    onChange={(event) => updatePartial("marginText", event.target.value)}
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="project-modal__field">
+                  <span>Result</span>
+                  <select
+                    value={resultLabel}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setResultLabel(event.target.value);
+                      window.clearTimeout(saveTimer.current);
+                      saveTimer.current = window.setTimeout(() => void flush(draft), 200);
+                    }}
+                  >
+                    {RESULT_LABELS.map((label) => <option key={label} value={label}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="project-modal__field">
+                  <span>Margin</span>
+                  <input
+                    type="number"
+                    value={margin}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setMargin(event.target.value);
+                      window.clearTimeout(saveTimer.current);
+                      saveTimer.current = window.setTimeout(() => void flush(draft), 200);
+                    }}
+                  />
+                </label>
+              </>
+            )}
             <div className="project-stake-pcs project-admin__pc-pills" role="group" aria-label="PC contributors">
               {CHARACTERS.map(({ key, label }) => {
                 const locked = pcOwner === key;
@@ -771,7 +996,7 @@ export function StorytellerAdminModal({
                           <span>{label}</span>
                           <select
                             value={value}
-                            disabled={busy}
+                            disabled={busy || editingPartial}
                             onChange={(event) => {
                               const next = { ...visibility, [key]: event.target.value as VisibilityMode };
                               setVisibility(next);
@@ -787,42 +1012,147 @@ export function StorytellerAdminModal({
                       );
                     })}
                   </div>
+                  {!createMode ? (
+                    <button
+                      type="button"
+                      className={`project-admin__partial-toggle${
+                        editingPartial ? " project-admin__partial-toggle--active" : ""
+                      }`}
+                      disabled={busy}
+                      onClick={() => {
+                        if (editingPartial) setEditingPartial(false);
+                        else enterPartialEditor();
+                      }}
+                    >
+                      {editingPartial ? "Edit Real Project Data" : "Edit Partial Visibility Data"}
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </div>
 
             <div className="project-admin__split-right">
               <div className="project-stake-meter" role="group" aria-label="Stake totals">
-                <div className="project-stake-meter__total">
-                  <span className="project-stake-meter__min-label">Required:</span>
-                  <span className="project-stake-meter__min-value">{required}</span>
-                </div>
-                <div className="project-ready-rewards-heading">
-                  <span className="project-ready-rewards-label">Stake</span>
-                </div>
-                <div className="project-stake-meter__total">
-                  <span className="project-stake-meter__committed-label">Committed:</span>
-                  <span className="project-stake-meter__committed-value">{committed}</span>
-                </div>
+                {editingPartial ? (
+                  <>
+                    {partial.requiredText.trim() !== "" ? (
+                      <div className="project-stake-meter__total">
+                        <span className="project-stake-meter__min-label">Required:</span>
+                        <input
+                          className="project-admin__partial-stake-input"
+                          value={partial.requiredText}
+                          disabled={busy}
+                          aria-label="Partial required stake"
+                          onChange={(event) => updatePartial("requiredText", event.target.value)}
+                        />
+                      </div>
+                    ) : (
+                      <div className="project-stake-meter__total">
+                        <span className="project-stake-meter__min-label">Required:</span>
+                        <input
+                          className="project-admin__partial-stake-input"
+                          value={partial.requiredText}
+                          disabled={busy}
+                          placeholder="blank = omit"
+                          aria-label="Partial required stake"
+                          onChange={(event) => updatePartial("requiredText", event.target.value)}
+                        />
+                      </div>
+                    )}
+                    <div className="project-ready-rewards-heading">
+                      <span className="project-ready-rewards-label">Stake</span>
+                    </div>
+                    <div className="project-stake-meter__total">
+                      <span className="project-stake-meter__committed-label">Committed:</span>
+                      <input
+                        className="project-admin__partial-stake-input"
+                        value={partial.committedText}
+                        disabled={busy}
+                        placeholder="blank = omit"
+                        aria-label="Partial committed stake"
+                        onChange={(event) => updatePartial("committedText", event.target.value)}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="project-stake-meter__total">
+                      <span className="project-stake-meter__min-label">Required:</span>
+                      <span className="project-stake-meter__min-value">{required}</span>
+                    </div>
+                    <div className="project-ready-rewards-heading">
+                      <span className="project-ready-rewards-label">Stake</span>
+                    </div>
+                    <div className="project-stake-meter__total">
+                      <span className="project-stake-meter__committed-label">Committed:</span>
+                      <span className="project-stake-meter__committed-value">{committed}</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="project-stake-editor" aria-label="Project owner stake">
-                {ownerStakeRows.map((row) => (
-                  <div key={`${row.source}:${stakeRowLabel(row)}:${row.qty}`} className="project-stake-commit-row has-stake">
-                    <span className="project-stake-commit-row__label">{stakeRowLabel(row)}</span>
-                    <span className="project-admin__stake-qty">×{row.qty}</span>
-                    <button
-                      type="button"
-                      className="project-stake-commit-row__clear"
-                      aria-label="Remove stake row"
-                      disabled={busy}
-                      onClick={() => removeStakeAt(row)}
+                {editingPartial
+                  ? partial.stakeRows.map((row, index) => (
+                    <div
+                      key={`partial:${row.source}:${row.customLabel || row.name}:${index}`}
+                      className="project-stake-commit-row has-stake"
                     >
-                      ×
-                    </button>
+                      <span className="project-stake-commit-row__label">
+                        {row.customLabel || (row.focus ? `${row.name}: ${row.focus}` : row.name) || "Stake"}
+                      </span>
+                      {row.qty != null ? (
+                        <span className="project-admin__stake-qty">×{row.qty}</span>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="project-stake-commit-row__clear"
+                        aria-label="Remove stake row"
+                        disabled={busy}
+                        onClick={() => removePartialStakeAt(index)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))
+                  : ownerStakeRows.map((row) => (
+                    <div key={`${row.source}:${stakeRowLabel(row)}:${row.qty}`} className="project-stake-commit-row has-stake">
+                      <span className="project-stake-commit-row__label">{stakeRowLabel(row)}</span>
+                      <span className="project-admin__stake-qty">×{row.qty}</span>
+                      <button
+                        type="button"
+                        className="project-stake-commit-row__clear"
+                        aria-label="Remove stake row"
+                        disabled={busy}
+                        onClick={() => removeStakeAt(row)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                {npc && editingPartial ? (
+                  <div className="project-admin__npc-stake-add">
+                    <input
+                      placeholder="Stake label (qty optional) →"
+                      value={partialStakeLabel}
+                      disabled={busy}
+                      aria-label="Partial stake label"
+                      onChange={(event) => setPartialStakeLabel(event.target.value)}
+                      onBlur={addPartialStakeRow}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={partialStakeQty}
+                      disabled={busy}
+                      aria-label="Partial stake dots (blank omits qty)"
+                      placeholder=""
+                      onChange={(event) => setPartialStakeQty(event.target.value)}
+                      onBlur={addPartialStakeRow}
+                    />
                   </div>
-                ))}
-                {npc ? (
+                ) : null}
+                {npc && !editingPartial ? (
                   <div className="project-admin__npc-stake-add">
                     <input
                       placeholder="Fully Editable, with Value →"

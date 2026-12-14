@@ -1815,7 +1815,11 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
         </header>
         <div className="project-modal__body">
           <section className="project-modal__section project-modal__review">
-            <ProjectSummary draft={draft} end={endDateFrom(draft)} />
+            <ProjectSummary
+              draft={draft}
+              end={endDateFrom(draft)}
+              partialUi={row.partialPlayerUi ?? null}
+            />
             {launch && (
               <div className="project-launch-pool project-launch-pool--static project-launch-pool-summary" role="group" aria-label="Launch pool">
                 <span className="project-launch-pool__fit">
@@ -2951,6 +2955,7 @@ function ProjectModal({
               busy={busy}
               interactive={!storyteller}
               showReview={!storyteller}
+              partialUi={row.partialPlayerUi ?? null}
               onLaunch={onLaunchRoll}
               onForReviewChange={(value) => setDraft({ ...draft, forReview: value })}
             />
@@ -3613,40 +3618,47 @@ function ProjectSummary({
   draft,
   end,
   children,
+  partialUi = null,
 }: {
   draft: ProjectDraft;
   end: ReturnType<typeof endDateFrom>;
   children?: ReactNode;
+  partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
 }) {
   const goalText = draft.goal.trim() || "—";
   const scopeCount = Math.max(0, Math.floor(draft.scope ?? 0));
+  const startLabel = partialUi ? partialUi.startDateText : formatShortDate(draft.startDate);
+  const endLabel = partialUi ? partialUi.endDateText : formatShortDate(end);
+  const showDash = partialUi ? !partialUi.hideDateDash : Boolean(startLabel && endLabel);
 
   return (
     <>
       <p className="project-ready-goal">{goalText}</p>
 
       <div className="project-ready-scope-increment">
-        <div className="project-ready-scope">
-          <span className="project-ready-tiny-label">Scope:</span>
-          <div className="project-ready-hexes" aria-label={`Scope ${scopeCount}`}>
-            {Array.from({ length: scopeCount }, (_, index) => (
-              <span key={index} className="project-ready-hex">
-                <img
-                  className="project-ready-hex-fill"
-                  src="/assets/icons/projects/hex-fill.webp"
-                  alt=""
-                  draggable={false}
-                />
-                <img
-                  className="project-ready-hex-border"
-                  src="/assets/icons/projects/hex-border.webp"
-                  alt=""
-                  draggable={false}
-                />
-              </span>
-            ))}
+        {!(partialUi?.omitLaunchScope) ? (
+          <div className="project-ready-scope">
+            <span className="project-ready-tiny-label">Scope:</span>
+            <div className="project-ready-hexes" aria-label={`Scope ${scopeCount}`}>
+              {Array.from({ length: scopeCount }, (_, index) => (
+                <span key={index} className="project-ready-hex">
+                  <img
+                    className="project-ready-hex-fill"
+                    src="/assets/icons/projects/hex-fill.webp"
+                    alt=""
+                    draggable={false}
+                  />
+                  <img
+                    className="project-ready-hex-border"
+                    src="/assets/icons/projects/hex-border.webp"
+                    alt=""
+                    draggable={false}
+                  />
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className="project-ready-increment">
           <span className="project-ready-tiny-label">Increment:</span>
           <span className="project-ready-increment-value">
@@ -3658,11 +3670,16 @@ function ProjectSummary({
       {children}
 
       <div className="project-ready-dates">
-        <span className="project-ready-date-start">{formatShortDate(draft.startDate)}</span>
-        <span className="project-ready-date-dash" aria-hidden="true">
-          —
-        </span>
-        <span className="project-ready-date-end">{formatShortDate(end)}</span>
+        {startLabel ? <span className="project-ready-date-start">{startLabel}</span> : null}
+        {showDash ? (
+          <span className="project-ready-date-dash" aria-hidden="true">
+            —
+          </span>
+        ) : null}
+        {endLabel ? <span className="project-ready-date-end">{endLabel}</span> : null}
+        {partialUi && !partialUi.hideProjectDie ? (
+          <span className="project-ready-date-die">{partialUi.projectDieText}</span>
+        ) : null}
       </div>
 
       <div className="project-ready-rewards">
@@ -3685,6 +3702,7 @@ function ReadyLaunchPanel({
   busy,
   interactive = true,
   showReview = true,
+  partialUi = null,
   onLaunch,
   onForReviewChange,
 }: {
@@ -3698,6 +3716,7 @@ function ReadyLaunchPanel({
   /** Player can click Launch; Storyteller sees a non-interactive pool strip. */
   interactive?: boolean;
   showReview?: boolean;
+  partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
   onLaunch: () => void;
   onForReviewChange: (value: string) => void;
 }) {
@@ -3723,7 +3742,7 @@ function ReadyLaunchPanel({
   const difficulty = (draft.difficulty ?? 0) + (draft.retryDifficultyBonus ?? 0);
   return (
     <section className="project-modal__section project-modal__ready-launch">
-      <ProjectSummary draft={draft} end={end}>
+      <ProjectSummary draft={draft} end={end} partialUi={partialUi}>
         <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} />
       </ProjectSummary>
 

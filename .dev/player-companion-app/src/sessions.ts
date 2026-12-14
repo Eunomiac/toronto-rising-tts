@@ -69,6 +69,8 @@ export type LibrarySession = {
   npcOwnerKey?: string;
   npcOwnerLabel?: string;
   visibilityByPc?: ProjectVisibilityMap;
+  partialPresentation?: import("../worker/npcPartialPresentation").NpcPartialPresentation;
+  partialPlayerUi?: import("../worker/npcPartialPresentation").NpcPartialPlayerUi;
   finalizedDeckQueue?: import("../worker/sessions").SessionRecord["finalizedDeckQueue"];
 };
 

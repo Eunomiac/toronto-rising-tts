@@ -295,6 +295,9 @@ export function adminReplaceSession(
   };
   if (incoming.draft) next.draft = incoming.draft;
   if (incoming.visibilityByPc) next.visibilityByPc = coerceVisibilityMap(incoming.visibilityByPc);
+  if (incoming.partialPresentation !== undefined) {
+    next.partialPresentation = incoming.partialPresentation;
+  }
   if (incoming.ownerKind === "npc" || incoming.ownerKind === "pc") next.ownerKind = incoming.ownerKind;
   return { session: next };
 }
