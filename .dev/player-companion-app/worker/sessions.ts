@@ -1611,12 +1611,16 @@ function redactPublicSessionPartial(
   if (!session.draft) return session;
   if (presentation) {
     const playerUi = buildNpcPartialPlayerUi(presentation, session.draft, viewer);
+    const ownerLabel = playerUi?.ownerLabel?.trim() ?? "";
     return {
       ...session,
       draft: draftFromNpcPartialPresentation(session.draft, presentation, viewer),
+      // Blank Partial owner hides the subtitle; otherwise spoof the NPC owner label.
+      npcOwnerLabel: playerUi?.hideOwner ? undefined : (ownerLabel || session.npcOwnerLabel),
       subject: {
         ...session.subject,
         result: playerUi?.resultText || undefined,
+        playerLabel: playerUi?.title || session.subject.playerLabel,
       },
       ...(playerUi ? { partialPlayerUi: playerUi } : {}),
       partialPresentation: undefined,

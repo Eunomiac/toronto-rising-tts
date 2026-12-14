@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 36,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-modal-admin",
-        "x": 0.2699652777777778,
-        "y": 0.10908136003470874
-      },
-      "text": "The following values have to be \"spoofable\" by the Partial Visibility Data mask when viewed by players, without changes on the Partial Visibility Data interface overwriting real Project data (i.e. it's only a mask to be displayed to the players instead of the truth):\n\n- Project Title\n- Project Owner (can be blank, in which case the subtitle should not be shown)\n- Goal\n- Increment Unit (text string)\n- Increment Number (number; dynamic calculation of end date requires incrementUnit, incrementNum AND startDate all be value values, otherwise endDate remains custom-set)\n- Required/Committed values. If any are empty, their entire box display, label, and digit should not be shown.\n- Contributors (currently there is no way to hide/mask NPC contributors)\n- Rewards",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T13:58:20.812Z",
-      "updatedAt": "2026-12-14T13:58:20.812Z"
-    },
-    {
       "id": 37,
       "anchor": {
         "kind": "interface",

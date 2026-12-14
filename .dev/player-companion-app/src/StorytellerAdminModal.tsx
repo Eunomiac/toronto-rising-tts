@@ -250,6 +250,7 @@ export function StorytellerAdminModal({
       margin: Number.isFinite(marginNum) ? marginNum : 0,
       required,
       committed,
+      ownerLabel: ownerSource,
       existing: partial,
     });
     setPartial(seeded);
@@ -506,7 +507,28 @@ export function StorytellerAdminModal({
       >
         <header className="project-modal__header">
           <div className="project-modal__title-stack">
-            {npc ? (
+            {editingPartial ? (
+              <>
+                <input
+                  id="admin-project-title"
+                  className="project-modal__title-input"
+                  value={partial.title}
+                  disabled={busy}
+                  aria-label="Partial project title"
+                  placeholder="Spoofed title"
+                  onChange={(event) => updatePartial("title", event.target.value)}
+                />
+                <label className="project-modal__field project-admin__partial-owner">
+                  <input
+                    value={partial.ownerLabel}
+                    disabled={busy}
+                    placeholder="Owner (blank = hide subtitle)"
+                    aria-label="Partial project owner"
+                    onChange={(event) => updatePartial("ownerLabel", event.target.value)}
+                  />
+                </label>
+              </>
+            ) : npc ? (
               <div className="project-admin__owner-title">
                 <label className="project-admin__owner-field">
                   <span>Owner</span>
@@ -561,22 +583,48 @@ export function StorytellerAdminModal({
         <div className="project-modal__body project-admin__body">
           <label className="project-modal__field project-modal__field--goal-ready">
             <input
-              value={draft.goal}
+              value={editingPartial ? partial.goal : draft.goal}
               disabled={busy}
-              placeholder="Project Goal, fully editable"
+              placeholder={editingPartial ? "Spoofed goal (blank = hide)" : "Project Goal, fully editable"}
               aria-label="Goal"
-              onChange={(event) => update("goal", event.target.value)}
+              onChange={(event) => {
+                if (editingPartial) updatePartial("goal", event.target.value);
+                else update("goal", event.target.value);
+              }}
             />
           </label>
 
           {editingPartial ? (
             <div className="project-modal__row project-modal__row--duration project-admin__partial-duration">
               <label className="project-modal__field">
+                <span>Unit</span>
+                <input
+                  value={partial.incrementUnitText}
+                  disabled={busy}
+                  placeholder="e.g. months"
+                  onChange={(event) => updatePartial("incrementUnitText", event.target.value)}
+                />
+              </label>
+              <label className="project-modal__field">
+                <span>× Num</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={partial.incrementNum ?? ""}
+                  disabled={busy}
+                  placeholder="blank = omit"
+                  onChange={(event) => updatePartial(
+                    "incrementNum",
+                    event.target.value === "" ? null : Math.max(1, Number(event.target.value) || 1),
+                  )}
+                />
+              </label>
+              <label className="project-modal__field">
                 <span>Start Date</span>
                 <input
                   value={partial.startDateText}
                   disabled={busy}
-                  placeholder="e.g. Soon"
+                  placeholder="YYYY-MM-DD or Soon"
                   onChange={(event) => updatePartial("startDateText", event.target.value)}
                 />
               </label>
@@ -585,7 +633,7 @@ export function StorytellerAdminModal({
                 <input
                   value={partial.endDateText}
                   disabled={busy}
-                  placeholder="e.g. Soon"
+                  placeholder="custom unless unit+num+ISO start"
                   onChange={(event) => updatePartial("endDateText", event.target.value)}
                 />
               </label>
@@ -908,35 +956,51 @@ export function StorytellerAdminModal({
                 </label>
               </>
             )}
-            <div className="project-stake-pcs project-admin__pc-pills" role="group" aria-label="PC contributors">
-              {CHARACTERS.map(({ key, label }) => {
-                const locked = pcOwner === key;
-                const selected = draft.pcContributors.includes(key) || locked;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className="project-stake-pc"
-                    data-locked={locked || undefined}
-                    aria-pressed={selected}
-                    disabled={busy || locked}
-                    onClick={() => togglePc(key)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            {!npc ? (
+            {editingPartial ? (
               <input
                 className="project-admin__other"
-                placeholder="Other Contributors, comma-delimited."
-                value={otherText}
+                placeholder="Partial contributors, comma-delimited (blank = hide)"
+                value={partial.contributors.join(", ")}
                 disabled={busy}
-                onChange={(event) => setOtherText(event.target.value)}
-                onBlur={parseOthers}
+                aria-label="Partial contributors"
+                onChange={(event) => updatePartial(
+                  "contributors",
+                  event.target.value.split(",").map((name) => name.trim()).filter(Boolean),
+                )}
               />
-            ) : null}
+            ) : (
+              <>
+                <div className="project-stake-pcs project-admin__pc-pills" role="group" aria-label="PC contributors">
+                  {CHARACTERS.map(({ key, label }) => {
+                    const locked = pcOwner === key;
+                    const selected = draft.pcContributors.includes(key) || locked;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className="project-stake-pc"
+                        data-locked={locked || undefined}
+                        aria-pressed={selected}
+                        disabled={busy || locked}
+                        onClick={() => togglePc(key)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {!npc ? (
+                  <input
+                    className="project-admin__other"
+                    placeholder="Other Contributors, comma-delimited."
+                    value={otherText}
+                    disabled={busy}
+                    onChange={(event) => setOtherText(event.target.value)}
+                    onBlur={parseOthers}
+                  />
+                ) : null}
+              </>
+            )}
           </div>
 
           <div className="project-admin__split">
@@ -945,9 +1009,13 @@ export function StorytellerAdminModal({
                 <span>Rewards</span>
                 <textarea
                   rows={6}
-                  value={draft.rewards}
+                  value={editingPartial ? partial.rewards : draft.rewards}
                   disabled={busy}
-                  onChange={(event) => update("rewards", event.target.value)}
+                  placeholder={editingPartial ? "blank = hide Rewards" : undefined}
+                  onChange={(event) => {
+                    if (editingPartial) updatePartial("rewards", event.target.value);
+                    else update("rewards", event.target.value);
+                  }}
                 />
               </label>
 
@@ -1035,33 +1103,24 @@ export function StorytellerAdminModal({
               <div className="project-stake-meter" role="group" aria-label="Stake totals">
                 {editingPartial ? (
                   <>
-                    {partial.requiredText.trim() !== "" ? (
-                      <div className="project-stake-meter__total">
-                        <span className="project-stake-meter__min-label">Required:</span>
-                        <input
-                          className="project-admin__partial-stake-input"
-                          value={partial.requiredText}
-                          disabled={busy}
-                          aria-label="Partial required stake"
-                          onChange={(event) => updatePartial("requiredText", event.target.value)}
-                        />
-                      </div>
-                    ) : (
-                      <div className="project-stake-meter__total">
-                        <span className="project-stake-meter__min-label">Required:</span>
-                        <input
-                          className="project-admin__partial-stake-input"
-                          value={partial.requiredText}
-                          disabled={busy}
-                          placeholder="blank = omit"
-                          aria-label="Partial required stake"
-                          onChange={(event) => updatePartial("requiredText", event.target.value)}
-                        />
-                      </div>
-                    )}
-                    <div className="project-ready-rewards-heading">
-                      <span className="project-ready-rewards-label">Stake</span>
+                    <div className="project-stake-meter__total">
+                      <span className="project-stake-meter__min-label">Required:</span>
+                      <input
+                        className="project-admin__partial-stake-input"
+                        value={partial.requiredText}
+                        disabled={busy}
+                        placeholder="blank = omit"
+                        aria-label="Partial required stake"
+                        onChange={(event) => updatePartial("requiredText", event.target.value)}
+                      />
                     </div>
+                    {(partial.requiredText.trim()
+                      || partial.committedText.trim()
+                      || partial.stakeRows.length > 0) ? (
+                      <div className="project-ready-rewards-heading">
+                        <span className="project-ready-rewards-label">Stake</span>
+                      </div>
+                    ) : null}
                     <div className="project-stake-meter__total">
                       <span className="project-stake-meter__committed-label">Committed:</span>
                       <input

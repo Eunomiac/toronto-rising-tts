@@ -697,11 +697,31 @@ function draftForRow(row: Pick<LibrarySession, "charKey" | "draft">): ProjectDra
 function ProjectOwnerSubheader({
   ownerKey,
   viewer,
+  npcOwnerLabel,
+  partialUi = null,
 }: {
   ownerKey: string;
   viewer: CompanionUser;
+  npcOwnerLabel?: string;
+  partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
 }) {
-  if (!isCharacterKey(ownerKey)) return null;
+  if (partialUi?.hideOwner) return null;
+  if (partialUi && !partialUi.hideOwner && partialUi.ownerLabel) {
+    return (
+      <p className="project-modal__owner-subheader">
+        {`(Project Owner: ${partialUi.ownerLabel})`}
+      </p>
+    );
+  }
+  if (!isCharacterKey(ownerKey)) {
+    const label = npcOwnerLabel?.trim();
+    if (!label) return null;
+    return (
+      <p className="project-modal__owner-subheader">
+        {`(Project Owner: ${label})`}
+      </p>
+    );
+  }
   if (!isStoryteller(viewer) && viewer === ownerKey) return null;
   return (
     <p className="project-modal__owner-subheader">
@@ -1736,18 +1756,36 @@ export function ProjectDashboard({
   );
 }
 
-function ProjectStakeTotals({ required, committed }: { required: number | null; committed: number }) {
+function ProjectStakeTotals({
+  required,
+  committed,
+  partialUi = null,
+}: {
+  required: number | null;
+  committed: number;
+  partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
+}) {
+  if (partialUi?.hideStakeHeader) return null;
+  const requiredLabel = partialUi ? partialUi.requiredText : (required == null ? null : String(required));
+  const committedLabel = partialUi ? partialUi.committedText : String(committed);
+  const showRequired = requiredLabel != null && requiredLabel !== "";
+  const showCommitted = committedLabel != null && committedLabel !== "";
+  if (!showRequired && !showCommitted && partialUi) return null;
   return (
     <div className="project-stake-meter" role="group" aria-label="Stake totals">
-      <div className="project-stake-meter__total">
-        <span className="project-stake-meter__min-label">Required:</span>
-        <span className="project-stake-meter__min-value">{required ?? "—"}</span>
-      </div>
+      {showRequired ? (
+        <div className="project-stake-meter__total">
+          <span className="project-stake-meter__min-label">Required:</span>
+          <span className="project-stake-meter__min-value">{requiredLabel}</span>
+        </div>
+      ) : null}
       <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Stake</span></div>
-      <div className="project-stake-meter__total">
-        <span className="project-stake-meter__committed-label">Committed:</span>
-        <span className="project-stake-meter__committed-value">{committed}</span>
-      </div>
+      {showCommitted ? (
+        <div className="project-stake-meter__total">
+          <span className="project-stake-meter__committed-label">Committed:</span>
+          <span className="project-stake-meter__committed-value">{committedLabel}</span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1809,7 +1847,12 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
         <header className="project-modal__header">
           <div className="project-modal__title-stack">
             <h2 id="project-review-title">{projectLabel(row)}</h2>
-            <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
+            <ProjectOwnerSubheader
+              ownerKey={row.charKey}
+              viewer={user}
+              npcOwnerLabel={row.npcOwnerLabel}
+              partialUi={row.partialPlayerUi ?? null}
+            />
           </div>
           <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
         </header>
@@ -1849,7 +1892,11 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
                 {result} {margin >= 0 ? `+${margin}` : margin}
               </p>
             )}
-            <ProjectStakeTotals required={required} committed={projectCommittedStake(draft, owner)} />
+            <ProjectStakeTotals
+              required={required}
+              committed={projectCommittedStake(draft, owner)}
+              partialUi={row.partialPlayerUi ?? null}
+            />
             {ownerStakes.length > 0 && (
               <div className="project-stake-editor" role="group" aria-label={`${owner ? characterLabel(owner) : "Owner"}'s stake`}>
                 {ownerStakes.map((stake, index) => (
@@ -1857,25 +1904,35 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
                 ))}
               </div>
             )}
-            {contributorSources.size > 0 && (
-              <div className="project-stake-contributors">
-                <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Contributors</span></div>
-                <ul className="project-stake-contributors__list">
-                  {[...contributorSources].map((source) => (
-                    <li key={source} className="project-stake-contributors__item">
-                      <span className={`project-stake-contributors__name project-stake-contributors__name--${isCharacterKey(source) ? "pc" : "other"}`}>
-                        {isCharacterKey(source) ? characterLabel(source) : source}
-                      </span>
-                      <span className="project-stake-contributors__stakes">
-                        {stakeRows.filter((stake) => stakeCreditedTo(stake, ownerToken) === source).map((stake, index) => (
-                          <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} />
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {(() => {
+              const partial = row.partialPlayerUi;
+              if (partial?.hideContributors) return null;
+              const names = partial
+                ? partial.contributors
+                : [...contributorSources];
+              if (names.length === 0) return null;
+              return (
+                <div className="project-stake-contributors">
+                  <div className="project-ready-rewards-heading"><span className="project-ready-rewards-label">Contributors</span></div>
+                  <ul className="project-stake-contributors__list">
+                    {names.map((source) => (
+                      <li key={source} className="project-stake-contributors__item">
+                        <span className={`project-stake-contributors__name project-stake-contributors__name--${isCharacterKey(source) ? "pc" : "other"}`}>
+                          {isCharacterKey(source) ? characterLabel(source) : source}
+                        </span>
+                        {!partial ? (
+                          <span className="project-stake-contributors__stakes">
+                            {stakeRows.filter((stake) => stakeCreditedTo(stake, ownerToken) === source).map((stake, index) => (
+                              <ReadOnlyStake key={`${stakeAdvantageKey(stake)}:${index}`} stake={stake} />
+                            ))}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
           </section>
         </div>
         {showRush && (
@@ -3576,19 +3633,29 @@ function LaunchPoolButton({
 function ReadyContributorsStrip({
   draft,
   ownerKey,
+  partialUi = null,
 }: {
   draft: ProjectDraft;
   ownerKey: CharacterKey | string;
+  partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
 }) {
-  const pcs = draft.pcContributors
-    .filter(isCharacterKey)
-    .filter((key) => key !== ownerKey)
-    .map((key) => ({ key, label: characterLabel(key), kind: "pc" as const }));
-  const npcs = draft.otherContributors
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((label, index) => ({ key: `npc:${index}:${label}`, label, kind: "npc" as const }));
-  const people = [...pcs, ...npcs];
+  if (partialUi?.hideContributors) return null;
+  const people = partialUi
+    ? partialUi.contributors.map((label, index) => ({
+      key: `partial:${index}:${label}`,
+      label,
+      kind: "npc" as const,
+    }))
+    : [
+      ...draft.pcContributors
+        .filter(isCharacterKey)
+        .filter((key) => key !== ownerKey)
+        .map((key) => ({ key, label: characterLabel(key), kind: "pc" as const })),
+      ...draft.otherContributors
+        .map((name) => name.trim())
+        .filter(Boolean)
+        .map((label, index) => ({ key: `npc:${index}:${label}`, label, kind: "npc" as const })),
+    ];
   if (people.length === 0) return null;
 
   return (
@@ -3625,15 +3692,22 @@ function ProjectSummary({
   children?: ReactNode;
   partialUi?: import("./npcPartialPresentation").NpcPartialPlayerUi | null;
 }) {
-  const goalText = draft.goal.trim() || "—";
+  const goalText = partialUi
+    ? (partialUi.goal.trim() || null)
+    : (draft.goal.trim() || "—");
   const scopeCount = Math.max(0, Math.floor(draft.scope ?? 0));
   const startLabel = partialUi ? partialUi.startDateText : formatShortDate(draft.startDate);
   const endLabel = partialUi ? partialUi.endDateText : formatShortDate(end);
   const showDash = partialUi ? !partialUi.hideDateDash : Boolean(startLabel && endLabel);
+  const incrementLabel = partialUi
+    ? (partialUi.hideIncrement ? null : partialUi.incrementLabel)
+    : formatIncrementLabel(draft.incrementNum, draft.incrementUnit);
+  const rewardsText = partialUi ? partialUi.rewards : draft.rewards.trim();
+  const hideRewards = partialUi ? partialUi.hideRewards : !rewardsText;
 
   return (
     <>
-      <p className="project-ready-goal">{goalText}</p>
+      {goalText ? <p className="project-ready-goal">{goalText}</p> : null}
 
       <div className="project-ready-scope-increment">
         {!(partialUi?.omitLaunchScope) ? (
@@ -3659,12 +3733,12 @@ function ProjectSummary({
             </div>
           </div>
         ) : null}
-        <div className="project-ready-increment">
-          <span className="project-ready-tiny-label">Increment:</span>
-          <span className="project-ready-increment-value">
-            {formatIncrementLabel(draft.incrementNum, draft.incrementUnit)}
-          </span>
-        </div>
+        {incrementLabel ? (
+          <div className="project-ready-increment">
+            <span className="project-ready-tiny-label">Increment:</span>
+            <span className="project-ready-increment-value">{incrementLabel}</span>
+          </div>
+        ) : null}
       </div>
 
       {children}
@@ -3682,12 +3756,14 @@ function ProjectSummary({
         ) : null}
       </div>
 
-      <div className="project-ready-rewards">
-        <div className="project-ready-rewards-heading">
-          <span className="project-ready-rewards-label">Rewards</span>
+      {!hideRewards ? (
+        <div className="project-ready-rewards">
+          <div className="project-ready-rewards-heading">
+            <span className="project-ready-rewards-label">Rewards</span>
+          </div>
+          <p className="project-ready-rewards-text">{rewardsText || "—"}</p>
         </div>
-        <p className="project-ready-rewards-text">{draft.rewards.trim() || "—"}</p>
-      </div>
+      ) : null}
     </>
   );
 }
@@ -3743,7 +3819,7 @@ function ReadyLaunchPanel({
   return (
     <section className="project-modal__section project-modal__ready-launch">
       <ProjectSummary draft={draft} end={end} partialUi={partialUi}>
-        <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} />
+        <ReadyContributorsStrip draft={draft} ownerKey={ownerKey} partialUi={partialUi} />
       </ProjectSummary>
 
       {interactive ? (
