@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 40,
-      "anchor": {
-        "kind": "interface",
-        "surface": "deck-prompt",
-        "x": 0.67578125,
-        "y": 0.4226069246435845
-      },
-      "text": "The prompt for the \"Cathexis\" card is wrong: Not \"... this NPC before Complications resolves\", it should be \"... this NPC before this Project resolves\".",
-      "context": {
-        "url": "/g/7966d8f23cf7?role=player&token=e5460ffcbf3ed34283bc0df8a1b3deaf&user=rashid&project=eb26ac860f87",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:14:04.327Z",
-      "updatedAt": "2026-12-14T14:14:04.327Z"
-    },
-    {
       "id": 41,
       "anchor": {
         "kind": "interface",

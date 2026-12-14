@@ -29,7 +29,7 @@ const questions: Record<QueueChoice, string> = {
 const choiceGuidance: Readonly<Partial<Record<string, string | readonly [string, string]>>> = {
   Absolution: "The chosen Beast or Debilitation effect will be cleared once this game ends.",
   Breakthrough: ["The chosen Project’s time Increment will drop one step.", "The chosen Project’s Die will be halved, rounded down."],
-  Cathexis: "You must confront this NPC before <PROJECT.title> resolves, or the Project fails.",
+  Cathexis: "You must confront this NPC before this Project resolves, or the Project fails.",
   "Crisis Management": ["Halve that Project’s Die, rounded down, then Rush it.", "The Storyteller will prepare a Rush attempt for you against the chosen Project."],
   "Guilt By Association": ["Choose among the highest tied Status Advantages. The chosen Status drops by one dot until the end of the Session after next.", "Choose among the highest tied Status Advantages. The chosen Status drops by two dots until the end of the Session after next."],
   "Heavy Lies the Crown": "Whoever you choose must also spend Willpower whenever you spend it to reroll, until the end of the next Session.",
