@@ -43,6 +43,7 @@ import {
   type StorytellerNotice,
 } from "./sessions";
 import { projectBelongsOnCharacterBoard } from "./projectBoardMembership";
+import { partitionStorytellerOverview } from "./storytellerOverview";
 import { StorytellerAdminModal } from "./StorytellerAdminModal";
 import {
   isNpcLibrarySession,
@@ -510,15 +511,6 @@ function StartDatePicker({
   );
 }
 
-/** Projects the Storyteller can still act on (not draft / complete / abandoned). */
-function storytellerCanAct(row: LibrarySession): boolean {
-  if (row.kind !== "project-launch") return false;
-  if (row.status === "finished" || row.status === "abandoned") return false;
-  const sec = projectSection(row);
-  if (sec === "draft" || sec === "abandoned") return false;
-  return true;
-}
-
 function watchColorFor(row: LibrarySession, index: number): string {
   const fromSubject = row.subject.color ? SEAT_COLOR_HEX[row.subject.color] : undefined;
   if (fromSubject) return fromSubject;
@@ -974,16 +966,12 @@ export function ProjectDashboard({
     return projectBelongsOnCharacterBoard(row, boardCharKey);
   });
 
-  const overviewProjects = useMemo(() => {
-    if (!overview) return [];
-    return projects
-      .filter(storytellerCanAct)
-      .sort((a, b) => {
-        const rank = storytellerActionRank(a) - storytellerActionRank(b);
-        if (rank !== 0) return rank;
-        return projectLabel(a).localeCompare(projectLabel(b));
-      });
-  }, [overview, projects]);
+  const presentDay = snapshot?.presentDay ?? null;
+
+  const overviewSections = useMemo(() => {
+    if (!overview) return { active: [] as LibrarySession[], ongoing: [] as LibrarySession[], npc: [] as LibrarySession[] };
+    return partitionStorytellerOverview(projects, presentDay);
+  }, [overview, projects, presentDay]);
 
   const sortForStorytellerAction = (list: LibrarySession[]) => {
     if (!storyteller) return list;
@@ -1011,7 +999,6 @@ export function ProjectDashboard({
       return sec === "submitted" || sec === "ready";
     }),
   );
-  const presentDay = snapshot?.presentDay ?? null;
   const inProgress = sortForStorytellerAction(
     pcProjects.filter((row) => {
       const stage = row.stage;
@@ -1275,50 +1262,64 @@ export function ProjectDashboard({
       {error && <p className="project-dashboard-error">{error}</p>}
 
       {overview && (
-        <section className="project-dashboard-section project-dashboard-section-overview">
-          <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
-            {overview ? (
-              <button
-                type="button"
-                className="project-card card-type-new"
-                disabled={busy}
-                onClick={() => {
-                  setActive(null);
-                  setModal("admin-npc-create");
-                }}
-              >
-                <span className="project-card-top-banner" />
-                <img src="/assets/icons/projects/project-new.svg" alt="" />
-                <h3>NEW<br />NPC PROJECT</h3>
-              </button>
-            ) : null}
-            {overviewProjects.map((row) => {
-              const props = cardPropsForProject(row, user, presentDay);
-              const openDeck =
-                row.stage === "complications" && row.deckRoomId
-                  ? () => onOpen(deckHref(row, user))
-                  : () => openProject(row);
-              return (
-                <ProjectCard
-                  key={row.id}
-                  cardType={props.cardType}
-                  banner={props.banner}
-                  icon={props.icon}
-                  attention={props.attention}
-                  title={projectLabel(row)}
-                  progress={props.cardType === "ongoing" ? props.progress : undefined}
-                  endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
-                  retryBonus={props.retryBonus}
-                  ownerColor={ownerTint(row)}
-                  onClick={openDeck}
-                />
-              );
-            })}
-            {overviewProjects.length === 0 && (
-              <p className="companion-muted">No projects yet.</p>
-            )}
-          </div>
-        </section>
+        <>
+          {([
+            { key: "active", title: "Active PC Projects", rows: overviewSections.active },
+            { key: "ongoing", title: "Ongoing PC Projects", rows: overviewSections.ongoing },
+            { key: "npc", title: "NPC Projects", rows: overviewSections.npc },
+          ] as const).map((section) => (
+            <section
+              key={section.key}
+              className="project-dashboard-section project-dashboard-section-overview"
+            >
+              <div className="project-dashboard-section-header">
+                <h2>{section.title}</h2>
+              </div>
+              <div className="project-dashboard-projects-container project-dashboard-projects-container--overview">
+                {section.key === "npc" ? (
+                  <button
+                    type="button"
+                    className="project-card card-type-new"
+                    disabled={busy}
+                    onClick={() => {
+                      setActive(null);
+                      setModal("admin-npc-create");
+                    }}
+                  >
+                    <span className="project-card-top-banner" />
+                    <img src="/assets/icons/projects/project-new.svg" alt="" />
+                    <h3>NEW<br />NPC PROJECT</h3>
+                  </button>
+                ) : null}
+                {section.rows.map((row) => {
+                  const props = cardPropsForProject(row, user, presentDay);
+                  const openDeck =
+                    row.stage === "complications" && row.deckRoomId
+                      ? () => onOpen(deckHref(row, user))
+                      : () => openProject(row);
+                  return (
+                    <ProjectCard
+                      key={row.id}
+                      cardType={props.cardType}
+                      banner={props.banner}
+                      icon={props.icon}
+                      attention={props.attention}
+                      title={projectLabel(row)}
+                      progress={props.cardType === "ongoing" ? props.progress : undefined}
+                      endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
+                      retryBonus={props.retryBonus}
+                      ownerColor={ownerTint(row)}
+                      onClick={openDeck}
+                    />
+                  );
+                })}
+                {section.rows.length === 0 && section.key !== "npc" ? (
+                  <p className="companion-muted">None right now.</p>
+                ) : null}
+              </div>
+            </section>
+          ))}
+        </>
       )}
 
       {showDraftSection && (

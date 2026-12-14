@@ -64,6 +64,8 @@ export type LibrarySession = {
   draft?: ProjectDraft;
   status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
+  createdAt?: number;
+  stageEnteredAt?: number;
   join: { role: "player" | "observer" | "storyteller"; token: string };
   storytellerNotices?: StorytellerNotice[];
   ownerKind?: "pc" | "npc";
@@ -90,7 +92,14 @@ export async function fetchLibrary(asKey: CompanionUser): Promise<LibrarySession
   const list = (body.sessions ?? []).map((row) => {
     if (row.kind !== "project-launch") return row;
     const normalized = normalizeSession(row as never);
-    return { ...row, stage: normalized.stage, draft: normalized.draft, status: normalized.status };
+    return {
+      ...row,
+      stage: normalized.stage,
+      draft: normalized.draft,
+      status: normalized.status,
+      createdAt: normalized.createdAt,
+      stageEnteredAt: normalized.stageEnteredAt ?? normalized.createdAt,
+    };
   });
   if (asKey === "storyteller") return list;
   return sortLibraryForPlayer(list, asKey);

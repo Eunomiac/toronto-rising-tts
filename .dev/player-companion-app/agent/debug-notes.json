@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 39,
-      "anchor": {
-        "kind": "interface",
-        "surface": "project-dashboard",
-        "x": 0.32083333333333336,
-        "y": 0.29389671361502345
-      },
-      "text": "Divide the Storyteller dashboard into three sections.\n\n## Active PC Projects\n- **Include:** PC Projects in the \"submitted\", \"for-review\" or  \"complications\" stage, or in the \"stake\" stage AND there is an NPC contributor.\n- **Sorting:** In order of seniority (i.e. the Project that has been in its current phase the longest should be at the front)\n\n## Ongoing PC Projects\n- **Include:** \"status\": \"open\" PC Projects in the \"ongoing\" stage, PLUS \"status\": \"finished\" PC Projects in the \"ongoing\" stage provided their end date is within two weeks of the in-game date.\n- **Sorting:** By end date, with the Project closest to finishing at the start of the line.\n\n## NPC Projects\n- **Include:** All NPC Projects\n- **Sorting:** Invariant: Unless deleted, NPC Projects should remain in the same position regardless of stage change.",
-      "context": {
-        "url": "/projects?user=storyteller&char=storyteller",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:04:01.249Z",
-      "updatedAt": "2026-12-14T14:12:19.484Z"
-    },
-    {
       "id": 40,
       "anchor": {
         "kind": "interface",

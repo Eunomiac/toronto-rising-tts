@@ -200,6 +200,8 @@ export type SessionRecord = {
   status: "open" | "finished" | "abandoned";
   finalTotal: number | null;
   createdAt: number;
+  /** When the project entered its current `stage` (seniority for ST Active strip). */
+  stageEnteredAt?: number;
   storytellerNotices?: StorytellerNotice[];
   awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
   finalizedDeckQueue?: { roomId?: string; queue: QueuedEffect[] };
@@ -243,6 +245,8 @@ export type PublicSession = {
   draft?: ProjectDraft;
   status: SessionRecord["status"];
   finalTotal: number | null;
+  createdAt?: number;
+  stageEnteredAt?: number;
   join: { role: "player" | "observer" | "storyteller"; token: string };
   storytellerNotices?: StorytellerNotice[];
   ownerKind?: "pc" | "npc";
@@ -1267,6 +1271,7 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
     status,
     draft,
     ownerKind,
+    stageEnteredAt: session.stageEnteredAt ?? session.createdAt,
     ...(visibilityByPc ? { visibilityByPc } : {}),
     ...(partialPresentation ? { partialPresentation } : { partialPresentation: undefined }),
     ...(ownerKind === "npc" ? { charKey: NPC_PROJECT_CHAR_KEY } : {}),
@@ -1506,9 +1511,14 @@ export function updateSession(
   sessionId: string,
   patch: Partial<SessionRecord>,
 ): SessionRecord[] {
-  return list.map((session) =>
-    session.id === sessionId ? { ...session, ...patch, id: session.id } : session,
-  );
+  return list.map((session) => {
+    if (session.id !== sessionId) return session;
+    const next: SessionRecord = { ...session, ...patch, id: session.id };
+    if (patch.stage != null && patch.stage !== session.stage && patch.stageEnteredAt == null) {
+      next.stageEnteredAt = Date.now();
+    }
+    return next;
+  });
 }
 
 export function finishSession(
@@ -1662,6 +1672,8 @@ function toPublic(
       : {}),
     status: normalized.status,
     finalTotal: normalized.finalTotal,
+    createdAt: normalized.createdAt,
+    stageEnteredAt: normalized.stageEnteredAt ?? normalized.createdAt,
     join: { role, token },
   };
 }
