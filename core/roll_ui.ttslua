@@ -361,6 +361,11 @@ local ST_DIE_OUTLINE_SELECTED = "#C9A84C"
 local ST_DIE_OUTLINE_SIZE_SLOT = "3 3"
 local ST_DIE_OUTLINE_SIZE_IMAGE = "2 -2"
 local ST_DIE_OUTLINE_CLEAR = "rgba(0,0,0,0)"
+--- Player roll dialogue: bright green when the ST has set difficulty and the seat can roll.
+local ROLL_CONTROL_OUTLINE_READY = "#00FF00"
+local ROLL_CONTROL_OUTLINE_IDLE = "#000000"
+local ROLL_CONTROL_OUTLINE_SIZE_READY = "40 14"
+local ROLL_CONTROL_OUTLINE_SIZE_IDLE = "30 10"
 local ST_DIE_OUTLINE_SIZE_CLEAR = "0 0"
 local ST_DIE_SLOT_COLOR_SELECTED = "rgba(201, 168, 76, 0.35)"
 local ST_DIE_SLOT_COLOR_CLEAR = "rgba(0, 0, 0, 0.01)"
@@ -1410,6 +1415,13 @@ local function pcRollAwaitingManualToss(active)
     return true
 end
 
+local function applyPcRollControlOutline(panelId, readyToRoll)
+    U.setAttributes(panelId, {
+        outline = readyToRoll and ROLL_CONTROL_OUTLINE_READY or ROLL_CONTROL_OUTLINE_IDLE,
+        outlineSize = readyToRoll and ROLL_CONTROL_OUTLINE_SIZE_READY or ROLL_CONTROL_OUTLINE_SIZE_IDLE,
+    })
+end
+
 --- Refreshes a PC seat roll control panel (rollControl_* in ui/player/panel_roll_controls.xml).
 -- @param color string  Brown, Orange, Red, Pink, or Purple
 -- @param active table|nil
@@ -1418,6 +1430,7 @@ local function refreshPcRollControlPanel(color, active)
 
     if active == nil then
         uiSetActive(panelId, false)
+        applyPcRollControlOutline(panelId, false)
         return
     end
 
@@ -1425,18 +1438,21 @@ local function refreshPcRollControlPanel(color, active)
     local target = complications and complications.target
     if target and target.color == color and target.rollId == active.id then
         uiSetActive(panelId, false)
+        applyPcRollControlOutline(panelId, false)
         return
     end
 
     -- Idle Rouse / Oblivion-Rouse bag shortcut: toss + broadcast only (TOR-500).
     if PRTL.isIdleBagAutoRouse(active) then
         uiSetActive(panelId, false)
+        applyPcRollControlOutline(panelId, false)
         return
     end
 
     local showInSetup = active.initiator == "player"
     if active.phase == C.RollPhase.SETUP and not showInSetup then
         uiSetActive(panelId, false)
+        applyPcRollControlOutline(panelId, false)
         return
     end
 
@@ -1493,6 +1509,8 @@ local function refreshPcRollControlPanel(color, active)
     local hasPool = DK.poolTotal(pool) > 0
     local surgeActive = active.meta ~= nil and active.meta.bloodSurgeActive == true
     local awaitingDifficulty = RC.rollAwaitsDeclaredDifficulty(active)
+    -- ST set difficulty (or roll type needs none): bright green outline while ready to toss.
+    applyPcRollControlOutline(panelId, isPreRoll and not awaitingDifficulty)
     -- Shown while the player is building a Standard roll, grey until a difficulty exists.
     -- Blood Surge and roll types that forbid Take Half keep the button hidden.
     local halfShown = isPreRoll

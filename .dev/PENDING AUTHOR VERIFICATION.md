@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Player roll dialogue green outline when ready to roll
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Dice & Rolls: “Player roll panel bright green outline when ST sets difficulty.”
+
+**How to verify:** Save & Play. On the Storyteller Dashboard, open a Standard roll for a PC and leave difficulty unset — that player's roll dialogue should look normal (black outline). Set a difficulty — the dialogue should gain a bright green outline while they can still roll. After they toss (or the roll leaves the ready-to-roll phase), the green outline should go away.
+
 #### 🟡 Page 3 load spam — “resources owned by different scripts”
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Page 3 sheet spam: resources owned by different scripts on load.” Related to TOR-830 (StatMod on page 3).
