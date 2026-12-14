@@ -2,27 +2,6 @@
   "nextId": 43,
   "notes": [
     {
-      "id": 41,
-      "anchor": {
-        "kind": "interface",
-        "surface": "deck-results",
-        "x": 0.4411764705882353,
-        "y": 0.40546875
-      },
-      "text": "I know I've asked for this before, but it still hasn't been implemented.\n\nThe Deck of Complications game should have access to the current session number, as this should be provided from the Dashboard along with, e.g., character data.\n\nUsing this number, ALL language in the Queued Effects broadcast text reading \"until the end of the next Session\" or \"until the end of the session after next\" should instead read \"until the end of Session Four\" or \"until the end of Session Sixty-Five\".",
-      "context": {
-        "url": "/g/0b4916042c73?role=player&token=b3ff3d1050828f4b32182f1ef710a2fb&user=rashid&project=e842f8409b9a",
-        "viewport": {
-          "width": 1920,
-          "height": 1065
-        },
-        "selectedDistrict": null
-      },
-      "status": "open",
-      "createdAt": "2026-12-14T14:17:32.327Z",
-      "updatedAt": "2026-12-14T14:17:32.327Z"
-    },
-    {
       "id": 42,
       "anchor": {
         "kind": "interface",

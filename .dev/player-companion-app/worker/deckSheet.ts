@@ -47,11 +47,13 @@ export async function loadDeckSheet(
   } catch {
     liveDoc = null;
   }
-  if (!liveDoc) return { ...stock, presentDay: undefined };
+  if (!liveDoc) return stock;
   const live = sheetFromChronicle(liveDoc, key);
   return {
-    sessionNum: live.sessionNum,
-    presentDay: live.presentDay,
+    // Live chronicle wins when present; otherwise keep the offline fixture session number
+    // so Queued Effects can resolve "Session after next" into an exact Session name.
+    sessionNum: live.sessionNum ?? stock.sessionNum,
+    presentDay: live.presentDay ?? stock.presentDay,
     status: live.status.length > 0 ? live.status : stock.status,
     convictions: prefer(live.convictions, stock.convictions),
     tenets: prefer(live.tenets, stock.tenets),

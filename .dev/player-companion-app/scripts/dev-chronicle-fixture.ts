@@ -62,6 +62,7 @@ export function devChronicleFixture(sessionCode: string) {
   return {
     schemaVersion: 1 as const,
     sessionCode,
+    sessionNum: 4,
     updatedAt: new Date().toISOString(),
     source: "offline" as const,
     presentDay: { year: 2026, month: 9, day: 22 },
