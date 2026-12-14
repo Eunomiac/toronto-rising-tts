@@ -36,6 +36,7 @@ import {
   adminReplaceSession,
   coerceVisibilityMap,
   isNpcOwnedProject,
+  isStakeBoardPatch,
   removeQueuedEffect,
   resolveNpcCreateStage,
   stepBackStage,
@@ -763,7 +764,8 @@ async function patchProjectSession(
   }
 
   const draft = session.draft ?? emptyProjectDraft("", isCharacterKey(session.charKey) ? session.charKey : null);
-  if (session.stage === "stake" && (body.stakeRows !== undefined || body.latePc !== undefined || body.lateNpc !== undefined)) {
+  // Stake-board commits only — Admin Modal full-draft saves also include stakeRows.
+  if (session.stage === "stake" && isStakeBoardPatch(body)) {
     return writeProjectStake(env, sessionId, auth, origin, { patch: body });
   }
   if (auth === "player") {

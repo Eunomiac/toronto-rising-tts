@@ -42,6 +42,7 @@ import {
 } from "./projectAdvantageSelect";
 import {
   emptyNpcPartialPresentation,
+  presentationHasAuthoredContent,
   seedNpcPartialFromDraft,
   type NpcPartialPresentation,
   type NpcPartialStakeRow,
@@ -236,14 +237,18 @@ export function StorytellerAdminModal({
     onError(null);
     const marginValue = Number(marginRef.current);
     try {
+      // Nest under `draft` so Stake-stage PATCHes are not mistaken for stake-board commits
+      // (those also send stakeRows and previously swallowed Goal/Title).
+      // Only attach Partial when authored — empty masks must not wipe a saved Partial.
+      const includePartial = npc && presentationHasAuthoredContent(nextPartial);
       await patchProject(liveId.current, "storyteller", token, {
-        ...nextDraft,
+        draft: nextDraft,
         resultLabel: resultLabelRef.current,
         margin: Number.isFinite(marginValue) ? marginValue : 0,
         visibilityByPc: npc ? visibilityRef.current : undefined,
         npcOwnerLabel: npc ? resolveNpcLabel(npcOwnerInputRef.current, npcOwners).label : undefined,
         npcOwnerKey: npc ? resolveNpcLabel(npcOwnerInputRef.current, npcOwners).key : undefined,
-        ...(npc ? { partialPresentation: nextPartial } : {}),
+        ...(includePartial ? { partialPresentation: nextPartial } : {}),
         ...extra,
       });
       await onRefresh();
@@ -274,6 +279,7 @@ export function StorytellerAdminModal({
       ownerLabel: ownerSource,
       existing: partial,
     });
+    partialRef.current = seeded;
     setPartial(seeded);
     setEditingPartial(true);
   };

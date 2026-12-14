@@ -2768,7 +2768,7 @@ function ProjectModal({
   const titleText = draft.title.trim() || projectLabel(row);
 
   const saveStorytellerDraft = () => patchProject(
-    row.id, join.role, join.token, draft as unknown as Record<string, unknown>,
+    row.id, join.role, join.token, { draft },
   );
   const savePlayerDraft = () => patchProject(row.id, join.role, join.token, {
     title: draft.title, notes: draft.notes, goal: draft.goal,
@@ -3367,12 +3367,7 @@ function ProjectModal({
                 }
                 onClick={() =>
                   void run(async () => {
-                    await patchProject(
-                      row.id,
-                      join.role,
-                      join.token,
-                      draft as unknown as Record<string, unknown>,
-                    );
+                    await patchProject(row.id, join.role, join.token, { draft });
                     await projectAction(row.id, join.role, join.token, "approve");
                     onClose();
                   })

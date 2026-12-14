@@ -229,16 +229,25 @@ async function mockProjectApis(page: Page, initial?: Partial<Store>) {
     if (request.method() === "PATCH") {
       const patch = request.postDataJSON() as Record<string, unknown>;
       const role = url.searchParams.get("role");
-      // Storyteller Admin may PATCH full draft fields at any stage.
-      if (store.stage === "stake" && role !== "storyteller") {
-        const result = patchProjectStake(store.draft, "aishe", patch, false, role === "player");
+      const nestedDraft = patch.draft != null && typeof patch.draft === "object" && !Array.isArray(patch.draft)
+        ? patch.draft as Record<string, unknown>
+        : null;
+      // Mirror worker: stake-board only when not an Admin full-draft save.
+      const stakeBoardOnly = store.stage === "stake"
+        && nestedDraft == null
+        && typeof patch.goal !== "string"
+        && typeof patch.title !== "string"
+        && (patch.stakeRows !== undefined || patch.latePc !== undefined || patch.lateNpc !== undefined);
+      if (stakeBoardOnly) {
+        const result = patchProjectStake(store.draft, "aishe", patch, role === "storyteller", role === "player" || role === "storyteller");
         if ("error" in result) {
           await route.fulfill({ status: 400, json: result });
           return;
         }
         store.draft = result.draft;
       } else {
-        store.draft = { ...store.draft, ...patch } as ProjectDraft;
+        const draftPatch = nestedDraft ?? patch;
+        store.draft = { ...store.draft, ...draftPatch } as ProjectDraft;
       }
       await route.fulfill({
         status: 200,
@@ -478,6 +487,22 @@ test.describe("Project Dashboard hub", () => {
       const admin = page.locator('[data-note-surface="project-modal-admin"]');
       await expect(admin).toBeVisible();
       await expect(admin.getByRole("combobox", { name: "NPC owner" })).toBeVisible();
+    });
+
+    test("NPC Admin Goal saves while the project is still in Stake", async ({ page }) => {
+      const draft = {
+        ...emptyProjectDraft("Spy Ring", null),
+        goal: "Old goal",
+        stakeRows: [{ source: "Prince", name: "Favor", focus: "", qty: 1 }],
+      };
+      const store = await mockProjectApis(page, { draft, stage: "stake" });
+      await page.goto("/projects?user=storyteller&token=st-token&char=aishe&focus=proj-1");
+      const modal = page.locator('[data-note-surface="project-modal-admin"]');
+      await expect(modal).toBeVisible();
+      const goal = modal.getByLabel("Goal");
+      await goal.fill("Infiltrate the court");
+      await goal.blur();
+      await expect.poll(() => store.draft.goal).toBe("Infiltrate the court");
     });
   });
 

@@ -6,6 +6,7 @@ import {
   adminModalIsDefaultStage,
   adminReplaceSession,
   coerceVisibilityMap,
+  isStakeBoardPatch,
   removeQueuedEffect,
   resolveNpcCreateStage,
   stepBackStage,
@@ -170,6 +171,22 @@ describe("visibility + queue undo", () => {
     expect(adminModalIsDefaultStage(baseSession({ stage: "stake" }))).toBe(true);
     expect(adminModalIsDefaultStage(baseSession({ stage: "submitted" }))).toBe(false);
     expect(adminModalIsDefaultStage(baseSession({ status: "finished" }))).toBe(true);
+  });
+
+  it("routes stake-board patches separately from Admin full-draft saves", () => {
+    expect(isStakeBoardPatch({
+      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+      previousStakeRows: [],
+    })).toBe(true);
+    expect(isStakeBoardPatch({ lateNpc: { name: "Spy", advantage: "Contacts", qty: 1 } })).toBe(true);
+    expect(isStakeBoardPatch({
+      draft: { goal: "Keep the haven", stakeRows: [] },
+    })).toBe(false);
+    expect(isStakeBoardPatch({
+      goal: "Keep the haven",
+      title: "Haven Watch",
+      stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 1 }],
+    })).toBe(false);
   });
 
   it("replace keeps tokens and id", () => {

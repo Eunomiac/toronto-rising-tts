@@ -40,6 +40,30 @@ export function adminModalIsDefaultStage(session: SessionRecord): boolean {
   return stage === "stake" || stage === "ongoing" || stage === "collected-pending";
 }
 
+/**
+ * Stake-board PATCH bodies (rows / late PC / late NPC) vs Admin full-draft saves.
+ * Admin historically spreads ProjectDraft (includes stakeRows + goal/title). Those must
+ * not route through writeProjectStake or Goal/Title never persist on Stake-stage NPCs.
+ */
+export function isStakeBoardPatch(body: Record<string, unknown>): boolean {
+  if (body.draft != null && typeof body.draft === "object" && !Array.isArray(body.draft)) {
+    return false;
+  }
+  // Spread Admin draft: treat as full save, not a stake-board commit.
+  if (
+    typeof body.goal === "string"
+    || typeof body.title === "string"
+    || typeof body.rewards === "string"
+    || typeof body.launchSkill === "string"
+    || typeof body.notes === "string"
+  ) {
+    return false;
+  }
+  return body.stakeRows !== undefined
+    || body.latePc !== undefined
+    || body.lateNpc !== undefined;
+}
+
 export function stepBackStage(session: SessionRecord): {
   patch: Partial<SessionRecord>;
   error?: string;

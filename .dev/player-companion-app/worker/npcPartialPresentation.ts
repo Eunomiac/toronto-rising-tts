@@ -260,7 +260,8 @@ export function coerceNpcPartialPresentation(raw: unknown): NpcPartialPresentati
   };
 }
 
-function presentationHasAuthoredContent(existing: NpcPartialPresentation): boolean {
+/** True when the Partial face has any Storyteller-authored spoof content. */
+export function presentationHasAuthoredContent(existing: NpcPartialPresentation): boolean {
   return Boolean(
     existing.title
     || existing.ownerLabel

@@ -4,6 +4,7 @@ export {
   coerceNpcPartialPresentation,
   draftFromNpcPartialPresentation,
   emptyNpcPartialPresentation,
+  presentationHasAuthoredContent,
   seedNpcPartialFromDraft,
   type NpcPartialPlayerUi,
   type NpcPartialPresentation,
