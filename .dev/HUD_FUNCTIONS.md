@@ -192,7 +192,7 @@ Phase Advance, Play subphase and session number / title live on the Storyteller 
 
 | Handler | XML Element(s) | Params | Behavior |
 | ------- | ---------------- | ------ | -------- |
-| `HUD_CloseDisplayPanel` | `csheet_display_panel_bg` (`onClick = Global/HUD_CloseDisplayPanel`) | `(player, value, id)` | Clears `playerData.displayPanel`, hides `csheet_display_panel` on that seat's base-back object via `core.csheet_display_panel`, then `Sync.player`. Object scripts are empty, so the callback must use the `Global/` prefix. |
+| `HUD_CloseDisplayPanel` | `csheet_display_panel_bg` Panel (`onClick = Global/HUD_CloseDisplayPanel`) | `(player, value, id)` | Clears `playerData.displayPanel`, hides `csheet_display_panel` on that seat's base-back object via `core.csheet_display_panel`, then `Sync.player`. Object scripts are empty, so the callback must use the `Global/` prefix. Red/black fills are solid `#FF0000` / `#050505` (no `bg_red` / `bg_black` images). |
 | `HUD_resetGame` | `utility_reset` | `(player, button, id)` | Calls `S.resetGameState()`, `Scenes.resetScene()` (scene label back to `default`), updates UI, broadcasts "Game has been reset." to all players. |
 | `HUD_saveState` | `utility_save` | `(player, button, id)` | Reads state via `S.getGameState()`, JSON-encodes it for verification. Broadcasts confirmation to the clicking player. Note: TTS also auto-saves via `onSave()`. |
 

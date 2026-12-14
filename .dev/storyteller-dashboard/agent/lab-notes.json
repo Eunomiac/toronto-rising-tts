@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 731,
-      "y": 731,
-      "text": "Remove the red bg and the black bg image from the private message broadcast (the one attached to each character's CSHEET_BACK), and replace them with red (#FF0000) and black (#050505) fills.\n\nAlso, when a player has been assigned to play the role of an NPC, the secret message broadcast should appear when that character is clicked on the seat panel.",
-      "status": "open",
-      "createdAt": "2026-12-14T04:31:13.668Z",
-      "updatedAt": "2026-12-14T04:31:13.668Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 630,

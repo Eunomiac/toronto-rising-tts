@@ -318,8 +318,9 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         const presenceButton = onTogglePresence !== undefined && seat.seatKey !== undefined && (seat.kind === "pc" || seat.kind === "npc") && seat.state !== "disconnected";
         const outOfScene = seat.state === "absent";
         const trackerTarget = !onPresence ? seatTrackerOpen(seat) : null;
+        const playAsNpc = seat.kind === "pc" && Boolean(seat.playedBy) && seat.color !== undefined;
         const controllable = !onPresence && liveSheet !== undefined && seat.color !== undefined && seat.kind === "pc"
-          && trackerTarget?.kind === "pc";
+          && (trackerTarget?.kind === "pc" || playAsNpc);
         const npcTrackers = trackerTarget?.kind === "npc" && onNpcTrackers !== undefined ? onNpcTrackers : undefined;
         const menu = onMenu && (seat.kind === "pc" || seat.kind === "npc") ? onMenu : undefined;
         const seatKey = seat.seatKey ?? (seat.kind === "pc" ? seat.color : undefined);
@@ -332,8 +333,9 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         const opensSheet = !onPresence && liveSheet !== undefined && seat.color !== undefined && seat.kind === "pc"
           && openPcSheet !== null;
         const hints = [
-          controllable && !open ? "Click for this PC's trackers" : undefined,
-          npcTrackers && trackerTarget?.kind === "npc" ? "Click for this NPC's trackers" : undefined,
+          playAsNpc && !open ? "Click for Broadcast to this player and this NPC's trackers" : undefined,
+          controllable && !playAsNpc && !open ? "Click for this PC's trackers" : undefined,
+          npcTrackers && trackerTarget?.kind === "npc" && !playAsNpc ? "Click for this NPC's trackers" : undefined,
           opensSheet ? "Double-click for their character sheet" : undefined,
           togglesPresence || presenceButton ? (outOfScene ? "Out of this scene — click to bring them in" : "In this scene — click to take them out") : undefined,
           menu && !togglesPresence ? "Right-click to roll, or to take them out of the scene / bring them back" : undefined,
@@ -437,11 +439,25 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 onPresence(seat.seatKey, outOfScene);
                 return;
               }
+              if ((event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
+                return;
+              }
+              // PC portraying an NPC: open Broadcast for that player, plus the NPC's trackers.
+              if (playAsNpc && controllable && seat.color) {
+                const next = open ? null : seat.color;
+                setRing(null);
+                setOpenColor(next);
+                liveSheet?.load();
+                if (next && npcTrackers && trackerTarget?.kind === "npc") {
+                  npcTrackers(event, trackerTarget.characterKey, trackerTarget.name);
+                }
+                return;
+              }
               if (npcTrackers && trackerTarget?.kind === "npc") {
                 npcTrackers(event, trackerTarget.characterKey, trackerTarget.name);
                 return;
               }
-              if (!controllable || (event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
+              if (!controllable) {
                 return;
               }
               setRing(null);
@@ -570,18 +586,20 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                     setRing(null);
                   }}
                 />
-                <TrackerPopup
-                  seat={openSeat}
-                  sessionNum={sheet.sessionNum ?? 1}
-                  manualConditions={sheet.manualConditions ?? []}
-                  onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
-                  onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
-                  onApply={apply}
-                  onOpenSheet={openPcSheet ? () => {
-                    setOpenColor(null);
-                    openPcSheet(openSeat.color);
-                  } : undefined}
-                />
+                {!seat.playedBy && (
+                  <TrackerPopup
+                    seat={openSeat}
+                    sessionNum={sheet.sessionNum ?? 1}
+                    manualConditions={sheet.manualConditions ?? []}
+                    onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
+                    onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
+                    onApply={apply}
+                    onOpenSheet={openPcSheet ? () => {
+                      setOpenColor(null);
+                      openPcSheet(openSeat.color);
+                    } : undefined}
+                  />
+                )}
               </div>
             )}
             {open && !openSeat && liveSheet && (

@@ -2,16 +2,18 @@
   Per-seat display panel on CSHEET_BASE_BACK_* (visibility wrapper per color).
 
   Storyteller Dashboard: left-click a seated PC portrait opens the seat stack; the Broadcast
-  composer sits above the tracker pop-up. SAVE / DELETE / BROADCAST / HIDE go through
+  composer sits above the tracker pop-up. A PC portraying an NPC still opens Broadcast for that
+  player (plus the NPC trackers overlay). SAVE / DELETE / BROADCAST / HIDE go through
   GlobalDashboardPcSheetApply (dashboard.pc_sheet_display_panel). Player click dismisses via
   Global/HUD_CloseDisplayPanel. World apply: core.csheet_display_panel show/hide on this object.
+  Red / black panels use solid fills (#FF0000 / #050505), not bg_red / bg_black images.
 -->
 
 <Panel id="csheet_display_panel" class="csheet_display_panel_root">
 
   <VerticalLayout id="db_csheet_display_panel_red" class="csheet_display_panel csheet_display_panel_red">
 
-    <Image id="db_csheet_display_bg_red" class="csheet_display_panel_bg csheet_display_panel_bg_red" />
+    <Panel id="db_csheet_display_bg_red" class="csheet_display_panel_bg csheet_display_panel_bg_red" />
 
     <Text id="csheet_display_panel_title_main_red_1" class="csheet_display_panel_title csheet_display_panel_title_red" />
     <Text id="csheet_display_panel_body_main_red_1" class="csheet_display_panel_body csheet_display_panel_body_red" />
@@ -23,7 +25,7 @@
 
   <VerticalLayout id="db_csheet_display_panel_main" class="csheet_display_panel csheet_display_panel_main">
 
-    <Image id="db_csheet_display_bg_main" class="csheet_display_panel_bg csheet_display_panel_bg_main" />
+    <Panel id="db_csheet_display_bg_main" class="csheet_display_panel_bg csheet_display_panel_bg_main" />
 
     <Text id="csheet_display_panel_title_main_1" class="csheet_display_panel_title" />
     <Text id="csheet_display_panel_body_main_1" class="csheet_display_panel_body" />

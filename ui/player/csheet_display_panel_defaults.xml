@@ -34,7 +34,7 @@
     showAnimationDelay = "1"
   />
 
-  <Image class="csheet_display_panel_bg"
+  <Panel class="csheet_display_panel_bg"
     ignoreLayout = "true"
     raycastTarget = "true"
     onClick = "Global/HUD_CloseDisplayPanel"
@@ -45,11 +45,11 @@
     pivot="0.5 0.5"
   />
 
-  <Image class="csheet_display_panel_bg_main"
-    image = "bg_black" />
+  <Panel class="csheet_display_panel_bg_main"
+    color = "#050505" />
 
-  <Image class="csheet_display_panel_bg_red"
-    image = "bg_red" />
+  <Panel class="csheet_display_panel_bg_red"
+    color = "#FF0000" />
 
   <Text class="csheet_display_panel_title"
     active="false"

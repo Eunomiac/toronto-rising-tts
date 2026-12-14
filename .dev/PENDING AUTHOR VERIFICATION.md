@@ -59,15 +59,15 @@ Linear could not open a new issue for this. The workspace is at its issue cap. A
 
 #### 🟡 CSHEET display panel broadcast from seat stack
 
+Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “CSHEET display panel solid fills + Broadcast when playing as NPC.”
+
+**How to verify:** Save & Play so the object XmlUI changes load. On the Storyteller Dashboard Scenes tab, left-click a seated PC portrait — a Broadcast form should sit above the usual tracker controls. Type a title and/or body, click BROADCAST — that player should see the text on their character-sheet controls display panel in TTS on a solid red then black background (no textured bg images), and their camera should snap to the default seat view. Click HIDE (or have the player click the panel) and it should disappear. SAVE a message, pick it from the dropdown, then DELETE it — the list should update. CANCEL only closes the seat stack and does not write to TTS. Separately: assign a PC to play as an NPC, then left-click that seat — the Broadcast form for that player should open (with the NPC trackers overlay), not only the NPC trackers.
+
+#### 🟡 Hunger Sensitivity mechanic + seat hunger-frenzy cues
+
 Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38).
 
-**How to verify:** Save & Play so the Lua and object XmlUI changes load. On the Storyteller Dashboard Scenes tab, left-click a seated PC portrait — a Broadcast form should sit above the usual tracker controls. Type a title and/or body, click BROADCAST — that player should see the text on their character-sheet controls display panel in TTS, and their camera should snap to the default seat view. Click HIDE (or have the player click the panel) and it should disappear. SAVE a message, pick it from the dropdown, then DELETE it — the list should update. CANCEL only closes the seat stack and does not write to TTS.
-
-#### 🟡 Hunger Sensitivity mechanic + seat hunger-frenzy droplet
-
-Linear could not open a new issue for this. The workspace is at its issue cap. After Fully Complete issues are cleared, this check can get its own number. It follows the Character Sheets epic (TOR-38).
-
-**How to verify:** Save & Play so the new HungerSensitivity mechanic is registered. On the Storyteller Dashboard Scenes seat strip, set a PC's Hunger to 4 — a red droplet with a white **4** should sit above the top-left of that seat portrait; hover it and you should see the three wound/smell/taste cues. Raise Hunger to 5 (or set Hunger to 4 and turn on HungerSensitivity for that PC) — the droplet should show the four-line list that also includes Fail a Rouse Check. At Hunger 3 with HungerSensitivity on, the three-line droplet should appear; without that mechanic at Hunger 3, the droplet should stay hidden.
+**How to verify:** Save & Play so the HungerSensitivity mechanic is registered. On the Storyteller Dashboard Scenes seat strip, set a PC's Hunger to 4 — a red droplet with a white **4** should sit on that seat portrait, the three wound/smell/taste lines should show permanently above Desire (same size as Desire text), and the portrait should have a pulsing red inner glow. Raise Hunger to 5 (or set Hunger to 4 and turn on HungerSensitivity for that PC) — the four-line list that also includes Fail a Rouse Check should appear, and the glow should match Hunger 5. At Hunger 3 with HungerSensitivity on, the three-line list and Hunger-4 intensity glow should appear; without that mechanic at Hunger 3, the cues and high glow should stay off.
 
 #### 🟡 Rewrite character sheets on Seat Players, not after the intro
 
