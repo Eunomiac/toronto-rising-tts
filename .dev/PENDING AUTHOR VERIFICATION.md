@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Onboarding soundtrack packs skip to Other Bundles while emitters are cold
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Soundscape & Audio: “Onboarding soundtrack packs skip to Other Bundles while emitters are cold.” Related to TOR-811 (session-start stored objects) and the soundtrack pack split on the onboarding bar.
+
+**How to verify:** Save & Play, then load a fresh session-start save (9001). Connect a player. The first lit onboarding button should be **1 · Location A**, not **6 · Other Bundles**. Click through **1**–**6** one pack at a time; only the next pack should light up. After **6 · Other Bundles**, the Dashboard should not show the “Soundscape emitters restored incompletely” notice, and the TTS console health line should not list a wall of `tag missing` problems.
+
 #### 🟡 TTS Project end dates ignore incrementNum
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “TTS Project end dates ignore incrementNum.”

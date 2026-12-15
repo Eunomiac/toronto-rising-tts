@@ -208,18 +208,24 @@ function JoinColdPools.warmPackButtonIds()
     return ids
 end
 
+--- Registered GUID for a pack key. Must not use G.getActiveGuid: cold emitters are
+--- intentionally absent, and getActiveGuid returns nil when the object is gone — that
+--- made every soundtrack pack look empty and skipped straight to Other Bundles.
 --- @param guidKey string
 --- @return string|nil lowercase guid
-local function activeGuidForKey(guidKey)
+local function registeredGuidForKey(guidKey)
     local guidRef = G.GUIDS[guidKey]
     if not G.isGuidRef(guidRef) then
         return nil
     end
-    local guid = G.getActiveGuid(guidRef)
-    if type(guid) ~= "string" or guid == "" then
+    if type(guidRef) == "string" then
+        return string.lower(guidRef)
+    end
+    local guids = G.collectGuidStrings(guidRef)
+    if #guids == 0 then
         return nil
     end
-    return string.lower(guid)
+    return string.lower(guids[1])
 end
 
 --- @param pack table
@@ -230,7 +236,7 @@ local function packGuidSet(pack)
     end
     local set = {}
     for i = 1, #pack.guidKeys do
-        local guid = activeGuidForKey(pack.guidKeys[i])
+        local guid = registeredGuidForKey(pack.guidKeys[i])
         if guid ~= nil then
             set[guid] = true
         end
@@ -547,6 +553,44 @@ local function beginWarmFiltered(kindPredicate, label, afterWarm)
     end
 end
 
+--- Save 230's split emitters were authored without Tags; theme alone kept them.
+--- Health (and any tag-based lookup) expects catalog tags on every live channel object.
+local function ensureCatalogTagsOnLiveEmitters()
+    local getObj = getGetObjectFromGUID()
+    --- @type table<string, table<string, true>>
+    local tagsByGuid = {}
+    for _, channelDef in pairs(Catalog.CHANNELS or {}) do
+        if type(channelDef) == "table"
+            and type(channelDef.guidKey) == "string"
+            and type(channelDef.tag) == "string"
+            and channelDef.tag ~= ""
+        then
+            local guid = registeredGuidForKey(channelDef.guidKey)
+            if guid ~= nil then
+                local tags = tagsByGuid[guid]
+                if tags == nil then
+                    tags = {}
+                    tagsByGuid[guid] = tags
+                end
+                tags[channelDef.tag] = true
+            end
+        end
+    end
+    for guid, tags in pairs(tagsByGuid) do
+        local obj = getObj(guid)
+        if obj ~= nil then
+            for tag, _ in pairs(tags) do
+                if obj.hasTag == nil or obj.hasTag(tag) ~= true then
+                    if obj.addTag == nil then
+                        error("[JoinColdPools] Emitter " .. guid .. " cannot addTag(" .. tag .. ")")
+                    end
+                    obj.addTag(tag)
+                end
+            end
+        end
+    end
+end
+
 local function afterWarmEmitters(validateHealth)
     local SS = rawget(_G, "SS")
     if SS == nil then
@@ -558,6 +602,7 @@ local function afterWarmEmitters(validateHealth)
     if type(SS.bootstrapSilenceStrayEmitterLoops) == "function" then
         SS.bootstrapSilenceStrayEmitterLoops()
     end
+    ensureCatalogTagsOnLiveEmitters()
     if validateHealth == true and type(SS.validateEmitterHealth) == "function" then
         local health = SS.validateEmitterHealth()
         print("[JoinColdPools] Emitter health after warm: " .. JSON.encode(health))

@@ -75,6 +75,47 @@ assert(objectRules.areLockedObjectsReadyForInteractableLock())
 assert(pools.beginWarm()() and spawnCount == 2)
 print("PASS staged restore preserves GUIDs and waits for both kinds of bundle")
 
+-- Soundtrack pack steps must match cold backup GUIDs from the registry, not live objects.
+-- getActiveGuid returns nil while emitters are destroyed; that used to skip packs 1–5.
+do
+    local locationA = string.lower(G.GUIDS.SOUNDSCAPE_LOCATION_A_1)
+    local locationB = string.lower(G.GUIDS.SOUNDSCAPE_LOCATION_A_2)
+    local musicB1 = string.lower(G.GUIDS.SOUNDSCAPE_MUSIC_B_1)
+    controls.joinColdPoolsActive = true
+    controls.joinColdPoolsBackup = {
+        version = 1,
+        entries = {
+            { guid = locationA, kind = "soundscape_emitter", data = { GUID = locationA } },
+            { guid = locationB, kind = "soundscape_emitter", data = { GUID = locationB } },
+            { guid = musicB1, kind = "soundscape_emitter", data = { GUID = musicB1 } },
+            { guid = "deadbeef", kind = "asset_bundle", data = { GUID = "deadbeef" } },
+        },
+    }
+    objects[locationA] = nil
+    objects[locationB] = nil
+    objects[musicB1] = nil
+    local nextId, nextStatus = pools.nextWarmPackStep()
+    assert(nextId == "sessionStartJoinPackLocationA", "cold Location A pack must be first, got " .. tostring(nextId))
+    assert(type(nextStatus) == "string" and nextStatus:find("Location A", 1, true), nextStatus)
+
+    local warmed = {}
+    local oldSpawn = spawnObjectData
+    spawnObjectData = function(params)
+        warmed[#warmed + 1] = params.data.GUID
+        return oldSpawn(params)
+    end
+    local waitLocationA = pools.beginWarmPack("sessionStartJoinPackLocationA")
+    assert(#warmed == 2, "Location A pack must spawn both Location A emitters")
+    for _, guid in ipairs(warmed) do
+        objects[guid].loading_custom = false
+        objects[guid].spawning = false
+    end
+    assert(waitLocationA())
+    assert(pools.nextWarmPackStep() == "sessionStartJoinPackMusicB", "after Location A, Music B (still cold) must be next among remaining packs")
+    spawnObjectData = oldSpawn
+    print("PASS cold soundtrack packs resolve from registry GUIDs")
+end
+
 local function prop(guid, y, locked)
     local pos = { x = 0, y = y, z = 0 }
     local tags = {}

@@ -3283,6 +3283,9 @@ function Soundscape.inspectEmitters()
         local obj, resolveError = resolveEmitter(channelKey)
         local expectedGuid = getGuidForChannel(channelDef)
         local taggedObj = findTaggedObject(channelDef.tag)
+        -- Prefer the resolved emitter's own tags. Global tag indexes can lag right after
+        -- spawnObjectData; GUID resolve is authoritative for configured channels.
+        local tagOnResolved = obj ~= nil and objectHasTag(obj, channelDef.tag) == true
         local row = {
             channel = channelKey,
             label = channelDef.label,
@@ -3290,7 +3293,7 @@ function Soundscape.inspectEmitters()
             expectedGuid = expectedGuid,
             guid = nil,
             tag = channelDef.tag,
-            tagFound = taggedObj ~= nil,
+            tagFound = tagOnResolved or taggedObj ~= nil,
             tagMatchesGuid = false,
             found = obj ~= nil,
             error = resolveError,
@@ -3306,7 +3309,9 @@ function Soundscape.inspectEmitters()
 
         if obj ~= nil then
             row.guid = obj.getGUID and obj.getGUID() or nil
-            if taggedObj ~= nil and taggedObj.getGUID ~= nil and row.guid ~= nil then
+            if tagOnResolved then
+                row.tagMatchesGuid = true
+            elseif taggedObj ~= nil and taggedObj.getGUID ~= nil and row.guid ~= nil then
                 local taggedGuid = taggedObj.getGUID()
                 row.tagMatchesGuid = taggedGuid == row.guid
             end
