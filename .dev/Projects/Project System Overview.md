@@ -95,6 +95,7 @@ Projects live in one map keyed by id (e.g. `gameState.projects[id]`). Sheets and
   -- Suggested accept pattern (UI only): /^([A-Za-z]{3}).*?(\d{1,2}),?\s(\d{4})$/
   -- Default when opening a new project: current present-day (or shown) clock datetime.
   increment = "daily",                -- daily|weekly|biweekly|monthly|quarterly|yearly|byDecade|byCentury
+  incrementNum = 1,                   -- Companion count: each Project Die step advances this many units (default 1)
   projectDieMod = 0,                  -- ST-edited; usually ≤ 0; "increments added to the standard 10"
   launchRollSkill = "Politics",       -- modal left field
   launchRollAdvantage = "Influence: Finance", -- modal right field
@@ -118,7 +119,7 @@ Projects live in one map keyed by id (e.g. `gameState.projects[id]`). Sheets and
 | `requiredStake` | If `CRITICAL_WIN` → `0`. If `WIN` → `max(scope + 1 - launchRollMargin, numContributors)`. Else `nil`. |
 | `stakedAdvantages` | Projection of stake rows that have `source` + advantage identity + `qty >= 1`. |
 | `displayFor` | Unique list: always `owner`, plus every row `source` (including display-only rows). |
-| `projectDie` / `endDate` | Pure functions of `startDate`, `increment`, `projectDieMod`, and present-day clock — **only while `phase == "inProgress"`**. In other phases, UI may show `—` or hide die/end (die does not tick). |
+| `projectDie` / `endDate` | Pure functions of `startDate`, `increment`, `incrementNum`, `projectDieMod`, and present-day clock — **only while `phase == "inProgress"`**. In other phases, UI may show `—` or hide die/end (die does not tick). |
 | Effective advantage disabled | See Stakes and sheets. |
 
 Dropdown labels in XML are display-only; Lua maps `selectedIndex` → canonical keys/enums.
@@ -188,9 +189,10 @@ Narrative clock tables: `{ year, month, day, hour, minute }` — same family as 
 
 ```text
 duration   = max(0, 10 + projectDieMod)          -- mod usually ≤ 0
-elapsed    = floor( number of increment steps from startDate → presentDay )
+step       = incrementNum × increment unit      -- e.g. 2 × days, default incrementNum = 1
+elapsed    = floor( number of steps from startDate → presentDay )
 projectDie = clamp(duration - elapsed, 0, duration)
-endDate    = startDate advanced by `duration` increments
+endDate    = startDate advanced by `duration` steps
 ```
 
 - Present day before `startDate` → die displays as `duration` (typically 10 if mod is 0).
@@ -264,7 +266,7 @@ For a given sheet source S, show projects where `displayFor` contains S.
 
 | Surface | Wired? |
 | --- | --- |
-| PC character sheet page 5 | Yes — `Projects.buildPage5DocumentXml`; repaint gated by `Projects.fingerprintPage5` (order, owner, phase, goal, scope, result, margin, start/end dates, increment, die, stake rows) |
+| PC character sheet page 5 | Yes — `Projects.buildPage5DocumentXml`; repaint gated by `Projects.fingerprintPage5` (order, owner, phase, goal, scope, result, margin, start/end dates, increment, incrementNum, die, stake rows) |
 | Storyteller Dashboard sheet page 5 | Yes — `dashboard/projects.ttslua` snapshot (see ST surface) |
 | ST Projects panel list for Coterie target | Yes — `listForDisplaySource("coterie")` |
 | Prince’s Court HUD (page 3 left / coterie sheet art) | Yes — fixed 8-slot pool (0-based indices) from `ui/.templates/princes_court/partials/project_block.xml` in a CSHEET-style `VerticalLayout.vertical_project_container` (no scroll view); project classes from Global `ui/defaults_classes.xml`; `Projects.reconcileCourtProjectsAll` applies `listForDisplaySource("coterie")` through `U.setAttribute` |

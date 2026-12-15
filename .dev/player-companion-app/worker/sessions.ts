@@ -697,6 +697,8 @@ export type TtsSheetSyncFields = {
   goal: string;
   scope: number | "";
   increment: string;
+  /** Blocks of `increment` per Project Die step (Companion incrementNum). */
+  incrementNum: number;
   startDate: ProjectDate | "";
   launchRollSkill: string;
   launchRollAdvantage: string;
@@ -873,6 +875,7 @@ export function buildTtsCollectPayload(
     goal,
     scope: typeof draft.scope === "number" && Number.isFinite(draft.scope) ? draft.scope : "",
     increment,
+    incrementNum: Math.max(1, Math.floor(Number.isFinite(draft.incrementNum) ? draft.incrementNum : 1)),
     startDate: draft.startDate ?? "",
     launchRollSkill: draft.launchSkill || "",
     launchRollAdvantage: draft.launchAdvantage || "",

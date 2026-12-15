@@ -18,6 +18,7 @@ const sample = (): Extract<CompanionCollectPayload, { action: "upsert" }> => ({
     goal: "Spy Ring",
     scope: 2,
     increment: "weekly",
+    incrementNum: 2,
     startDate: { year: 2026, month: 3, day: 1 },
     launchRollSkill: "Investigation",
     launchRollAdvantage: "Contacts",

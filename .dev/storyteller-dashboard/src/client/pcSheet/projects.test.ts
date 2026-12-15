@@ -60,6 +60,7 @@ describe("parseProjectsSnapshot", () => {
     expect(projectsForSource(snapshot, "coterie")).toEqual([]);
     const p1 = snapshot.projects.find((p) => p.id === "p1");
     expect(p1?.derived.die).toBe(6);
+    expect(p1?.incrementNum).toBe(1);
     expect(p1?.stakeRows[1]).toEqual({ source: "coterie", name: "", focus: "", qty: 0 });
     const p2 = snapshot.projects.find((p) => p.id === "p2");
     expect(p2?.scope).toBeNull();

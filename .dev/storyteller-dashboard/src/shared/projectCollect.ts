@@ -17,6 +17,8 @@ export type CompanionCollectFields = {
   readonly goal: string;
   readonly scope: number | "";
   readonly increment: string;
+  /** Blocks of `increment` per Project Die step. Omitted on older queue rows → TTS treats as 1. */
+  readonly incrementNum?: number;
   readonly startDate: ProjectCollectDate | "";
   readonly launchRollSkill: string;
   readonly launchRollAdvantage: string;

@@ -83,6 +83,7 @@ local function projectRow(p)
     scope = tonumber(p.scope),
     startDate = clockDate(p.startDate),
     increment = p.increment,
+    incrementNum = Projects.normalizeIncrementNum(p),
     projectDieMod = math.floor(tonumber(p.projectDieMod) or 0),
     launchRollSkill = p.launchRollSkill or "",
     launchRollAdvantage = p.launchRollAdvantage or "",
@@ -214,6 +215,13 @@ local function applyFields(project, fields)
       project.increment = fields.increment
     else
       return "Unknown increment " .. tostring(fields.increment)
+    end
+  end
+  if fields.incrementNum ~= nil then
+    if fields.incrementNum == "" then
+      project.incrementNum = 1
+    else
+      project.incrementNum = Projects.normalizeIncrementNum(fields.incrementNum)
     end
   end
   if fields.startDate ~= nil then

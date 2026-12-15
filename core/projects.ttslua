@@ -417,6 +417,7 @@ function M.createProject(ownerCharKey)
     scope = nil,
     startDate = startDate,
     increment = nil,
+    incrementNum = 1,
     projectDieMod = 0,
     launchRollSkill = "",
     launchRollAdvantage = "",
@@ -698,43 +699,90 @@ local function addMonths(clock, months)
   return { year = y, month = m, day = d, hour = h, minute = mi }
 end
 
---- Advance by one increment step.
+--- Companion / legacy rows may omit the count; treat missing as 1.
+--- @param projectOrNum table|number|nil
+--- @return integer >= 1
+function M.normalizeIncrementNum(projectOrNum)
+  local raw = projectOrNum
+  if type(projectOrNum) == "table" then
+    raw = projectOrNum.incrementNum
+  end
+  local n = math.floor(tonumber(raw) or 1)
+  if n < 1 then
+    return 1
+  end
+  return n
+end
+
+--- Sheet / Court label, e.g. "Daily" or "every 2 days".
+--- @param increment string|nil
+--- @param incrementNum number|nil
+--- @return string
+function M.formatIncrementLabel(increment, incrementNum)
+  if type(increment) ~= "string" or increment == "" then
+    return ""
+  end
+  local base = M.INCREMENT_LABELS[increment]
+  if type(base) ~= "string" or base == "" then
+    return ""
+  end
+  local n = M.normalizeIncrementNum(incrementNum)
+  if n == 1 then
+    return base
+  end
+  local unit = ({
+    daily = "days",
+    weekly = "weeks",
+    biweekly = "fortnights",
+    monthly = "months",
+    quarterly = "seasons",
+    yearly = "years",
+    byDecade = "decades",
+    byCentury = "centuries",
+  })[increment] or "steps"
+  return "every " .. tostring(n) .. " " .. unit
+end
+
+--- Advance by one Project Die step (incrementNum × unit).
 --- @param clock table
 --- @param increment string
+--- @param incrementNum number|nil
 --- @return table
-function M.advanceOneIncrement(clock, increment)
+function M.advanceOneIncrement(clock, increment, incrementNum)
+  local n = M.normalizeIncrementNum(incrementNum)
   if increment == "daily" then
-    return addDays(clock, 1)
+    return addDays(clock, n)
   end
   if increment == "weekly" then
-    return addDays(clock, 7)
+    return addDays(clock, 7 * n)
   end
   if increment == "biweekly" then
-    return addDays(clock, 14)
+    return addDays(clock, 14 * n)
   end
   if increment == "monthly" then
-    return addMonths(clock, 1)
+    return addMonths(clock, n)
   end
   if increment == "quarterly" then
-    return addMonths(clock, 3)
+    return addMonths(clock, 3 * n)
   end
   if increment == "yearly" then
-    return addMonths(clock, 12)
+    return addMonths(clock, 12 * n)
   end
   if increment == "byDecade" then
-    return addMonths(clock, 120)
+    return addMonths(clock, 120 * n)
   end
   if increment == "byCentury" then
-    return addMonths(clock, 1200)
+    return addMonths(clock, 1200 * n)
   end
-  return addDays(clock, 1)
+  return addDays(clock, n)
 end
 
 --- @param startDate table
 --- @param increment string
 --- @param steps integer
+--- @param incrementNum number|nil
 --- @return table
-function M.advanceIncrements(startDate, increment, steps)
+function M.advanceIncrements(startDate, increment, steps, incrementNum)
   local cur = {
     year = startDate.year,
     month = startDate.month,
@@ -744,7 +792,7 @@ function M.advanceIncrements(startDate, increment, steps)
   }
   local n = math.max(0, math.floor(tonumber(steps) or 0))
   for _ = 1, n do
-    cur = M.advanceOneIncrement(cur, increment)
+    cur = M.advanceOneIncrement(cur, increment, incrementNum)
   end
   return cur
 end
@@ -753,8 +801,9 @@ end
 --- @param startDate table
 --- @param present table
 --- @param increment string
+--- @param incrementNum number|nil
 --- @return integer
-function M.countElapsedIncrements(startDate, present, increment)
+function M.countElapsedIncrements(startDate, present, increment, incrementNum)
   if U.compareNarrativeClock(present, startDate) <= 0 then
     return 0
   end
@@ -768,7 +817,7 @@ function M.countElapsedIncrements(startDate, present, increment)
   }
   -- Cap iterations to avoid runaway on bad data
   for _ = 1, 5000 do
-    local nextClock = M.advanceOneIncrement(cursor, increment)
+    local nextClock = M.advanceOneIncrement(cursor, increment, incrementNum)
     if U.compareNarrativeClock(nextClock, present) > 0 then
       break
     end
@@ -790,8 +839,9 @@ function M.deriveDieAndEnd(project)
   if type(project.increment) ~= "string" or project.increment == "" then
     return nil, nil
   end
+  local incrementNum = M.normalizeIncrementNum(project)
   local duration = math.max(0, 10 + math.floor(tonumber(project.projectDieMod) or 0))
-  local endDate = M.advanceIncrements(project.startDate, project.increment, duration)
+  local endDate = M.advanceIncrements(project.startDate, project.increment, duration, incrementNum)
   local present = PresentDayClock.getPresentDay()
   if present == nil then
     local live = S.getStateVal("sessionScene", "clock")
@@ -802,7 +852,7 @@ function M.deriveDieAndEnd(project)
   if present == nil then
     return duration, endDate
   end
-  local elapsed = M.countElapsedIncrements(project.startDate, present, project.increment)
+  local elapsed = M.countElapsedIncrements(project.startDate, present, project.increment, incrementNum)
   local die = duration - elapsed
   if die < 0 then
     die = 0
@@ -1218,7 +1268,7 @@ function M.buildPage5DocumentXml(seatColorRaw)
       setText("project_" .. tostring(index0) .. "_goal", tostring(project.goal or ""))
       setText("project_" .. tostring(index0) .. "_date_start", M.formatStartDate(project.startDate))
       setText("project_" .. tostring(index0) .. "_date_end", endDate and M.formatStartDate(endDate) or "")
-      local incLabel = (type(project.increment) == "string" and M.INCREMENT_LABELS[project.increment]) or ""
+      local incLabel = M.formatIncrementLabel(project.increment, project.incrementNum)
       setText("project_" .. tostring(index0) .. "_date_increment", incLabel ~= "" and ("(Increments " .. incLabel .. ")") or "")
       local resultImg, marginText, marginActive, stakesActive = "", "", "false", "true"
       if project.launchRollResult == C.ResultClass.CRITICAL_WIN then
@@ -1307,6 +1357,7 @@ function M.fingerprintPage5(seatColorRaw)
     parts[#parts + 1] = M.formatStartDate(p.startDate)
     parts[#parts + 1] = endDate and M.formatStartDate(endDate) or ""
     parts[#parts + 1] = tostring(p.increment)
+    parts[#parts + 1] = tostring(M.normalizeIncrementNum(p))
     parts[#parts + 1] = tostring(die)
     local rows = p.stakeRows
     if type(rows) == "table" then
@@ -1373,7 +1424,7 @@ function M.reconcileCourtProjectsForHudSeat(hudSeatColor)
       local die, endDate = M.deriveDieAndEnd(project)
       local startStr = M.formatStartDate(project.startDate) or ""
       local endStr = endDate and (M.formatStartDate(endDate) or "") or ""
-      local incLabel = (type(project.increment) == "string" and M.INCREMENT_LABELS[project.increment]) or ""
+      local incLabel = M.formatIncrementLabel(project.increment, project.incrementNum)
 
       -- In-progress: always show project_die_0..10 (never blank). Before start / high die → 10; after end → 0.
       local dieImg = ""

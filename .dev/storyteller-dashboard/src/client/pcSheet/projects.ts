@@ -64,6 +64,7 @@ export type Project = {
   readonly scope: number | null;
   readonly startDate: ProjectDate | null;
   readonly increment: string;
+  readonly incrementNum: number;
   readonly projectDieMod: number;
   readonly launchRollSkill: string;
   readonly launchRollAdvantage: string;
@@ -146,6 +147,7 @@ const parseProject = (value: unknown): Project | null => {
     scope: asOptNumber(value.scope),
     startDate: parseDate(value.startDate),
     increment: asString(value.increment),
+    incrementNum: Math.max(1, Math.floor(asNumber(value.incrementNum, 1))),
     projectDieMod: Math.floor(asNumber(value.projectDieMod)),
     launchRollSkill: asString(value.launchRollSkill),
     launchRollAdvantage: asString(value.launchRollAdvantage),

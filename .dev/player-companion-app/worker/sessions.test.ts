@@ -932,6 +932,7 @@ describe("Dashboard sheet-sync payload", () => {
         goal: "Spy Ring",
         scope: 2,
         increment: "weekly",
+        incrementNum: 2,
         launchRollSkill: "Investigation",
         launchRollResult: "win",
         launchRollMargin: 2,
