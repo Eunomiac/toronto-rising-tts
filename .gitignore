@@ -114,6 +114,9 @@ build/
 # Compulsion card text (the author's card writing; remote is public) and the Photoshop text-layer dumps
 .dev/storyteller-dashboard/data/compulsions.jsonc
 .tools/photoshop/*.text-layers.*
+# Private ST Markdown snapshot of Companion player Projects (FULL / player-projects:export)
+.tools/Player-Projects.md
+.tools/Player-Projects.md.*.tmp
 .dev/storyteller-dashboard/data/*.tmp
 # Audio
 background-music/**/*.*

@@ -44,12 +44,18 @@ function runFullPipeline(env, actions = { run, runNpm }) {
   actions.run(".tools/tts-save/bundle-into-save.js", env);
   actions.run(".tools/cloud-asset-sync.js", env, ["--report-missing-objects"]);
   actions.run(".tools/tts-save/build-session-start.js", env, ["--full"]);
-  // Publication is deliberately the final external side effect. The escape
-  // hatches are for CI/offline diagnosis, not the author's normal FULL workflow.
+  // Publication is deliberately the last Companion deploy. The escape hatches
+  // are for CI/offline diagnosis, not the author's normal FULL workflow.
   if (env.TR_SKIP_PLAYER_MAP_PUBLISH === "1") {
     console.log("[player-map] Publication skipped by TR_SKIP_PLAYER_MAP_PUBLISH=1.");
   } else {
     actions.runNpm("player-map:publish", env);
+  }
+  // Private ST Markdown for the local ChatGPT project — soft-fails after publish.
+  if (env.TR_SKIP_PLAYER_PROJECTS_EXPORT === "1") {
+    console.log("[player-projects] Export skipped by TR_SKIP_PLAYER_PROJECTS_EXPORT=1.");
+  } else {
+    actions.run(".tools/export-player-projects.cjs", env, ["--after-publish"]);
   }
 }
 async function main() {

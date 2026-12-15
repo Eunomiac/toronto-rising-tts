@@ -341,14 +341,16 @@ Publication is part of the existing TTS FULL pipeline:
 5. Run the Player Map type checks, tests, production Vite build, and focused browser smoke.
 6. Complete the remaining TTS asset joins, save bundling, and session-start build.
 7. Only after all earlier stages succeed, publish the already-validated Player Map build to Cloudflare Workers.
+8. Refresh the private Storyteller Markdown snapshot of player Projects (`.tools/export-player-projects.cjs` → `Player-Projects.md` for the local ChatGPT project). Soft-fails so a Companion fetch blip does not undo a successful publish.
 
-A failed FULL build must not publish a partial or newer map-data snapshot. Deployment is the terminal external side effect and should be atomic. If the generated public data and application build are unchanged, the deployment step may report that there is nothing new to publish.
+A failed FULL build must not publish a partial or newer map-data snapshot. Cloudflare deployment remains the terminal *remote* side effect and should be atomic. The player-Projects Markdown write is a local follow-on. If the generated public data and application build are unchanged, the deployment step may report that there is nothing new to publish.
 
 This order is implemented in `.dev/scripts/run_export_build.js` and protected
 by a focused ordering test. `npm run player-map:deploy` is the intentional
 map-only release and troubleshooting command. `npm run player-map:publish` is
 the unchecked terminal action used only after FULL has already passed the map
-checks. `TR_SKIP_PLAYER_MAP_PUBLISH=1` is an explicit offline/CI escape hatch;
-it leaves generation and all checks in place and skips only publication. The
-author's regular successful FULL run remains the normal release route. Do not
-fetch raw Sheet rows in each player's browser merely to make updates immediate.
+checks. `npm run player-projects:export` refreshes the Markdown alone.
+`TR_SKIP_PLAYER_MAP_PUBLISH=1` / `TR_SKIP_PLAYER_PROJECTS_EXPORT=1` are
+explicit offline/CI escape hatches. The author's regular successful FULL run
+remains the normal release route. Do not fetch raw Sheet rows in each player's
+browser merely to make updates immediate.
