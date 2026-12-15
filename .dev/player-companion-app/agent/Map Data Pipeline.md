@@ -341,7 +341,7 @@ Publication is part of the existing TTS FULL pipeline:
 5. Run the Player Map type checks, tests, production Vite build, and focused browser smoke.
 6. Complete the remaining TTS asset joins, save bundling, and session-start build.
 7. Only after all earlier stages succeed, publish the already-validated Player Map build to Cloudflare Workers.
-8. Refresh the private Storyteller Markdown snapshot of player Projects (`.tools/export-player-projects.cjs` → `Player-Projects.md` for the local ChatGPT project). Soft-fails so a Companion fetch blip does not undo a successful publish.
+8. Refresh the private Storyteller Markdown snapshot of player Projects (`.tools/export-player-projects.cjs` → dated `Player-Projects-<in-game-date>.md` in the ChatGPT local project's Player Project Status folder). Same-day unchanged data is skipped; changed data uses `-b`, `-c`, …. Soft-fails so a Companion fetch blip does not undo a successful publish.
 
 A failed FULL build must not publish a partial or newer map-data snapshot. Cloudflare deployment remains the terminal *remote* side effect and should be atomic. The player-Projects Markdown write is a local follow-on. If the generated public data and application build are unchanged, the deployment step may report that there is nothing new to publish.
 

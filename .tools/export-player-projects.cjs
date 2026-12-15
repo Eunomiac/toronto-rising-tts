@@ -7,10 +7,12 @@
  * Output directory (first match wins):
  *   1. TR_PROJECTS_DIR
  *   2. git config --local torontoRising.projectsDir (toronto-rising-tts repo)
- *   3. this .tools folder
+ *   3. ChatGPT local project "Player Project Status" folder
  *
- * Writes <dir>/Player-Projects.md. Soft-fails with --after-publish so a FULL
- * build that already published is not failed by a transient Companion fetch.
+ * Writes Player-Projects-<in-game-date>.md (never overwrites). Same-day repeats
+ * with unchanged project data are skipped; changed data uses -b, -c, … Soft-fails
+ * with --after-publish so a FULL build that already published is not failed by a
+ * transient Companion fetch.
  */
 
 const fs = require("node:fs");
@@ -21,8 +23,18 @@ const vm = require("node:vm");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const DEFAULT_COMPANION_APP = path.join(REPO_ROOT, ".dev", "player-companion-app");
+const DEFAULT_PROJECTS_DIR = path.join(
+  process.env.USERPROFILE || process.env.HOME || "",
+  ".codex",
+  ".chatgpt-projects",
+  "g-p-694b45ce5bd48191b72374ca7d2cdda7",
+  "chronicle_index",
+  "projects",
+  "Player Project Status",
+);
 const SITE = "https://toronto-rising.player-companion-app.workers.dev";
 const PROJECTS_DIR_GIT_KEY = "torontoRising.projectsDir";
+const LETTER_SUFFIXES = "bcdefghijklmnopqrstuvwxyz";
 
 const names = {
   aishe: "Aishe Tache",
@@ -227,11 +239,77 @@ function resolveProjectsDir() {
   const fromGit = (git.stdout || "").trim();
   if (fromGit) return path.resolve(fromGit);
 
-  return __dirname;
+  return DEFAULT_PROJECTS_DIR;
 }
 
 function resolveCompanionApp() {
   return path.resolve(process.env.TR_COMPANION_APP || DEFAULT_COMPANION_APP);
+}
+
+/** Strip the live fetch stamp so two exports of the same Projects compare equal. */
+function normalizeForCompare(md) {
+  return String(md)
+    .replace(/\r\n/g, "\n")
+    .replace(/(\*\*Player Companion\*\* \| Read )\S+( \|)/, "$1<read>$2");
+}
+
+function dayStem(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw Error("Invalid snapshot day " + day);
+  return "Player-Projects-" + day;
+}
+
+function snapshotLetter(name, stem) {
+  if (name === stem + ".md") return "";
+  const match = name.match(new RegExp("^" + stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "-([b-z])\\.md$"));
+  return match ? match[1] : null;
+}
+
+/** Existing snapshots for one in-game date, oldest (base) → newest (-z). */
+function listDaySnapshots(dir, day) {
+  if (!fs.existsSync(dir)) return [];
+  const stem = dayStem(day);
+  return fs
+    .readdirSync(dir)
+    .map((name) => ({ name, letter: snapshotLetter(name, stem) }))
+    .filter((entry) => entry.letter !== null)
+    .sort((a, b) => a.letter.localeCompare(b.letter))
+    .map((entry) => path.join(dir, entry.name));
+}
+
+function nextOutputPath(dir, day) {
+  const stem = dayStem(day);
+  const base = path.join(dir, stem + ".md");
+  if (!fs.existsSync(base)) return base;
+  for (const letter of LETTER_SUFFIXES) {
+    const candidate = path.join(dir, stem + "-" + letter + ".md");
+    if (!fs.existsSync(candidate)) return candidate;
+  }
+  throw Error("Too many Player Projects snapshots for " + day);
+}
+
+/**
+ * Decide whether to write, and where. Same in-game date with unchanged project
+ * data (ignoring the fetch stamp) is skipped; a new date always gets a new file.
+ */
+function planWrite(dir, day, md) {
+  const existing = listDaySnapshots(dir, day);
+  if (existing.length) {
+    const latest = fs.readFileSync(existing[existing.length - 1], "utf8");
+    if (normalizeForCompare(latest) === normalizeForCompare(md)) {
+      return { action: "skip", path: existing[existing.length - 1] };
+    }
+  }
+  return { action: "write", path: nextOutputPath(dir, day) };
+}
+
+function writeAtomic(out, md) {
+  const tmp = out + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, md, { flag: "wx" });
+  try {
+    fs.renameSync(tmp, out);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 async function refresh(app, dir, get = fetch) {
@@ -248,12 +326,13 @@ async function refresh(app, dir, get = fetch) {
     read("/api/sessions?as=storyteller"),
     read("/api/session/tts-tr/chronicle"),
   ]);
+  const day = iso(clock.presentDay);
   const rows = liveRows(body, clock, timing(app));
   if (!rows.length) throw Error("Empty player registry. Check before replacing the last snapshot.");
 
   const md = render(
     rows,
-    iso(clock.presentDay),
+    day,
     "**Player Companion** | Read " +
       new Date().toISOString() +
       " | Chronicle clock updated " +
@@ -262,15 +341,14 @@ async function refresh(app, dir, get = fetch) {
   );
 
   fs.mkdirSync(dir, { recursive: true });
-  const out = path.join(dir, "Player-Projects.md");
-  const tmp = out + "." + process.pid + ".tmp";
-  fs.writeFileSync(tmp, md, { flag: "wx" });
-  try {
-    fs.renameSync(tmp, out);
-  } finally {
-    fs.rmSync(tmp, { force: true });
+  const plan = planWrite(dir, day, md);
+  if (plan.action === "skip") {
+    console.log("Player Projects unchanged for " + day + "; kept " + plan.path);
+    return plan.path;
   }
-  console.log("Updated " + out);
+  writeAtomic(plan.path, md);
+  console.log("Wrote " + plan.path);
+  return plan.path;
 }
 
 module.exports = {
@@ -282,7 +360,13 @@ module.exports = {
   iso,
   resolveProjectsDir,
   resolveCompanionApp,
+  normalizeForCompare,
+  listDaySnapshots,
+  nextOutputPath,
+  planWrite,
+  dayStem,
   REPO_ROOT,
+  DEFAULT_PROJECTS_DIR,
   SITE,
 };
 

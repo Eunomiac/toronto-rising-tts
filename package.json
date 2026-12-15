@@ -109,6 +109,7 @@
     "player-map:publish": "npm --prefix .dev/player-companion-app run publish",
     "player-map:deploy": "npm --prefix .dev/player-companion-app run deploy",
     "player-projects:export": "node .tools/export-player-projects.cjs",
+    "player-projects:test": "node --test .tools/export-player-projects.test.cjs",
     "player-companion:dev": "npm --prefix .dev/player-companion-app run dev",
     "player-companion:check": "npm --prefix .dev/player-companion-app run check",
     "player-companion:build-publish": "npm --prefix .dev/player-companion-app run build:publish",
