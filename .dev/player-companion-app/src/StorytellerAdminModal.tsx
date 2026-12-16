@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   characterLabel,
   CHARACTERS,
@@ -41,6 +41,8 @@ import {
   skillOptionStyle,
 } from "./projectAdvantageSelect";
 import {
+  buildNpcPartialPlayerUi,
+  draftFromNpcPartialPresentation,
   emptyNpcPartialPresentation,
   presentationHasAuthoredContent,
   seedNpcPartialFromDraft,
@@ -95,6 +97,7 @@ export function StorytellerAdminModal({
   onClose,
   onRefresh,
   onCreated,
+  renderPlayerPreview,
 }: {
   session: LibrarySession | null;
   mode: AdminModalMode;
@@ -110,6 +113,8 @@ export function StorytellerAdminModal({
   onClose: () => void;
   onRefresh: () => Promise<LibrarySession | null>;
   onCreated?: (row: LibrarySession) => void;
+  /** Renders the Partial face the way a player sees it; the node must dismiss via `onClose`. */
+  renderPlayerPreview?: (row: LibrarySession, viewer: CharacterKey, onClose: () => void) => ReactNode;
 }) {
   const npc = mode !== "pc";
   const pcOwner = session && isCharacterKey(session.charKey) ? session.charKey : null;
@@ -147,6 +152,7 @@ export function StorytellerAdminModal({
     ...(session?.visibilityByPc ?? {}),
   }));
   const [editingPartial, setEditingPartial] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [partial, setPartial] = useState<NpcPartialPresentation>(() =>
     session?.partialPresentation ?? emptyNpcPartialPresentation(),
   );
@@ -190,8 +196,31 @@ export function StorytellerAdminModal({
     setVisibility({ ...defaultVisibility(), ...(session.visibilityByPc ?? {}) });
     setPartial(session.partialPresentation ?? emptyNpcPartialPresentation());
     setEditingPartial(false);
+    setPreviewOpen(false);
   }, [session?.id]);
 
+  // The player view is built with the same helpers the Worker uses to redact a PARTIAL session.
+  const partialPreview = useMemo(() => {
+    if (!previewOpen || !session || !editingPartial) return null;
+    const viewer = CHARACTERS.find(({ key }) => visibility[key] === "PARTIAL")?.key ?? CHARACTERS[0].key;
+    const ui = buildNpcPartialPlayerUi(partial, draft, viewer);
+    if (!ui) return null;
+    const row: LibrarySession = {
+      ...session,
+      draft: draftFromNpcPartialPresentation(draft, partial, viewer),
+      npcOwnerLabel: ui.hideOwner ? undefined : (ui.ownerLabel || session.npcOwnerLabel),
+      subject: {
+        ...session.subject,
+        result: ui.resultText || undefined,
+        playerLabel: ui.title || session.subject.playerLabel,
+      },
+      partialPlayerUi: ui,
+      partialPresentation: undefined,
+    };
+    return { row, viewer };
+  }, [previewOpen, session, editingPartial, partial, draft, visibility]);
+
+  const RewardsField = editingPartial ? "div" : "label";
   const end = useMemo(() => endDateFrom(draft), [draft]);
   const marginNum = Number(margin);
   const required = Number.isFinite(marginNum) ? requiredStake(draft, marginNum) : 0;
@@ -1071,19 +1100,39 @@ export function StorytellerAdminModal({
 
           <div className="project-admin__split">
             <div className="project-admin__split-left">
-              <label className="project-modal__field">
-                <span>Rewards</span>
+              {/* A <label> would fold the textarea text into the toggle button's accessible name. */}
+              <RewardsField className="project-modal__field">
+                {editingPartial ? (
+                  <button
+                    type="button"
+                    className={`project-admin__rewards-header-toggle${
+                      partial.showRewardsHeader ? " project-admin__rewards-header-toggle--active" : ""
+                    }`}
+                    aria-pressed={partial.showRewardsHeader}
+                    title="Show the Rewards heading above the rewards text in the player's view"
+                    disabled={busy}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      updatePartial("showRewardsHeader", !partial.showRewardsHeader);
+                    }}
+                  >
+                    Rewards
+                  </button>
+                ) : (
+                  <span>Rewards</span>
+                )}
                 <textarea
                   rows={6}
                   value={editingPartial ? partial.rewards : draft.rewards}
                   disabled={busy}
                   placeholder={editingPartial ? "blank = hide Rewards" : undefined}
+                  aria-label={editingPartial ? "Partial rewards" : undefined}
                   onChange={(event) => {
                     if (editingPartial) updatePartial("rewards", event.target.value);
                     else update("rewards", event.target.value);
                   }}
                 />
-              </label>
+              </RewardsField>
 
               {!npc && queue.length > 0 ? (
                 <div className="project-admin__queue" aria-label="Deck of Complications effects queue">
@@ -1524,8 +1573,23 @@ export function StorytellerAdminModal({
             onComplete={() => void onStepBack()}
           />
           <HoldButton label="Delete" tone="danger" disabled={busy || createMode} onComplete={() => void onDelete()} />
+          {editingPartial && renderPlayerPreview ? (
+            <button
+              type="button"
+              className="project-modal__btn project-modal__btn--gold"
+              disabled={busy}
+              onClick={() => setPreviewOpen(true)}
+            >
+              Preview
+            </button>
+          ) : null}
         </footer>
       </div>
+      {partialPreview && renderPlayerPreview ? (
+        <div className="project-npc-preview" onClick={() => setPreviewOpen(false)}>
+          {renderPlayerPreview(partialPreview.row, partialPreview.viewer, () => setPreviewOpen(false))}
+        </div>
+      ) : null}
     </div>
   );
 }

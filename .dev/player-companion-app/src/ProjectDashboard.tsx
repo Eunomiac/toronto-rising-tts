@@ -1548,6 +1548,7 @@ export function ProjectDashboard({
                   endDate={props.cardType === "ongoing" ? formatEndDate(row) : null}
                   retryBonus={props.retryBonus}
                   ownerColor={ownerTint(row)}
+                  npc
                   onClick={() => openProject(row)}
                 />
               );
@@ -1675,6 +1676,15 @@ export function ProjectDashboard({
             setActive(null);
           }}
           onCreated={(created) => setActive(created)}
+          renderPlayerPreview={(previewRow, viewer, onClosePreview) => (
+            <ProjectReviewModal
+              row={previewRow}
+              user={viewer}
+              storyteller={false}
+              showRush={false}
+              onClose={onClosePreview}
+            />
+          )}
           onRefresh={async () => {
             const list = await reload();
             onMutated();
@@ -1890,7 +1900,9 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
   return (
     <div className="project-modal-backdrop" role="presentation">
       <div
-        className={`project-modal project-modal--roomy project-modal--review project-modal--review-${storyteller ? "storyteller" : "player"}`}
+        className={`project-modal project-modal--roomy project-modal--review project-modal--review-${storyteller ? "storyteller" : "player"}${
+          !storyteller && isNpcLibrarySession(row) ? " project-modal--npc" : ""
+        }`}
         data-note-surface="project-modal-review"
         role="dialog"
         aria-modal="true"
@@ -2613,6 +2625,7 @@ function ProjectCard({
   ownerColor,
   attention = false,
   retryBonus,
+  npc = false,
 }: {
   cardType:
     | "draft"
@@ -2634,6 +2647,8 @@ function ProjectCard({
   ownerColor?: string;
   attention?: boolean;
   retryBonus?: number;
+  /** NPC Project on a player's board: compact black title plate. */
+  npc?: boolean;
 }) {
   const typeClass =
     cardType === "complications-waiting"
@@ -2655,7 +2670,7 @@ function ProjectCard({
       type="button"
       className={`project-card ${typeClass}${pulse ? " project-card--attention" : ""}${
         ownerColor ? " project-card--owner-tint" : ""
-      }${showRetry ? " project-card--retry-bonus" : ""}`}
+      }${showRetry ? " project-card--retry-bonus" : ""}${npc ? " project-card--npc" : ""}`}
       style={Object.keys(style).length > 0 ? style : undefined}
       onClick={onClick}
     >
@@ -2853,6 +2868,7 @@ function ProjectModal({
           roomy ? "project-modal--roomy" : "",
           mode === "ready" ? "project-modal--ready-player" : "",
           mode === "ready" && storyteller ? "project-modal--ready-st" : "",
+          !storyteller && isNpcLibrarySession(row) ? "project-modal--npc" : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -3790,7 +3806,7 @@ function ProjectSummary({
 
       {children}
 
-      <div className="project-ready-dates">
+      <div className={`project-ready-dates${Boolean(startLabel) !== Boolean(endLabel) ? " project-ready-dates--single" : ""}`}>
         {startLabel ? <span className="project-ready-date-start">{startLabel}</span> : null}
         {showDash ? (
           <span className="project-ready-date-dash" aria-hidden="true">
@@ -3805,9 +3821,11 @@ function ProjectSummary({
 
       {!hideRewards ? (
         <div className="project-ready-rewards">
-          <div className="project-ready-rewards-heading">
-            <span className="project-ready-rewards-label">Rewards</span>
-          </div>
+          {!partialUi || partialUi.showRewardsHeader ? (
+            <div className="project-ready-rewards-heading">
+              <span className="project-ready-rewards-label">Rewards</span>
+            </div>
+          ) : null}
           <p className="project-ready-rewards-text">{rewardsText || "—"}</p>
         </div>
       ) : null}

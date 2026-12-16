@@ -91,6 +91,15 @@ describe("npcPartialPresentation", () => {
     expect(ui?.hideContributors).toBe(true);
   });
 
+  it("shows the Rewards heading to players only when the ST toggle is on (default off)", () => {
+    const base = { ...emptyNpcPartialPresentation(), title: "Mask", rewards: "A boon" };
+    const draft = emptyProjectDraft("T", null);
+    expect(coerceNpcPartialPresentation({ rewards: "A boon" })?.showRewardsHeader).toBe(false);
+    expect(buildNpcPartialPlayerUi(base, draft, "aishe")?.showRewardsHeader).toBe(false);
+    const on = coerceNpcPartialPresentation({ ...base, showRewardsHeader: true });
+    expect(buildNpcPartialPlayerUi(on, draft, "aishe")?.showRewardsHeader).toBe(true);
+  });
+
   it("derives end date only when unit, num, and ISO start are all valid", () => {
     const draft = {
       ...emptyProjectDraft("T", null),

@@ -21,6 +21,8 @@ export type NpcPartialPresentation = {
   ownerLabel: string;
   goal: string;
   rewards: string;
+  /** When true the Rewards heading shows above the rewards text; default false (body text only). */
+  showRewardsHeader: boolean;
   /** Contributor display names; empty list hides the Contributors section. */
   contributors: string[];
   /** Free-string duration (player sees these verbatim unless end is derived). */
@@ -62,6 +64,7 @@ export type NpcPartialPlayerUi = {
   goal: string;
   rewards: string;
   hideRewards: boolean;
+  showRewardsHeader: boolean;
   contributors: string[];
   hideContributors: boolean;
   startDateText: string;
@@ -101,6 +104,7 @@ export function emptyNpcPartialPresentation(): NpcPartialPresentation {
     ownerLabel: "",
     goal: "",
     rewards: "",
+    showRewardsHeader: false,
     contributors: [],
     startDateText: "",
     endDateText: "",
@@ -234,6 +238,7 @@ export function coerceNpcPartialPresentation(raw: unknown): NpcPartialPresentati
     ownerLabel: typeof body.ownerLabel === "string" ? body.ownerLabel : base.ownerLabel,
     goal: typeof body.goal === "string" ? body.goal : base.goal,
     rewards: typeof body.rewards === "string" ? body.rewards : base.rewards,
+    showRewardsHeader: body.showRewardsHeader === true,
     contributors: coerceContributors(body.contributors),
     startDateText: typeof body.startDateText === "string" ? body.startDateText : base.startDateText,
     endDateText: typeof body.endDateText === "string" ? body.endDateText : base.endDateText,
@@ -310,6 +315,7 @@ export function seedNpcPartialFromDraft(
     ownerLabel: existing?.ownerLabel || (opts.ownerLabel ?? ""),
     goal: existing?.goal || draft.goal,
     rewards: existing?.rewards || draft.rewards,
+    showRewardsHeader: existing?.showRewardsHeader ?? false,
     contributors: existing?.contributors?.length ? existing.contributors : contributorNames,
     startDateText: existing?.startDateText || start,
     endDateText: existing?.endDateText || opts.endLabel,
@@ -410,6 +416,7 @@ export function buildNpcPartialPlayerUi(
     goal: presentation.goal.trim(),
     rewards,
     hideRewards: !rewards,
+    showRewardsHeader: presentation.showRewardsHeader,
     contributors,
     hideContributors: contributors.length === 0,
     startDateText,

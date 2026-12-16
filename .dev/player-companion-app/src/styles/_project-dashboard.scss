@@ -935,6 +935,30 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     &.card-type-abandoned {
       background: linear-gradient(-45deg, #6a3030, #c9a0a0);
     }
+
+    // NPC Projects on a player's board: a short black title plate, no banner or icon.
+    &.project-card--npc {
+      position: relative;
+      max-height: calc(var(--card-height) * 0.35);
+      background: #000000;
+      outline-color: #ffffff;
+      outline-width: 2px;
+
+      h3 {
+        height: unset;
+        position: absolute;
+        transform: translate(-50%, -50%);
+        left: 50%;
+        top: 50%;
+        width: 90%;
+        color: #ffffff;
+      }
+
+      .project-card-top-banner,
+      .project-card-icon-wrap {
+        display: none;
+      }
+    }
   }
 
   .project-dashboard-error {
@@ -3092,6 +3116,58 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
+// NPC Project as a player sees it (Partial Visibility face): white chrome, centered header.
+.project-modal.project-modal--npc {
+  --modal-gold: #ffffff;
+  position: relative;
+  max-width: 100%;
+
+  .project-modal__close {
+    position: absolute;
+    left: unset;
+    right: 0;
+    top: -0.2rem;
+  }
+
+  .project-modal__header {
+    grid-template-columns: 1fr;
+    margin-top: 0.2rem;
+    text-wrap: balance;
+    text-align: center;
+  }
+
+  .project-modal__body { padding-bottom: 0; }
+
+  .project-ready-goal {
+    background: #eeeeee;
+    color: #000000;
+    font-size: 1.15rem;
+  }
+
+  .project-ready-dates { margin-bottom: 0.35rem; }
+
+  // Only one of start / end is shown: center it under the goal.
+  .project-ready-dates--single {
+    .project-ready-date-start,
+    .project-ready-date-end {
+      grid-column-start: 2;
+      justify-self: center;
+      text-align: center;
+    }
+  }
+
+  .project-ready-rewards-text {
+    text-align: center;
+    text-wrap: balance;
+    max-width: unset;
+    width: calc(100% + 2rem + 2px);
+    margin: 0 0 0 calc(-1rem - 1px);
+    background: #eeeeee;
+    color: #000000;
+    border: 1px solid var(--modal-gold);
+  }
+}
+
 .project-modal--stake .project-modal__actions { block-size: 2.75rem; }
 
 .project-modal--stake .project-stake-contributors-heading.is-empty {
@@ -3958,6 +4034,35 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   &--active {
     background: rgba(111, 191, 115, 0.2);
   }
+}
+
+// "Rewards" label in the Partial editor: pressed = show the Rewards heading to players.
+.project-admin__rewards-header-toggle {
+  align-self: flex-start;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--modal-gold);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--modal-gold-bright);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba(111, 191, 115, 0.12);
+  }
+
+  &--active {
+    background: rgba(111, 191, 115, 0.3);
+    box-shadow: inset 0 0 0 1px var(--modal-gold);
+  }
+}
+
+// Player-view preview opened from the Partial editor; any click dismisses it.
+.project-npc-preview {
+  display: contents;
+  cursor: pointer;
 }
 
 .project-admin__partial-hint {
