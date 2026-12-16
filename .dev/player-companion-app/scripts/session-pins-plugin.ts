@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import worker from '../worker/index.js';
-import { handleChronicleRequest } from '../worker/chronicleStore.js';
+import { handleChronicleRequest, isStorytellerClaim, writeChronicle } from '../worker/chronicleStore.js';
 import { devChronicleFixture } from './dev-chronicle-fixture.ts';
 
 /**
@@ -15,6 +15,8 @@ export function sessionPinsPlugin(): Plugin {
   const hostSecret = process.env.COMPLICATIONS_HOST_SECRET
     ?? process.env.HOST_SECRET
     ?? 'local-dev-host-secret';
+  // Sessions whose local chronicle came from the fixture rather than a Dashboard push.
+  const seededSessions = new Set<string>();
   const environment = {
     PLAYER_MAP_PUSH_SECRET: process.env.PLAYER_MAP_PUSH_SECRET ?? 'local-dev-push-secret',
     HOST_SECRET: hostSecret,
@@ -45,27 +47,67 @@ export function sessionPinsPlugin(): Plugin {
             if (typeof value === 'string') headers.set(key, value);
             else if (Array.isArray(value)) headers.set(key, value.join(', '));
           }
-          const workerRequest = new Request(`https://player-map.local${url.pathname}${url.search}`, {
+          // A Request body can be read once; the chronicle PATCH may need a second attempt.
+          const makeWorkerRequest = () => new Request(`https://player-map.local${url.pathname}${url.search}`, {
             method: request.method,
             headers,
             body,
           });
+          const workerRequest = makeWorkerRequest();
           let workerResponse: Response;
           if (isChronicle) {
-            workerResponse = await handleChronicleRequest(workerRequest, environment, {
-              hostOk: (req) => {
+            const chronicleAuth = {
+              hostOk: (req: Request) => {
                 const secret = req.headers.get('x-host-secret')
                   || new URL(req.url).searchParams.get('secret')
                   || '';
                 return Boolean(environment.HOST_SECRET) && secret === environment.HOST_SECRET;
               },
-            }) ?? new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+              storytellerOk: isStorytellerClaim,
+            };
+            workerResponse = await handleChronicleRequest(workerRequest, environment, chronicleAuth)
+              ?? new Response(JSON.stringify({ error: 'Not found' }), { status: 404 });
+            // The local store is empty until a Dashboard push lands here, while GET serves a
+            // fixture (or Wrangler's live snapshot). Give PATCH the same fallbacks: Wrangler
+            // when it holds a snapshot, otherwise seed the local store from the fixture.
+            if (request.method === 'PATCH' && workerResponse.status === 404) {
+              const sessionCode = decodeURIComponent(url.pathname.split('/')[3] ?? 'tts-tr');
+              let upstream: Response | null = null;
+              try {
+                upstream = await fetch(`http://127.0.0.1:8789${url.pathname}${url.search}`, {
+                  method: 'PATCH',
+                  headers: {
+                    'content-type': headers.get('content-type') ?? 'application/json',
+                    'x-project-role': headers.get('x-project-role') ?? '',
+                    'x-project-token': headers.get('x-project-token') ?? '',
+                  },
+                  body,
+                  signal: AbortSignal.timeout(1000),
+                });
+              } catch {
+                // Wrangler is optional for map and chronicle-only development.
+              }
+              if (upstream && upstream.status !== 404) {
+                // Rebuilt without upstream headers: fetch already decoded the body.
+                workerResponse = new Response(await upstream.text(), {
+                  status: upstream.status,
+                  headers: { 'content-type': 'application/json; charset=utf-8' },
+                });
+              } else {
+                await writeChronicle(environment, sessionCode, devChronicleFixture(sessionCode));
+                seededSessions.add(sessionCode);
+                workerResponse = await handleChronicleRequest(makeWorkerRequest(), environment, chronicleAuth)
+                  ?? workerResponse;
+              }
+            }
             // Local UI work: serve / fill an offline fixture when the store is empty or
             // only has a sparse shell (present day, no PC skills / advantages yet).
             if (request.method === 'GET') {
               const sessionCode = decodeURIComponent(url.pathname.split('/')[3] ?? 'tts-tr');
               const fixture = devChronicleFixture(sessionCode);
-              if (workerResponse.status === 404) {
+              // A fixture-seeded store (from a session-number PATCH) must not hide a live
+              // snapshot the Dashboard later pushes to Wrangler.
+              if (workerResponse.status === 404 || seededSessions.has(sessionCode)) {
                 // Dashboard pushes usually target Wrangler, while the browser loads this Vite route.
                 // Keep the local fixture as the fallback when only Vite is running.
                 try {

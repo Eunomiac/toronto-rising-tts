@@ -280,6 +280,18 @@ function json(status, body) {
 }
 
 /**
+ * Claim-based Storyteller check for the session-number PATCH (same trust as opening
+ * /projects?user=storyteller). Project ST tokens often differ from the URL token, so a
+ * token match would be too strict. Shared by the Worker and the Vite dev stand-in.
+ * @param {Request} request
+ */
+export function isStorytellerClaim(request) {
+  const url = new URL(request.url);
+  const role = url.searchParams.get('role') || request.headers.get('x-project-role') || '';
+  return !role || role === 'storyteller';
+}
+
+/**
  * @param {Request} request
  * @param {object} environment
  * @param {{ hostOk: (request: Request) => boolean }} auth

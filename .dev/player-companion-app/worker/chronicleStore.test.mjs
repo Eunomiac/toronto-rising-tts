@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { handleChronicleRequest, validateChronicleSnapshot } from './chronicleStore.js';
+import { handleChronicleRequest, isStorytellerClaim, validateChronicleSnapshot } from './chronicleStore.js';
 
 const fixture = {
   schemaVersion: 1,
@@ -117,11 +117,7 @@ test('PATCH sessionNum accepts Storyteller auth and merges into the snapshot', a
   const environment = {};
   const auth = {
     hostOk: () => false,
-    storytellerOk: async (request) => {
-      const url = new URL(request.url);
-      const role = url.searchParams.get('role') || request.headers.get('x-project-role') || '';
-      return !role || role === 'storyteller';
-    },
+    storytellerOk: isStorytellerClaim,
   };
 
   await handleChronicleRequest(

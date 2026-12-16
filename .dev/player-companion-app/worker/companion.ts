@@ -1,6 +1,6 @@
 import { routePartykitRequest } from "partyserver";
 import pinWorker from "./index.js";
-import { handleChronicleRequest, readChronicle } from "./chronicleStore.js";
+import { handleChronicleRequest, isStorytellerClaim, readChronicle } from "./chronicleStore.js";
 import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { GameRoom, type RoomEnv } from "./room";
 import { SessionRegistryV2 } from "./registry";
@@ -102,11 +102,7 @@ export default {
       hostOk: (req: Request) => hostOk(req, env),
       storytellerOk: async (req: Request) => {
         if (await authorizeDebugSeed(req, env)) return true;
-        // Session number is claim-based Storyteller (same as opening /projects?user=storyteller).
-        // Project ST tokens often differ from the URL token, so token match alone is too strict.
-        const url = new URL(req.url);
-        const role = url.searchParams.get("role") || req.headers.get("x-project-role") || "";
-        return !role || role === "storyteller";
+        return isStorytellerClaim(req);
       },
     });
     if (chronicleResponse) return chronicleResponse;

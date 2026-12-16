@@ -8,11 +8,14 @@ export function readChronicle(
   sessionCode: string,
 ): Promise<unknown | null>;
 
+/** Uses `environment.SESSION_PINS` (KV) when bound, otherwise an in-memory store. */
 export function writeChronicle(
-  environment: { SESSION_PINS?: { put: (key: string, value: string) => Promise<void> } },
+  environment: object,
   sessionCode: string,
   snapshot: unknown,
 ): Promise<void>;
+
+export function isStorytellerClaim(request: Request): boolean;
 
 export function handleChronicleRequest(
   request: Request,
