@@ -1531,7 +1531,7 @@ export function ProjectDashboard({
       {showKnownNpcSection && (
         <section className="project-dashboard-section project-dashboard-section-known-npc">
           <div className="project-dashboard-section-header">
-            <h2>Known NPC Projects</h2>
+            <h2>Pulse of the City</h2>
           </div>
           <div className="project-dashboard-projects-container">
             {knownNpcProjects.map((row) => {

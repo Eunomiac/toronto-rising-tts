@@ -481,6 +481,20 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
       }
     }
 
+    // Pulse of the City (NPC Projects): heading and cards hug the right edge.
+    &.project-dashboard-section-known-npc {
+      .project-dashboard-section-header h2 {
+        padding-right: var(--section-pad-left);
+        text-align: right;
+      }
+
+      .project-dashboard-projects-container {
+        justify-content: flex-end;
+        padding-left: 0;
+        padding-right: var(--section-pad-left);
+      }
+    }
+
     .project-dashboard-section-header {
       h2 {
         margin: 0.15rem 0 0.1rem;

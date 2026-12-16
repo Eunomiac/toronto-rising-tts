@@ -82,6 +82,23 @@ test.describe("NPC Project Partial Visibility face", () => {
     await expect(modal.locator(".project-ready-dates--single .project-ready-date-start")).toBeVisible();
   });
 
+  test("the NPC section is titled Pulse of the City and hugs the right edge", async ({ page }) => {
+    await mockApis(page);
+    await page.goto("/projects?user=aishe");
+    const section = page.locator(".project-dashboard-section-known-npc");
+    await expect(section.getByRole("heading", { name: "Pulse of the City" })).toBeVisible();
+    const viewport = page.viewportSize()!;
+    const card = await section.locator(".project-card--npc").boundingBox();
+    // The h2 is a full-width block, so measure where its text actually sits.
+    const headingTextRight = await section.locator("h2").evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().right;
+    });
+    expect(card!.x + card!.width).toBeGreaterThan(viewport.width * 0.8);
+    expect(headingTextRight).toBeGreaterThan(viewport.width * 0.8);
+  });
+
   test("Storyteller toggles the Rewards heading and previews the player's view", async ({ page }) => {
     await mockApis(page);
     await page.goto("/projects?user=storyteller&token=st-token&char=aishe");
