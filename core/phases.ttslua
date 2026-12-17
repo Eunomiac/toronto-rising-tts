@@ -329,14 +329,6 @@ function Phases.sessionNumberAndTitleImageNames(sessionNum)
     return "overlay_sessionNumber_" .. n, "overlay_sessionTitle_" .. n
 end
 
---- Set session-start splash, number, and title Images for the given session.
--- Does not show or hide panels. Does **not** write the global cover Image — scene transitions
--- own that Image, and End→Intermission sets `overlay_sessionEndSplash_<N>` in showEnd (TOR-566).
--- Cover: `overlay_sessionStartSplash_<N>`, or `overlay_sessionEndSplash_1` when that
--- asset is not registered. Number/title keep their names and stay in the animation;
--- a missing asset sets `color` to fully transparent.
--- @param sessionNum number|nil
--- @return boolean
 local function assignSessionImage(elementId, assetName)
     if type(assetName) ~= "string" or assetName == "" then
         UI.setAttributes(elementId, { active = "false" })
@@ -364,8 +356,12 @@ local function assignNumberOrTitleImage(elementId, assetName, sessionNum)
                 .. ". That picture stays transparent so the splash can keep going."
         )
     end
+    return color == PRESENT_SESSION_ART_COLOR
 end
 
+--- Bind the session-start art. The global scene cover is managed separately.
+--- Return the original success flag plus availability by image ID so playback
+--- can skip missing lettering without reading the custom asset registry again.
 function Phases.applySessionBlindfoldImages(sessionNum)
     local n = normalizeSessionNum(sessionNum)
     local numName, titleName = Phases.sessionNumberAndTitleImageNames(n)
@@ -373,9 +369,10 @@ function Phases.applySessionBlindfoldImages(sessionNum)
     UI.setAttributes(SESSION_COVER_PANEL_ID, { active = "true" })
     UI.setAttributes(SESSION_START_BLACKOUT_ID, { active = "false" })
     assignSessionImage(SESSION_COVER_IMAGE_ID, Phases.sessionBlindfoldImageName(n))
-    assignNumberOrTitleImage(SESSION_NUMBER_IMAGE_ID, numName, n)
-    assignNumberOrTitleImage(SESSION_TITLE_IMAGE_ID, titleName, n)
-    return true
+    local available = {}
+    available[SESSION_NUMBER_IMAGE_ID] = assignNumberOrTitleImage(SESSION_NUMBER_IMAGE_ID, numName, n)
+    available[SESSION_TITLE_IMAGE_ID] = assignNumberOrTitleImage(SESSION_TITLE_IMAGE_ID, titleName, n)
+    return true, available
 end
 
 --- Call Global-script helpers for session-start / global cover panels only.
