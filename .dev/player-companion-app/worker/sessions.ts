@@ -205,6 +205,12 @@ export type SessionRecord = {
   storytellerNotices?: StorytellerNotice[];
   awaitingDeckEffects?: { roomId: string; finalTotal: number | null; subject: TableRollSubject }[];
   finalizedDeckQueue?: { roomId?: string; queue: QueuedEffect[] };
+  /**
+   * The Launch roll that was sent into the Deck of Complications, captured when the deck
+   * finishes (before `subject` / `finalTotal` are overwritten with the adjusted result).
+   * The Broadcast reads this as the "initial result".
+   */
+  launchBeforeDeck?: { margin: number; label: string };
   /** Defaults to `pc` when omitted (legacy rows). */
   ownerKind?: "pc" | "npc";
   /** Catalog key when the NPC owner matched `npc-owners.json`. */
@@ -616,7 +622,12 @@ export function resolveProjectAfterComplications(opts: {
 /** Apply a finished deck result onto a project-launch session still in Complications. */
 export function applyComplicationsFinish(
   session: SessionRecord,
-  opts: { complicationsTotal: number | null; adjustedMargin?: number | null },
+  opts: {
+    complicationsTotal: number | null;
+    adjustedMargin?: number | null;
+    /** The deck's target (the Launch roll it was opened for). Falls back to `session.subject`. */
+    target?: Pick<TableRollSubject, "margin" | "result"> | null;
+  },
 ): SessionRecord {
   if (session.kind !== "project-launch") return session;
   if (normalizeProjectStage(session.stage) !== "complications") return session;
@@ -625,7 +636,15 @@ export function applyComplicationsFinish(
     typeof opts.complicationsTotal === "number" && Number.isFinite(opts.complicationsTotal)
       ? Math.floor(opts.complicationsTotal)
       : 0;
-  const originalMargin = Math.floor(session.subject.margin || 0);
+  const rolled = opts.target && typeof opts.target.margin === "number" ? opts.target : session.subject;
+  const originalMargin = Math.floor(rolled.margin || 0);
+  const launchBeforeDeck = {
+    margin: originalMargin,
+    label: rolled.result
+      || session.subject.result
+      || session.draft?.launchOutcome?.label
+      || (originalMargin < 0 ? "Failure" : "Win"),
+  };
   const adjustedMargin =
     typeof opts.adjustedMargin === "number" && Number.isFinite(opts.adjustedMargin)
       ? Math.floor(opts.adjustedMargin)
@@ -643,6 +662,7 @@ export function applyComplicationsFinish(
     return {
       ...session,
       ...markOngoingForSheet(),
+      launchBeforeDeck,
       finalTotal: resolution.adjustedMargin,
       subject: {
         ...session.subject,
@@ -656,6 +676,7 @@ export function applyComplicationsFinish(
     ...session,
     stage: needsStake ? "stake" : resolution.stage,
     status: "open",
+    launchBeforeDeck,
     finalTotal: resolution.adjustedMargin,
     subject: {
       ...session.subject,
@@ -1054,15 +1075,27 @@ export function pendingLaunchBroadcastSessions(
     const draft = session.draft;
     const stage = normalizeProjectStage(session.stage);
     const collapsed = stage === "abandoned" || session.status === "abandoned";
-    const review = draft?.reviewLaunchOutcome ?? draft?.launchOutcome ?? null;
-    const initialMargin = Math.floor(
-      typeof review?.margin === "number" ? review.margin : (session.subject.margin || 0),
-    );
-    const initialOutcome = launchBroadcastOutcomeLabel(
-      review?.label || session.subject.result || (collapsed ? "Failure" : "Win"),
-    );
     const finalized = session.finalizedDeckQueue;
     const deckPlayed = Boolean(finalized);
+    // After a Deck, `subject` / `finalTotal` hold the adjusted result, so the initial roll
+    // must come from the snapshot taken when the deck finished (or, for older rows, the
+    // deck's own target recorded with its effects).
+    const awaiting = deckPlayed
+      ? session.awaitingDeckEffects?.find((row) => row.roomId === finalized?.roomId)
+      : undefined;
+    const beforeDeck = deckPlayed
+      ? (session.launchBeforeDeck
+        ?? (awaiting ? { margin: awaiting.subject.margin, label: awaiting.subject.result ?? "" } : undefined))
+      : undefined;
+    const review = draft?.reviewLaunchOutcome ?? draft?.launchOutcome ?? null;
+    const initialMargin = Math.floor(
+      typeof beforeDeck?.margin === "number"
+        ? beforeDeck.margin
+        : (typeof review?.margin === "number" ? review.margin : (session.subject.margin || 0)),
+    );
+    const initialOutcome = launchBroadcastOutcomeLabel(
+      beforeDeck?.label || review?.label || session.subject.result || (collapsed ? "Failure" : "Win"),
+    );
     const queue = finalized && Array.isArray(finalized.queue) ? finalized.queue : [];
     const roomId = (typeof finalized?.roomId === "string" && finalized.roomId)
       || session.deckRoomId

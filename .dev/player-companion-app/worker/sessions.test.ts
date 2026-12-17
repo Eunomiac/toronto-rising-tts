@@ -843,6 +843,57 @@ describe("pending Launch broadcast", () => {
     });
   });
 
+  it("reports the roll before the Deck and the Deck score after a real finish", () => {
+    const inDeck: SessionRecord = {
+      id: "deck-2",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "complications",
+      subject: {
+        rollId: "deck-2", color: "Pink", rollType: "launch",
+        playerLabel: "Aishe", margin: -2, result: "Failure",
+      },
+      // No stored roll on the draft: the snapshot taken at deck finish must be enough.
+      draft: {
+        ...emptyProjectDraft("Squeeze City Hall", "aishe"),
+        startDate: { year: 2026, month: 10, day: 2 },
+        incrementUnit: "weeks",
+        incrementNum: 2,
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: null, createdAt: 1,
+      deckRoomId: "room-2",
+    };
+    const finished = applyComplicationsFinish(inDeck, {
+      complicationsTotal: 2,
+      adjustedMargin: 0,
+      target: { margin: -2, result: "Failure" },
+    });
+    const launched: SessionRecord = {
+      ...finished,
+      stage: "ongoing",
+      status: "open",
+      finalizedDeckQueue: { roomId: "room-2", queue: [{ id: "e1", broadcastMsg: "Aishe gains Oblivion." }] },
+    };
+    const [pending] = pendingLaunchBroadcastSessions([launched], { year: 2026, month: 1, day: 1 });
+    expect(pending).toMatchObject({
+      initialOutcome: "FAILURE",
+      initialMargin: -2,
+      deckPlayed: true,
+      deckScore: 2,
+      adjustedMargin: 0,
+      adjustedOutcome: "WIN",
+    });
+
+    // Rows finished before the snapshot existed fall back to the deck's recorded target.
+    const { launchBeforeDeck: _snapshot, ...legacy } = launched;
+    const [fromLegacy] = pendingLaunchBroadcastSessions([{
+      ...legacy,
+      awaitingDeckEffects: [{ roomId: "room-2", finalTotal: 2, subject: inDeck.subject }],
+    }], { year: 2026, month: 1, day: 1 });
+    expect(fromLegacy).toMatchObject({ initialOutcome: "FAILURE", initialMargin: -2, deckScore: 2 });
+  });
+
   it("flags already-due ongoing projects as completedAlready", () => {
     const due: SessionRecord = {
       id: "due-1",

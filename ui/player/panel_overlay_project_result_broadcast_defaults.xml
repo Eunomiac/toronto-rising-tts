@@ -282,12 +282,19 @@
     alignment="MiddleLeft"
   />
 
+  <!-- Height is set by Lua (`project_launch_broadcast`) from the header plus the filled item rows. -->
   <VerticalLayout class="player_overlay_project_broadcast_doc_effects_queue"
     active="false"
-    preferredHeight="240"
     childForceExpandHeight="false"
     spacing="4"
     padding="12 0 0 0"
+  />
+
+  <Text class="player_overlay_project_broadcast_doc_effects_header"
+    fontSize="22"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleCenter"
   />
 
   <Text class="player_overlay_project_broadcast_doc_item"

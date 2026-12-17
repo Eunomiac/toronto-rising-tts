@@ -258,6 +258,7 @@ export class SessionRegistryV2 implements DurableObject {
         const resolved = applyComplicationsFinish(current, {
           complicationsTotal: body.finalTotal ?? null,
           adjustedMargin: body.adjustedMargin ?? null,
+          target: body.target ?? null,
         });
         resolved.finalizedDeckQueue = { roomId: body.roomId, queue };
         resolved.deckBroadcastAcked = false;

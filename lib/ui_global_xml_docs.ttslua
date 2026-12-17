@@ -12443,12 +12443,19 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
     alignment="MiddleLeft"
   />
 
+  <!-- Height is set by Lua (`project_launch_broadcast`) from the header plus the filled item rows. -->
   <VerticalLayout class="player_overlay_project_broadcast_doc_effects_queue"
     active="false"
-    preferredHeight="240"
     childForceExpandHeight="false"
     spacing="4"
     padding="12 0 0 0"
+  />
+
+  <Text class="player_overlay_project_broadcast_doc_effects_header"
+    fontSize="22"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleCenter"
   />
 
   <Text class="player_overlay_project_broadcast_doc_item"
@@ -12545,17 +12552,10 @@ UISet("player_overlay_project_broadcast_initial_result_text", {
       </HorizontalLayout>
     </VerticalLayout>
 
-    <!-- Project Status -->
-    <Text id="player_overlay_project_broadcast_project_status_header" /> <!-- Lua sets `…_header_launched` or `…_header_collapsed` -->
-    <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe">
-      <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date" /> <!-- The start date of the project, in short date format, e.g. "Sep. 22, 2026" -->
-      <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
-      <Text id="player_overlay_project_broadcast_project_status_timeframe_end_date" class="player_overlay_project_broadcast_project_status_timeframe_end_date" /> <!-- The end date of the project, in short date format, e.g. "Sep. 22, 2026"-->
-    </HorizontalLayout>
-
-    <!-- Deck of Complications Effects Queue -->
+    <!-- Deck of Complications Effects Queue (directly under the Adjusted Outcome line) -->
     <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->
     <VerticalLayout id="player_overlay_project_broadcast_doc_effects_queue" class="player_overlay_project_broadcast_doc_effects_queue">
+      <Text id="player_overlay_project_broadcast_doc_effects_header" class="player_overlay_project_broadcast_doc_effects_header" text="Complications:" />
       <!-- Lua sets `player_overlay_project_broadcast_doc_item` or `player_overlay_project_broadcast_doc_item_enhanced-effect`. -->
       <Text id="player_overlay_project_broadcast_doc_item_1" />
       <Text id="player_overlay_project_broadcast_doc_item_2" />
@@ -12570,6 +12570,14 @@ UISet("player_overlay_project_broadcast_initial_result_text", {
       <Text id="player_overlay_project_broadcast_doc_item_11" />
       <Text id="player_overlay_project_broadcast_doc_item_12" />
     </VerticalLayout>
+
+    <!-- Project Status -->
+    <Text id="player_overlay_project_broadcast_project_status_header" /> <!-- Lua sets `…_header_launched` or `…_header_collapsed` -->
+    <HorizontalLayout id="db_player_overlay_project_broadcast_project_status_timeframe" class="player_overlay_project_broadcast_project_status_timeframe">
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_start_date" class="player_overlay_project_broadcast_project_status_timeframe_start_date" /> <!-- The start date of the project, in short date format, e.g. "Sep. 22, 2026" -->
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_separator" class="player_overlay_project_broadcast_project_status_timeframe_separator" text=" — " />
+      <Text id="player_overlay_project_broadcast_project_status_timeframe_end_date" class="player_overlay_project_broadcast_project_status_timeframe_end_date" /> <!-- The end date of the project, in short date format, e.g. "Sep. 22, 2026"-->
+    </HorizontalLayout>
   </VerticalLayout>
 
 </Panel>

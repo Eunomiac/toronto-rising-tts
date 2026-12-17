@@ -8,6 +8,12 @@ local PLB = {}
 local PANEL_ID = "player_overlay_project_broadcast"
 local FIGURE_ID = "project_broadcast_content_figure"
 local MAX_EFFECTS = 12
+local EFFECTS_QUEUE_ID = "player_overlay_project_broadcast_doc_effects_queue"
+-- Effects queue height = top padding + "Complications:" header + one step per filled row
+-- (18pt text line plus the layout's 4px spacing). Keep in step with the defaults XML.
+local EFFECTS_QUEUE_PADDING = 12
+local EFFECTS_HEADER_HEIGHT = 28
+local EFFECT_ROW_STEP = 26
 local S = require("core.state")
 
 local OUTCOME_CLASS = {
@@ -189,7 +195,7 @@ local function clearOverlay()
     setText("player_overlay_project_broadcast_project_status_timeframe_start_date", "")
     setText("player_overlay_project_broadcast_project_status_timeframe_end_date", "")
     setActive("player_overlay_post_launch_section", false)
-    setActive("player_overlay_project_broadcast_doc_effects_queue", false)
+    setActive(EFFECTS_QUEUE_ID, false)
     setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
     clearEffects()
 end
@@ -300,7 +306,15 @@ function PLB.show(payload)
     end
 
     local effectCount = fillEffects(payload.queue)
-    setActive("player_overlay_project_broadcast_doc_effects_queue", deckPlayed and effectCount > 0)
+    local showEffects = deckPlayed and effectCount > 0
+    if showEffects then
+        UI.setAttribute(
+            EFFECTS_QUEUE_ID,
+            "preferredHeight",
+            tostring(EFFECTS_QUEUE_PADDING + EFFECTS_HEADER_HEIGHT + effectCount * EFFECT_ROW_STEP)
+        )
+    end
+    setActive(EFFECTS_QUEUE_ID, showEffects)
 
     local changed = false
     if type(payload.queue) == "table" and #payload.queue > 0 then

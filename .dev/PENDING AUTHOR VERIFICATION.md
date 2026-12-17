@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Project Launch Broadcast shows the real pre-Deck roll and Deck score, with Complications under Adjusted Outcome
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-796: “Project Launch Broadcast: initial result and Deck score wrong after a Deck.” Related to the Dashboard Project Launch Result Broadcast row below.
+
+**How to verify:** Redeploy the Companion worker, restart the Storyteller Dashboard, then Save & Play. On the Companion, fail a Launch roll, press **Complicate**, finish the Deck of Complications, and settle the project (Launch, or Critical Win). On the Dashboard Rolls strip click **Broadcast**. The overlay should show the original roll (for example FAILURE −2) on the main result line, then “invoked the Deck of Complications”, a Final Score equal to the Deck’s points (for example +2), and an Adjusted Outcome that differs from the original. Directly under Adjusted Outcome you should see a centered gold italic “Complications:” header (same look as the “invoked the Deck…” line) followed by the queued effects, and “Project Launched!” with the dates should come after them. A project that never used the Deck should show no Complications block and no Deck section. Projects whose Deck finished before this fix may fall back to the Deck’s saved target; if one still shows matching numbers, re-run that Launch.
+
 #### 🟡 Onboarding soundtrack packs skip to Other Bundles while emitters are cold
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Soundscape & Audio: “Onboarding soundtrack packs skip to Other Bundles while emitters are cold.” Related to TOR-811 (session-start stored objects) and the soundtrack pack split on the onboarding bar.
