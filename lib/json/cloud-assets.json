@@ -2154,51 +2154,51 @@
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_aishe.webp",
           "name": "overlay_characterIntroImage_aishe",
-          "sha1": "7D33F6D5516ABF7FCEDAA47B023300739CC6E40E",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/11122457787486535250/7D33F6D5516ABF7FCEDAA47B023300739CC6E40E/",
-          "size": 192892
+          "sha1": "74A6AC1942B5849DB02F10C9AB96EA5A2C04B54D",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15905602115125608998/74A6AC1942B5849DB02F10C9AB96EA5A2C04B54D/",
+          "size": 247804
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_blackCaesar.webp",
           "name": "overlay_characterIntroImage_blackCaesar",
-          "sha1": "5A09190D66E0E99C66BFFD7A75E1E5521FD6E84F",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/17187050188108917215/5A09190D66E0E99C66BFFD7A75E1E5521FD6E84F/",
-          "size": 252622
+          "sha1": "A61F9FC47B96361EB97FE0C7804EAEAFA2EB288D",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/14302280924551216585/A61F9FC47B96361EB97FE0C7804EAEAFA2EB288D/",
+          "size": 320066
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_fomorach.webp",
           "name": "overlay_characterIntroImage_fomorach",
-          "sha1": "88D6EEE61FA268ECA1732D85323EF01879A3237F",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/12464014920034163721/88D6EEE61FA268ECA1732D85323EF01879A3237F/",
-          "size": 217170
+          "sha1": "BDD5A09D731495A6EA49DC76C769133AD73BE523",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11834080848360575609/BDD5A09D731495A6EA49DC76C769133AD73BE523/",
+          "size": 94952
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_lordLucien.webp",
           "name": "overlay_characterIntroImage_lordLucien",
-          "sha1": "F5DCD75D6F00E32FE0FC28B349F4CC513EFA0F40",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/18014597731573736464/F5DCD75D6F00E32FE0FC28B349F4CC513EFA0F40/",
-          "size": 320832
+          "sha1": "FE422A1AFF07B179C42F1A3F8D4CCF61D27A8AEF",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/14955152761995148720/FE422A1AFF07B179C42F1A3F8D4CCF61D27A8AEF/",
+          "size": 165390
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_characterIntroImage_rashid.webp",
           "name": "overlay_characterIntroImage_rashid",
-          "sha1": "6AF2BDB993B33580309688F7DF333784F4157F6B",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/16563212526506895975/6AF2BDB993B33580309688F7DF333784F4157F6B/",
-          "size": 243624
+          "sha1": "80481174CD483D5D02AB82ADDAB81E4F3E90D5E4",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16240042766810336452/80481174CD483D5D02AB82ADDAB81E4F3E90D5E4/",
+          "size": 229204
         },
         {
-          "path": "HUD/Session Splash Overlays/overlay_sessionEndSplash_5.webp",
-          "name": "overlay_sessionEndSplash_5",
-          "sha1": "E64A03E9B36A22DFC3C93419B07C41851407297D",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/15886338894410100464/E64A03E9B36A22DFC3C93419B07C41851407297D/",
-          "size": 351588
+          "path": "HUD/Session Splash Overlays/overlay_sessionEndSplash_6.webp",
+          "name": "overlay_sessionEndSplash_6",
+          "sha1": "56140D449853A7036EC905F2A91A041CAAFE5177",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/10547896239930845356/56140D449853A7036EC905F2A91A041CAAFE5177/",
+          "size": 407266
         },
         {
-          "path": "HUD/Session Splash Overlays/overlay_sessionNumber_5.webp",
-          "name": "overlay_sessionNumber_5",
-          "sha1": "5E594FAA16363907033BCE084D0C44BB72CF8B1F",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/18237029186220736618/5E594FAA16363907033BCE084D0C44BB72CF8B1F/",
-          "size": 49968
+          "path": "HUD/Session Splash Overlays/overlay_sessionNumber_6.webp",
+          "name": "overlay_sessionNumber_6",
+          "sha1": "D605D4CFA05C2B82DE3297A19E637F222981C94C",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15724462718321394283/D605D4CFA05C2B82DE3297A19E637F222981C94C/",
+          "size": 68952
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_sessionNumber_bg.webp",
@@ -2208,18 +2208,18 @@
           "size": 238290
         },
         {
-          "path": "HUD/Session Splash Overlays/overlay_sessionStartSplash_5.webp",
-          "name": "overlay_sessionStartSplash_5",
-          "sha1": "FCE0DCDD7D33381508A5A0D8A53EBDF62842CDF4",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/9410550309633215058/FCE0DCDD7D33381508A5A0D8A53EBDF62842CDF4/",
-          "size": 293654
+          "path": "HUD/Session Splash Overlays/overlay_sessionStartSplash_6.webp",
+          "name": "overlay_sessionStartSplash_6",
+          "sha1": "2AD576624C787648D8B6BC050E7DA976CFC96C0E",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15272383944679796541/2AD576624C787648D8B6BC050E7DA976CFC96C0E/",
+          "size": 455012
         },
         {
-          "path": "HUD/Session Splash Overlays/overlay_sessionTitle_5.webp",
-          "name": "overlay_sessionTitle_5",
-          "sha1": "8FCC5BD9456FC912F3C2364A4FA71BCDA95A2ED4",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/15490382222432014981/8FCC5BD9456FC912F3C2364A4FA71BCDA95A2ED4/",
-          "size": 167060
+          "path": "HUD/Session Splash Overlays/overlay_sessionTitle_6.webp",
+          "name": "overlay_sessionTitle_6",
+          "sha1": "4C88CFDBD8E7EAEC40E0327378952A1DB1832E43",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/13508387737334636035/4C88CFDBD8E7EAEC40E0327378952A1DB1832E43/",
+          "size": 149140
         },
         {
           "path": "HUD/Session Splash Overlays/overlay_sessionTitle_bg.webp",
@@ -6234,9 +6234,9 @@
         {
           "path": "CSheets/Page3/divider_flaws_Red.webp",
           "name": "divider_flaws_Red",
-          "sha1": "C3FB78BE01F19E2376D84EBFCD433322A1A78B3D",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/17246203293389448098/C3FB78BE01F19E2376D84EBFCD433322A1A78B3D/",
-          "size": 42082
+          "sha1": "4341527DAC27E6F64228462D8F12DF58CAF947EA",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/9693313398459914313/4341527DAC27E6F64228462D8F12DF58CAF947EA/",
+          "size": 34584
         },
         {
           "path": "CSheets/Page3/divider_merits.webp",
@@ -6320,6 +6320,13 @@
           "size": 33158
         },
         {
+          "path": "NPC Art/Portraits/npcPortrait_averyInnis.webp",
+          "name": "npcPortrait_averyInnis",
+          "sha1": "28E41CD8FD7DEBC94B40A01F7FC05B8C7C8C3A1D",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11132970965940996347/28E41CD8FD7DEBC94B40A01F7FC05B8C7C8C3A1D/",
+          "size": 10546
+        },
+        {
           "path": "NPC Art/Portraits/npcPortrait_christopherGiovanniJr.webp",
           "name": "npcPortrait_christopherGiovanniJr",
           "sha1": "A72600E6C8DA48116854F67F8DC28463C3423BAD",
@@ -6465,6 +6472,13 @@
           "sha1": "338863C47182E45DDDB5A87EFA663F507CF7AE2B",
           "url": "https://steamusercontent-a.akamaihd.net/ugc/9732289644086337773/338863C47182E45DDDB5A87EFA663F507CF7AE2B/",
           "size": 51068
+        },
+        {
+          "path": "NPC Art/Portraits/npcPortrait_raduIancu.webp",
+          "name": "npcPortrait_raduIancu",
+          "sha1": "99276E534A422E974DD76281F34CD2F5F89EF7BC",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16371941694600298683/99276E534A422E974DD76281F34CD2F5F89EF7BC/",
+          "size": 13894
         },
         {
           "path": "NPC Art/Portraits/npcPortrait_rebeccaRossellini.webp",
@@ -6536,6 +6550,13 @@
           "size": 33158
         },
         {
+          "path": "NPC Art/Portraits/npcPortrait_averyInnis.webp",
+          "name": "npcPortrait_averyInnis",
+          "sha1": "28E41CD8FD7DEBC94B40A01F7FC05B8C7C8C3A1D",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11132970965940996347/28E41CD8FD7DEBC94B40A01F7FC05B8C7C8C3A1D/",
+          "size": 10546
+        },
+        {
           "path": "NPC Art/Portraits/npcPortrait_christopherGiovanniJr.webp",
           "name": "npcPortrait_christopherGiovanniJr",
           "sha1": "A72600E6C8DA48116854F67F8DC28463C3423BAD",
@@ -6681,6 +6702,13 @@
           "sha1": "338863C47182E45DDDB5A87EFA663F507CF7AE2B",
           "url": "https://steamusercontent-a.akamaihd.net/ugc/9732289644086337773/338863C47182E45DDDB5A87EFA663F507CF7AE2B/",
           "size": 51068
+        },
+        {
+          "path": "NPC Art/Portraits/npcPortrait_raduIancu.webp",
+          "name": "npcPortrait_raduIancu",
+          "sha1": "99276E534A422E974DD76281F34CD2F5F89EF7BC",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16371941694600298683/99276E534A422E974DD76281F34CD2F5F89EF7BC/",
+          "size": 13894
         },
         {
           "path": "NPC Art/Portraits/npcPortrait_rebeccaRossellini.webp",
@@ -7312,9 +7340,9 @@
         {
           "path": "CSheets/Faces/CSHEET PAGE 8 - LUCIEN.webp",
           "name": "8_LUCIEN",
-          "sha1": "E859DDA3163D8DF1D47FC68CD38746696E9466C9",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/13862642557956062645/E859DDA3163D8DF1D47FC68CD38746696E9466C9/",
-          "size": 766428
+          "sha1": "088E94477318CAAE931488DADBA5FF647FEC96BF",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/10462009773844637720/088E94477318CAAE931488DADBA5FF647FEC96BF/",
+          "size": 467494
         },
         {
           "path": "CSheets/Faces/CSHEET PAGE 8 - RASHID.webp",
@@ -8727,9 +8755,9 @@
         {
           "path": "NPC Art/Figurines/Named/npc_slit.webp",
           "name": "rollFigure_slit",
-          "sha1": "3AA8EAC721407D6BEADE47F4A7B6A2ABB6923AD2",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/11049404205867099319/3AA8EAC721407D6BEADE47F4A7B6A2ABB6923AD2/",
-          "size": 102272
+          "sha1": "03DCE1DF3D451F65BEC0CCCF1F721B8F23DAFB8E",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16131212211491305218/03DCE1DF3D451F65BEC0CCCF1F721B8F23DAFB8E/",
+          "size": 61646
         },
         {
           "path": "NPC Art/Figurines/Named/npc_sofiaMavridi.webp",
@@ -8874,9 +8902,9 @@
         {
           "path": "NPC Art/Figurines/Named/npc_vegaGold.webp",
           "name": "rollFigure_vegaGold",
-          "sha1": "73A7D68B2D129F043AA8A0D7FCB25744640F121C",
-          "url": "https://steamusercontent-a.akamaihd.net/ugc/10463954169155327006/73A7D68B2D129F043AA8A0D7FCB25744640F121C/",
-          "size": 77846
+          "sha1": "BFFE924F8DA031BE5BCBE0D18F521718C0836E81",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15469780349778010232/BFFE924F8DA031BE5BCBE0D18F521718C0836E81/",
+          "size": 47616
         },
         {
           "path": "NPC Art/Figurines/Named/npc_victorVex_1900.webp",

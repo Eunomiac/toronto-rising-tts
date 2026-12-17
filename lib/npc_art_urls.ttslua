@@ -2408,7 +2408,7 @@ local Art = {
     figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/10040285831003572633/4942C651709EFC33A0DCF53F0B78D98AED4B5029/", back = FIGURINE_BACK },
   },
   slit = {
-    figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/11049404205867099319/3AA8EAC721407D6BEADE47F4A7B6A2ABB6923AD2/", back = FIGURINE_BACK },
+    figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/16131212211491305218/03DCE1DF3D451F65BEC0CCCF1F721B8F23DAFB8E/", back = FIGURINE_BACK },
   },
   sofiaMavridi = {
     figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/16501367021544389353/29DE29F6A2EB7C251FC79271EAFBFAD3A9F4BC55/", back = FIGURINE_BACK },
@@ -2531,7 +2531,7 @@ local Art = {
     figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/10283661391504254153/0DA29022901C989E57691283EA0E8E0F1ABE98AF/", back = FIGURINE_BACK },
   },
   vegaGold = {
-    figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/10463954169155327006/73A7D68B2D129F043AA8A0D7FCB25744640F121C/", back = FIGURINE_BACK },
+    figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/15469780349778010232/BFFE924F8DA031BE5BCBE0D18F521718C0836E81/", back = FIGURINE_BACK },
   },
   victorVex = {
     figurine = { front = "https://steamusercontent-a.akamaihd.net/ugc/12258474087209322723/685FDD29E0DBF98D66040053A1541658724EDE31/", back = FIGURINE_BACK },

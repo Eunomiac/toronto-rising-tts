@@ -52,6 +52,7 @@ return {
   rotInTheRiver = { cardScale = 63 },
   rotInTheRiverGarou = { cardScale = 70 },
   rubyRouge = { cardScale = 60 },
+  sabbatRetainerOrVessel_02 = { name = "Alexander's Attendant" },
   sageSam = { cardScale = 50 },
   scarlett = { cardScale = 60 },
   scottTempo = { cardScale = 58 },
