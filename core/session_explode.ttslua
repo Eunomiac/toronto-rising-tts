@@ -24,6 +24,7 @@ local BACKGROUND_IN = 20
 local PORTRAIT_GROW = 35
 local CAPTION_MOVE = 60
 local BACKGROUND_GROW = 36
+local BACKGROUND_GROW_LATE = 1 -- Real seconds; delays the session number/title grow, not its fade.
 local LETTERING_GROW = 21
 
 local ART_FADE = 0.5
@@ -241,10 +242,14 @@ local function cueCard(at, ratio, i, card, hasArt)
 
   -- This outer panel is a static scale transform. Only the two inner panels
   -- animate. The background gets seven beats of movement before the reveal.
-  at((start + BACKGROUND_IN) * ratio, function()
+  -- The grow starts BACKGROUND_GROW_LATE seconds later, but the fade-in keeps
+  -- its original moment, so the image appears earlier in the grow.
+  at((start + BACKGROUND_IN) * ratio + BACKGROUND_GROW_LATE, function()
     UI.setAttributes(card.container, { active = "true", color = CLEAR, scale = "5" })
     showLayer(prefix .. "BgPanel", prefix .. "_bg", {
-      duration = BACKGROUND_GROW * ratio, delay = (ART_IN - BACKGROUND_IN) * ratio, scale = "3",
+      duration = BACKGROUND_GROW * ratio,
+      delay = math.max(0, (ART_IN - BACKGROUND_IN) * ratio - BACKGROUND_GROW_LATE),
+      scale = "3",
     })
   end)
   if hasArt then

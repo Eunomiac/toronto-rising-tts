@@ -116,9 +116,9 @@ local function checkSong(n, seconds)
   end
   for i, prefix in ipairs({ "overlay_sessionNumber", "overlay_sessionTitle" }) do
     local start = (90 + i * 10) * ratio
-    near(events["show:" .. prefix .. "BgPanel"], start + 20 * ratio)
+    near(events["show:" .. prefix .. "BgPanel"], start + 20 * ratio + 1)
     near(events["show:" .. prefix .. "ImagePanel"], start + 27 * ratio)
-    near(attrs[prefix .. "_bg"].showAnimationDelay, 7 * ratio)
+    near(attrs[prefix .. "_bg"].showAnimationDelay, 7 * ratio - 1)
     near(attrs[prefix .. "BgPanel"].animationDuration, 36 * ratio)
     near(attrs[prefix .. "ImagePanel"].animationDuration, 21 * ratio)
     assert(attrs[prefix .. "ImagePanel"].showAnimation == "Grow")
