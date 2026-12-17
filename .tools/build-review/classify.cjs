@@ -19,8 +19,8 @@
  * - "all emitters already on silent"
  * - cloud-asset-sync progress (per-file "uploaded", per-job counts, PASS) when nothing
  *   was uploaded, moved, deleted, skipped, or written into the save
- * - npc-stats "all unchanged", "no dashboard edits waiting", and the expected
- *   "skipped rows with no stats" list
+ * - npc-stats "all unchanged", "0 new blocks, 0 changed blocks", "no dashboard edits
+ *   waiting", and the expected "skipped rows with no stats" list
  * - npm warn / npm notice, and Node's own DeprecationWarning / ExperimentalWarning lines
  *
  * cloud-asset-sync logs through console.error. New progress lines are treated as
@@ -62,6 +62,9 @@ function sanitize(text) {
  */
 function isRoutineCloudBody(body) {
   if (body.startsWith("WARN ") || body.startsWith("FAIL")) return false;
+  if (body.startsWith("Protected Cloud Files:")) {
+    return /\(0 updated, \d+ unchanged, 0 removed\)/.test(body);
+  }
   if (body.startsWith("Wrote save ")) return false;
   if (body.includes("DRY RUN")) return false;
   if (body.startsWith("SKIP ")) return false;
@@ -149,6 +152,8 @@ function classifyLog(text) {
     if (line.startsWith("npc-stats:import: ")) {
       if (line.includes("all unchanged")) return false;
       if (line.startsWith("npc-stats:import: skipped ")) return false;
+      const blocks = /\((\d+) new blocks, (\d+) changed blocks;/.exec(line);
+      if (blocks) return blocks[1] !== "0" || blocks[2] !== "0";
       return true;
     }
     if (line.startsWith("npc-stats:push: ")) {

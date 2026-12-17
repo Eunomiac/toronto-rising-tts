@@ -47,6 +47,14 @@ test("routine save and cloud progress is dropped; real changes are kept", () => 
   assert.equal(classifyError("[cloud-asset-sync] Job \"tokens\" (LuaModule, assets/NPC Art): 4 file(s)"), null);
   assert.equal(classifyError("[cloud-asset-sync] PASS"), null);
   assert.equal(
+    classifyError("[cloud-asset-sync] Protected Cloud Files: 0 mirrored (0 updated, 0 unchanged, 0 removed) → assets/Protected Cloud Files/index.json"),
+    null,
+  );
+  assert.equal(
+    classifyError("[cloud-asset-sync] Protected Cloud Files: 1 mirrored (1 updated, 0 unchanged, 0 removed) → assets/Protected Cloud Files/index.json"),
+    "error",
+  );
+  assert.equal(
     classifyError("[cloud-asset-sync] WARN Steam is not available (nope); push skipped, links come from the ledger."),
     "error",
   );
@@ -68,7 +76,18 @@ test("only the notable console.log lines are kept", () => {
   assert.equal(classifyLog("npc-stats:import: 40 named NPCs, all unchanged."), null);
   assert.equal(classifyLog("npc-stats:import: skipped 12 row(s) with no stats: a, b"), null);
   assert.equal(classifyLog("npc-stats:push: no dashboard edits waiting for the sheet."), null);
-  assert.equal(classifyLog("npc-stats:import: 40 named NPCs (1 new, 0 changed). Reload the dashboard page."), "note");
+  assert.equal(
+    classifyLog("npc-stats:import: 648 NPC types (0 new blocks, 0 changed blocks; 5 PC/generic/unstatted character rows skipped)."),
+    null,
+  );
+  assert.equal(
+    classifyLog("npc-stats:import: 648 NPC types (1 new blocks, 0 changed blocks; 5 PC/generic/unstatted character rows skipped)."),
+    "note",
+  );
+  assert.equal(
+    classifyLog("npc-stats:import: 648 NPC types (0 new blocks, 2 changed blocks; 5 PC/generic/unstatted character rows skipped)."),
+    "note",
+  );
   assert.equal(classifyLog("npc-stats:push: wrote 1 NPC(s) to the sheet."), "note");
   assert.equal(classifyLog("  morgan · Clan: Brujah  →  Nosferatu"), "note");
   assert.equal(
