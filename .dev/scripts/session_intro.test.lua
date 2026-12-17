@@ -116,11 +116,14 @@ local function checkSong(n, seconds)
   end
   for i, prefix in ipairs({ "overlay_sessionNumber", "overlay_sessionTitle" }) do
     local start = (90 + i * 10) * ratio
-    near(events["show:" .. prefix .. "BgPanel"], start + 20 * ratio + 1)
+    -- BACKGROUND_GROW_LATE is a tuning knob: the grow may start late, but the
+    -- background image must still fade in at start + 27 * ratio.
+    local late = events["show:" .. prefix .. "BgPanel"] - (start + 20 * ratio)
+    assert(late > -0.00001, "background grow must not start early")
     near(events["show:" .. prefix .. "ImagePanel"], start + 27 * ratio)
-    near(attrs[prefix .. "_bg"].showAnimationDelay, 7 * ratio - 1)
-    near(attrs[prefix .. "BgPanel"].animationDuration, 36 * ratio)
-    near(attrs[prefix .. "ImagePanel"].animationDuration, 21 * ratio)
+    near(attrs[prefix .. "_bg"].showAnimationDelay, math.max(0, 7 * ratio - late))
+    near(attrs[prefix .. "BgPanel"].animationDuration, 54 * ratio)
+    near(attrs[prefix .. "ImagePanel"].animationDuration, 31.5 * ratio)
     assert(attrs[prefix .. "ImagePanel"].showAnimation == "Grow")
     assert(attrs[prefix].image == prefix .. "_" .. n and attrs[prefix].active == "true")
     assert(not events["show:" .. prefix])

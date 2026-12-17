@@ -23,9 +23,9 @@ local CAPTION_IN = 34
 local BACKGROUND_IN = 20
 local PORTRAIT_GROW = 35
 local CAPTION_MOVE = 60
-local BACKGROUND_GROW = 36
-local BACKGROUND_GROW_LATE = 1 -- Real seconds; delays the session number/title grow, not its fade.
-local LETTERING_GROW = 21
+local BACKGROUND_GROW = 54
+local BACKGROUND_GROW_LATE = 0 -- Real seconds; delays the session number/title grow, not its fade.
+local LETTERING_GROW = 31.5
 
 local ART_FADE = 0.5
 local CAPTION_FADE = 4
