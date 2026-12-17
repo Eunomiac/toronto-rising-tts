@@ -85,8 +85,65 @@
     },
     "complicationsDeckSheets": {
       "output": "Manifest",
-      "folder": "Deck of Complications",
-      "rows": []
+      "folder": "Objects/Deck of Complications",
+      "rows": [
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Common-Enhanced.png",
+          "name": "Common-Enhanced",
+          "sha1": "A5304F8F9FA3FE267153B62E924ECC4C75203742",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/13936881442565794613/A5304F8F9FA3FE267153B62E924ECC4C75203742/",
+          "size": 6558954
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Common-Standard.png",
+          "name": "Common-Standard",
+          "sha1": "80BB251D5A2FA73D0BD9460735DD68ABD5F6A6A2",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11979718546107992988/80BB251D5A2FA73D0BD9460735DD68ABD5F6A6A2/",
+          "size": 5764695
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Rare-Enhanced.png",
+          "name": "Rare-Enhanced",
+          "sha1": "63871EF8BA41E4000521A28467CAD6EA2BAA1A36",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/11564933508320427043/63871EF8BA41E4000521A28467CAD6EA2BAA1A36/",
+          "size": 4481331
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Rare-Standard.png",
+          "name": "Rare-Standard",
+          "sha1": "1AAA4B3F1515BCF69987195EF29A1866EFCF408E",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/13147198258285345991/1AAA4B3F1515BCF69987195EF29A1866EFCF408E/",
+          "size": 4032701
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Uncommon-Enhanced.png",
+          "name": "Uncommon-Enhanced",
+          "sha1": "CBE7B0A5D8324CE805653F44D6760394BE87DFF2",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/9923830983305548024/CBE7B0A5D8324CE805653F44D6760394BE87DFF2/",
+          "size": 5813001
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Uncommon-Standard.png",
+          "name": "Uncommon-Standard",
+          "sha1": "175C4023B3C7F66973AFBC057021170736FEF5C7",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/16459600942111878046/175C4023B3C7F66973AFBC057021170736FEF5C7/",
+          "size": 5116179
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Very Common-Enhanced.png",
+          "name": "Very Common-Enhanced",
+          "sha1": "2F7572E97F004D71819328709E0BAF488AC6E685",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/15198609534731543833/2F7572E97F004D71819328709E0BAF488AC6E685/",
+          "size": 714597
+        },
+        {
+          "path": "Objects/Deck of Complications/complicationsDeck_Very Common-Standard.png",
+          "name": "Very Common-Standard",
+          "sha1": "330B74DE6CFC95BF87E00EC3E3DA6DB6563E51AD",
+          "url": "https://steamusercontent-a.akamaihd.net/ugc/14590099973160365645/330B74DE6CFC95BF87E00EC3E3DA6DB6563E51AD/",
+          "size": 588227
+        }
+      ]
     },
     "scatterOverlay": {
       "output": "GlobalCustomUIAssets",

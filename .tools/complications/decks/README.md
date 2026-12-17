@@ -5,7 +5,7 @@
 Read this when changing the card sheets, their sidecars, deck assembly, or the Full build hook.
 
 Source of truth:
-- PNGs in the configured assets directory, under `Deck of Complications/` (private, ignored by Git).
+- PNGs in the configured assets directory, under `Objects/Deck of Complications/` (private, ignored by Git).
 - `settings/*-settings.txt`: the original ordered sidecars, checked into this directory.
 - `build-decks.js`: copy weights, source deck GUIDs and save patching.
 - `.tools/cloud-asset-sync.jsonc`: `complicationsDeckSheets` manifest job.
@@ -16,7 +16,7 @@ Status: implemented; Steam upload and TTS cold-load verification require the aut
 
 ## Install the private images
 
-Put all eight PNGs into `assets/Deck of Complications/` (or the equivalent folder under your configured `assetsDir`). The local filenames add a `complicationsDeck_` prefix to the original Drive filenames:
+Put all eight PNGs into `assets/Objects/Deck of Complications/` (or the equivalent folder under your configured `assetsDir`). The local filenames add a `complicationsDeck_` prefix to the original Drive filenames:
 
 ```text
 complicationsDeck_Very Common-Standard.png

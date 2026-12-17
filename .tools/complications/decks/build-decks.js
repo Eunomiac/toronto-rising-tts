@@ -9,7 +9,7 @@ const { loadLedger } = require("../../tts-cloud/lib/assets_tree.js");
 const { backupSaveBeforeWrite, findExistingConfig } = require("../../custom-ui-assets/lib/tts-assets-config.js");
 const { writeAtomic } = require("../../custom-ui-assets/lib/custom-ui-assets-save.js");
 
-const FOLDER = "Deck of Complications";
+const FOLDER = "Objects/Deck of Complications";
 const JOB = "complicationsDeckSheets";
 const SETTINGS = path.join(__dirname, "settings");
 const MANIFEST = path.join(REPO_ROOT, "lib/json/cloud-assets.json");
