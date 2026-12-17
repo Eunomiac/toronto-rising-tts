@@ -36,7 +36,7 @@ Some rows cover two or three issues that are tested together (the header lists e
 **How to verify**
 
 1. Save & Play on this branch. From Intermission, turn off Quick Transition and advance to Play for Session 6. The first portrait should appear as the intro music starts. All five captions should fade in and move in order.
-2. Watch the last two shots. The number and title should each grow as they appear, with their backgrounds already moving. Check for hitches or drift against the song. The screen should fade to black at the end of the song, then reveal the table and restore the Storyteller controls.
+2. Watch the last two shots. The number and title should each grow as they appear, with their backgrounds already moving. The background grow now starts one second later than before, so each background should look less far along when its image fades in. Check for hitches or drift against the song. The screen should fade to black at the end of the song, then reveal the table and restore the Storyteller controls.
 3. Return to Intermission and repeat with Quick Transition on. Only the blackout should play. No portraits, title or intro music should appear later.
 
 #### 🟡 Project Launch Broadcast shows the real pre-Deck roll and Deck score, with Complications under Adjusted Outcome
