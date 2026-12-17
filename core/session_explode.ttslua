@@ -1,602 +1,302 @@
---[[
-    Session-start cover animation for Intermission → Play (TOR-559 / TOR-567).
-
-    TTS showAnimation / hideAnimation splash (TEST BED runIntroSequence).
-    Scales so the intro track and splash end together: timeRatio from
-    songDuration vs 148.4s unscaled length, 1s unscalable tail, and 27s
-    song lead-in. TR_Loop starts fading at splash start; Music C begins when
-    that fade is about 75% done (loop still at ~25% volume). songDuration 0
-    (Quick Transition) uses timeRatio 0 and skips Music C. Number/title art
-    comes from gameState.sessionNum. The end blackout drops the session-start
-    panel and leaves the rest of the HUD in place (no XML remount).
-]]
-
+-- Intermission to Play. All seven shots share one clock. A moving panel
+-- starts out of sight, then its child image fades in partway through the move.
+-- The next shot covers the end of the move, including the native bounce.
 local SessionExplode = {}
 
 local U = require("lib.util")
 local S = require("core.state")
 local Catalog = require("lib.soundscape_catalog")
 
-local PANEL_ID = "overlay_sessionStart_panel"
-local COVER_ID = "overlay_sessionStartSplash"
-local BASE_PANEL_ID = "overlay_sessionStartSplash_panel"
-local SESSION_NUMBER_ID = "overlay_sessionNumber"
-local SESSION_TITLE_ID = "overlay_sessionTitle"
-local SESSION_NUMBER_PANEL_ID = "overlay_sessionNumberPanel_6"
-local SESSION_TITLE_PANEL_ID = "overlay_sessionTitlePanel_7"
-local BLACKOUT_ID = "overlay_sessionStart_blackoutPanel"
+local ROOT = "overlay_sessionStart_panel"
+local BLACKOUT = "overlay_sessionStart_blackoutPanel"
+local CLEAR = "rgba(0, 0, 0, 0)"
+local WHITE = "rgba(1, 1, 1, 1)"
 
--- Attribute-animation author timings (TEST BED runIntroSequence, 2026-09-19).
--- Measured at timeRatio = 1. Number/title wall time is 0–10s with the splash ratio.
-local ATTRIBUTE_UNSCALED_FULL_DURATION = 148.4
-local ATTRIBUTE_UNSCALABLE_TIME = 1
-local ATTRIBUTE_SONG_START_DELAY = 27
-local ATTRIBUTE_CHARACTER_SEQUENCE_DURATION = 20
-local ATTRIBUTE_CHARACTER_BEAT_SEC = 31
-local ATTRIBUTE_NUM_TITLE_MAX_SEC = 10
-local ATTRIBUTE_NUM_TITLE_MIN_SEC = 0
---- Music C starts when the TR_Loop fade is this far along (remaining volume = 1 - this).
-local ATTRIBUTE_LOOP_FADE_AT_SONG_START = 0.75
-local ATTRIBUTE_BLACKOUT_SHOW_SEC = 1
-local ATTRIBUTE_PANEL_DOWN_GAP_SEC = 0.5
-local ATTRIBUTE_BLACKOUT_HIDE_SEC = 1
+-- Cue positions and motion durations are seconds in the original edit.
+-- Only the song's last second and the real-time fades are independent of tempo.
+local ART_IN = 27 -- The song starts on the first portrait reveal.
+local EDIT_END = 148.4
+local FIXED_TAIL = 1
+local CHARACTER_SPACING = 20
+local CARD_SPACING = 10
+local CAPTION_IN = 34
+local BACKGROUND_IN = 20
+local PORTRAIT_GROW = 35
+local CAPTION_MOVE = 60
+local BACKGROUND_GROW = 36
+local LETTERING_GROW = 21
 
-local CHARACTER_TEXT_PANEL_DATA = {
-  [1] = {
-    showAnimation = "SlideIn_Left",
-    offsetXY = "900 0",
-    scale = "1",
-  },
-  [2] = {
-    showAnimation = "Grow",
-    offsetXY = "0 0",
-    scale = "0.9",
-  },
-  [3] = {
-    showAnimation = "Grow",
-    offsetXY = "0 0",
-    scale = "0.9",
-  },
-  [4] = {
-    showAnimation = "SlideIn_Right",
-    offsetXY = "-900 0",
-    scale = "1",
-  },
-  [5] = {
-    showAnimation = "SlideIn_Bottom",
-    offsetXY = "0 500",
-    scale = "1",
-  },
+local ART_FADE = 0.5
+local CAPTION_FADE = 4
+local BLACKOUT_FADE = 1
+local BLACKOUT_HOLD = 0.5
+
+local characters = {
+  { motion = "SlideIn_Left",   offset = "900 0" },
+  { motion = "Grow",           scale = "0.9" },
+  { motion = "Grow",           scale = "0.9" },
+  { motion = "SlideIn_Right",  offset = "-900 0" },
+  { motion = "SlideIn_Bottom", offset = "0 500" },
 }
 
-local SPLASH_IDS = {
-  "overlay_characterIntroCaption_1",
-  "overlay_characterIntroImage_1",
-  "overlay_characterIntroCaption_2",
-  "overlay_characterIntroImage_2",
-  "overlay_characterIntroCaption_3",
-  "overlay_characterIntroImage_3",
-  "overlay_characterIntroCaption_4",
-  "overlay_characterIntroImage_4",
-  "overlay_characterIntroCaption_5",
-  "overlay_characterIntroImage_5",
-  SESSION_NUMBER_ID,
-  SESSION_TITLE_ID,
+local cards = {
+  { prefix = "overlay_sessionNumber", container = "overlay_sessionNumberPanel_6" },
+  { prefix = "overlay_sessionTitle",  container = "overlay_sessionTitlePanel_7" },
 }
 
-local SPLASH_PANEL_IDS = {
-  "overlay_characterIntroCaptionPanel_1",
-  "overlay_characterIntroImagePanel_1",
-  "overlay_characterIntroCaptionPanel_2",
-  "overlay_characterIntroImagePanel_2",
-  "overlay_characterIntroCaptionPanel_3",
-  "overlay_characterIntroImagePanel_3",
-  "overlay_characterIntroCaptionPanel_4",
-  "overlay_characterIntroImagePanel_4",
-  "overlay_characterIntroCaptionPanel_5",
-  "overlay_characterIntroImagePanel_5",
-  SESSION_NUMBER_PANEL_ID,
-  SESSION_TITLE_PANEL_ID
-}
+-- Resolve once per play so the song, selected art and timing cannot diverge.
+-- A phase timeout query may already have picked a fallback for this session.
+local fallbackSession, fallbackKey
 
-local sequenceGen = 0
-
-local attributeStillCurrent
-local attributeChainMaxWait
-
---- Host chrome that sits on top of the splash (TEST BED runIntroSequenceStandalone).
-local ST_SESSION_CHROME_IDS = {
-  "adminControls",
-  "panel_STcamera",
-}
-
-local function hideStorytellerSessionChrome()
-  for i = 1, #ST_SESSION_CHROME_IDS do
-    UI.hide(ST_SESSION_CHROME_IDS[i])
+local function chooseFallback(sessionNum)
+  if fallbackSession == sessionNum then
+    local cached = Catalog.getSessionIntroTrack(fallbackKey)
+    if cached then return cached end
   end
-end
 
-local function showStorytellerSessionChrome()
-  for i = 1, #ST_SESSION_CHROME_IDS do
-    UI.show(ST_SESSION_CHROME_IDS[i])
-  end
-end
-
-local function hideSessionStartPanel()
-  U.setAttributes(PANEL_ID, { active = "false" })
-end
-
-local function numTitleWallSec(timeRatio)
-  local span = ATTRIBUTE_NUM_TITLE_MAX_SEC - ATTRIBUTE_NUM_TITLE_MIN_SEC
-  return (span * timeRatio) + ATTRIBUTE_NUM_TITLE_MIN_SEC
-end
-
---- Session number / title splash.
---- kind: "number" | "title". Title ends on the blackout, then drops the session-start panel.
---- Art name is overlay_sessionNumber_<sessionNum> / overlay_sessionTitle_<sessionNum>.
-local function runNumTitleSequence(gen, kind, timeRatio, waitSec)
-  local wallSec = numTitleWallSec(timeRatio)
-  local isTitle = kind == "title"
-  local prefix = isTitle and "overlay_sessionTitle" or "overlay_sessionNumber"
-  local containerID = isTitle and SESSION_TITLE_PANEL_ID or SESSION_NUMBER_PANEL_ID
-  local bgPanelID = prefix .. "BgPanel"
-  local bgImageID = prefix .. "_bg"
-  local imagePanelID = prefix .. "ImagePanel"
-  local imageID = prefix
-  local sessionNum = SessionExplode.resolveAnimationData().sessionNum
-  local Phases = require("core.phases")
-  local numName, titleName = Phases.sessionNumberAndTitleImageNames(sessionNum)
-  local imageRef = isTitle and titleName or numName
-  local artColor = Phases.sessionArtColor(imageRef)
-
-  local fullDuration = 40 * timeRatio
-  local leadInBgGrow = 20 * timeRatio
-  local leadInBgImage = 27 * timeRatio
-  local leadInTextGrow = 27 * timeRatio
-  local leadInTextImage = 27 * timeRatio
-  local bgGrowExtra = 16 * timeRatio
-  local imageGrowExtra = 8 * timeRatio
-
-  U.setAttributes(containerID, {
-    color = "rgba(0, 0, 0, 0)",
-    scale = "5",
-    active = "true",
-    hideAnimation = "FadeOut",
-    animationDuration = 1,
-  })
-  U.setAttributes(bgPanelID, {
-    active = "true",
-    color = "rgba(0, 0, 0, 0)",
-    scale = "1",
-    showAnimation = "Grow",
-    showAnimationDelay = leadInBgGrow,
-    animationDuration = fullDuration - leadInBgGrow + bgGrowExtra,
-  })
-  U.setAttributes(bgImageID, {
-    active = "false",
-    scale = "3",
-    showAnimation = "FadeIn",
-    showAnimationDelay = leadInBgImage,
-    hideAnimation = "FadeOut",
-    animationDuration = 0.5,
-  })
-  U.setAttributes(imagePanelID, {
-    active = "true",
-    color = "rgba(0, 0, 0, 0)",
-    scale = "1",
-    showAnimation = "Grow",
-    showAnimationDelay = leadInTextGrow,
-    animationDuration = fullDuration - leadInTextGrow + imageGrowExtra,
-  })
-  local imageAttrs = {
-    active = "false",
-    scale = "1",
-    showAnimation = "FadeIn",
-    hideAnimation = "FadeOut",
-    animationDuration = 0.5,
-    showAnimationDelay = leadInTextImage,
-    image = imageRef,
-    color = artColor,
-  }
-  U.setAttributes(imageID, imageAttrs)
-
-  local steps = {
-    function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      UI.show(containerID)
-      UI.show(bgImageID)
-      UI.show(imageID)
-      -- UI.show can reapply the class color (opaque white). Put transparency back
-      -- when this session has no number or title picture.
-      U.setAttributes(imageID, { color = artColor })
-      return wallSec
-    end,
-  }
-  if isTitle then
-    table.insert(steps, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      return (fullDuration - wallSec) * 0.95
-    end)
-    table.insert(steps, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      UI.show(BLACKOUT_ID)
-      return ATTRIBUTE_BLACKOUT_SHOW_SEC
-    end)
-    table.insert(steps, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      hideSessionStartPanel()
-      return ATTRIBUTE_PANEL_DOWN_GAP_SEC
-    end)
-    table.insert(steps, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      UI.hide(BLACKOUT_ID)
-      return ATTRIBUTE_BLACKOUT_HIDE_SEC
-    end)
-    table.insert(steps, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      showStorytellerSessionChrome()
-      return 0
-    end)
-  end
-  U.chain(steps, { maxWait = attributeChainMaxWait(waitSec) })
-end
-
-local function applyIdleAttrs(id, color)
-  U.setAttributes(id, {
-    active = "true",
-    color = color,
-    scale = "1",
-    offsetXY = "0 0",
-  })
-end
-
---- Restore Intermission look: opaque session cover, splash panels inactive.
---- Splash images stay opaque white (session_splash_* Defaults / attribute-path ready);
---- inactive parents keep them invisible on Intermission.
-function SessionExplode.resetLayers()
-  showStorytellerSessionChrome()
-  U.setAttributes(BASE_PANEL_ID, {
-    active = "true",
-    color = "rgba(1, 1, 1, 1)",
-  })
-  applyIdleAttrs(COVER_ID, "rgba(1, 1, 1, 1)")
-  for i = 1, #SPLASH_IDS do
-    applyIdleAttrs(SPLASH_IDS[i], "rgba(1, 1, 1, 1)")
-  end
-  for i = 1, #SPLASH_PANEL_IDS do
-    local panelId = SPLASH_PANEL_IDS[i]
-    local color = "rgba(1, 1, 1, 0)"
-    if panelId == SESSION_NUMBER_PANEL_ID or panelId == SESSION_TITLE_PANEL_ID then
-      color = "rgba(0, 0, 0, 1)"
-    end
-    U.setAttributes(panelId, {
-      active = "false",
-      color = color,
-    })
-  end
-  U.setAttributes(BLACKOUT_ID, { active = "false" })
-end
-
---- Stop an in-flight splash sequence. Does not snap attrs (hide first, then resetLayers when showing Intermission).
-function SessionExplode.cancel()
-  sequenceGen = sequenceGen + 1
-  showStorytellerSessionChrome()
-end
-
---- One chosen intro for this sessionNum, so later calls in the same splash
---- keep the same random fallback (duration and playback must match).
-local cachedSessionIntro = nil
-
-local function trackDurationSeconds(track)
-  local songDuration = tonumber(track.durationSeconds)
-  if songDuration == nil then
-    songDuration = tonumber(track.duration)
-  end
-  return songDuration
-end
-
-local function sessionNumFromIntroKey(key)
-  return tonumber(tostring(key or ""):match("^TR_SessionStart(%d+)$"))
-end
-
-local function sessionIntroPlaylistTracks()
   local playlist = Catalog.PLAYLISTS.sessionIntro
-  if type(playlist) ~= "table" or type(playlist.tracks) ~= "table" then
-    return {}
-  end
-  return playlist.tracks
+  local tracks = playlist and playlist.tracks
+  assert(tracks and #tracks > 0, "No session intro tracks in the sound catalog")
+  local track = tracks[math.random(#tracks)]
+  fallbackSession, fallbackKey = sessionNum, track.key
+  U.AlertGM("Session " .. sessionNum .. " has no intro track. Playing " .. track.key .. " instead.")
+  return track
 end
 
---- introKey + songDuration for the current `sessionNum`.
---- Key is `TR_SessionStart<sessionNum>` in the sound catalog. Duration is that
---- track's catalog length. A missing key picks one existing session-intro track at random.
--- @return table `{ sessionNum, introKey, songDuration, usedIndex, usedFallback }`
 function SessionExplode.resolveAnimationData()
-  local sessionNum = math.floor(tonumber(S.getStateVal("sessionNum")) or 1)
-  if sessionNum < 1 then
-    sessionNum = 1
-  end
-  local preferredKey = Catalog.sessionIntroKeyForSession(sessionNum)
-  local track = Catalog.getSessionIntroTrack(preferredKey)
-  local usedFallback = false
-  if type(track) ~= "table" then
-    if cachedSessionIntro ~= nil
-        and cachedSessionIntro.sessionNum == sessionNum
-        and cachedSessionIntro.usedFallback == true then
-      local cached = Catalog.getSessionIntroTrack(cachedSessionIntro.introKey)
-      if type(cached) == "table" then
-        track = cached
-        usedFallback = true
-      end
-    end
-    if type(track) ~= "table" then
-      local tracks = sessionIntroPlaylistTracks()
-      if #tracks == 0 then
-        error("SessionExplode.resolveAnimationData: no session intro tracks in the sound catalog")
-      end
-      track = tracks[math.random(1, #tracks)]
-      usedFallback = true
-    end
-  end
-  if type(track) ~= "table" or type(track.key) ~= "string" or track.key == "" then
-    error("SessionExplode.resolveAnimationData: session intro track for session " ..
-      tostring(sessionNum) .. " did not resolve")
-  end
-  local songDuration = trackDurationSeconds(track)
-  if songDuration == nil or songDuration <= 0 then
-    error("SessionExplode.resolveAnimationData: catalog duration must be a positive number of seconds for " ..
-      track.key)
-  end
-  local shouldAlert = usedFallback == true and (
-    cachedSessionIntro == nil
-    or cachedSessionIntro.sessionNum ~= sessionNum
-    or cachedSessionIntro.introKey ~= track.key
-  )
-  local resolved = {
+  local sessionNum = math.max(1, math.floor(tonumber(S.getStateVal("sessionNum")) or 1))
+  local preferred = Catalog.sessionIntroKeyForSession(sessionNum)
+  local track = Catalog.getSessionIntroTrack(preferred) or chooseFallback(sessionNum)
+  local seconds = tonumber(track.durationSeconds) or tonumber(track.duration)
+  assert(seconds and seconds > 0, "Invalid session intro duration for " .. track.key)
+  return {
     sessionNum = sessionNum,
     introKey = track.key,
-    songDuration = songDuration,
-    usedIndex = sessionNumFromIntroKey(track.key) or sessionNum,
-    usedFallback = usedFallback,
+    songDuration = seconds,
+    usedIndex = tonumber(track.key:match("^TR_SessionStart(%d+)$")) or sessionNum,
+    usedFallback = track.key ~= preferred,
   }
-  cachedSessionIntro = resolved
-  if shouldAlert then
-    U.AlertGM(
-      "Session " .. tostring(sessionNum) .. " has no intro track (" .. preferredKey
-      .. "). Playing " .. track.key .. " (" .. tostring(songDuration) .. " seconds) instead."
-    )
-  end
-  return resolved
 end
 
---- Scale factor so song end matches splash end (TEST BED runIntroSequence).
---- songDuration 0 (or shorter than the unscalable tail) returns timeRatio 0.
--- @param songDuration number|nil
--- @return number
 function SessionExplode.attributeTimeRatio(songDuration)
   if songDuration == nil then
     songDuration = SessionExplode.resolveAnimationData().songDuration
   end
-  if type(songDuration) ~= "number" or songDuration < 0 then
-    error("SessionExplode.attributeTimeRatio: songDuration must be 0 or a positive number of seconds")
-  end
-  local scalableSongWindow = (ATTRIBUTE_UNSCALED_FULL_DURATION - ATTRIBUTE_SONG_START_DELAY)
-      - ATTRIBUTE_UNSCALABLE_TIME
-  if scalableSongWindow <= 0 then
-    error("SessionExplode.attributeTimeRatio: scalable song window must be > 0")
-  end
-  if songDuration < ATTRIBUTE_UNSCALABLE_TIME then
-    return 0
-  end
-  return (songDuration - ATTRIBUTE_UNSCALABLE_TIME) / scalableSongWindow
+  assert(type(songDuration) == "number" and songDuration >= 0 and songDuration < math.huge,
+    "Expected a finite, non-negative session intro duration")
+  return math.max(0, songDuration - FIXED_TAIL) / (EDIT_END - ART_IN - FIXED_TAIL)
 end
 
---- Scaled delay from splash start until Music C (ATTRIBUTE_SONG_START_DELAY * timeRatio).
--- @param songDuration number|nil
--- @return number
 function SessionExplode.attributeSongLeadInSec(songDuration)
-  return ATTRIBUTE_SONG_START_DELAY * SessionExplode.attributeTimeRatio(songDuration)
+  return ART_IN * SessionExplode.attributeTimeRatio(songDuration)
 end
 
---- Start TR_Loop fading so Music C begins at about 75% of the fade
---- (loop still near 25% volume). Fade finishes during the opening of the sting.
--- @param songDuration number|nil
-function SessionExplode.fadeIntermissionLoopForAttributeIntro(songDuration)
-  local leadIn = SessionExplode.attributeSongLeadInSec(songDuration)
-  local fadeSeconds = 0
-  if leadIn > 0 and ATTRIBUTE_LOOP_FADE_AT_SONG_START > 0 then
-    fadeSeconds = leadIn / ATTRIBUTE_LOOP_FADE_AT_SONG_START
-  end
-  local Soundscape = require("core.soundscape")
-  local okStop, stopMsg = Soundscape.stopFeaturedMusic({
-    fadeSeconds = fadeSeconds,
-    resumeBackground = false,
-  })
-  if okStop ~= true then
-    U.AlertGM("Session start Loop fade-out: " .. tostring(stopMsg or "stopFeaturedMusic failed"))
-  end
+-- The phase handoff and the last visible cue must agree even for a short song.
+local function timing(songDuration)
+  local ratio = SessionExplode.attributeTimeRatio(songDuration)
+  local musicAt = ART_IN * ratio
+  local blackoutAt = musicAt + math.max(FIXED_TAIL, songDuration)
+  local dropAt = blackoutAt + BLACKOUT_FADE
+  local revealAt = dropAt + BLACKOUT_HOLD
+  return {
+    ratio = ratio,
+    musicAt = musicAt,
+    blackoutAt = blackoutAt,
+    dropAt = dropAt,
+    revealAt = revealAt,
+    doneAt = revealAt + BLACKOUT_FADE,
+  }
 end
 
---- Wall-clock seconds Play-enter should wait after playAttribute() is started.
--- Covers splash end (song-aligned) plus the overlay hide settle.
--- @param songDuration number|nil
--- @return number
 function SessionExplode.attributeSequenceDurationSec(songDuration)
-  local timeRatio = SessionExplode.attributeTimeRatio(songDuration)
-  local animEnds = ATTRIBUTE_UNSCALABLE_TIME
-      + timeRatio * (ATTRIBUTE_UNSCALED_FULL_DURATION - ATTRIBUTE_UNSCALABLE_TIME)
-  return animEnds + ATTRIBUTE_BLACKOUT_SHOW_SEC + ATTRIBUTE_PANEL_DOWN_GAP_SEC + ATTRIBUTE_BLACKOUT_HIDE_SEC
+  if songDuration == nil then
+    songDuration = SessionExplode.resolveAnimationData().songDuration
+  end
+  return timing(songDuration).doneAt
 end
 
---- Play-enter U.chain maxWait uses the catalog-length splash (Quick Transition is shorter).
--- @return number
 function SessionExplode.maxPlayEnterWaitSec()
   return SessionExplode.attributeSequenceDurationSec()
 end
 
-local function fireAttributeSessionIntroAudio()
-  local Soundscape = require("core.soundscape")
-  local anim = SessionExplode.resolveAnimationData()
-  local okPlay, playMsg = Soundscape.playSessionIntro(anim.introKey, { fadeSeconds = 0 })
-  if okPlay ~= true then
-    U.AlertGM("Session start overture: " .. tostring(playMsg or "playSessionIntro failed"))
+function SessionExplode.fadeIntermissionLoopForAttributeIntro(songDuration)
+  local sound = require("core.soundscape")
+  local ok, message = sound.stopFeaturedMusic({
+    -- Start Music C three quarters of the way through the loop fade.
+    fadeSeconds = SessionExplode.attributeSongLeadInSec(songDuration) / 0.75,
+    resumeBackground = false,
+  })
+  if not ok then U.AlertGM("Session start loop fade: " .. tostring(message)) end
+end
+
+local function startMusic(key)
+  local sound = require("core.soundscape")
+  local ok, message = sound.playSessionIntro(key, { fadeSeconds = 0 })
+  if not ok then U.AlertGM("Session start overture: " .. tostring(message)) end
+  sound.commitEagerSteadyState(ok == true)
+end
+
+local function setControlsVisible(visible)
+  local change = visible and UI.show or UI.hide
+  change("adminControls")
+  change("panel_STcamera")
+end
+
+local function deactivate(id)
+  UI.setAttribute(id, "active", "false")
+end
+
+local function clearShots()
+  for i = 1, #characters do
+    deactivate("overlay_characterIntroImagePanel_" .. i)
+    deactivate("overlay_characterIntroCaptionPanel_" .. i)
   end
-  if type(Soundscape.commitEagerSteadyState) == "function" then
-    Soundscape.commitEagerSteadyState(okPlay == true)
+  for _, card in ipairs(cards) do
+    deactivate(card.container)
+    deactivate(card.prefix .. "BgPanel")
+    deactivate(card.prefix .. "ImagePanel")
+  end
+  deactivate(BLACKOUT)
+end
+
+local currentRun
+
+local function restoreCover()
+  currentRun = nil
+  clearShots()
+  setControlsVisible(true)
+end
+
+function SessionExplode.cancel()
+  if currentRun then restoreCover() end
+end
+
+function SessionExplode.resetLayers()
+  restoreCover()
+  UI.setAttributes("overlay_sessionStartSplash_panel", { active = "true", color = WHITE })
+  UI.setAttributes("overlay_sessionStartSplash", {
+    active = "true", color = WHITE, scale = "1", offsetXY = "0 0",
+  })
+end
+
+-- All calls to at() are made during setup. Never start the next wait from a
+-- previous callback: a late frame should not move every subsequent cue.
+local function scheduler(run)
+  local start = Time.time
+  return function(seconds, callback)
+    local function fire()
+      if currentRun == run then callback() end
+    end
+    local remaining = seconds - (Time.time - start)
+    if remaining <= 0 then
+      fire()
+    else
+      U.await(fire, remaining)
+    end
   end
 end
 
-attributeStillCurrent = function(gen)
-  return sequenceGen == gen
+-- UI.show always targets the inactive motion panel. Its active child owns
+-- only opacity. In particular, never rely on a grandparent to start Grow.
+local function showLayer(panel, image, layer)
+  UI.setAttributes(panel, {
+    active = "false", color = CLEAR, scale = "1",
+    showAnimation = layer.motion or "Grow",
+    showAnimationDelay = 0,
+    animationDuration = layer.duration,
+  })
+  UI.setAttributes(image, {
+    active = "true", color = WHITE,
+    scale = layer.scale or "1", offsetXY = layer.offset or "0 0",
+    showAnimation = "FadeIn", showAnimationDelay = layer.delay or 0,
+    hideAnimation = "FadeOut", hideAnimationDelay = 0,
+    animationDuration = layer.fade or ART_FADE,
+  })
+  UI.show(panel)
 end
 
-attributeChainMaxWait = function(waitSec)
-  return math.max(60, waitSec + 5)
+local function cueCharacter(at, ratio, i, character)
+  local start = (i - 1) * CHARACTER_SPACING
+  local caption = "overlay_characterIntroCaption_" .. i
+  at(start * ratio, function()
+    showLayer("overlay_characterIntroImagePanel_" .. i, "overlay_characterIntroImage_" .. i, {
+      duration = PORTRAIT_GROW * ratio, delay = ART_IN * ratio,
+    })
+    showLayer("overlay_characterIntroCaptionPanel_" .. i, caption, {
+      motion = character.motion, duration = CAPTION_MOVE * ratio,
+      scale = character.scale, offset = character.offset,
+      delay = CAPTION_IN * ratio, fade = CAPTION_FADE,
+    })
+  end)
+
+  -- Fade under the incoming art, after this caption has been revealed.
+  at((start + CHARACTER_SPACING + ART_IN) * ratio, function()
+    UI.hide(caption)
+  end)
 end
 
-local function runCharacterSequence(gen, sequenceNumber, timeRatio, waitSec, playSessionIntro)
-  local textPanelID = "overlay_characterIntroCaptionPanel_" .. sequenceNumber
-  local imagePanelID = "overlay_characterIntroImagePanel_" .. sequenceNumber
-  local textID = "overlay_characterIntroCaption_" .. sequenceNumber
-  local imageID = "overlay_characterIntroImage_" .. sequenceNumber
-  local textPanelData = CHARACTER_TEXT_PANEL_DATA[sequenceNumber]
-  if type(textPanelData) ~= "table" then
-    error("SessionExplode.runCharacterSequence: missing panel data for sequence " .. tostring(sequenceNumber))
-  end
+local function cueCard(at, ratio, i, card, hasArt)
+  local start = #characters * CHARACTER_SPACING + (i - 1) * CARD_SPACING
+  local prefix = card.prefix
 
-  U.setAttributes(textPanelID, {
-    active = "false",
-    showAnimation = textPanelData.showAnimation,
-    animationDuration = 60 * timeRatio,
-  })
-  U.setAttributes(textID, {
-    active = "true",
-    showAnimation = "FadeIn",
-    showAnimationDelay = 34 * timeRatio,
-    animationDuration = 4,
-    hideAnimation = "FadeOut",
-    hideAnimationDelay = 0,
-    offsetXY = textPanelData.offsetXY,
-    scale = textPanelData.scale,
-  })
-  U.setAttributes(imagePanelID, {
-    active = "false",
-    showAnimation = "Grow",
-    animationDuration = 35 * timeRatio,
-  })
-  U.setAttributes(imageID, {
-    active = "true",
-    showAnimation = "FadeIn",
-    showAnimationDelay = 27 * timeRatio,
-    animationDuration = 0.5,
-    scale = "1",
-    hideAnimationDelay = 1.5,
-    hideAnimation = "FadeOut",
-  })
-
-  U.chain({
-    function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      UI.show(textPanelID)
-      UI.show(imagePanelID)
-      if sequenceNumber == 1 and playSessionIntro then
-        U.await(
-          function()
-            if not attributeStillCurrent(gen) then
-              return
-            end
-            fireAttributeSessionIntroAudio()
-          end, ATTRIBUTE_SONG_START_DELAY * timeRatio
-        )
-      end
-      return ATTRIBUTE_CHARACTER_BEAT_SEC * timeRatio
-    end,
-    function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      UI.hide(textID)
-      return 0
-    end,
-  }, { maxWait = attributeChainMaxWait(waitSec) })
-end
-
-local function runAttributeSequences(gen, timeRatio, waitSec, playSessionIntro)
-  local characterSequenceDuration = ATTRIBUTE_CHARACTER_SEQUENCE_DURATION * timeRatio
-  local numTitleSec = numTitleWallSec(timeRatio)
-  local chainFunctions = {}
-  for sequenceNumber = 1, 5 do
-    table.insert(chainFunctions, function()
-      if not attributeStillCurrent(gen) then
-        return 0
-      end
-      runCharacterSequence(gen, sequenceNumber, timeRatio, waitSec, playSessionIntro)
-      return characterSequenceDuration
+  -- This outer panel is a static scale transform. Only the two inner panels
+  -- animate. The background gets seven beats of movement before the reveal.
+  at((start + BACKGROUND_IN) * ratio, function()
+    UI.setAttributes(card.container, { active = "true", color = CLEAR, scale = "5" })
+    showLayer(prefix .. "BgPanel", prefix .. "_bg", {
+      duration = BACKGROUND_GROW * ratio, delay = (ART_IN - BACKGROUND_IN) * ratio, scale = "3",
+    })
+  end)
+  if hasArt then
+    at((start + ART_IN) * ratio, function()
+      showLayer(prefix .. "ImagePanel", prefix, { duration = LETTERING_GROW * ratio })
     end)
   end
-  table.insert(chainFunctions, function()
-    if not attributeStillCurrent(gen) then
-      return 0
-    end
-    runNumTitleSequence(gen, "number", timeRatio, waitSec)
-    return numTitleSec
-  end)
-  table.insert(chainFunctions, function()
-    if not attributeStillCurrent(gen) then
-      return 0
-    end
-    runNumTitleSequence(gen, "title", timeRatio, waitSec)
-    return numTitleSec
-  end)
-  U.chain(chainFunctions, { maxWait = attributeChainMaxWait(waitSec) })
 end
 
---- Start the TTS-attribute Intermission→Play animation (TEST BED runIntroSequence).
---- songDuration nil uses the catalog track TR_SessionStart<sessionNum>
---- (duration is that track's length; a missing track picks another at random):
---- fades TR_Loop so Music C starts about 75% through that fade,
---- and plays Music C when the scaled lead-in ends.
---- songDuration 0 (Quick Transition) runs at timeRatio 0 and skips Music C.
---- Returns immediately; wait attributeSequenceDurationSec(songDuration).
--- @param songDuration number|nil
--- @return number attributeSequenceDurationSec
+local function cueBlackout(at, clock)
+  at(clock.blackoutAt, function() UI.show(BLACKOUT) end)
+  at(clock.dropAt, function() deactivate(ROOT) end)
+  at(clock.revealAt, function() UI.hide(BLACKOUT) end)
+  at(clock.doneAt, function()
+    currentRun = nil
+    setControlsVisible(true)
+  end)
+end
+
+--- Start asynchronously and return the phase wait in seconds. An explicit
+--- zero means Quick Transition: keep the blackout but skip all motion and music.
 function SessionExplode.playAttribute(songDuration)
-  local Phases = require("core.phases")
-  if type(Phases.applySessionBlindfoldImages) == "function" then
-    Phases.applySessionBlindfoldImages(nil)
+  local intro
+  if songDuration ~= 0 then
+    intro = SessionExplode.resolveAnimationData()
+    if songDuration == nil then songDuration = intro.songDuration end
   end
-  if songDuration == nil then
-    songDuration = SessionExplode.resolveAnimationData().songDuration
-  end
-  if type(songDuration) ~= "number" or songDuration < 0 then
-    error("SessionExplode.playAttribute: songDuration must be 0 or a positive number of seconds")
-  end
-  local timeRatio = SessionExplode.attributeTimeRatio(songDuration)
-  local waitSec = SessionExplode.attributeSequenceDurationSec(songDuration)
-  local playSessionIntro = songDuration > 0
+  local clock = timing(songDuration)
+  local phases = require("core.phases")
 
-  sequenceGen = sequenceGen + 1
-  local gen = sequenceGen
-
-  hideStorytellerSessionChrome()
-  U.setAttributes(PANEL_ID, { active = "true" })
+  currentRun = {}
+  clearShots()
+  setControlsVisible(false)
+  -- Bind art once, behind the cover. No image swaps during playback.
+  local _, available = phases.applySessionBlindfoldImages(intro and intro.sessionNum)
+  UI.setAttribute(ROOT, "active", "true")
   SessionExplode.fadeIntermissionLoopForAttributeIntro(songDuration)
-  runAttributeSequences(gen, timeRatio, waitSec, playSessionIntro)
-  return waitSec
+
+  local at = scheduler(currentRun)
+  if intro then
+    at(clock.musicAt, function() startMusic(intro.introKey) end)
+  end
+  if clock.ratio > 0 then
+    for i, character in ipairs(characters) do
+      cueCharacter(at, clock.ratio, i, character)
+    end
+    for i, card in ipairs(cards) do
+      cueCard(at, clock.ratio, i, card, available[card.prefix])
+    end
+  end
+  cueBlackout(at, clock)
+  return clock.doneAt
 end
 
 return SessionExplode
