@@ -302,6 +302,143 @@ local function npcSheetReadyToPaint(color)
     return nil
 end
 
+local HUNGER_SLOTS = 5
+local BOX_SLOTS = 10
+local TRACKER_IMAGES = {
+    hungerEmpty = "dot_blank",
+    hungerFilled = "dot_red",
+    boxEmpty = "box_white",
+    boxSuperficial = "box_grey_slash",
+    boxAggravated = "box_red_x",
+}
+
+--- @param elements table
+--- @return table
+local function copyElements(elements)
+    local out = {}
+    for id, spec in pairs(elements) do
+        if type(spec) == "table" then
+            local row = {}
+            for key, value in pairs(spec) do
+                row[key] = value
+            end
+            out[id] = row
+        else
+            out[id] = spec
+        end
+    end
+    return out
+end
+
+--- @param elements table
+--- @param id string
+--- @param patch table
+local function patchElement(elements, id, patch)
+    local row = elements[id]
+    if type(row) ~= "table" then
+        row = {}
+        elements[id] = row
+    end
+    for key, value in pairs(patch) do
+        row[key] = value
+    end
+end
+
+--- @param elements table
+--- @param prefix string
+--- @param limit number
+--- @return number
+local function filledSlotMax(elements, prefix, limit)
+    local max = 0
+    for i = 1, limit do
+        local spec = elements[prefix .. "_" .. tostring(i)]
+        if type(spec) == "table" and spec.active == true then
+            max = i
+        end
+    end
+    return max
+end
+
+--- @param elements table
+--- @param prefix string
+--- @param max number
+--- @param superficial number
+--- @param aggravated number
+local function paintBoxTrack(elements, prefix, max, superficial, aggravated)
+    local size = math.max(0, math.min(BOX_SLOTS, math.floor(tonumber(max) or 0)))
+    local agg = math.min(size, math.max(0, math.floor(tonumber(aggravated) or 0)))
+    local sup = math.min(size - agg, math.max(0, math.floor(tonumber(superficial) or 0)))
+    for i = 1, BOX_SLOTS do
+        local id = prefix .. "_" .. tostring(i)
+        if i > size then
+            patchElement(elements, id, { active = false, image = "", text = "" })
+        elseif i <= agg then
+            patchElement(elements, id, { active = true, image = TRACKER_IMAGES.boxAggravated, text = "" })
+        elseif i <= agg + sup then
+            patchElement(elements, id, { active = true, image = TRACKER_IMAGES.boxSuperficial, text = "" })
+        else
+            patchElement(elements, id, { active = true, image = TRACKER_IMAGES.boxEmpty, text = "" })
+        end
+    end
+end
+
+--- @param elements table
+--- @param id string
+--- @return boolean
+local function elementActive(elements, id)
+    local spec = elements[id]
+    return type(spec) == "table" and spec.active == true
+end
+
+--- Overlay tonight's NPC tracker record onto the Dashboard fill map.
+--- The fill engine defaults Hunger to 1 when the Dashboard does not send live values.
+--- @param color string
+--- @param elements table
+--- @return table
+local function overlayLiveTrackers(color, elements)
+    local painted = copyElements(elements)
+    local slots = S.getStateVal("sessionScene", "seatSlots")
+    local row = type(slots) == "table" and slots[color] or nil
+    local key = type(row) == "table" and row.npcCharacterKey or nil
+    if type(key) ~= "string" or key == "" then
+        return painted
+    end
+    local record = require("core.npc_trackers").get(key)
+    if type(record) ~= "table" then
+        return painted
+    end
+    local hungerSpec = painted.npc_hunger
+    if type(hungerSpec) == "table" and hungerSpec.active == true then
+        local hunger = math.max(0, math.min(HUNGER_SLOTS, math.floor(tonumber(record.hunger) or 0)))
+        for i = 1, HUNGER_SLOTS do
+            patchElement(painted, "npc_hunger_" .. tostring(i), {
+                active = true,
+                image = i <= hunger and TRACKER_IMAGES.hungerFilled or TRACKER_IMAGES.hungerEmpty,
+                text = "",
+            })
+        end
+    end
+    if elementActive(painted, "npc_health") then
+        paintBoxTrack(
+            painted,
+            "npc_health",
+            filledSlotMax(painted, "npc_health", BOX_SLOTS),
+            record.healthSup,
+            record.healthAgg
+        )
+    end
+    if elementActive(painted, "npc_willpower") then
+        paintBoxTrack(
+            painted,
+            "npc_willpower",
+            filledSlotMax(painted, "npc_willpower", BOX_SLOTS),
+            record.wpSup,
+            record.wpAgg
+        )
+    end
+    return painted
+end
+
 --- Paint now, or keep trying until XmlUI accepts the name (bag extract is cold for a few frames).
 --- @param color string
 --- @param elements table|nil
@@ -323,8 +460,9 @@ local function schedulePaint(color, elements)
         local sheet = npcSheetReadyToPaint(color)
         if sheet ~= nil then
             applyNpcSheetUiVisibility(sheet, color)
-            applySheetAttributes(sheet, elements)
-            if sheetPaintMatches(sheet, elements) then
+            local painted = overlayLiveTrackers(color, elements)
+            applySheetAttributes(sheet, painted)
+            if sheetPaintMatches(sheet, painted) then
                 return
             end
         end
@@ -485,6 +623,17 @@ end
 --- Snapshot who is playing an NPC before a scene replace clears the live seats.
 function PcAsNpc.rememberPlayingColors()
     remembered = wantedAssignments()
+end
+
+--- Repaint Health / Willpower / Hunger on every seat that is playing an NPC.
+function PcAsNpc.refreshPlayingTrackers()
+    local want = wantedAssignments()
+    for color, _ in pairs(want) do
+        local fill = retainedSheets[color]
+        if type(fill) == "table" then
+            schedulePaint(color, fill)
+        end
+    end
 end
 
 --- Sheet element maps from the dashboard fill engine, keyed by seat color.

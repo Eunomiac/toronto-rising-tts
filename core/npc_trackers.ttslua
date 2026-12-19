@@ -17,7 +17,7 @@
 
     A record is created the first time an NPC appears tonight or starts a dashboard roll (`ensure`):
     no damage, Hunger and Rage 1–2.
-    Every mutator marks the dashboard `seats` push dirty.
+    Every mutator marks the dashboard `seats` push dirty and repaints any Play-as-NPC sheet for that NPC.
 
     Push contract: .dev/Storyteller Dashboard Docs/Listening to TTS.md (`seats.trackers`).
 ]]
@@ -48,6 +48,10 @@ local DAMAGE_MODES = {
 
 local function markDirty()
     require("dashboard.push").markWorldDirty({ seats = true })
+    -- Play-as-NPC sheets keep a fill map from assign time. Overlay tonight's
+    -- Health / Willpower / Hunger after every tracker write so Dashboard clicks
+    -- and roll damage show on the sheet without a second fill.
+    require("core.pc_as_npc").refreshPlayingTrackers()
 end
 
 --- @return table

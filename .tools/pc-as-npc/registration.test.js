@@ -55,6 +55,15 @@ test("ui_csheet_npc bans core.* and lib.constants requires", () => {
   assert.doesNotMatch(lua, /require\s*\(\s*["']dashboard\./);
 });
 
+test("NPC sheet paint overlays live npcTrackers and refreshes after tracker writes", () => {
+  const paintLua = fs.readFileSync(path.join(root, "core/pc_as_npc.ttslua"), "utf8");
+  const trackerLua = fs.readFileSync(path.join(root, "core/npc_trackers.ttslua"), "utf8");
+  assert.match(paintLua, /overlayLiveTrackers/);
+  assert.match(paintLua, /require\("core\.npc_trackers"\)\.get\(key\)/);
+  assert.match(paintLua, /function PcAsNpc\.refreshPlayingTrackers/);
+  assert.match(trackerLua, /require\("core\.pc_as_npc"\)\.refreshPlayingTrackers\(\)/);
+});
+
 test("NPC sheet UI is visible only to Black and the owning seat color", () => {
   const objectLua = fs.readFileSync(path.join(root, "ui/ui_csheet_npc.ttslua"), "utf8");
   const globalLua = fs.readFileSync(path.join(root, "core/pc_as_npc.ttslua"), "utf8");
