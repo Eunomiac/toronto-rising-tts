@@ -566,6 +566,7 @@ _Blocked: author must define data binding approach before substantial implementa
 - [x] **Projects ? Coterie sidebar sheet XML:** Prince's Court reference panel. _(TOR-230 ? Done 2026-06-25)_
 - [x] **Projects ? finish planning doc:** Authoritative contract in `.dev/Projects/Project System Overview.md` (Lock & Begin, die policy A, structured stakes). _(TOR-231 ? Done 2026-07-10)_
 - [x] **Projects system (mission-critical):** Create/launch/lifecycle per overview doc (multiclient confirmed via TOR-144). _(TOR-232 ? Done 2026-07-10)_
+- [x] **Hide completed projects on character sheets:** Page 5 / Court lists skip a project whose end date is on or before present day. Companion Storyteller overview keeps those completed rows at the end of Ongoing PC Projects. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.
 - [ ] **TTS Project Die / end date use Companion incrementNum:** Sheet mirrors pass the count; TTS multiplies each calendar step so in-game present-day jumps stay correct offline. Pending Save & Play + sheet re-sync. _(Linear blocked by issue cap — create under Character Sheets / TOR-38 after Fully Complete cleanup)_
 - [x] **Project Editor start-date parse:** Space-split month/day/year (no rigid RegExp); accepts `formatStartDate` output like `Jun. 3, 2027`. _(TOR-383)_
 - [x] **Prince's Court committed stake dots:** Fold `Projects.stakeQtyForAdvantage("coterie", ?)` into Court trait dots as `extraDisabled` (same as CSHEET). _(TOR-387)_

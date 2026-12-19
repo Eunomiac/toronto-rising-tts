@@ -1582,6 +1582,16 @@ The extra copies are still on Cloud until the next full build with Tabletop Simu
 3. Cancel and start another roll for the same NPC. Its Hunger should stay unchanged.
 4. Add a different vampire NPC to a scene before rolling. Its tracker should still be created on that first scene addition, and its later roll should use that same value.
 
+#### 🔵 TOR-38 — Completed projects leave character sheets and sit last on the Companion overview
+
+**How to verify**
+
+1. Save & Play so TTS loads the updated project list code. Restart the Player Companion worker so due projects can be taken off the sheets.
+2. Open Fomórach's character sheet and turn to the Projects page. With present day at Oct. 2, 2026, **Find Deep Six's Haven** (ended Sept. 23) and **Solidify control over the criminal underworld** (ended Jan. 13, 2017) should be gone. **Investigate the Iron Praxis Alarm** should still be there if its end date is still ahead of today.
+3. On the Player Companion, sign in as Storyteller and open All Projects. In **Ongoing PC Projects**, any project whose end date has already arrived should sit at the end of that row, after the projects that are still running.
+
+Linear could not open a new issue because the workspace is at its issue cap. This check is noted on **TOR-38** (character sheets).
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

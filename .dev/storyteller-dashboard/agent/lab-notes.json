@@ -1,3 +1,54 @@
 {
-  "notes": []
+  "notes": [
+    {
+      "id": 2,
+      "sketch": "scenes",
+      "x": 1766,
+      "y": 364,
+      "text": "The \"Write to TTS\" and the popup asking if I want to write or do it \"Later\" are redundant, or should be: Projects should be written to TTS automatically when they are broadcast, and these UI elements should be removed.",
+      "status": "open",
+      "createdAt": "2026-12-17T13:32:27.509Z",
+      "updatedAt": "2026-12-17T13:32:27.509Z"
+    },
+    {
+      "id": 3,
+      "sketch": "scenes",
+      "x": 1725,
+      "y": 603,
+      "text": "In-game projects are still not accounting for `incrementNum` -- a project with a **2** day increment is reported as such on the Player Companion, but on the dashboard and in TTS, the end date is calculated as having a 1-day increment.  (Specifically, Fomorach's \"Investigate the Iron Praxis Alarm\" project)",
+      "status": "open",
+      "createdAt": "2026-12-17T13:33:30.132Z",
+      "updatedAt": "2026-12-17T13:33:30.132Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 1806,
+      "y": 418,
+      "text": "The display of projects for broadcast on the Dashboard should be updated.\n1. Projects should not change their position in the list unless the removal of a Project causes them to shift up in the queue.\n2. Remove the Broadcast & Dismiss button. Instead, each project should get a colored outline matching the color of its player. When first clicked, it broadcasts, and the outline thickens/glows. When clicked again, the broadcast message is dismissed, and the project card gets a red inner glow in the dashboard (and its outline returns to normal).  On a right-click at this point, the broadcast is resent, and the Project returns to its \"broadcasting\" appearaince in the dashboard. On a left-click after the Project broadcast has been dismissed, the Project should be removed from the dashboard display.",
+      "status": "open",
+      "createdAt": "2026-12-17T13:36:31.721Z",
+      "updatedAt": "2026-12-17T13:36:31.721Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 1768,
+      "y": 518,
+      "text": "The broadcast animations for some Projects are not animating, but snapping into view immediately. It seems to occur when Projects have a lot of elements that need to be dynamically generated and shown -- which suggests not enough time is being given to set these values, leading to an interruption of the aninmation. This is just speculation, though, please diagnose the actual bug before implementing a fix.",
+      "status": "open",
+      "createdAt": "2026-12-17T13:37:27.835Z",
+      "updatedAt": "2026-12-17T13:37:27.835Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 901,
+      "y": 923,
+      "text": "When a player is assigned to play an NPC, the broadcast message dialog box appears behind the NPC tracker dialog box when their portrait is left-clicked.  The broadcast message box should be moved vertically above the tracker box.",
+      "status": "open",
+      "createdAt": "2026-12-17T13:38:28.965Z",
+      "updatedAt": "2026-12-17T13:38:28.965Z"
+    }
+  ]
 }

@@ -936,22 +936,33 @@ export function buildTtsSheetRemovePayload(sessionId: string): TtsSheetRemovePay
 }
 
 /**
- * Broadcast-released ongoing projects whose mirror revision still needs a TTS write
- * (Dashboard poll / startup sync / post-Broadcast catch-up).
+ * Broadcast-released sheet mirrors that still need a TTS write or a due-complete remove
+ * (Dashboard startup sync / post-Broadcast catch-up).
  */
 export function pendingCollectSessions(
   list: readonly SessionRecord[],
   presentDay?: ProjectDate | null,
-): TtsCollectPayload[] {
-  return list.flatMap((session) => {
+): TtsSheetSyncNotice[] {
+  return list.flatMap((session): TtsSheetSyncNotice[] => {
     const normalized = normalizeSession(session);
-    if (!isSheetMirrorLive(normalized, presentDay)) return [];
-    const payload = buildTtsCollectPayload(normalized, presentDay);
-    if (!payload) return [];
-    if (normalized.ttsMirrorRevision && normalized.ttsMirrorRevision === payload.revision) {
-      return [];
+    if (isSheetMirrorLive(normalized, presentDay)) {
+      const payload = buildTtsCollectPayload(normalized, presentDay);
+      if (!payload) return [];
+      if (normalized.ttsMirrorRevision && normalized.ttsMirrorRevision === payload.revision) {
+        return [];
+      }
+      return [payload];
     }
-    return [payload];
+    if (
+      normalized.kind === "project-launch"
+      && normalized.deckBroadcastAcked === true
+      && typeof normalized.ttsMirrorRevision === "string"
+      && normalized.ttsMirrorRevision !== ""
+      && !normalized.ttsMirrorRevision.startsWith("remove:")
+    ) {
+      return [buildTtsSheetRemovePayload(normalized.id)];
+    }
+    return [];
   });
 }
 

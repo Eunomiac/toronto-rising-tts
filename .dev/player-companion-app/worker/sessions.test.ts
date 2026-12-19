@@ -998,6 +998,39 @@ describe("Dashboard sheet-sync payload", () => {
     expect(pendingCollectSessions([{ ...session, deckBroadcastAcked: true }])).toHaveLength(1);
   });
 
+  it("drops due-complete mirrors from pending upserts and queues a TTS remove", () => {
+    const session: SessionRecord = {
+      id: "launch-due",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      deckBroadcastAcked: true,
+      ttsMirrorRevision: "rev-live",
+      subject: {
+        rollId: "launch-due", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: 1, result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Due Ring", "aishe"),
+        incrementUnit: "days",
+        incrementNum: 1,
+        startDate: { year: 2026, month: 9, day: 1 },
+        projectDie: 0,
+        reviewLaunchOutcome: {
+          dice: [], pairedCrit: [], poolSize: 2, difficulty: 2, successes: 3, tens: 0,
+          margin: 1, label: "Win", hasCriticalPair: false,
+        },
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: 1, createdAt: 1,
+    };
+    const present = { year: 2026, month: 9, day: 1 };
+    expect(pendingCollectSessions([session], present)).toEqual([
+      expect.objectContaining({ action: "remove", sessionId: "launch-due" }),
+    ]);
+    expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: "remove:launch-due:1" }], present)).toHaveLength(0);
+  });
+
   it("acks sheet sync by keeping the companion session and recording revision", async () => {
     let stored: SessionRecord[] = [{
       id: "launch-1",

@@ -863,6 +863,27 @@ function M.deriveDieAndEnd(project)
   return die, endDate
 end
 
+--- True when an in-progress project's end date is on or before the present-day clock.
+--- @param project table
+--- @return boolean
+function M.isDueComplete(project)
+  local _, endDate = M.deriveDieAndEnd(project)
+  if type(endDate) ~= "table" then
+    return false
+  end
+  local present = PresentDayClock.getPresentDay()
+  if present == nil then
+    local live = S.getStateVal("sessionScene", "clock")
+    if type(live) == "table" and U.narrativeClockHasDatetime(live) then
+      present = U.narrativeClockDatetimeOnly(live)
+    end
+  end
+  if present == nil then
+    return false
+  end
+  return U.compareNarrativeClock(present, endDate) >= 0
+end
+
 --- @param project table
 --- @return boolean
 local function setupFieldsComplete(project)
@@ -1138,8 +1159,8 @@ function M.listForDisplaySource(sourceKey)
   end
   local projects = M.ensureProjectsTable()
   for _, project in pairs(projects) do
-    -- Page 5 shows only ongoing (inProgress) mirrors — Companion is lasting SoT for status.
-    if type(project) == "table" and project.phase == M.PHASE.IN_PROGRESS then
+    -- Page 5 shows only ongoing (inProgress) mirrors whose end date is still ahead of present day.
+    if type(project) == "table" and project.phase == M.PHASE.IN_PROGRESS and not M.isDueComplete(project) then
       local displayFor = project.displayFor
       if type(displayFor) ~= "table" then
         displayFor = M.computeDisplayFor(project)

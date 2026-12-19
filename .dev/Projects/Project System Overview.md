@@ -57,7 +57,7 @@ XML: `ui/storyteller/project_editor_modal.xml`.
 | --- | --- | --- |
 | **Launch** | Companion (gold button after stakes; API `launch`) | Marks the project **ongoing**. Critical Win with no extra stake can reach ongoing after Confirm without that button. Does **not** write the TTS sheet yet. |
 | **Broadcast** | Dashboard Rolls strip | First click: overlay + first TTS sheet mirror (Page 5 / stake dots). |
-| **Complete / Abandon** | Companion | Ends or clears the ongoing row; sheet-sync removes the TTS mirror once Broadcast has released sync. |
+| **Complete / Abandon** | Companion | Ends or clears the ongoing row; sheet-sync removes the TTS mirror once Broadcast has released sync. A project whose end date is on or before present day is treated the same way: it leaves the character sheet, and pending sheet-sync queues a TTS remove. |
 
 Do not call Companion **Launch** “Lock & Begin” — that label is retired.
 
@@ -65,7 +65,7 @@ Do not call Companion **Launch** “Lock & Begin” — that label is retired.
 
 **Player Companion is the lasting source of truth** for Project lifecycle and status. Dashboard Page 5 and TTS `gameState.projects` hold a **mirror of Broadcast-released ongoing** projects (PC owner or PC/coterie committed stake), including stake rows so Page 3 paints `dot_project`. Sheets stay empty until the Storyteller Broadcasts that Launch; afterward Companion edits keep syncing to TTS.
 
-- **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**.
+- **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**, and skips a project whose end date is on or before the present-day clock.
 - **First write:** Dashboard Broadcast apply (`upsertFromCompanion` from the pending `sheetSync` payload), then Companion `deckBroadcastAcked` releases ongoing sheet-sync.
 - **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed (and Broadcast). Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
 - **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`). No “Lock & Begin” control on Page 5.

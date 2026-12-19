@@ -137,7 +137,9 @@ export class SessionRegistryV2 implements DurableObject {
     }
 
     if (request.method === "GET" && url.pathname === "/pending-collect") {
-      return Response.json({ sessions: pendingCollectSessions(await this.read()) });
+      return Response.json({
+        sessions: pendingCollectSessions(await this.read(), await this.chroniclePresentDay()),
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/pending-broadcast") {
@@ -153,7 +155,7 @@ export class SessionRegistryV2 implements DurableObject {
       const session = (await request.json()) as SessionRecord;
       const list = addSession(await this.read(), session);
       await this.ctx.storage.put("sessions", list);
-      this.emitSheetSyncForSession(null, list.find((row) => row.id === session.id) ?? null);
+      await this.emitSheetSyncForSession(null, list.find((row) => row.id === session.id) ?? null);
       return Response.json({ ok: true });
     }
 
@@ -170,7 +172,7 @@ export class SessionRegistryV2 implements DurableObject {
       const list = updateSession(before, body.sessionId, body.patch);
       await this.ctx.storage.put("sessions", list);
       const session = list.find((row) => row.id === body.sessionId) ?? null;
-      this.emitSheetSyncForSession(prior, session);
+      await this.emitSheetSyncForSession(prior, session);
       return Response.json({ ok: true, session });
     }
 
@@ -204,7 +206,7 @@ export class SessionRegistryV2 implements DurableObject {
         const list = updateSession(before, session.id, session);
         await storage.put("sessions", list);
         if (body.launch) {
-          this.emitSheetSyncForSession(stored, list.find((row) => row.id === session.id) ?? null);
+          await this.emitSheetSyncForSession(stored, list.find((row) => row.id === session.id) ?? null);
         }
         return Response.json({ session });
       });
@@ -292,7 +294,7 @@ export class SessionRegistryV2 implements DurableObject {
         await this.ctx.storage.put("sessions", list);
         const finished = finishedSessions(list).find((session) => session.roomId === body.roomId);
         if (finished) this.broadcast(finished);
-        this.emitSheetSyncForSession(existing, resolved);
+        await this.emitSheetSyncForSession(existing, resolved);
         return Response.json({ ok: true, session: resolved, queue });
       }
 
@@ -391,7 +393,7 @@ export class SessionRegistryV2 implements DurableObject {
       const before = await this.read();
       const prior = before.find((row) => row.id === body.sessionId) ?? null;
       await this.ctx.storage.put("sessions", removeSession(before, body.sessionId));
-      this.emitSheetSyncForSession(prior, null);
+      await this.emitSheetSyncForSession(prior, null);
       return Response.json({ ok: true });
     }
 
@@ -420,6 +422,14 @@ export class SessionRegistryV2 implements DurableObject {
     return (await this.ctx.storage.get<SessionRecord[]>("sessions")) ?? [];
   }
 
+  private async chroniclePresentDay(): Promise<ProjectDate | null> {
+    if (!this.env.SESSION_PINS) return null;
+    const chronicle = await readChronicle(this.env, DEFAULT_SESSION_CODE).catch(() => null) as
+      | { presentDay?: ProjectDate }
+      | null;
+    return chronicle?.presentDay ?? null;
+  }
+
   private broadcast(notice: FinishNotice) {
     this.sendHost({ type: "finished", ...notice });
   }
@@ -431,16 +441,17 @@ export class SessionRegistryV2 implements DurableObject {
     }
   }
 
-  private emitSheetSyncForSession(
+  private async emitSheetSyncForSession(
     before: SessionRecord | null,
     after: SessionRecord | null,
   ) {
     // Sheet mirrors start only after Dashboard Broadcast (deckBroadcastAcked).
-    const priorLive = wasSheetMirrorLive(before);
+    const presentDay = await this.chroniclePresentDay();
+    const priorLive = wasSheetMirrorLive(before, presentDay);
     const next = after ? normalizeSession(after) : null;
-    const nextLive = next ? isSheetMirrorLive(next) : false;
+    const nextLive = next ? isSheetMirrorLive(next, presentDay) : false;
     if (nextLive && next) {
-      const upsert = buildTtsCollectPayload(next);
+      const upsert = buildTtsCollectPayload(next, presentDay);
       if (upsert) this.broadcastSheetSync(upsert);
       return;
     }

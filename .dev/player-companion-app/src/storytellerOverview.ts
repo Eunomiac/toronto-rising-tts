@@ -3,7 +3,7 @@
  */
 
 import { isCharacterKey } from "./identity";
-import { endDateFrom, type LibrarySession } from "./sessions";
+import { endDateFrom, isCompletedProject, type LibrarySession } from "./sessions";
 import { isNpcLibrarySession } from "./storytellerAdminTypes";
 import { compareProjectDates, normalizeProjectStage, type ProjectDate } from "../worker/sessions";
 
@@ -84,8 +84,14 @@ export function sortActiveBySeniority(list: readonly LibrarySession[]): LibraryS
   });
 }
 
-export function sortOngoingByEndDate(list: readonly LibrarySession[]): LibrarySession[] {
+export function sortOngoingByEndDate(
+  list: readonly LibrarySession[],
+  presentDay?: ProjectDate | null,
+): LibrarySession[] {
   return [...list].sort((a, b) => {
+    const aDone = isCompletedProject(a, presentDay) ? 1 : 0;
+    const bDone = isCompletedProject(b, presentDay) ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
     const aEnd = a.draft ? endDateFrom(a.draft) : null;
     const bEnd = b.draft ? endDateFrom(b.draft) : null;
     if (aEnd && bEnd) {
@@ -117,6 +123,7 @@ export function partitionStorytellerOverview(
   const active = sortActiveBySeniority(projects.filter(isActivePcOverviewProject));
   const ongoing = sortOngoingByEndDate(
     projects.filter((row) => isOngoingPcOverviewProject(row, presentDay)),
+    presentDay,
   );
   const npc = sortNpcByCreation(projects.filter(isNpcOverviewProject));
   return { active, ongoing, npc };

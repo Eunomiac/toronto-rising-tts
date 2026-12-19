@@ -103,7 +103,19 @@ describe("storyteller overview sections (pin 39)", () => {
     ]);
     expect(active.map((item) => item.id)).toEqual(["old", "new"]);
 
+    const present = { year: 2026, month: 9, day: 22 };
     const ongoing = sortOngoingByEndDate([
+      row({
+        id: "done",
+        stage: "ongoing",
+        draft: {
+          ...emptyProjectDraft("D", "aishe"),
+          startDate: { year: 2026, month: 9, day: 1 },
+          incrementUnit: "days",
+          incrementNum: 1,
+          projectDie: 0,
+        },
+      }),
       row({
         id: "later",
         stage: "ongoing",
@@ -126,8 +138,8 @@ describe("storyteller overview sections (pin 39)", () => {
           projectDie: 0,
         },
       }),
-    ]);
-    expect(ongoing.map((item) => item.id)).toEqual(["sooner", "later"]);
+    ], present);
+    expect(ongoing.map((item) => item.id)).toEqual(["sooner", "later", "done"]);
 
     const npc = sortNpcByCreation([
       row({ id: "n2", stage: "ongoing", charKey: "npc", ownerKind: "npc", createdAt: 200 }),
