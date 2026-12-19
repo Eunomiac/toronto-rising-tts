@@ -16,9 +16,12 @@ export type NpcProjectEvent = {
   readonly eventSummary: string;
   readonly eventDescription: string;
   readonly lead: string;
+  readonly potentialEncounter: string;
   readonly areasOfFocus: string;
   readonly projectGoal: string;
   readonly ambitionServed: string;
+  readonly rewardsForLooting: string;
+  readonly meansOfHijacking: string;
   readonly afterCompletion: string;
   readonly projectNotes: string;
   readonly startDateText: string;
@@ -32,6 +35,8 @@ export type NpcProject = {
   readonly ownerKey: string;
   readonly projectGoal: string;
   readonly ambitionServed: string;
+  readonly rewardsForLooting: string;
+  readonly meansOfHijacking: string;
   readonly afterCompletion: string;
   readonly projectNotes: string;
   readonly startDateText: string;
@@ -102,9 +107,12 @@ export const parseNpcProjectEvent = (row: Readonly<Record<string, string>>): Npc
     eventSummary: field(row, "Event Summary"),
     eventDescription: field(row, "Event Description"),
     lead: field(row, "The Lead"),
+    potentialEncounter: field(row, "Potential Encounter"),
     areasOfFocus: field(row, "Areas of Focus"),
     projectGoal: field(row, "Project Goal"),
     ambitionServed: field(row, "Ambition Served"),
+    rewardsForLooting: field(row, "Rewards for Looting"),
+    meansOfHijacking: field(row, "Means of Hijacking"),
     afterCompletion: field(row, "After Completion"),
     projectNotes: field(row, "Project Notes"),
     startDateText: field(row, "Start Date"),
@@ -139,6 +147,8 @@ export const groupNpcProjects = (events: readonly NpcProjectEvent[]): ReadonlyMa
       ownerKey: first.ownerKey,
       projectGoal: first.projectGoal,
       ambitionServed: first.ambitionServed,
+      rewardsForLooting: first.rewardsForLooting,
+      meansOfHijacking: first.meansOfHijacking,
       afterCompletion: first.afterCompletion,
       projectNotes: first.projectNotes,
       startDateText: first.startDateText,

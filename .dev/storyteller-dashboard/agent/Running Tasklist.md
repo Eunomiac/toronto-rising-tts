@@ -3,6 +3,7 @@
 - ✔️ NPC project events: the Rolls column lists nearby NPC events with the PC Projects, on one date timeline. Clicking an event opens the project and its four events. Restart the Dashboard after this change so it fetches `EXPORT_NPC_PROJECT_EVENTS`.
 - ✔️ NPC project cards and popup: due cards stay on two unwrapped lines with a hover reveal for cut-off text. The project popup is wider, Duration and Project Die share a line, and each event folds to its header except the next upcoming event.
 - ✔️ NPC project card tooltip: the hover reveal sits directly over the card instead of jumping left across the Scenes board.
+- ✔️ NPC project popup fields: Rewards for Looting, Means of Hijacking, and After Completion sit in a three-column footer. Each event shows Potential Encounter between The Lead and Areas of Focus. Restart the Dashboard after this change so it fetches the wider `EXPORT_NPC_PROJECT_EVENTS` range.
 
 - ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
 

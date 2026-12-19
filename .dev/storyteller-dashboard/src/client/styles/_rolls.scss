@@ -703,6 +703,9 @@ $phase-held: #ff8a5c;
 }
 
 .npc-project-after {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
   padding-top: 0.2rem;
   border-top: 1px solid rgba(196, 164, 106, 0.22);
 

@@ -89,6 +89,7 @@ export const NpcProjectModal = ({ project, presentDay, ownerNames, onClose }: Pr
                     <div className="npc-project-event-body">
                       <p className="npc-project-event-text">{event.eventDescription}</p>
                       <p><span>The Lead</span>{event.lead}</p>
+                      <p><span>Potential Encounter</span>{event.potentialEncounter}</p>
                       <p><span>Areas of Focus</span>{event.areasOfFocus}</p>
                     </div>
                   )}
@@ -97,8 +98,18 @@ export const NpcProjectModal = ({ project, presentDay, ownerNames, onClose }: Pr
             })}
           </ol>
           <footer className="npc-project-after">
-            <span>After Completion</span>
-            <p>{project.afterCompletion}</p>
+            <section>
+              <span>Rewards for Looting</span>
+              <p>{project.rewardsForLooting}</p>
+            </section>
+            <section>
+              <span>Means of Hijacking</span>
+              <p>{project.meansOfHijacking}</p>
+            </section>
+            <section>
+              <span>After Completion</span>
+              <p>{project.afterCompletion}</p>
+            </section>
           </footer>
         </div>
       </article>

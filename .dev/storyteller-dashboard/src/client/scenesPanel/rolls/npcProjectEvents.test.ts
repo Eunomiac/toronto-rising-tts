@@ -23,6 +23,9 @@ const row = (overrides: Record<string, string> = {}): Record<string, string> => 
   "Areas of Focus": "anarchs,elysium",
   "Project Goal": "Buy out Corktown.",
   "Ambition Served": "Keep the shops.",
+  "Rewards for Looting": "The shop ledgers.",
+  "Means of Hijacking": "A forged delivery.",
+  "Potential Encounter": "A night clerk.",
   "After Completion": "The shops stay open.",
   "Project Notes": "Watch Max.",
   "Start Date": "Oct. 1, 2026",
@@ -109,6 +112,16 @@ describe("eventTiming", () => {
     expect(timing.get(1)).toBe("past");
     expect(timing.get(2)).toBe("next");
     expect(timing.get(3)).toBe("later");
+  });
+});
+
+describe("parseNpcProjectEvents", () => {
+  it("keeps project loot and hijack text with each event encounter", () => {
+    const parsed = events();
+    const project = groupNpcProjects(parsed).get("sampleProject");
+    expect(parsed[0]?.potentialEncounter).toBe("A night clerk.");
+    expect(project?.rewardsForLooting).toBe("The shop ledgers.");
+    expect(project?.meansOfHijacking).toBe("A forged delivery.");
   });
 });
 
