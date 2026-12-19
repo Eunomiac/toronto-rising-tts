@@ -215,15 +215,15 @@ Seat slots can be **assigned but inactive** when `present` is false.
 
 **NPC slot:**
 
-1. Seated figurine visible to all when present
-2. Chair invisible to all player colors when not present; visible when present
-3. Seat lights 1 and 2 off when not present
+1. Chair, figurine, and seat lights tagged `NPC<#>Object` are parked at y = −200 via `O.hideObject`
+2. The seat assignment and `tableSlot` stay, so the table does not reshuffle
+3. Seat lights 1 and 2 off
 
 ### Activate (assigned, present)
 
-Reverse the above: PC catalog entries restored via `O.restoreObject` (or active `C.HiddenObjects` visibility when already on-table); seated NPC figurine and chair visible to all; seat lights 1 and 2 per lighting mode.
+Reverse the above: PC catalog entries restored via `O.restoreObject` (or active `C.HiddenObjects` visibility when already on-table); seated NPC chair, figurine, and lights restored to the table; seat lights 1 and 2 per lighting mode.
 
-*Implementation note:* PC and NPC paths may use different existing helpers as long as the outcomes above are met. **Off-table Y bury** (absent PC catalog entries, absent piles, inactive NPC seat objects, gameboard stashes) must use `O.hideObject` / `O.restoreObject` — see [`docs/solutions/lua-hide-restore-policy.md`](../../docs/solutions/lua-hide-restore-policy.md). PC absent/present catalog sync: `O.reconcilePcSeatHiddenObjectsFromState` / `O.applyPcSeatHiddenObjectPresence`. Also: `L.reconcileForPlayer`, NPC tag visibility in `core/npcs.ttslua`. `NPCS.reconcileAllFromState` Step Four applies PC hide/restore and NPC figurine/chair invisibility and seat lights after layout commit A.
+*Implementation note:* PC and NPC paths may use different existing helpers as long as the outcomes above are met. **Off-table Y bury** (absent PC catalog entries, absent piles, inactive NPC seat objects, gameboard stashes) must use `O.hideObject` / `O.restoreObject` — see [`docs/solutions/lua-hide-restore-policy.md`](../../docs/solutions/lua-hide-restore-policy.md). PC absent/present catalog sync: `O.reconcilePcSeatHiddenObjectsFromState` / `O.applyPcSeatHiddenObjectPresence`. Also: `L.reconcileForPlayer`, NPC tag visibility in `core/npcs.ttslua`. `NPCS.reconcileAllFromState` Step Four applies PC hide/restore and parks an out-of-scene NPC chair, figurine, and seat lights after layout commit A.
 
 **Stage-bound homeland seats (TOR-178 / TOR-250):** Step Four runs `L.reconcileForPlayer` for **every** assigned NPC seat (including stage-bound homelands). Priority derives OFF for `isPresent === false` and for stage-bound occupants (`NPCS.isNpcSeatOccupantStageBound`). RSL layout sync (`enforceNPCSeatObjectVisibility`) adjusts chair visibility only — it does **not** eager-write homeland workshop lights (TOR-265). Fingerprint-gated `reconcileNpcHomelandSeatSpotlightsWhenStageBound` runs on orchestrator fingerprint skip and RSL tail when the orchestrator is inactive.
 
@@ -269,5 +269,5 @@ A single entry point (e.g. `NPCS.reconcileAllFromState`) should run Steps Zero �
 | `placements` has A; `seatSlots.NPC1` = A | Stage | A on STAGE_BOARD at u,v; not at table |
 | `seatSlots.NPC1` = A; no `placements` for A | Seat | A at NPC1 if table has slot |
 | `seatSlots.NPC2` = B; table B1 (NPC1 only) | Seat intent retained, `physicalSeatAllowed` false | B not in the world (despawned); `occupiedNPCSlots.NPC2` still B |
-| `seatSlots.NPC1` = A, `isPresent` false | Seat + inactive | A seated pose from Step Three; Step Four hides |
+| `seatSlots.NPC1` = A, `isPresent` false | Seat + inactive | A stays assigned; layout and Step Four park the chair, figurine, and lights |
 | `seatSlots.NPC1` empty | None | No figurine at NPC1; state false |

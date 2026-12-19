@@ -360,16 +360,6 @@ local function requestSeatLayoutSync()
     end, 0.08)
 end
 
---- Viewer colors for NPC seat presence hide/show (all seated players + spectators).
---- @return string[]
-local function allViewerColorsForInvisibility()
-    local out = { "White", "Black", "Grey" }
-    for i = 1, #(C.PlayerColors or {}) do
-        out[#out + 1] = C.PlayerColors[i]
-    end
-    return out
-end
-
 --- Narrative presence for one seat (`seatSlots.isPresent` wins over `seatPresent`).
 --- @param seatKey string
 --- @return boolean
@@ -2843,7 +2833,6 @@ local function reconcileSeatNarrativePresenceFromIntent(intent)
         O.reconcilePcSeatHiddenObjectsFromState()
     end
 
-    local hideColors = allViewerColorsForInvisibility()
     for _, seatKey in ipairs(C.NPCSeats or {}) do
         local info = intent.bySeat[seatKey]
         if U.Type(info) == "table" and info.assigned == true then
@@ -2853,11 +2842,25 @@ local function reconcileSeatNarrativePresenceFromIntent(intent)
             if U.Type(objs) == "table" then
                 for i = 1, #objs do
                     local obj = objs[i]
-                    if obj ~= nil and obj.setInvisibleTo ~= nil then
+                    if obj ~= nil then
                         if visible then
-                            obj.setInvisibleTo({})
+                            if O.isHiddenObject(obj) then
+                                local restoreOpts = {}
+                                local pos = obj.getPosition and obj.getPosition() or nil
+                                local y = pos ~= nil and tonumber(pos.y) or nil
+                                if y ~= nil and y > (C.HIDDEN_OBJECT_WORLD_Y + 50) then
+                                    restoreOpts.keepWorldPose = true
+                                end
+                                if NPCS.isPooledFigurineObject(obj) then
+                                    restoreOpts.locked = true
+                                    restoreOpts.interactable = false
+                                end
+                                O.restoreObject(obj, restoreOpts)
+                            elseif obj.setInvisibleTo ~= nil then
+                                obj.setInvisibleTo({})
+                            end
                         else
-                            obj.setInvisibleTo(hideColors)
+                            O.hideObject(obj)
                         end
                         if NPCS.isPooledFigurineObject(obj) and obj.tooltip ~= nil then
                             obj.tooltip = visible

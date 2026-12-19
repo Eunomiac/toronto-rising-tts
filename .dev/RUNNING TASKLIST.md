@@ -169,6 +169,7 @@ _No active Focus item. TOR-769 has shipped the seats-build follow-up and is awai
 
 ## NPC Spawning
 
+- [x] **Hide seated NPCs who are out of the scene:** A seated NPC marked out of the scene keeps the chair assignment, but the chair, figurine, and seat lights park off the table. Marking them present brings the pile back. Linear could not open a new issue (workspace issue cap). Pending Save & Play.
 - [x] **Remove live external sends and the slow seats-slice rebuild from scene transitions:** the stall probe identified the dashboard slice, then `sendExternalMessage`, then a ~38 s seats **BUILD** that resolved NPC conditions one character at a time. Dashboard snapshots now use the passive tagged-console route; seats pushes batch NPC condition snapshots; the only remaining external send is an explicit debug file export that refuses to run with joined players. Pending Save & Play + a repeated heavy multiclient transition. _(TOR-769)_
 - [x] **Production-path scene/Scatter stall probes:** TEST BED can re-apply one current-state slice at a time and reports post-return heartbeats; scene timing separates host time from TTS game time; Scatter entry has one physical layout owner instead of three. Pending Save & Play. _(TOR-770)_
 - [x] **Existing dashboard stage edits use a bounded reconcile:** Moving an NPC already on stage or changing their light mode runs Step Five for the changed character keys only. Stage membership changes retain the complete NPC reconcile. Pending Save & Play. _(TOR-755)_

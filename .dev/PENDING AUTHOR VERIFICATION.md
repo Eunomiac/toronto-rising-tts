@@ -1619,6 +1619,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 3. After the overlay is fully visible, Deck effects and the launched project’s sheet may update. Click the broadcasting card to dismiss. The Dashboard should switch to the dismissed look immediately. The overlay should FadeOut, not snap off after a second delay.
 4. Click **Refresh** again. A Launch that settled after the list first opened should appear.
 
+#### 🟡 NPCs out of the scene hide their chairs and figurines
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under NPC & Spotlight / TOR-35: “Hide seated NPCs who are out of the scene.” From Storyteller Dashboard Scenes pin 2.
+
+> **Agent-assessment note:** After Save & Play, an agent can read whether the NPC chair and figurine are parked under the table. You still need to confirm the table looks right from the Storyteller seat.
+
+**How to verify:** Save & Play. Open a scene that seats at least one NPC, then mark that NPC out of the scene (the In/Out control on their seat). After the cover lifts, that NPC’s chair and figurine should be gone from the table, not sitting there with the lights off. The other seated people should stay in their chairs. Mark the NPC present again: the chair and figurine should return to the same seat.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

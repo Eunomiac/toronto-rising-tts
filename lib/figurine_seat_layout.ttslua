@@ -8,7 +8,7 @@
     Pose authority: if an object has a C.ObjectPositions entry (tarot deck/drawer/button,
     CSHEET_DICE_DRAWER_*, …), layout must not place it from SeatRoleOffsets. Layout moves
     anchors, then re-applies ObjectPositions on/off (TarotToggle / DiceDrawer).
-    Occupancy hide (unoccupied PC / unused NPC pile) stashes Y=-200 and records in-session Y on
+    Occupancy hide (unoccupied PC / unused NPC pile / seated NPC out of the scene) stashes Y=-200 and records in-session Y on
     seatLayout.absentPileY. A disconnected PC's hand cards (every loose owned `DisciplineCard`,
     plus remaining in-hand cards) are temporarily tagged `HeldCard` and stored in their personal
     container before the now-empty hand zone is parked, so restore can lift table-height roles
@@ -120,6 +120,24 @@ local function ensureSeatRow(ss, occupant)
         ss[occupant] = row
     end
     return row
+end
+
+--- Narrative presence for an NPC seat. A missing row counts as present.
+--- @param seatKey string
+--- @return boolean
+function FSL.isNpcSeatPresent(seatKey)
+    if not isNpcSeatKey(seatKey) then
+        return true
+    end
+    local row = liveSeatSlots()[seatKey]
+    if U.Type(row) == "table" and row.isPresent ~= nil then
+        return row.isPresent ~= false
+    end
+    local sp = S.getStateVal("sessionScene", "seatPresent")
+    if U.Type(sp) == "table" and sp[seatKey] ~= nil then
+        return sp[seatKey] ~= false
+    end
+    return true
 end
 
 local function npcRowHasCharacter(row, occupiedNPCSlots, npcKey)
@@ -1296,36 +1314,46 @@ function FSL.applyOccupantRigs(bundle, helpers)
             -- Occupant’s numbered slot is outside this table’s capacity (e.g. slot 6 on B0).
         else
             occupied[occ.occupantKey] = true
-            local figFrame = packed.frame
-            local figObj = findFigurine(occ.occupantKey)
-            if figObj ~= nil and helpers.skipFigurine ~= true then
-                placeObjectExact(figObj, figFrame.position, figFrame.rotation)
-                if O.isHiddenObject(figObj) then
-                    O.restoreObject(figObj, {
-                        keepWorldPose = true,
-                        position = {
-                            x = figFrame.position.x,
-                            y = figFrame.position.y,
-                            z = figFrame.position.z,
-                        },
-                        rotation = {
-                            x = figFrame.rotation.x,
-                            y = figFrame.rotation.y,
-                            z = figFrame.rotation.z,
-                        },
-                    })
+            -- A seated NPC who is out of the scene keeps the chair number, but the pile
+            -- stays parked. Layout must not lift it back onto the table.
+            if isNpcSeatKey(occ.occupantKey) and FSL.isNpcSeatPresent(occ.occupantKey) ~= true then
+                FSL.setOccupantPileVisible(occ.occupantKey, false)
+                local figObj = findFigurine(occ.occupantKey)
+                if figObj ~= nil and O.isHiddenObject(figObj) ~= true then
+                    O.hideObject(figObj)
                 end
-            elseif figObj == nil then
-                anchors[occ.occupantKey] = {
-                    position = { x = figFrame.position.x, y = figFrame.position.y, z = figFrame.position.z },
-                    rotation = { x = figFrame.rotation.x, y = figFrame.rotation.y, z = figFrame.rotation.z },
-                }
+            else
+                local figFrame = packed.frame
+                local figObj = findFigurine(occ.occupantKey)
+                if figObj ~= nil and helpers.skipFigurine ~= true then
+                    placeObjectExact(figObj, figFrame.position, figFrame.rotation)
+                    if O.isHiddenObject(figObj) then
+                        O.restoreObject(figObj, {
+                            keepWorldPose = true,
+                            position = {
+                                x = figFrame.position.x,
+                                y = figFrame.position.y,
+                                z = figFrame.position.z,
+                            },
+                            rotation = {
+                                x = figFrame.rotation.x,
+                                y = figFrame.rotation.y,
+                                z = figFrame.rotation.z,
+                            },
+                        })
+                    end
+                elseif figObj == nil then
+                    anchors[occ.occupantKey] = {
+                        position = { x = figFrame.position.x, y = figFrame.position.y, z = figFrame.position.z },
+                        rotation = { x = figFrame.rotation.x, y = figFrame.rotation.y, z = figFrame.rotation.z },
+                    }
+                end
+                layoutOccupantSatellites(occ.occupantKey, figFrame, figObj, helpers)
+                if FSL.hasOccupancyStash(occ.occupantKey) then
+                    FSL.setOccupantPileVisible(occ.occupantKey, true)
+                end
+                clearOccupantPileY(occ.occupantKey)
             end
-            layoutOccupantSatellites(occ.occupantKey, figFrame, figObj, helpers)
-            if FSL.hasOccupancyStash(occ.occupantKey) then
-                FSL.setOccupantPileVisible(occ.occupantKey, true)
-            end
-            clearOccupantPileY(occ.occupantKey)
         end
     end
 

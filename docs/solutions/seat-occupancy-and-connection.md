@@ -25,7 +25,7 @@ Vocabulary rule: [`.cursor/rules/toronto-rising-seat-occupancy-terms.mdc`](../..
 
 - **Occupied seat:** a PC or NPC holds a numbered chair (`tableSlot`).
   - **Present** — lit, fully visible (`isPresent ~= false`).
-  - **Absent / Not Present** — chair, sheet, and hand stay; lights dark (`isPresent == false`, or a seated NPC standing on the stage).
+  - **Absent / Not Present** — a PC keeps chair, sheet, and hand; lights dark. A seated NPC who is out of the scene keeps the chair assignment, but the chair, figurine, and seat lights are parked off the table (`isPresent == false`, or a seated NPC standing on the stage).
 - **Unoccupied seat:** no chair; the seat pile is stashed once and table transitions never move it.
   - NPC: removed from the table (`slotEmpty`).
   - PC: `absentFromSession == true`, caused **only** by the client being **disconnected**.

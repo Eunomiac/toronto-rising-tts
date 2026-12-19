@@ -1,3 +1,64 @@
 {
-  "notes": []
+  "notes": [
+    {
+      "id": 3,
+      "sketch": "scenes",
+      "x": 1723,
+      "y": 456,
+      "text": "Broadcasting and dismissing projects is still skipping the fade in/fade out animation. Confirm that:\n\n(1) The main element is being shown with UI.show() (and hidden with UI.hide()). Under no circumstances should the parent element be shown/hidden by toggling active=true/false.\n(2) Dynamically populating child elements with data is _completed_ before the UI.show() call\n(3) All elements that will be visible in the broadcast message are set active=true _before_ the UI.show() call.\n(4) Most importantly, that there is no work being done during the show/hide windows that would interrupt the animations, including communications between TTS and the Dashboard. All of this should be done before UI.show/UI.hide is called, even at the cost of a delay.",
+      "status": "open",
+      "createdAt": "2026-12-19T11:01:15.516Z",
+      "updatedAt": "2026-12-19T11:01:15.516Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 524,
+      "y": 281,
+      "text": "(Deck of Complications Queued Effects)\n\nWhen a Deck of Complications queued effect applies a Condition (e.g. the card \"Exhausted\"), the text of the Condition should be derived from the \"Condition Base Description\"/\"Condition Enhanced Description\" fields, not from th broadcast fields. \n\nFor example, currently the text for Exhausted (recently applied to Lord Lucien) reads \"Lord Lucien's Willpower refresh equals the lower of their Resolve or Composure until the end of Session Eight\". But this is the broadcast text; the \"Condition Base Description\" reads \"Your Willpower refresh equals the LOWEST of your Resolve or Composure\", and this is what the Condition text should say in the character sheet UI panel.\n\nYou may need to modify how the parameters have been written in the Google Sheet from which the export data is derived to align it with what the code expects, and you are free to do that.",
+      "status": "open",
+      "createdAt": "2026-12-19T11:13:51.069Z",
+      "updatedAt": "2026-12-19T11:14:40.547Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 822,
+      "y": 260,
+      "text": "In the TTS Project display (on character sheet page 5, and the coterie sheet in the global HUD), the date line at the bottom needs to be expanded by about 25% to the left, to make room for the recently-added increment number tracking.)",
+      "status": "open",
+      "createdAt": "2026-12-19T11:19:05.376Z",
+      "updatedAt": "2026-12-19T11:19:05.376Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 879,
+      "y": 742,
+      "text": "Clicking on NPC trackers after assigning them to be played by PCs (i.e. from the popup upon clicking on their seated image) doesn't do anything: No ring-menu appears, and there is no way for me to assign damage to them.",
+      "status": "open",
+      "createdAt": "2026-12-19T11:24:18.425Z",
+      "updatedAt": "2026-12-19T11:24:18.425Z"
+    },
+    {
+      "id": 7,
+      "sketch": "scenes",
+      "x": 963,
+      "y": 583,
+      "text": "The UIs for all NPC sheet objects should be set visible to only the Host and the color of the player who owns the sheet.",
+      "status": "open",
+      "createdAt": "2026-12-19T11:24:38.226Z",
+      "updatedAt": "2026-12-19T11:24:38.226Z"
+    },
+    {
+      "id": 8,
+      "sketch": "scenes",
+      "x": 596,
+      "y": 499,
+      "text": "The XML UI for the in-TTS NPC sheet objects needs some revision.  For the most part, you should be able to rely on the way the normal character sheets are styled for guidance.\n\n1. All dot lines should be represented with the yellow dot images and not the \"•\" character, just like the player character sheets. (If you need to create a cloud job to sync those images into the NPC sheets, please do that)\n\n2. Because NPC dice pools require longer dotlines to display than PC sheets do, expect to be able to fit no more than two per row. This means the Standard Pools will need to be split into two rows, and Exceptional Pools will need to be spread between two columns instead of three.\n\n3. The \"Powers\" header should be replaced with the appropriate name of the NPC's power set -- \"Disciplines\" for Kindred.\n\n4. Powers should be displayed as they are displayed on the PC character sheets -- three boxes to a row, with the dots using the yellow dot images, and the powers arranged below the main label.\n\n5. You can move everything in the interior container upwards to make room for the above changes; there's still quite a bit of room at the top.l\n\n6. All Attacks should show the damage bonus outside of parentheses immediately after the Attack name, followed by the pool name that will be rolled, in parentheses. For example, \"Fists +0 (PHY)\" or \"Fists +0 (Brawl)\" (if a Brawl Exceptional Pool has been defined)",
+      "status": "open",
+      "createdAt": "2026-12-19T11:30:35.153Z",
+      "updatedAt": "2026-12-19T11:32:44.569Z"
+    }
+  ]
 }

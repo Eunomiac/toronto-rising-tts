@@ -2191,7 +2191,7 @@ local function enforceNPCSeatObjectVisibility(sourceObjects, occupiedNPCSlots, t
     local targetHasSeat = tableSeatPresence[seatKey] == true
     local currentHasSeat = currentSeatPresence[seatKey] == true
     if occupied and targetHasSeat then
-      setSeatVisible(seatKey, true)
+      setSeatVisible(seatKey, FSL.isNpcSeatPresent(seatKey))
     elseif occupied and currentHasSeat and (not targetHasSeat) then
       setSeatVisible(seatKey, false)
     elseif not occupied then
