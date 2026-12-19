@@ -44,6 +44,8 @@ test("pc_as_npc waits until the NPC sheet has left storage before painting", () 
   assert.match(lua, /O\.isShowGuidPending\(guid\)/);
   assert.match(lua, /staged_objects"\)\.isContained\(guid\)/);
   assert.match(lua, /npcSheetReadyToPaint\(color\)/);
+  assert.match(lua, /sheetTableY/);
+  assert.match(objects, /role ~= "CSHEET_NPC"/);
 });
 
 test("ui_csheet_npc bans core.* and lib.constants requires", () => {

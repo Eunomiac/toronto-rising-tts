@@ -105,6 +105,19 @@ local function isFeatureHideRole(role)
     return string.match(role, "^CSHEET_PAGE_%d+$") ~= nil
 end
 
+--- Table height for a character-sheet page. Parked pages keep their seat X/Z.
+--- @return number
+local function sheetTableY()
+    local entry = C.ObjectPositions and C.ObjectPositions.CSHEET_PAGE
+    local y = entry and entry.on and entry.on.position and tonumber(entry.on.position.y)
+    if type(y) == "number" then
+        return y
+    end
+    return 3.20
+end
+
+--- Seat pose for layout. A parked page is still usable: Play as NPC often runs after
+--- occupancy has already hidden that seat's sheets, and the NPC tile still needs the X/Z.
 --- @param obj Object|nil
 --- @return table|nil position
 --- @return table|nil rotation
@@ -116,11 +129,15 @@ local function usablePose(obj)
     if type(pos) ~= "table" and type(pos) ~= "userdata" then
         return nil, nil
     end
-    if type(pos.y) ~= "number" or pos.y < -100 then
+    if type(pos.x) ~= "number" or type(pos.z) ~= "number" or type(pos.y) ~= "number" then
         return nil, nil
     end
+    local y = pos.y
+    if y < -100 then
+        y = sheetTableY()
+    end
     local rot = obj.getRotation and obj.getRotation() or nil
-    local position = { x = pos.x, y = pos.y, z = pos.z }
+    local position = { x = pos.x, y = y, z = pos.z }
     local rotation = nil
     if type(rot) == "table" or type(rot) == "userdata" then
         rotation = { x = rot.x, y = rot.y, z = rot.z }
@@ -143,6 +160,37 @@ local function rolesForColor(index, color)
         end
     end
     return rows
+end
+
+--- Midpoint of that seat's pages 1 and 2, or whichever page is present.
+--- @param color string
+--- @param index table
+--- @return table|nil position
+--- @return table|nil rotation
+local function sheetPoseForColor(color, index)
+    local rows = rolesForColor(index, color)
+    local page1Pos, page1Rot
+    local page2Pos, page2Rot
+    for i = 1, #rows do
+        local row = rows[i]
+        local pos, rot = usablePose(row.obj)
+        if row.role == "CSHEET_PAGE_1" then
+            page1Pos, page1Rot = pos, rot
+        elseif row.role == "CSHEET_PAGE_2" then
+            page2Pos, page2Rot = pos, rot
+        end
+    end
+    if page1Pos ~= nil and page2Pos ~= nil then
+        return {
+            x = (page1Pos.x + page2Pos.x) / 2,
+            y = (page1Pos.y + page2Pos.y) / 2,
+            z = (page1Pos.z + page2Pos.z) / 2,
+        }, page1Rot or page2Rot
+    end
+    if page1Pos ~= nil then
+        return page1Pos, page1Rot
+    end
+    return page2Pos, page2Rot
 end
 
 local function npcSheetGuid(color)
@@ -304,58 +352,20 @@ local function ensureHidden(color, index)
     end
 end
 
+--- Take the NPC sheet out of storage or restore it from hide, then paint.
 --- @param color string
---- @param npcKey string
 --- @param elements table|nil
 --- @param index table
-local function assignColor(color, npcKey, elements, index)
-    local rows = rolesForColor(index, color)
-    local page1Pos, page1Rot
-    local page2Pos, page2Rot
-    local figurePos, figureRot
-    local chairPos, chairRot
-    for i = 1, #rows do
-        local row = rows[i]
-        local pos, rot = usablePose(row.obj)
-        if row.role == "CSHEET_PAGE_1" then
-            page1Pos, page1Rot = pos, rot
-        elseif row.role == "CSHEET_PAGE_2" then
-            page2Pos, page2Rot = pos, rot
-        elseif row.role == "SEAT_FIGURE" then
-            figurePos, figureRot = pos, rot
-        elseif row.role == "SEAT_CHAIR" then
-            chairPos, chairRot = pos, rot
-        end
-    end
-    for i = 1, #rows do
-        local row = rows[i]
-        if shouldHide(row.role) then
-            O.hideObject(row.obj)
-        end
-    end
-    U.stashSeatHandForNpcRole(color)
-
-    local sheetPos, sheetRot
-    if page1Pos ~= nil and page2Pos ~= nil then
-        sheetPos = {
-            x = (page1Pos.x + page2Pos.x) / 2,
-            y = (page1Pos.y + page2Pos.y) / 2,
-            z = (page1Pos.z + page2Pos.z) / 2,
-        }
-        sheetRot = page1Rot or page2Rot
-    elseif page1Pos ~= nil then
-        sheetPos, sheetRot = page1Pos, page1Rot
-    elseif page2Pos ~= nil then
-        sheetPos, sheetRot = page2Pos, page2Rot
-    end
+local function showAndPaintNpcSheet(color, elements, index)
     local fill = type(elements) == "table" and elements or retainedSheets[color]
     if type(fill) == "table" then
         retainedSheets[color] = fill
     end
     local guid = npcSheetGuid(color)
+    local sheetPos, sheetRot = sheetPoseForColor(color, index)
     if guid ~= nil and sheetPos ~= nil then
-        -- The NPC sheet tile waits in hidden storage. Restoring a bagged object does not
-        -- take it out, so this show is what puts the sheet in front of the player.
+        -- First reveal takes the tile out of hidden storage. Later reveals restore the
+        -- already-loaded tile from the usual hide. Paint only after that object is in the world.
         O.showGuid(guid, {
             position = sheetPos,
             rotation = sheetRot,
@@ -376,7 +386,36 @@ local function assignColor(color, npcKey, elements, index)
         end)
     elseif guid == nil then
         print("[PcAsNpc] Missing CSHEET_NPC for " .. tostring(color))
+    else
+        print("[PcAsNpc] No seat pose for " .. tostring(color) .. " character sheets; NPC sheet was not shown.")
     end
+end
+
+--- @param color string
+--- @param npcKey string
+--- @param elements table|nil
+--- @param index table
+local function assignColor(color, npcKey, elements, index)
+    local rows = rolesForColor(index, color)
+    local figurePos, figureRot
+    local chairPos, chairRot
+    for i = 1, #rows do
+        local row = rows[i]
+        local pos, rot = usablePose(row.obj)
+        if row.role == "SEAT_FIGURE" then
+            figurePos, figureRot = pos, rot
+        elseif row.role == "SEAT_CHAIR" then
+            chairPos, chairRot = pos, rot
+        end
+    end
+    for i = 1, #rows do
+        local row = rows[i]
+        if shouldHide(row.role) then
+            O.hideObject(row.obj)
+        end
+    end
+    U.stashSeatHandForNpcRole(color)
+    showAndPaintNpcSheet(color, elements, index)
 
     local pose, rot = figurePos, figureRot
     if pose == nil then
@@ -492,7 +531,12 @@ function PcAsNpc.reconcileFromState()
             assignColor(color, key, elements, index)
         else
             ensureHidden(color, index)
-            if type(elements) == "table" then
+            local guid = npcSheetGuid(color)
+            local live = guid ~= nil and getObjectFromGUID(guid) or nil
+            local contained = guid ~= nil and require("core.staged_objects").isContained(guid)
+            if guid ~= nil and (contained or live == nil) then
+                showAndPaintNpcSheet(color, elements, index)
+            elseif type(elements) == "table" then
                 schedulePaint(color, elements)
             end
         end

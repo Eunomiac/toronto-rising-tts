@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Play as NPC takes the sheet out of storage, then paints it
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC leaves the sheet in storage until first reveal, then paints after it is in the world.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** The Brown failure left the NPC sheet in the bag, so paint had nothing to fill. Assign now still finds the seat when the PC pages are already parked, and it can take the NPC sheet out even if that player is not connected. After Save & Play, you still need to look at the filled NPC sheet and the restored PC sheet.
+
+**How to verify:** Save & Play. On the Storyteller Dashboard, drag an NPC onto a seated player and confirm Play as NPC. The NPC sheet should come out of hidden storage, appear on that seat, and fill in. The console should not say the sheet never accepted paint. Then Unassign or choose Themselves. The player’s own sheets should come back with their usual text and dots, not a blank sheet. Unused NPC sheets for other seats should still be waiting in hidden storage until those seats are assigned.
+
 #### 🟡 TOR-95 — NPC sheet uses yellow dots and the player-sheet layout
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet uses yellow dots, two-pool rows, and Kind power headers.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard Scenes pin 8.

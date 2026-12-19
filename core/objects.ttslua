@@ -1418,10 +1418,13 @@ function O.showGuid(guid, opts, callback)
         if Staged.deferExtraction() then
             return finish(nil, true)
         end
-        local occupant = Staged.seatIdentity(guid)
+        local occupant, role = Staged.seatIdentity(guid)
         -- A disconnected PC stays packed. The startup layout still seats every color, so the
         -- real client is what matters, not that temporary seating.
-        if type(occupant) == "string"
+        -- NPC face sheets are not that PC's packed pile. Play as NPC still needs to take
+        -- the seat tile out, even when that player's client is not connected.
+        if role ~= "CSHEET_NPC"
+            and type(occupant) == "string"
             and require("core.player_connection").keepStoredSeatObjects(occupant) then
             return finish(nil, true)
         end
