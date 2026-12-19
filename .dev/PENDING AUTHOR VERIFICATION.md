@@ -55,7 +55,7 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “TTS Project end dates ignore incrementNum.”
 
-**How to verify:** Save & Play, then restart or reconnect the Storyteller Dashboard so Companion sheet mirrors can refresh (or re-Broadcast an ongoing Project that uses 2 days / 2 years). On character sheet Page 5, check that the end date matches the Companion for “Investigate the Iron Praxis Alarm” (2 days → about Oct 14, 2026) and “Solidify control over the criminal underworld” (2 years → about Jan 13, 2027). Jump the present-day clock forward by one of that Project’s steps and confirm the Project Die drops by one, not by the old “every single day/year” pace.
+**How to verify:** Redeploy the Companion worker, restart the Storyteller Dashboard, then Save & Play. The Dashboard should rewrite ongoing sheet mirrors once so TTS stores each Project’s increment count. On character sheet Page 5, check that the end date matches the Companion for “Investigate the Iron Praxis Alarm” (2 days → about Oct 14, 2026) and “Solidify control over the criminal underworld” (2 years → about Jan 13, 2027). The Dashboard Page 5 card should say “Increments every 2 days” / “every 2 years”, not Daily / Yearly. Jump the present-day clock forward by one of that Project’s steps and confirm the Project Die drops by one, not by the old “every single day/year” pace.
 
 #### 🟡 Player roll dialogue green outline when ready to roll
 

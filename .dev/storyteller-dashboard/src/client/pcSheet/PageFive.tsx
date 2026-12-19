@@ -9,6 +9,7 @@ import {
   displayStakes,
   draftFromProject,
   emptyProjectsSnapshot,
+  formatProjectIncrementLabel,
   MAX_SCOPE,
   PHASE,
   projectsForSource,
@@ -30,8 +31,8 @@ const STAKE_DOT: Record<StakeClass, DotFill> = {
 const filledDots = (count: number, image: DotFill): DotSlot[] =>
   Array.from({ length: count }, () => ({ active: true, image }));
 
-const INCREMENT_TEXT = (snapshot: ProjectsSnapshot, key: string): string => {
-  const label = snapshot.increments.find((inc) => inc.key === key)?.label ?? "";
+const INCREMENT_TEXT = (snapshot: ProjectsSnapshot, project: Project): string => {
+  const label = formatProjectIncrementLabel(project.increment, project.incrementNum, snapshot.increments);
   return label ? `(Increments ${label})` : "";
 };
 
@@ -96,7 +97,7 @@ const ProjectCard = ({
         <span className="start">{project.derived.startText}</span>
         <span className="start">—</span>
         <span>{project.derived.endText}</span>
-        <span className="increment">{INCREMENT_TEXT(snapshot, project.increment)}</span>
+        <span className="increment">{INCREMENT_TEXT(snapshot, project)}</span>
       </div>
       {project.phase !== PHASE.inProgress && project.phase !== PHASE.complete ? (
         <span className="pc-proj-phase">{project.derived.autoPhase === PHASE.postLaunch && project.derived.beginEligible ? "Ready to Launch" : "Setting up"}</span>

@@ -4,6 +4,7 @@ import {
   COTERIE,
   draftFieldDiff,
   draftFromProject,
+  formatProjectIncrementLabel,
   launchMissing,
   launchResultMissing,
   MAX_SCOPE,
@@ -307,7 +308,15 @@ export const ProjectEditor = ({
           <SelectInput value={draft.owner} options={ownerOptions} disabled={readOnly} onChange={(owner) => patch({ owner })} />
         </Field>
         <Field label="Increment" glow={glow("increment")}>
-          <SelectInput value={draft.increment} options={incrementOptions} disabled={readOnly} onChange={(increment) => patch({ increment })} />
+          {readOnly && project ? (
+            <TextInput
+              value={formatProjectIncrementLabel(project.increment, project.incrementNum, snapshot.increments)}
+              disabled
+              onChange={() => undefined}
+            />
+          ) : (
+            <SelectInput value={draft.increment} options={incrementOptions} disabled={readOnly} onChange={(increment) => patch({ increment })} />
+          )}
         </Field>
         <Field label="Goal" wide glow={glow("goal")}>
           <TextInput value={draft.goal} disabled={readOnly} onChange={(goal) => patch({ goal })} placeholder="Wrest control of the Distillery District…" />

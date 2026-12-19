@@ -830,6 +830,12 @@ function displaySourcesForSheet(session: SessionRecord, stakeRows: readonly TtsC
   return [...sources];
 }
 
+/**
+ * Bump when TTS starts persisting a sheet field that older writes dropped.
+ * Version 2 rewrites mirrors that were acked while Lua still ignored incrementNum.
+ */
+export const SHEET_MIRROR_VERSION = 2;
+
 function sheetSyncRevision(parts: {
   sessionId: string;
   fields: TtsSheetSyncFields;
@@ -837,6 +843,7 @@ function sheetSyncRevision(parts: {
   displaySources: readonly string[];
 }): string {
   return JSON.stringify({
+    mirror: SHEET_MIRROR_VERSION,
     id: parts.sessionId,
     fields: parts.fields,
     stakeRows: parts.stakeRows,

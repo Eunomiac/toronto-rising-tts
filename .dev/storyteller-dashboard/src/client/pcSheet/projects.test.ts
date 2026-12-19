@@ -4,6 +4,7 @@ import {
   draftFieldDiff,
   draftFromProject,
   emptyProjectDraft,
+  formatProjectIncrementLabel,
   launchMissing,
   launchResultMissing,
   parseDateInput,
@@ -61,6 +62,9 @@ describe("parseProjectsSnapshot", () => {
     const p1 = snapshot.projects.find((p) => p.id === "p1");
     expect(p1?.derived.die).toBe(6);
     expect(p1?.incrementNum).toBe(1);
+    expect(formatProjectIncrementLabel("daily", 1, [{ key: "daily", label: "Daily" }])).toBe("Daily");
+    expect(formatProjectIncrementLabel("daily", 2, [{ key: "daily", label: "Daily" }])).toBe("every 2 days");
+    expect(formatProjectIncrementLabel("yearly", 2, [{ key: "yearly", label: "Yearly" }])).toBe("every 2 years");
     expect(p1?.stakeRows[1]).toEqual({ source: "coterie", name: "", focus: "", qty: 0 });
     const p2 = snapshot.projects.find((p) => p.id === "p2");
     expect(p2?.scope).toBeNull();

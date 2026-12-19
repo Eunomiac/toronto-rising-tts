@@ -283,6 +283,32 @@ export const displayStakes = (project: Project): ProjectStakeRow[] =>
 export const stakeLabel = (row: { readonly name: string; readonly focus: string }): string =>
   row.focus ? `${row.name} (${row.focus})` : row.name;
 
+const INCREMENT_UNITS: Record<string, string> = {
+  daily: "days",
+  weekly: "weeks",
+  biweekly: "fortnights",
+  monthly: "months",
+  quarterly: "seasons",
+  yearly: "years",
+  byDecade: "decades",
+  byCentury: "centuries"
+};
+
+/** Sheet / Page 5 label, e.g. "Daily" or "every 2 days". Matches Lua `Projects.formatIncrementLabel`. */
+export const formatProjectIncrementLabel = (
+  increment: string,
+  incrementNum: number,
+  increments: ProjectsSnapshot["increments"] = []
+): string => {
+  const n = Math.max(1, Math.floor(incrementNum) || 1);
+  const base = increments.find((row) => row.key === increment)?.label ?? "";
+  if (n === 1) {
+    return base;
+  }
+  const unit = INCREMENT_UNITS[increment] ?? "steps";
+  return `every ${n} ${unit}`;
+};
+
 export const phaseHoldsStakes = (phase: string): boolean => phase === PHASE.postLaunch || phase === PHASE.inProgress;
 
 /**

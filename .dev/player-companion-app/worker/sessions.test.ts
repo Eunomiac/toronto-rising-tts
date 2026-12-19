@@ -993,9 +993,61 @@ describe("Dashboard sheet-sync payload", () => {
     expect(payload?.stakeRows).toEqual([{ source: "aishe", name: "Resources", focus: "", qty: 2 }]);
     expect(payload?.warnings.some((row) => row.includes("npc-ally"))).toBe(true);
     expect(typeof payload?.revision).toBe("string");
+    expect(JSON.parse(payload?.revision ?? "{}")).toMatchObject({ mirror: 2, fields: { incrementNum: 2 } });
     // Sheet sync waits for Broadcast (deckBroadcastAcked).
     expect(pendingCollectSessions([session])).toHaveLength(0);
     expect(pendingCollectSessions([{ ...session, deckBroadcastAcked: true }])).toHaveLength(1);
+  });
+
+  it("requeues a live mirror whose ack still holds the pre-incrementNum revision", () => {
+    const session: SessionRecord = {
+      id: "launch-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      deckBroadcastAcked: true,
+      subject: {
+        rollId: "launch-1",
+        color: "Pink",
+        rollType: "project-launch",
+        playerLabel: "Aishe",
+        margin: 2,
+        result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Spy Ring", "aishe"),
+        incrementUnit: "days",
+        incrementNum: 2,
+        startDate: { year: 2026, month: 9, day: 24 },
+        reviewLaunchOutcome: {
+          dice: [],
+          pairedCrit: [],
+          poolSize: 5,
+          difficulty: 4,
+          successes: 6,
+          tens: 0,
+          margin: 2,
+          label: "Win",
+          hasCriticalPair: false,
+        },
+      },
+      playerToken: "p",
+      observerToken: "o",
+      stToken: "s",
+      status: "open",
+      finalTotal: 2,
+      createdAt: 1,
+    };
+    const payload = buildTtsCollectPayload(session);
+    expect(payload).not.toBeNull();
+    const staleRevision = JSON.stringify({
+      id: session.id,
+      fields: payload?.fields,
+      stakeRows: payload?.stakeRows,
+      displaySources: payload?.displaySources,
+    });
+    expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: staleRevision }])).toHaveLength(1);
+    expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: payload?.revision }])).toHaveLength(0);
   });
 
   it("drops due-complete mirrors from pending upserts and queues a TTS remove", () => {

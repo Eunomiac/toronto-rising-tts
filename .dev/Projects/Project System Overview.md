@@ -95,7 +95,7 @@ Projects live in one map keyed by id (e.g. `gameState.projects[id]`). Sheets and
   -- Suggested accept pattern (UI only): /^([A-Za-z]{3}).*?(\d{1,2}),?\s(\d{4})$/
   -- Default when opening a new project: current present-day (or shown) clock datetime.
   increment = "daily",                -- daily|weekly|biweekly|monthly|quarterly|yearly|byDecade|byCentury
-  incrementNum = 1,                   -- Companion count: each Project Die step advances this many units (default 1)
+  incrementNum = 1,                   -- Companion count: each Project Die step advances this many units (default 1). Sheet-sync revision includes this; bump SHEET_MIRROR_VERSION if an older TTS write dropped it.
   projectDieMod = 0,                  -- ST-edited; usually ≤ 0; "increments added to the standard 10"
   launchRollSkill = "Politics",       -- modal left field
   launchRollAdvantage = "Influence: Finance", -- modal right field

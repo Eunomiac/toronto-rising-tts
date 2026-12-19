@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 1725,
-      "y": 603,
-      "text": "In-game projects are still not accounting for `incrementNum` -- a project with a **2** day increment is reported as such on the Player Companion, but on the dashboard and in TTS, the end date is calculated as having a 1-day increment.  (Specifically, Fomorach's \"Investigate the Iron Praxis Alarm\" project)",
-      "status": "open",
-      "createdAt": "2026-12-17T13:33:30.132Z",
-      "updatedAt": "2026-12-17T13:33:30.132Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 1806,
