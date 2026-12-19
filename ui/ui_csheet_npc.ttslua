@@ -48,7 +48,7 @@ local function ownerColor()
   return nil
 end
 
---- NPC sheet XmlUI is private to the Storyteller and the seat that owns the tile.
+--- NPC sheet XmlUI is private to Black and the seat that owns the tile.
 function applyNpcSheetUiVisibility()
   local color = ownerColor()
   if color == nil then
@@ -57,7 +57,7 @@ function applyNpcSheetUiVisibility()
   if self.UI == nil or type(self.UI.setAttribute) ~= "function" then
     return
   end
-  self.UI.setAttribute("npc_sheet_root", "visibility", "Black|Host|" .. color)
+  self.UI.setAttribute("npc_sheet_root", "visibility", "Black|" .. color)
 end
 
 function onLoad()

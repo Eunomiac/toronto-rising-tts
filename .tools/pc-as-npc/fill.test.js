@@ -244,6 +244,17 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="npc_phy_5"/);
   assert.match(xml, /id="db_npc_phy_dots_b"/);
   assert.match(xml, /id="npc_phy_6"/);
+  assert.match(xml, /id="npc_phy_10"/);
+  assert.match(xml, /id="db_npc_phy_dots_c"/);
+  assert.match(xml, /id="npc_phy_11"/);
+  assert.match(xml, /id="db_npc_exceptional_pool_1_a_lo"/);
+  assert.match(xml, /id="npc_exceptional_pool_1_a_5"/);
+  assert.match(xml, /id="db_npc_exceptional_pool_1_a_hi"/);
+  assert.match(xml, /id="npc_exceptional_pool_1_a_6"/);
+  assert.match(xml, /id="db_npc_exceptional_pool_1_b_lo"/);
+  assert.match(xml, /id="npc_exceptional_pool_1_b_5"/);
+  assert.match(xml, /id="db_npc_exceptional_pool_1_b_hi"/);
+  assert.match(xml, /id="npc_exceptional_pool_1_b_6"/);
   assert.match(xml, /<HorizontalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">/);
   assert.ok(xml.indexOf('id="npc_trackers_label"') > xml.indexOf('id="npc_specialAbilities_label"'));
   const xmlIds = listXmlIds(xml);

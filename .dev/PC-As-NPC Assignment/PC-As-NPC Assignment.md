@@ -133,7 +133,7 @@ NPCs may be assigned to Scatter PCs. The player moves between Scatter groups lik
 - Max Health / Willpower from export; Hunger/Rage from live `npc_trackers` for `npcCharacterKey`.
 - Face sheet uses Shared Custom UI images (`pc-as-npc-template.jsonc` → `trackerImages`): Hunger `dot_blank` / `dot_red`; Health & Willpower `box_white` / `box_grey_slash` / `box_red_x`. Status, dice pools, and power ratings use `dot_yellow`.
 - Those assets land on the five `CSHEET_NPC_*` tiles via cloud jobs `csheetSharedDotsBlankRed`, `csheetSharedBoxes`, and `csheetSharedDots` (`assets/CSheets/Shared`).
-- Status labels sit left and right of the page center, with the full Sect / Clan Status name. Standard pools sit two to a row, with a gap after the fifth dot. The power pool label uses the Kind name in caps (DISCIPLINES / GIFTS / MANIFESTATIONS / POWERS). Exceptional pools sit in two columns, with the dots on the same line as the name. Powers use three cells per row, with the Kind header Disciplines / Gifts / Manifestations / Powers. Trackers sit at the bottom of the left pane. Attacks read `Fists +0 (PHY)` or `Fists +0 (Brawl)` when that exceptional pool exists.
+- Status labels sit left and right of the page center, with the full Sect / Clan Status name. Standard pools sit two to a row, with a gap after every fifth dot. The power pool label uses the Kind name in caps (DISCIPLINES / GIFTS / MANIFESTATIONS / POWERS). Exceptional pools sit in two columns, with the dots on the same line as the name and a gap after every fifth dot. Powers use three cells per row, with the Kind header Disciplines / Gifts / Manifestations / Powers. Trackers sit at the bottom of the left pane. Attacks read `Fists +0 (PHY)` or `Fists +0 (Brawl)` when that exceptional pool exists.
 - Storyteller Dashboard: a left-click on a PC seat that is playing an NPC opens that **NPC's** tracker pop-up (`npcTracker` commands). Damage there updates `npc_trackers`, not the PC sheet.
 - PC Hunger / XP stay on the PC (seat droplet / XP awards). NPC-body damage does not convert onto the PC on unassign / Memoriam exit.
 
@@ -144,7 +144,7 @@ Five seat-bound **double-wide** tiles `CSHEET_NPC_<COLOR>` live in the save:
 - Cloned from `CSHEET_PAGE_1_<COLOR>` art/scripts; `scaleX` is twice a PC page; XZ is the midpoint of that seat's PAGE_1 and PAGE_2 (interior edges of the two-page pair); parked at hide Y (−200). Inject clears `AttachedDecals` (PAGE_1 Blood Potency / decorative decals must not appear on the NPC face). Live show also calls `clearPlayAsNpcDecals` on the tile after it leaves storage.
 - XmlUI root matches PC `page_root` scale/pose with width ×2 (left + right panes)
 - Tags: `HiddenObject` + `<Color>Object`; registered in `guids.ttslua`, `LockedObjects`, `ClickableSeatControls`, `TableSourceObjects.player` (`CSHEET_NPC`), and `ObjectPositions.CSHEET_NPC`
-- XmlUI on `npc_sheet_root` is visible only to `Black|Host` and that seat's color (`ui_csheet_npc` on load; paint/show re-apply after storage)
+- XmlUI on `npc_sheet_root` is visible only to `Black` and that seat's color (`ui_csheet_npc` on load; paint/show re-apply after storage)
 - Face art: `assets/CSheets/Faces/NPC SHEET.webp` via cloud job `csheetNpcFace` (`npm run cloud-asset-sync -- --job csheetNpcFace` after the file is on Steam Cloud)
 - Inject: `npm run tts-save:inject-csheet-npc -- --saveName 230` (add `--replace` to refresh pose/size if already injected)
 

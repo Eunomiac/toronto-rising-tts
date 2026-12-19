@@ -53,15 +53,15 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 > **Agent-assessment note:** Fill tests now check the Kind power label and the XML layout ids. After Save & Play, you still need to look at a filled NPC sheet and confirm the Status names, pool gaps, inline exceptional dots, and Trackers at the bottom.
 
-**How to verify:** Save & Play. If the NPC sheet still looks like the old layout, reload the save. On the Storyteller Dashboard, Play as a Kindred NPC such as Priest. The Status names should read in full, for example **Sabbat Status** on the left and **Nosferatu Status** on the right, with the two rows balanced about the page center. Standard Pools should leave a gap after the fifth yellow dot. The fourth Standard Pool should say **DISCIPLINES**, matching the Disciplines header below. Exceptional Pool dots should sit on the same line as names such as **Stealth**. Trackers should sit at the bottom of the left page, under Special Abilities.
+**How to verify:** Save & Play. If the NPC sheet still looks like the old layout, reload the save. On the Storyteller Dashboard, Play as a Kindred NPC such as Priest. The Status names should read in full, for example **Sabbat Status** on the left and **Nosferatu Status** on the right, with the two rows balanced about the page center. Standard Pools and Exceptional Pools should leave a gap after every fifth yellow dot. The fourth Standard Pool should say **DISCIPLINES**, matching the Disciplines header below. Exceptional Pool dots should sit on the same line as names such as **Stealth**. Trackers should sit at the bottom of the left page, under Special Abilities.
 
-#### 🟡 TOR-95 — NPC sheet UI is private to the Host and the owning seat
+#### 🟡 TOR-95 — NPC sheet UI is private to Black and the owning seat
 
-Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Host and the owning seat.” Related to TOR-95 (Play as NPC).
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Black and the owning seat.” Related to TOR-95 (Play as NPC). Host was left out so you can test visibility by changing color.
 
-> **Agent-assessment note:** The visibility string is set in the NPC sheet script and again when the sheet is painted. A second connected player is still needed to confirm they cannot read another seat’s sheet.
+> **Agent-assessment note:** The visibility string is set in the NPC sheet script and again when the sheet is painted. After Save & Play, you still need to change your color and confirm which sheets you can read.
 
-**How to verify:** Save & Play. Assign Play as NPC to a seated player. You, as Host, should still see that NPC sheet. That player should see their own NPC sheet. Another connected player should not see the NPC sheet text.
+**How to verify:** Save & Play. Assign Play as NPC to a seated player. Sit as Black: you should see that NPC sheet. Change to that player’s color: you should still see it. Change to a different player color: the NPC sheet text should disappear.
 
 #### 🟡 TOR-95 — Play as NPC no longer errors while the sheet leaves storage
 

@@ -113,6 +113,8 @@
                 <Image id="npc_phy_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_phy_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_phy_10" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_phy_dots_c" class="npc_dotline npc_rating_dots">
                 <Image id="npc_phy_11" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_phy_12" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_phy_13" class="npc_rating_dot" image="dot_yellow" />
@@ -137,6 +139,8 @@
                 <Image id="npc_soc_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_soc_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_soc_10" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_soc_dots_c" class="npc_dotline npc_rating_dots">
                 <Image id="npc_soc_11" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_soc_12" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_soc_13" class="npc_rating_dot" image="dot_yellow" />
@@ -163,6 +167,8 @@
                 <Image id="npc_men_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_men_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_men_10" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_men_dots_c" class="npc_dotline npc_rating_dots">
                 <Image id="npc_men_11" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_men_12" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_men_13" class="npc_rating_dot" image="dot_yellow" />
@@ -187,6 +193,8 @@
                 <Image id="npc_pow_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_pow_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_pow_10" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_pow_dots_c" class="npc_dotline npc_rating_dots">
                 <Image id="npc_pow_11" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_pow_12" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_pow_13" class="npc_rating_dot" image="dot_yellow" />
@@ -203,24 +211,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_1" class="npc_exceptional_pool">Exceptional Pool 1</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_1_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_1_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_1_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_1_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_1_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_1_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_1_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_1_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_1_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_1_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_1_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_1_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -232,24 +244,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_3" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_3" class="npc_exceptional_pool">Exceptional Pool 3</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_3_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_3_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_3_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_3_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_3_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_3_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_3_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_3_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_3_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_3_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_3_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_3_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -261,24 +277,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_5" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_5" class="npc_exceptional_pool">Exceptional Pool 5</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_5_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_5_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_5_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_5_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_5_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_5_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_5_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_5_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_5_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_5_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_5_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_5_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -290,24 +310,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_7" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_7" class="npc_exceptional_pool">Exceptional Pool 7</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_7_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_7_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_7_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_7_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_7_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_7_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_7_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_7_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_7_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_7_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_7_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_7_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -319,24 +343,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_9" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_9" class="npc_exceptional_pool">Exceptional Pool 9</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_9_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_9_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_9_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_9_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_9_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_9_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_9_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_9_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_9_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_9_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_9_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_9_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -350,24 +378,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_2" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_2" class="npc_exceptional_pool">Exceptional Pool 2</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_2_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_2_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_2_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_2_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_2_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_2_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_2_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_2_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_2_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_2_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_2_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_2_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -379,24 +411,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_4" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_4" class="npc_exceptional_pool">Exceptional Pool 4</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_4_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_4_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_4_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_4_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_4_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_4_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_4_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_4_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_4_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_4_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_4_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_4_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -408,24 +444,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_6" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_6" class="npc_exceptional_pool">Exceptional Pool 6</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_6_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_6_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_6_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_6_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_6_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_6_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_6_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_6_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_6_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_6_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_6_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_6_b_8" class="npc_rating_dot" image="dot_yellow" />
@@ -437,24 +477,28 @@
           <HorizontalLayout id="db_npc_exceptional_pool_8" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_8" class="npc_exceptional_pool">Exceptional Pool 8</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_8_dots" class="npc_exceptional_dot_row">
-              <HorizontalLayout id="db_npc_exceptional_pool_8_a" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_8_a_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_8_a_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_8_a_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_8_a_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_8" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_9" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_a_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
-              <HorizontalLayout id="db_npc_exceptional_pool_8_b" class="npc_dotline npc_rating_dots">
+              <HorizontalLayout id="db_npc_exceptional_pool_8_b_lo" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_8_b_1" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_2" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_3" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_4" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_5" class="npc_rating_dot" image="dot_yellow" />
+              </HorizontalLayout>
+              <HorizontalLayout id="db_npc_exceptional_pool_8_b_hi" class="npc_dotline npc_rating_dots">
                 <Image id="npc_exceptional_pool_8_b_6" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_7" class="npc_rating_dot" image="dot_yellow" />
                 <Image id="npc_exceptional_pool_8_b_8" class="npc_rating_dot" image="dot_yellow" />
