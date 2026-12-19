@@ -115,7 +115,7 @@ Frozen role lists for tests: `.tools/pc-as-npc/selective-hide.json`.
 
 Live apply is `core/pc_as_npc.ttslua` (`O.hideObject` / `O.restoreObject` only). The dashboard runs `.tools/pc-as-npc/fill.js` and sends the element map with the assign, and again when a scene that already has the assignment is played. The real PC `characterKey` is not changed.
 
-**Sheet fill after bag extract:** the five `CSHEET_NPC_*` tiles often start in hidden storage. XmlUI is not ready in the same `takeObject` callback, so paint retries until `npc_name_title` matches (or a short give-up). The fill map is kept for that seat until Unassign so a later reconcile can repaint. The live Dashboard assign refuses to send when fill returns no elements.
+**Sheet fill after bag extract:** the five `CSHEET_NPC_*` tiles often start in hidden storage. `getObjectFromGUID` can see the sheet while `O.showGuid` is still taking it out, but painting then throws a Unity null-reference. Paint waits until that show finishes and the sheet is no longer in the bag. XmlUI may still ignore the first ready paint, so retries continue until `npc_name_title` matches (or a short give-up). The fill map is kept for that seat until Unassign so a later reconcile can repaint. The live Dashboard assign refuses to send when fill returns no elements.
 
 **Unassign / Themselves:** Do not `O.restoreObject` every role that Play-as-NPC hid. Character-sheet pages and hunger smoke are feature-owned (pages 1–2 on the table, later pages parked; smoke follows hunger ≥ 4). Unassign restores the figurine and other selective hides, then runs `RSL.ensureMinVisibleCsheetPagesForSeat` and `Sync.player({ forceOverlays = true })`.
 

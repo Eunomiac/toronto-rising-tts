@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Play as NPC no longer errors while the sheet leaves storage
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC logs a null-reference error while the sheet leaves storage.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** Live probes showed the error when paint ran as soon as storage released the sheet. After Save & Play, an agent can assign again and watch the console; you still need to confirm the filled sheet looks right at the table.
+
+**How to verify:** Save & Play. On the Storyteller Dashboard, drag an NPC onto a seated player and confirm Play as NPC. The console should **not** show `Object reference not set to an instance of an object` after that seat’s discipline cards are stashed. The NPC sheet should still appear filled, and Unassign / Themselves should still put the player back.
+
 #### 🟡 Play as NPC hides N/A sheet fields and can show a Discipline attack bonus
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Foundation & Tooling: “Treat sheet N/A as an inapplicable cell, and allow attack bonuses to name a pool or Discipline.” Related to TOR-95 (Play as NPC).

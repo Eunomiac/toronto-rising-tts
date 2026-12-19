@@ -216,6 +216,27 @@ local function sheetPaintMatches(sheet, elements)
     return got == want
 end
 
+--- Bag extract can make the GUID visible before XmlUI will accept paint.
+--- @param color string
+--- @return Object|nil
+local function npcSheetReadyToPaint(color)
+    local guid = npcSheetGuid(color)
+    if guid == nil then
+        return nil
+    end
+    if O.isShowGuidPending(guid) then
+        return nil
+    end
+    if require("core.staged_objects").isContained(guid) then
+        return nil
+    end
+    local sheet = getObjectFromGUID(guid)
+    if sheet ~= nil and sheet.UI ~= nil and type(sheet.UI.setAttributes) == "function" then
+        return sheet
+    end
+    return nil
+end
+
 --- Paint now, or keep trying until XmlUI accepts the name (bag extract is cold for a few frames).
 --- @param color string
 --- @param elements table|nil
@@ -234,8 +255,8 @@ local function schedulePaint(color, elements)
             return
         end
         attempt = attempt + 1
-        local sheet = npcSheet(color)
-        if sheet ~= nil and sheet.UI ~= nil and type(sheet.UI.setAttributes) == "function" then
+        local sheet = npcSheetReadyToPaint(color)
+        if sheet ~= nil then
             applySheetAttributes(sheet, elements)
             if sheetPaintMatches(sheet, elements) then
                 return

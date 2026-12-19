@@ -1379,6 +1379,14 @@ end
 --- One takeObject per GUID. A second show while the first is still leaving the bag waits for that object.
 local showGuidWaiters = {}
 
+--- True while `O.showGuid` is still taking this GUID out of hidden storage.
+--- `getObjectFromGUID` can already see the object in that window, but its UI is not ready to paint.
+--- @param guid string|nil
+--- @return boolean
+function O.isShowGuidPending(guid)
+    return type(guid) == "string" and guid ~= "" and showGuidWaiters[guid] ~= nil
+end
+
 --- Show a GUID, taking it out of hidden storage when that is where it is waiting.
 --- A bagged object is taken out even when getObjectFromGUID can still see it. Restoring that
 --- reference does not remove it from the bag, so the early in-world path must not win.

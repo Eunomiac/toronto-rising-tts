@@ -37,6 +37,15 @@ test("pc_as_npc.lua role lists match selective-hide.json", () => {
   assert.deepEqual(block("SHOW_WHILE_ASSIGNED"), spec.showWhileAssigned);
 });
 
+test("pc_as_npc waits until the NPC sheet has left storage before painting", () => {
+  const lua = fs.readFileSync(path.join(root, "core/pc_as_npc.ttslua"), "utf8");
+  const objects = fs.readFileSync(path.join(root, "core/objects.ttslua"), "utf8");
+  assert.match(objects, /function O\.isShowGuidPending/);
+  assert.match(lua, /O\.isShowGuidPending\(guid\)/);
+  assert.match(lua, /staged_objects"\)\.isContained\(guid\)/);
+  assert.match(lua, /npcSheetReadyToPaint\(color\)/);
+});
+
 test("ui_csheet_npc bans core.* and lib.constants requires", () => {
   const lua = fs.readFileSync(path.join(root, "ui/ui_csheet_npc.ttslua"), "utf8");
   assert.doesNotMatch(lua, /require\s*\(\s*["']core\./);
