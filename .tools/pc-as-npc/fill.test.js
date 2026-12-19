@@ -87,6 +87,12 @@ test("standard pools use yellow dots and Pow hide", () => {
   assert.equal(elements.npc_men_2.image, "dot_yellow");
   assert.equal(elements.npc_pow.active, false);
   assert.equal(elements.npc_pow_1.active, false);
+  const vamp = fillNpcSheet(ren);
+  assert.equal(vamp.elements.npc_pow.text, "DISCIPLINES");
+  const mortal = fillNpcSheet({ ...ren, Kind: "Mortal" });
+  assert.equal(mortal.elements.npc_pow.text, "POWERS");
+  const wolf = fillNpcSheet({ ...ren, Kind: "Werewolf" });
+  assert.equal(wolf.elements.npc_pow.text, "GIFTS");
 });
 
 test("status ratings use yellow dots", () => {
@@ -232,6 +238,14 @@ test("trackers use Shared Custom UI images; Hunger hides for mortal", () => {
 
 test("template fill ids are subset of npc_sheet.xml ids", () => {
   const xml = fs.readFileSync(path.join(__dirname, "../../ui/player/csheets/npc_sheet.xml"), "utf8");
+  assert.match(xml, /npc_sect_status" preferredWidth="300"/);
+  assert.match(xml, /npc_status_cell_right/);
+  assert.match(xml, /id="db_npc_phy_dots_a"/);
+  assert.match(xml, /id="npc_phy_5"/);
+  assert.match(xml, /id="db_npc_phy_dots_b"/);
+  assert.match(xml, /id="npc_phy_6"/);
+  assert.match(xml, /<HorizontalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">/);
+  assert.ok(xml.indexOf('id="npc_trackers_label"') > xml.indexOf('id="npc_specialAbilities_label"'));
   const xmlIds = listXmlIds(xml);
   const { elements } = fillNpcSheet(ren);
   for (const id of Object.keys(elements)) {

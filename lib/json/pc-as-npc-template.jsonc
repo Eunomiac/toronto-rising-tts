@@ -162,8 +162,8 @@
     "id": "npc_pow",
     "dataKeys": ["Pow"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "POWER",
-    "notes": "Label only. Rating uses npc_pow_1..15 yellow Images.",
+    "textTemplate": "DISCIPLINES",
+    "notes": "Label only. Kind header in caps: DISCIPLINES / GIFTS / MANIFESTATIONS / POWERS. Rating uses npc_pow_1..15 yellow Images.",
     "ifEmpty": "HIDE"
   },
   {

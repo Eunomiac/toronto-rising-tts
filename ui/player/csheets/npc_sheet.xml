@@ -1,7 +1,7 @@
 <!--
   PC-as-NPC face sheet (TOR-95) — double-wide tile (PAGE_1 + PAGE_2 span).
   Fill rules: lib/json/pc-as-npc-template.jsonc
-  Left pane: identity, trackers, pools, attacks, powers, elder/methuselah, special abilities.
+  Left pane: identity, status, pools, attacks, powers, elder/methuselah, special abilities, then trackers.
   Right pane: Advantages + Roleplay Notes.
   Root scaling matches PC page_root (csheet_defaults), width doubled for two panes.
 -->
@@ -17,9 +17,10 @@
   <Text class="npc_clan_sect_rank" preferredHeight="46" resizeTextMaxSize="38" alignment="MiddleCenter" color="#F0E2C4" />
   <Text class="npc_kind_subkind_coterie" preferredHeight="42" alignment="MiddleCenter" color="#DDDDDD" />
   <HorizontalLayout class="npc_status_row" spacing="20" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <HorizontalLayout class="npc_status_cell" spacing="8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <Text class="npc_sect_status" preferredWidth="0" preferredHeight="42" />
-  <Text class="npc_clan_status" preferredWidth="0" preferredHeight="42" alignment="MiddleRight" />
+  <HorizontalLayout class="npc_status_cell" preferredWidth="0" flexibleWidth="1" spacing="8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
+  <HorizontalLayout class="npc_status_cell_right" preferredWidth="0" flexibleWidth="1" spacing="8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleRight" />
+  <Text class="npc_sect_status" preferredWidth="300" preferredHeight="42" horizontalOverflow="Overflow" />
+  <Text class="npc_clan_status" preferredWidth="300" preferredHeight="42" alignment="MiddleLeft" horizontalOverflow="Overflow" />
   <Text class="npc_section_label" preferredHeight="48" resizeTextMaxSize="38" alignment="MiddleCenter" color="#c5c799" outline="#000000" outlineSize="1 1" />
 
   <!-- The shared sprites include transparent margins. Match the 35-unit page 2 dot
@@ -38,11 +39,12 @@
   <!-- NPC pools are longer than PC trait lines, so each row holds at most two pools. -->
   <HorizontalLayout class="npc_standard_pool_row" spacing="16" padding="8 8 4 4" childForceExpandWidth="true" childForceExpandHeight="false" color="#000000" outline="#cb995c" outlineSize="2 -2" />
   <HorizontalLayout class="npc_pool_cell" preferredWidth="0" flexibleWidth="1" spacing="8" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
-  <Text class="npc_standard_pool" preferredWidth="180" preferredHeight="42" alignment="MiddleLeft" />
+  <Text class="npc_standard_pool" preferredWidth="250" preferredHeight="42" alignment="MiddleLeft" />
+  <HorizontalLayout class="npc_standard_dot_row" spacing="12" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
   <HorizontalLayout class="npc_columns" spacing="10" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
   <VerticalLayout class="npc_column" preferredWidth="0" flexibleWidth="1" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" />
-  <VerticalLayout class="npc_exceptional_cell" spacing="2" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_exceptional_pool" preferredHeight="36" />
+  <HorizontalLayout class="npc_exceptional_cell" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="MiddleLeft" />
+  <Text class="npc_exceptional_pool" preferredWidth="180" preferredHeight="36" />
   <HorizontalLayout class="npc_exceptional_dot_row" spacing="12" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleLeft" />
   <Text class="npc_attack" preferredHeight="40" />
 
@@ -81,8 +83,8 @@
             <Image id="npc_sect_status_5" class="npc_rating_dot" image="dot_yellow" />
           </HorizontalLayout>
         </HorizontalLayout>
-        <HorizontalLayout id="db_npc_clan_status_row" class="npc_status_cell">
-          <Text id="npc_clan_status" class="npc_clan_status" alignment="MiddleRight">Clan Status</Text>
+        <HorizontalLayout id="db_npc_clan_status_row" class="npc_status_cell_right">
+          <Text id="npc_clan_status" class="npc_clan_status">Clan Status</Text>
           <HorizontalLayout id="db_npc_clan_status_dots" class="npc_dotline npc_rating_dots">
             <Image id="npc_clan_status_1" class="npc_rating_dot" image="dot_yellow" />
             <Image id="npc_clan_status_2" class="npc_rating_dot" image="dot_yellow" />
@@ -93,134 +95,104 @@
         </HorizontalLayout>
       </HorizontalLayout>
 
-      <Text id="npc_trackers_label" class="npc_section_label">Trackers</Text>
-      <HorizontalLayout id="db_npc_trackersRow" class="npc_trackers_row">
-        <!-- Hunger: Custom UI assets dot_blank / dot_red (cloud job csheetSharedDotsBlankRed). -->
-        <VerticalLayout id="npc_hunger" class="npc_tracker_block">
-          <Text id="npc_hunger_label" class="npc_tracker_label">Hunger</Text>
-          <HorizontalLayout id="db_npc_hunger_slots" class="npc_tracker_slots npc_dotline">
-            <Image id="npc_hunger_1" class="npc_tracker_dot" image="dot_blank" />
-            <Image id="npc_hunger_2" class="npc_tracker_dot" image="dot_blank" />
-            <Image id="npc_hunger_3" class="npc_tracker_dot" image="dot_blank" />
-            <Image id="npc_hunger_4" class="npc_tracker_dot" image="dot_blank" />
-            <Image id="npc_hunger_5" class="npc_tracker_dot" image="dot_blank" />
-          </HorizontalLayout>
-        </VerticalLayout>
-        <!-- Health / Willpower: box_white / box_grey_slash / box_red_x (cloud job csheetSharedBoxes). -->
-        <VerticalLayout id="npc_health" class="npc_tracker_block">
-          <Text id="npc_health_label" class="npc_tracker_label">Health</Text>
-          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots npc_boxline">
-            <Image id="npc_health_1" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_2" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_3" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_4" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_5" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_6" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_7" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_8" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_9" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_health_10" class="npc_tracker_box" image="box_white" />
-          </HorizontalLayout>
-        </VerticalLayout>
-        <VerticalLayout id="npc_willpower" class="npc_tracker_block">
-          <Text id="npc_willpower_label" class="npc_tracker_label">Willpower</Text>
-          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots npc_boxline">
-            <Image id="npc_willpower_1" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_2" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_3" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_4" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_5" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_6" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_7" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_8" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_9" class="npc_tracker_box" image="box_white" />
-            <Image id="npc_willpower_10" class="npc_tracker_box" image="box_white" />
-          </HorizontalLayout>
-        </VerticalLayout>
-      </HorizontalLayout>
-
       <Text id="npc_standardPools_label" class="npc_section_label">Standard Pools</Text>
       <HorizontalLayout id="db_standardPoolRow_1" class="npc_standard_pool_row">
         <HorizontalLayout id="db_npc_phy_row" class="npc_pool_cell">
           <Text id="npc_phy" class="npc_standard_pool">PHYSICAL</Text>
-          <HorizontalLayout id="db_npc_phy_dots" class="npc_dotline npc_rating_dots">
-            <Image id="npc_phy_1" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_2" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_3" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_4" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_5" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_6" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_7" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_8" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_9" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_10" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_11" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_12" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_13" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_14" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_phy_15" class="npc_rating_dot" image="dot_yellow" />
+          <HorizontalLayout id="db_npc_phy_dots" class="npc_standard_dot_row">
+            <HorizontalLayout id="db_npc_phy_dots_a" class="npc_dotline npc_rating_dots">
+                <Image id="npc_phy_1" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_2" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_3" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_4" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_5" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_phy_dots_b" class="npc_dotline npc_rating_dots">
+                <Image id="npc_phy_6" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_7" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_8" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_9" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_10" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_11" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_12" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_13" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_14" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_phy_15" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
           </HorizontalLayout>
         </HorizontalLayout>
         <HorizontalLayout id="db_npc_soc_row" class="npc_pool_cell">
           <Text id="npc_soc" class="npc_standard_pool">SOCIAL</Text>
-          <HorizontalLayout id="db_npc_soc_dots" class="npc_dotline npc_rating_dots">
-            <Image id="npc_soc_1" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_2" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_3" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_4" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_5" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_6" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_7" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_8" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_9" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_10" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_11" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_12" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_13" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_14" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_soc_15" class="npc_rating_dot" image="dot_yellow" />
+          <HorizontalLayout id="db_npc_soc_dots" class="npc_standard_dot_row">
+            <HorizontalLayout id="db_npc_soc_dots_a" class="npc_dotline npc_rating_dots">
+                <Image id="npc_soc_1" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_2" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_3" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_4" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_5" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_soc_dots_b" class="npc_dotline npc_rating_dots">
+                <Image id="npc_soc_6" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_7" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_8" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_9" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_10" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_11" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_12" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_13" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_14" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_soc_15" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
           </HorizontalLayout>
         </HorizontalLayout>
       </HorizontalLayout>
       <HorizontalLayout id="db_standardPoolRow_2" class="npc_standard_pool_row">
         <HorizontalLayout id="db_npc_men_row" class="npc_pool_cell">
           <Text id="npc_men" class="npc_standard_pool">MENTAL</Text>
-          <HorizontalLayout id="db_npc_men_dots" class="npc_dotline npc_rating_dots">
-            <Image id="npc_men_1" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_2" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_3" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_4" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_5" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_6" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_7" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_8" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_9" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_10" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_11" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_12" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_13" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_14" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_men_15" class="npc_rating_dot" image="dot_yellow" />
+          <HorizontalLayout id="db_npc_men_dots" class="npc_standard_dot_row">
+            <HorizontalLayout id="db_npc_men_dots_a" class="npc_dotline npc_rating_dots">
+                <Image id="npc_men_1" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_2" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_3" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_4" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_5" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_men_dots_b" class="npc_dotline npc_rating_dots">
+                <Image id="npc_men_6" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_7" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_8" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_9" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_10" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_11" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_12" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_13" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_14" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_men_15" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
           </HorizontalLayout>
         </HorizontalLayout>
         <HorizontalLayout id="db_npc_pow_row" class="npc_pool_cell">
-          <Text id="npc_pow" class="npc_standard_pool">POWER</Text>
-          <HorizontalLayout id="db_npc_pow_dots" class="npc_dotline npc_rating_dots">
-            <Image id="npc_pow_1" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_2" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_3" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_4" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_5" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_6" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_7" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_8" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_9" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_10" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_11" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_12" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_13" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_14" class="npc_rating_dot" image="dot_yellow" />
-            <Image id="npc_pow_15" class="npc_rating_dot" image="dot_yellow" />
+          <Text id="npc_pow" class="npc_standard_pool">DISCIPLINES</Text>
+          <HorizontalLayout id="db_npc_pow_dots" class="npc_standard_dot_row">
+            <HorizontalLayout id="db_npc_pow_dots_a" class="npc_dotline npc_rating_dots">
+                <Image id="npc_pow_1" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_2" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_3" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_4" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_5" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
+            <HorizontalLayout id="db_npc_pow_dots_b" class="npc_dotline npc_rating_dots">
+                <Image id="npc_pow_6" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_7" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_8" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_9" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_10" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_11" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_12" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_13" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_14" class="npc_rating_dot" image="dot_yellow" />
+                <Image id="npc_pow_15" class="npc_rating_dot" image="dot_yellow" />
+            </HorizontalLayout>
           </HorizontalLayout>
         </HorizontalLayout>
       </HorizontalLayout>
@@ -228,7 +200,7 @@
       <Text id="npc_exceptionalPools_label" class="npc_section_label">Exceptional Pools</Text>
       <HorizontalLayout id="db_exceptionalPoolColumns" class="npc_columns">
         <VerticalLayout id="db_exceptionalPoolColumn_1" class="npc_column">
-          <VerticalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">
+          <HorizontalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_1" class="npc_exceptional_pool">Exceptional Pool 1</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_1_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_1_a" class="npc_dotline npc_rating_dots">
@@ -256,8 +228,8 @@
                 <Image id="npc_exceptional_pool_1_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_3" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_3" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_3" class="npc_exceptional_pool">Exceptional Pool 3</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_3_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_3_a" class="npc_dotline npc_rating_dots">
@@ -285,8 +257,8 @@
                 <Image id="npc_exceptional_pool_3_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_5" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_5" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_5" class="npc_exceptional_pool">Exceptional Pool 5</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_5_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_5_a" class="npc_dotline npc_rating_dots">
@@ -314,8 +286,8 @@
                 <Image id="npc_exceptional_pool_5_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_7" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_7" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_7" class="npc_exceptional_pool">Exceptional Pool 7</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_7_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_7_a" class="npc_dotline npc_rating_dots">
@@ -343,8 +315,8 @@
                 <Image id="npc_exceptional_pool_7_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_9" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_9" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_9" class="npc_exceptional_pool">Exceptional Pool 9</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_9_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_9_a" class="npc_dotline npc_rating_dots">
@@ -372,10 +344,10 @@
                 <Image id="npc_exceptional_pool_9_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
+          </HorizontalLayout>
         </VerticalLayout>
         <VerticalLayout id="db_exceptionalPoolColumn_2" class="npc_column">
-          <VerticalLayout id="db_npc_exceptional_pool_2" class="npc_exceptional_cell">
+          <HorizontalLayout id="db_npc_exceptional_pool_2" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_2" class="npc_exceptional_pool">Exceptional Pool 2</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_2_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_2_a" class="npc_dotline npc_rating_dots">
@@ -403,8 +375,8 @@
                 <Image id="npc_exceptional_pool_2_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_4" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_4" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_4" class="npc_exceptional_pool">Exceptional Pool 4</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_4_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_4_a" class="npc_dotline npc_rating_dots">
@@ -432,8 +404,8 @@
                 <Image id="npc_exceptional_pool_4_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_6" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_6" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_6" class="npc_exceptional_pool">Exceptional Pool 6</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_6_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_6_a" class="npc_dotline npc_rating_dots">
@@ -461,8 +433,8 @@
                 <Image id="npc_exceptional_pool_6_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
-          <VerticalLayout id="db_npc_exceptional_pool_8" class="npc_exceptional_cell">
+          </HorizontalLayout>
+          <HorizontalLayout id="db_npc_exceptional_pool_8" class="npc_exceptional_cell">
             <Text id="npc_exceptional_pool_8" class="npc_exceptional_pool">Exceptional Pool 8</Text>
             <HorizontalLayout id="db_npc_exceptional_pool_8_dots" class="npc_exceptional_dot_row">
               <HorizontalLayout id="db_npc_exceptional_pool_8_a" class="npc_dotline npc_rating_dots">
@@ -490,7 +462,7 @@
                 <Image id="npc_exceptional_pool_8_b_10" class="npc_rating_dot" image="dot_yellow" />
               </HorizontalLayout>
             </HorizontalLayout>
-          </VerticalLayout>
+          </HorizontalLayout>
         </VerticalLayout>
       </HorizontalLayout>
 
@@ -701,6 +673,53 @@
         <Text id="npc_special_ability_2" class="npc_note_power" tooltip="" tooltipPosition="Above">Special Ability 2</Text>
         <Text id="npc_special_ability_3" class="npc_note_power" tooltip="" tooltipPosition="Above">Special Ability 3</Text>
       </VerticalLayout>
+
+      <Text id="npc_trackers_label" class="npc_section_label">Trackers</Text>
+      <HorizontalLayout id="db_npc_trackersRow" class="npc_trackers_row">
+        <!-- Hunger: Custom UI assets dot_blank / dot_red (cloud job csheetSharedDotsBlankRed). -->
+        <VerticalLayout id="npc_hunger" class="npc_tracker_block">
+          <Text id="npc_hunger_label" class="npc_tracker_label">Hunger</Text>
+          <HorizontalLayout id="db_npc_hunger_slots" class="npc_tracker_slots npc_dotline">
+            <Image id="npc_hunger_1" class="npc_tracker_dot" image="dot_blank" />
+            <Image id="npc_hunger_2" class="npc_tracker_dot" image="dot_blank" />
+            <Image id="npc_hunger_3" class="npc_tracker_dot" image="dot_blank" />
+            <Image id="npc_hunger_4" class="npc_tracker_dot" image="dot_blank" />
+            <Image id="npc_hunger_5" class="npc_tracker_dot" image="dot_blank" />
+          </HorizontalLayout>
+        </VerticalLayout>
+        <!-- Health / Willpower: box_white / box_grey_slash / box_red_x (cloud job csheetSharedBoxes). -->
+        <VerticalLayout id="npc_health" class="npc_tracker_block">
+          <Text id="npc_health_label" class="npc_tracker_label">Health</Text>
+          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots npc_boxline">
+            <Image id="npc_health_1" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_2" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_3" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_4" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_5" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_6" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_7" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_8" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_9" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_10" class="npc_tracker_box" image="box_white" />
+          </HorizontalLayout>
+        </VerticalLayout>
+        <VerticalLayout id="npc_willpower" class="npc_tracker_block">
+          <Text id="npc_willpower_label" class="npc_tracker_label">Willpower</Text>
+          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots npc_boxline">
+            <Image id="npc_willpower_1" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_2" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_3" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_4" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_5" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_6" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_7" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_8" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_9" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_10" class="npc_tracker_box" image="box_white" />
+          </HorizontalLayout>
+        </VerticalLayout>
+      </HorizontalLayout>
+
     </VerticalLayout>
 
     <!-- Right half: Advantages + Roleplay Notes -->

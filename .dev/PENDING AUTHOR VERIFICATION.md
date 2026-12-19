@@ -47,6 +47,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play. If Tabletop Simulator still has the old sheet, reload the save so the NPC tiles pick up the yellow dots. On the Storyteller Dashboard, Play as a Kindred NPC. The sheet should show yellow dots instead of bullet characters, Physical and Social on one row, Mental and Power on the next, Exceptional pools in two columns, and a **Disciplines** header with three power boxes to a row. Attacks should read like `Fists +0 (PHY)`. A werewolf sheet should say **Gifts**. A mortal sheet should say **Powers**.
 
+#### 🟡 TOR-95 — NPC sheet Status, pools, and Trackers layout
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Status labels, pool gaps, Kind power label, and Trackers at the bottom.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** Fill tests now check the Kind power label and the XML layout ids. After Save & Play, you still need to look at a filled NPC sheet and confirm the Status names, pool gaps, inline exceptional dots, and Trackers at the bottom.
+
+**How to verify:** Save & Play. If the NPC sheet still looks like the old layout, reload the save. On the Storyteller Dashboard, Play as a Kindred NPC such as Priest. The Status names should read in full, for example **Sabbat Status** on the left and **Nosferatu Status** on the right, with the two rows balanced about the page center. Standard Pools should leave a gap after the fifth yellow dot. The fourth Standard Pool should say **DISCIPLINES**, matching the Disciplines header below. Exceptional Pool dots should sit on the same line as names such as **Stealth**. Trackers should sit at the bottom of the left page, under Special Abilities.
+
 #### 🟡 TOR-95 — NPC sheet UI is private to the Host and the owning seat
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Host and the owning seat.” Related to TOR-95 (Play as NPC).

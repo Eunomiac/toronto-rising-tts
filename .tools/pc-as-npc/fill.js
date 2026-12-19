@@ -389,11 +389,12 @@ function fillNpcSheet(row, opts = {}) {
   if (allStdEmpty) hide(elements, "npc_standardPools_label");
   else showText(elements, "npc_standardPools_label", "Standard Pools");
 
+  const powLabel = powersHeaderForKind(kind).toUpperCase();
   const stdMap = [
     ["npc_phy", "Phy", "PHYSICAL", "TEXT:PHYSICAL ~"],
     ["npc_soc", "Soc", "SOCIAL", "TEXT:SOCIAL ~"],
     ["npc_men", "Men", "MENTAL", "TEXT:MENTAL ~"],
-    ["npc_pow", "Pow", "POWER", "HIDE"],
+    ["npc_pow", "Pow", powLabel, "HIDE"],
   ];
   for (const [id, key, label, ifEmpty] of stdMap) {
     if (blank(data[key])) {
