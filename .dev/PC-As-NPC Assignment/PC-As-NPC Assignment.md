@@ -130,10 +130,10 @@ NPCs may be assigned to Scatter PCs. The player moves between Scatter groups lik
 
 ## Trackers
 
-- Max Health / Willpower from export; Hunger/Rage from live `npc_trackers` for `npcCharacterKey`.
+- Max Health / Willpower from export; Hunger/Rage from live `npc_trackers` for `npcCharacterKey`. Paint overlays tonight's Hunger, Health damage, and Willpower damage from `gameState.npcTrackers`. Dashboard tracker clicks and roll damage refresh that sheet.
 - Face sheet uses Shared Custom UI images (`pc-as-npc-template.jsonc` → `trackerImages`): Hunger `dot_blank` / `dot_red`; Health & Willpower `box_white` / `box_grey_slash` / `box_red_x`. Status, dice pools, and power ratings use `dot_yellow`.
 - Those assets land on the five `CSHEET_NPC_*` tiles via cloud jobs `csheetSharedDotsBlankRed`, `csheetSharedBoxes`, and `csheetSharedDots` (`assets/CSheets/Shared`).
-- Status labels sit left and right of the page center, with the full Sect / Clan Status name. Standard pools sit two to a row, with a gap after every fifth dot. The power pool label uses the Kind name in caps (DISCIPLINES / GIFTS / MANIFESTATIONS / POWERS). Exceptional pools sit in two columns, with the dots on the same line as the name and a gap after every fifth dot. Powers use three cells per row, with the Kind header Disciplines / Gifts / Manifestations / Powers. Trackers sit at the bottom of the left pane. Attacks read `Fists +0 (PHY)` or `Fists +0 (Brawl)` when that exceptional pool exists.
+- Status labels sit left and right of the page center, with the full Sect / Clan Status name. Standard pools sit two to a row, with a gap after every fifth dot. The power pool label uses the Kind name in caps (DISCIPLINES / GIFTS / MANIFESTATIONS / POWERS). Exceptional pools sit in two columns, with the dots on the same line as the name and a gap after every fifth dot. Powers use three cells per row, with the Kind header Disciplines / Gifts / Manifestations / Powers. Each cell can show ten names in two columns of five, so a Discipline can list at least seven powers and a Ritual or Ceremony block can list ten. Trackers sit at the bottom of the left pane. Attacks read `Fists +0 (PHY)` or `Fists +0 (Brawl)` when that exceptional pool exists.
 - Storyteller Dashboard: a left-click on a PC seat that is playing an NPC opens that **NPC's** tracker pop-up (`npcTracker` commands). Damage there updates `npc_trackers`, not the PC sheet.
 - PC Hunger / XP stay on the PC (seat droplet / XP awards). NPC-body damage does not convert onto the PC on unassign / Memoriam exit.
 

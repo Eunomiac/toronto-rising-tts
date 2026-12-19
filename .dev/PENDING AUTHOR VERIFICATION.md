@@ -55,6 +55,22 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play. If the NPC sheet still looks like the old layout, reload the save. On the Storyteller Dashboard, Play as a Kindred NPC such as Priest. The Status names should read in full, for example **Sabbat Status** on the left and **Nosferatu Status** on the right, with the two rows balanced about the page center. Standard Pools and Exceptional Pools should leave a gap after every fifth yellow dot. The fourth Standard Pool should say **DISCIPLINES**, matching the Disciplines header below. Exceptional Pool dots should sit on the same line as names such as **Stealth**. Trackers should sit at the bottom of the left page, under Special Abilities.
 
+#### 🟡 TOR-95 — NPC sheet trackers follow the Dashboard
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Hunger, Health, and Willpower follow live Dashboard trackers.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** Live Orange was playing Lorenza Giovanni with Hunger 3 on the Dashboard, while the NPC sheet still showed one Hunger. Fill tests cannot paint the live sheet. After Save & Play, you still need to click the NPC trackers and look at the sheet.
+
+**How to verify:** Save & Play. On the Storyteller Dashboard, Play as a Kindred NPC whose Hunger is not 1, such as Lorenza Giovanni if her Hunger is 2 or 3. The NPC sheet Hunger dots should match the Dashboard. Click Hunger, Health, or Willpower on that NPC’s Dashboard tracker. The NPC sheet should change with those clicks.
+
+#### 🟡 TOR-95 — NPC sheet shows long Discipline, Ritual, and Ceremony lists
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet power cells stop at six names.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** Fill tests now show seven Discipline names and eight Ceremony names, including Bind the Spirit and Ex Nihilo. After Save & Play, you still need to look at Lorenza Giovanni’s Ceremonies on the NPC sheet.
+
+**How to verify:** Save & Play. Play as Lorenza Giovanni. Her Ceremonies block should list all eight powers, including **Bind the Spirit** and **Ex Nihilo**, in two columns. A Discipline with seven powers should show all seven names.
+
 #### 🟡 TOR-95 — NPC sheet UI is private to Black and the owning seat
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Black and the owning seat.” Related to TOR-95 (Play as NPC). Host was left out so you can test visibility by changing color.
@@ -1671,9 +1687,9 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Deck queued Conditions use broadcast text instead of Condition descriptions.” Related to TOR-832 (Apply the web Deck of Complications queue in TTS). From Storyteller Dashboard Scenes pin 4.
 
-> **Agent-assessment note:** Companion tests now check that Exhausted queues the Condition Base Description. After the Companion worker is redeployed, you still need to Apply a new Exhausted in TTS and read the sheet.
+> **Agent-assessment note:** Lord Lucien’s stored Project queue and Red’s Exhausted card now use the Condition Base Description. Companion tests check that a new Exhausted queues that same text. After the Companion worker is redeployed, you still need to Apply a new Exhausted and read the sheet.
 
-**How to verify:** Redeploy the Player Companion so the Deck uses the new queue text, then Save & Play. Play a Deck of Complications game that leaves Exhausted on a player, and Apply it from the Storyteller Dashboard. Open that player’s Conditions on the character sheet. Exhausted should read “Your Willpower refresh equals the LOWEST of your Resolve or Composure.” It should not repeat the spoken broadcast. A Condition already on the sheet from before this change keeps its old text until it is applied again.
+**How to verify:** Open Lord Lucien’s character sheet, page 2, and look at Exhausted. It should read “Your Willpower refresh equals the LOWEST of your Resolve or Composure.” It should not say that his Willpower refresh equals the lower of Resolve or Composure until the end of Session Eight. Then redeploy the Player Companion so a new Deck uses the new queue text, Save & Play, play a Deck that leaves Exhausted on a player, and Apply it from the Storyteller Dashboard. That new Exhausted should use the same Condition text.
 
 #### 🟡 Project date line is wider for the increment count
 
