@@ -12,6 +12,7 @@ import { projectsDueNearPresent, type ProjectsSnapshot } from "../../pcSheet/pro
 import { fetchProjectsSnapshot } from "../../pcSheet/projectsBridge";
 import { subscribeTtsEvents } from "../../ttsEvents";
 import { useSceneCatalogs } from "../roster";
+import { DueOverflowLine } from "./DueOverflowLine";
 import { NpcProjectModal } from "./NpcProjectModal";
 import {
   eventNumMark,
@@ -1526,8 +1527,8 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
               const accent = source?.color ? SEAT_ACCENT[source.color] : undefined;
               return (
                 <li key={`pc:${row.project.id}`} style={accent ? { "--due-color": accent } as CSSProperties : undefined}>
-                  <span className="goal">{row.project.goal}</span>
-                  <span className="when">{row.project.derived.endText}</span>
+                  <DueOverflowLine className="goal" text={row.project.goal} />
+                  <DueOverflowLine className="when" text={row.project.derived.endText} />
                 </li>
               );
             }
@@ -1535,8 +1536,8 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
             return (
               <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className="npc-event">
                 <button type="button" onClick={() => setOpenNpcProjectKey(row.event.projectKey)}>
-                  <span className="goal">{owner} — {row.event.eventSummary}</span>
-                  <span className="when">{row.event.eventDateText} ({eventNumMark(row.event.eventNum)} {row.event.projectKey})</span>
+                  <DueOverflowLine className="goal" text={`${owner} — ${row.event.eventSummary}`} />
+                  <DueOverflowLine className="when" text={`${row.event.eventDateText} (${eventNumMark(row.event.eventNum)} ${row.event.projectKey})`} />
                 </button>
               </li>
             );

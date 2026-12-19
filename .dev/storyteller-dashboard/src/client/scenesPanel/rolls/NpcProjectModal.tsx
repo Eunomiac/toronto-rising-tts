@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import {
   eventNumMark,
   eventTiming,
@@ -16,11 +16,31 @@ type Props = {
   readonly onClose: () => void;
 };
 
+const nextEventNum = (
+  events: NpcProject["events"],
+  timing: ReadonlyMap<number, "past" | "next" | "later">
+): number | undefined => events.find((event) => timing.get(event.eventNum) === "next")?.eventNum;
+
 export const NpcProjectModal = ({ project, presentDay, ownerNames, onClose }: Props): ReactElement => {
   const timing = eventTiming(project.events, presentDay);
   const die = projectDie(project.startDate, project.endDate, presentDay);
   const owner = ownerDisplayName(project.ownerKey, ownerNames);
+  const upcoming = nextEventNum(project.events, timing);
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(
+    () => new Set(upcoming === undefined ? [] : [upcoming])
+  );
   const root = typeof document !== "undefined" ? document.getElementById("modal-root") : null;
+  const toggle = (eventNum: number): void => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(eventNum)) {
+        next.delete(eventNum);
+      } else {
+        next.add(eventNum);
+      }
+      return next;
+    });
+  };
   const body = (
     <div
       className="modal-backdrop npc-project-backdrop"
@@ -41,25 +61,37 @@ export const NpcProjectModal = ({ project, presentDay, ownerNames, onClose }: Pr
           <section className="npc-project-details">
             <p><span>Ambition Served</span>{project.ambitionServed}</p>
             <p><span>Project Notes</span>{project.projectNotes}</p>
-            <p className="npc-project-span">
-              <span>Duration</span>
-              {project.startDateText} — {project.endDateText}
-            </p>
-            <p className="npc-project-die"><span>Project Die</span>{die}</p>
+            <div className="npc-project-span-row">
+              <p className="npc-project-span">
+                <span>Duration</span>
+                {project.startDateText} — {project.endDateText}
+              </p>
+              <p className="npc-project-die"><span>Project Die</span>{die}</p>
+            </div>
           </section>
           <ol className="npc-project-events">
             {project.events.map((event) => {
               const state = timing.get(event.eventNum) ?? "later";
+              const open = expanded.has(event.eventNum);
               return (
-                <li key={event.eventNum} className={`npc-project-event is-${state}`}>
-                  <header>
+                <li key={event.eventNum} className={`npc-project-event is-${state}${open ? " is-open" : ""}`}>
+                  <button
+                    type="button"
+                    className="npc-project-event-toggle"
+                    aria-expanded={open}
+                    onClick={() => toggle(event.eventNum)}
+                  >
                     <span className="npc-project-event-num">{eventNumMark(event.eventNum)}</span>
-                    <span>{event.eventDateText}</span>
-                  </header>
-                  <h3>{event.eventSummary}</h3>
-                  <p className="npc-project-event-text">{event.eventDescription}</p>
-                  <p><span>The Lead</span>{event.lead}</p>
-                  <p><span>Areas of Focus</span>{event.areasOfFocus}</p>
+                    <span className="npc-project-event-summary">{event.eventSummary}</span>
+                    <span className="npc-project-event-date">{event.eventDateText}</span>
+                  </button>
+                  {open && (
+                    <div className="npc-project-event-body">
+                      <p className="npc-project-event-text">{event.eventDescription}</p>
+                      <p><span>The Lead</span>{event.lead}</p>
+                      <p><span>Areas of Focus</span>{event.areasOfFocus}</p>
+                    </div>
+                  )}
                 </li>
               );
             })}

@@ -492,6 +492,7 @@ $phase-held: #ff8a5c;
   gap: 4px;
 
   li {
+    min-width: 0;
     padding: 3px 6px;
     border-left: 3px solid var(--due-color, #8a8a94);
     font-size: 11px;
@@ -502,6 +503,10 @@ $phase-held: #ff8a5c;
   .goal,
   .when {
     display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .when {
@@ -516,6 +521,7 @@ $phase-held: #ff8a5c;
     button {
       display: block;
       width: 100%;
+      min-width: 0;
       padding: 3px 6px;
       border: 0;
       background: transparent;
@@ -527,8 +533,20 @@ $phase-held: #ff8a5c;
   }
 }
 
+.roll-due-tip {
+  position: fixed;
+  z-index: 90;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #c4a15a;
+  background: #000;
+  color: #e6e0d4;
+  font-size: 11px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
 .npc-project-modal {
-  width: min(42rem, 94vw);
+  width: min(84rem, 94vw);
   max-height: 92vh;
   display: flex;
   flex-direction: column;
@@ -594,9 +612,17 @@ $phase-held: #ff8a5c;
     text-transform: uppercase;
   }
 
-  .npc-project-span,
-  .npc-project-die {
+  .npc-project-span-row {
     grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .npc-project-die {
+    text-align: right;
+    white-space: nowrap;
   }
 }
 
@@ -610,23 +636,10 @@ $phase-held: #ff8a5c;
 }
 
 .npc-project-event {
-  padding: 0.7rem 0.8rem;
+  padding: 0.45rem 0.7rem;
   border: 1px solid rgba(196, 164, 106, 0.22);
   border-radius: 0.4rem;
   background: rgba(255, 255, 255, 0.02);
-
-  header {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.6rem;
-    color: #c4a46a;
-    font-size: 0.8rem;
-  }
-
-  h3 {
-    margin: 0.35rem 0;
-    font-size: 1rem;
-  }
 
   p {
     margin: 0.35rem 0 0;
@@ -634,13 +647,10 @@ $phase-held: #ff8a5c;
     white-space: pre-wrap;
   }
 
-  span {
-    color: #c4a46a;
-  }
-
   p span {
     display: block;
     margin-bottom: 0.1rem;
+    color: #c4a46a;
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -653,6 +663,41 @@ $phase-held: #ff8a5c;
   &.is-next {
     border-color: rgba(232, 184, 60, 0.85);
     box-shadow: 0 0 16px rgba(232, 184, 60, 0.28);
+  }
+
+  &-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 0.15rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &-num,
+  &-date {
+    flex: 0 0 auto;
+    color: #c4a46a;
+    font-size: 0.8rem;
+  }
+
+  &-summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1rem;
+  }
+
+  &-date {
+    margin-left: auto;
+  }
+
+  &-body {
+    padding: 0.15rem 0 0.25rem 1.7rem;
   }
 }
 
