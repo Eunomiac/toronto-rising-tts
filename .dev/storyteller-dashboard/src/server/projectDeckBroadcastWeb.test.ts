@@ -40,7 +40,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     vi.unstubAllGlobals();
   });
 
-  it("filters dismissed and effectsApplied rows from Broadcast list; keeps active overlay", async () => {
+  it("keeps dismissed and broadcasting cards on the strip; Broadcast candidates stay ready-only", async () => {
     const { ttsEventHub } = await import("./ttsEvents.js") as {
       ttsEventHub: {
         _emit: (event: { topic: string; data?: unknown }) => void;
@@ -107,6 +107,11 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     expect(pending.sessions.map((row) => row.sessionId)).toEqual(["sess-2"]);
     expect(pending.activeOverlays.map((row) => row.sessionId)).toEqual(["sess-showing"]);
     expect(pending.activeOverlays[0]?.label).toBe("Showing Project");
+    expect(pending.cards.map((row) => [row.sessionId, row.phase])).toEqual([
+      ["sess-1", "dismissed"],
+      ["sess-showing", "broadcasting"],
+      ["sess-2", "ready"],
+    ]);
   });
 
   it("still lists Companion-acked rows when TTS save has no Broadcast record (older File→Load)", async () => {

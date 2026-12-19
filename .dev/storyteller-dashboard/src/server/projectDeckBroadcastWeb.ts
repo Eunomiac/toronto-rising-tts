@@ -58,10 +58,26 @@ export type ProjectLaunchBroadcastSaveRecord = {
   readonly dismissed?: boolean;
 };
 
+export type ProjectLaunchBroadcastPhase = "ready" | "broadcasting" | "dismissed";
+
+export type ProjectLaunchBroadcastCard = ProjectLaunchBroadcastPending & {
+  readonly phase: ProjectLaunchBroadcastPhase;
+};
+
 export type ProjectLaunchBroadcastFetch = {
   readonly sessions: readonly ProjectLaunchBroadcastPending[];
   readonly activeOverlays: readonly ProjectLaunchBroadcastOverlay[];
+  readonly cards: readonly ProjectLaunchBroadcastCard[];
+  readonly all: readonly ProjectLaunchBroadcastPending[];
 };
+
+export function launchBroadcastPhase(
+  saved: ProjectLaunchBroadcastSaveRecord | undefined,
+): ProjectLaunchBroadcastPhase {
+  if (saved?.dismissed === true) return "dismissed";
+  if (saved?.effectsApplied === true) return "broadcasting";
+  return "ready";
+}
 
 const showingSessionIds = new Set<string>();
 
@@ -343,11 +359,13 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
 
   const bySession = new Map(all.map((row) => [row.sessionId, row]));
   const sessions: ProjectLaunchBroadcastPending[] = [];
+  const cards: ProjectLaunchBroadcastCard[] = [];
   for (const row of all) {
     const saved = saveCache[row.sessionId];
+    const phase = launchBroadcastPhase(saved);
+    cards.push({ ...row, phase });
     // TTS save only — Companion deckBroadcastAcked must not hide Broadcast after File→Load of an older save.
-    if (saved?.effectsApplied === true || saved?.dismissed === true) continue;
-    sessions.push(row);
+    if (phase === "ready") sessions.push(row);
   }
 
   const activeOverlays: ProjectLaunchBroadcastOverlay[] = [];
@@ -363,7 +381,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
     });
   }
 
-  return { sessions, activeOverlays };
+  return { sessions, activeOverlays, cards, all };
 }
 
 /** Tell Companion sheet-sync may run (after Broadcast). Does not decide TTS Broadcast completion. */

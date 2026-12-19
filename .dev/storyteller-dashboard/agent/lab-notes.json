@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 1806,
-      "y": 418,
-      "text": "The display of projects for broadcast on the Dashboard should be updated.\n1. Projects should not change their position in the list unless the removal of a Project causes them to shift up in the queue.\n2. Remove the Broadcast & Dismiss button. Instead, each project should get a colored outline matching the color of its player. When first clicked, it broadcasts, and the outline thickens/glows. When clicked again, the broadcast message is dismissed, and the project card gets a red inner glow in the dashboard (and its outline returns to normal).  On a right-click at this point, the broadcast is resent, and the Project returns to its \"broadcasting\" appearaince in the dashboard. On a left-click after the Project broadcast has been dismissed, the Project should be removed from the dashboard display.",
-      "status": "open",
-      "createdAt": "2026-12-17T13:36:31.721Z",
-      "updatedAt": "2026-12-17T13:36:31.721Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 1768,

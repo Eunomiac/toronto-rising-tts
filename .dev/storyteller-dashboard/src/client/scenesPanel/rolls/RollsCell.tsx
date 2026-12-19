@@ -20,6 +20,11 @@ import { saveRollPermanent, useRollChronicle, useRollChronicleSync } from "../..
 import { NpcConfigure, type ConfigureAt } from "./npcConfigure";
 import { rollCardKeys, NPC_FOLD, slotFold } from "./rollFolds";
 import {
+  readAwaitingClearLaunchBroadcasts,
+  stableLaunchBroadcastOrder,
+  writeAwaitingClearLaunchBroadcasts
+} from "./launchBroadcastCards";
+import {
   bumpPool,
   completedRollClearCommands,
   conditionList,
@@ -937,11 +942,14 @@ const useLocalPools = (rolls: RollsSlice | undefined, pending: number): {
   return { shown: rolls && withLocalPools(rolls, local), paint };
 };
 
+type LaunchBroadcastPhase = "ready" | "broadcasting" | "dismissed";
+
 type PendingLaunchBroadcast = {
   readonly sessionId: string;
   readonly charKey: string;
   readonly label: string;
   readonly roomId: string;
+  readonly color?: string;
   readonly playerLabel?: string;
   readonly settlement: "launched" | "collapsed";
   readonly completedAlready?: boolean;
@@ -949,13 +957,7 @@ type PendingLaunchBroadcast = {
   readonly initialOutcome?: string;
   readonly adjustedOutcome?: string | null;
   readonly queue: readonly unknown[];
-};
-
-type ActiveLaunchOverlay = {
-  readonly sessionId: string;
-  readonly charKey: string;
-  readonly label: string;
-  readonly playerLabel: string;
+  readonly phase?: LaunchBroadcastPhase;
 };
 
 type OpenProjectLaunch = {
@@ -1022,7 +1024,8 @@ function OpenProjectLaunches(): ReactElement | null {
 
 function PendingProjectLaunchBroadcasts(): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
-  const [overlays, setOverlays] = useState<ActiveLaunchOverlay[]>([]);
+  const [order, setOrder] = useState<string[]>([]);
+  const [awaitingClear, setAwaitingClear] = useState<Set<string>>(() => readAwaitingClearLaunchBroadcasts());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -1031,17 +1034,17 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
       .then(async (response) => {
         const body = (await response.json()) as {
           sessions?: PendingLaunchBroadcast[];
-          activeOverlays?: ActiveLaunchOverlay[];
+          cards?: PendingLaunchBroadcast[];
           error?: string;
         };
         if (!response.ok) throw new Error(body.error || "Could not list Launch broadcasts.");
-        setRows(body.sessions ?? []);
-        setOverlays(body.activeOverlays ?? []);
+        const next = body.cards ?? body.sessions ?? [];
+        setRows(next);
+        setOrder((previous) => stableLaunchBroadcastOrder(previous, next.map((row) => row.sessionId)));
         setError(null);
       })
       .catch((reason: unknown) => {
         setRows([]);
-        setOverlays([]);
         setError(reason instanceof Error ? reason.message : "Could not list Launch broadcasts.");
       });
   }, []);
@@ -1101,6 +1104,13 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
+        setAwaitingClear((current) => {
+          if (!current.has(row.sessionId)) return current;
+          const next = new Set(current);
+          next.delete(row.sessionId);
+          writeAwaitingClearLaunchBroadcasts(next);
+          return next;
+        });
         void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
         load();
       })
@@ -1129,6 +1139,12 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
+        setAwaitingClear((current) => {
+          const next = new Set(current);
+          next.add(sessionId);
+          writeAwaitingClearLaunchBroadcasts(next);
+          return next;
+        });
         load();
       })
       .catch((reason: unknown) => {
@@ -1137,15 +1153,30 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
       .finally(() => setBusy(null));
   };
 
-  if (rows.length === 0 && overlays.length === 0 && !error) return null;
+  const visible = order.flatMap((sessionId) => {
+    const row = rows.find((item) => item.sessionId === sessionId);
+    if (!row) return [];
+    const phase = row.phase ?? "ready";
+    if (phase === "dismissed" && !awaitingClear.has(row.sessionId)) return [];
+    return [row];
+  });
+
+  const clearDismissed = (sessionId: string) => {
+    setAwaitingClear((current) => {
+      const next = new Set(current);
+      next.delete(sessionId);
+      writeAwaitingClearLaunchBroadcasts(next);
+      return next;
+    });
+  };
+
+  if (visible.length === 0 && !error) return null;
   return (
     <div className="roll-project-launch-broadcast">
-      {rows.length > 0 && <p className="lab-note">Project Launch ready to broadcast</p>}
-      {overlays.length > 0 && rows.length === 0 && (
-        <p className="lab-note">Project Launch overlay on the table</p>
-      )}
+      {visible.length > 0 && <p className="lab-note">Project Launch broadcasts</p>}
       {error && <p className="lab-note">{error}</p>}
-      {rows.map((row) => {
+      {visible.map((row) => {
+        const phase = row.phase ?? "ready";
         const status = row.settlement === "collapsed"
           ? "Collapsed"
           : (row.completedAlready ? "Completed" : "Launched");
@@ -1155,36 +1186,37 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
         const effects = row.queue.length === 0
           ? ""
           : (row.queue.length === 1 ? " · 1 effect" : ` · ${row.queue.length} effects`);
+        const title = phase === "ready"
+          ? "Click to broadcast this Launch"
+          : phase === "broadcasting"
+            ? "Click to dismiss the table broadcast"
+            : "Click to remove this card. Right-click to broadcast it again.";
         return (
-          <p key={row.sessionId}>
+          <button
+            key={row.sessionId}
+            type="button"
+            className={`roll-launch-broadcast-card ${phase}`}
+            style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
+            title={title}
+            disabled={busy === row.sessionId}
+            onClick={() => {
+              if (phase === "ready") showBroadcast(row);
+              else if (phase === "broadcasting") dismissBroadcast(row.sessionId);
+              else clearDismissed(row.sessionId);
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              if (phase === "dismissed") showBroadcast(row);
+            }}
+          >
             {row.playerLabel || row.charKey}: {row.label}
             {outcome ? ` · ${outcome}` : ""}
             {` · ${status}`}
-            {effects}.{" "}
-            <button
-              type="button"
-              className="lab-btn"
-              disabled={busy === row.sessionId}
-              onClick={() => showBroadcast(row)}
-            >
-              {busy === row.sessionId ? "Broadcasting…" : "Broadcast"}
-            </button>
-          </p>
+            {effects}
+            {busy === row.sessionId ? "…" : ""}
+          </button>
         );
       })}
-      {overlays.map((row) => (
-        <p key={`overlay-${row.sessionId}`}>
-          {row.playerLabel || row.charKey || "Project"}: {row.label}.{" "}
-          <button
-            type="button"
-            className="lab-btn gold"
-            disabled={busy === row.sessionId}
-            onClick={() => dismissBroadcast(row.sessionId)}
-          >
-            {busy === row.sessionId ? "Dismissing…" : "Dismiss broadcast"}
-          </button>
-        </p>
-      ))}
     </div>
   );
 }
