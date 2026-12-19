@@ -1,0 +1,148 @@
+/** Base styles for roll-launch-broadcast-cards **/
+.roll-launch-broadcast-card {
+  --bg-color-seat: oklch(from var(--seat) calc(l - 0.25) c h);
+
+  position: relative;
+  z-index: 1;
+  background-image: linear-gradient(180deg, var(--bg-color) 50%, transparent);
+
+  padding: 0px;
+  display: flex;
+  align-items: stretch;
+  text-shadow:
+    0px 0px 1px #000000,
+    0px 0px 1px #000000,
+    0px 0px 3px #000000,
+    0px 0px 3px #000000,
+    0px 0px 3px #000000;
+}
+
+/** Project entries come in four states:
+* - "ready" - the initial, pre-broadcast state
+* - "broadcasting" - when the project broadcast has been sent and is currently being displayed in TTS
+* - "muted" - when one project is "broadcasting", all other project elements should get the "muted" class
+* - "dismissed" - after the project broadcast has been dismissed (at this point, "muted" should also be removed from the other project items)
+*
+* The styles below apply to each of the above states:
+*/
+
+.roll-launch-broadcast-card.ready {
+  filter: saturate(0.75) brightness(0.75);
+}
+
+.roll-launch-broadcast-card.broadcasting {
+  filter: saturate(1.5) brightness(1.5);
+  z-index: 2;
+  animation: lab-reminder-pulse 1.6s ease-in-out infinite;
+}
+
+.roll-launch-broadcast-card.muted {
+  filter: saturate(0) brightness(0.5);
+}
+
+.roll-launch-broadcast-card.dismissed {
+  max-height: 18px;
+  border-color: transparent;
+  opacity: 0.5;
+  filter: saturate(0) brightness(0.5);
+}
+
+/** Additionally, the `roll-launch-broadcast-card` element should get a class determined by the result of the launch roll:
+* - "failure" - a 'FAILURE' or "TOTAL FAILURE" result should get this class (no special class for total failure)
+* - "win" - a 'WIN' result should get this class
+* - "critical" - a 'CRITICAL WIN' result should get this class
+*/
+button.roll-launch-broadcast-card.failure {
+  --bg-color: #220000;
+  --launch-result-color: #FF0000;
+  --project-result-color: #FF0000;
+}
+button.roll-launch-broadcast-card.win {
+  --bg-color: #222222;
+  --launch-result-color: #FFFFFF;
+  --project-result-color: #00FF00;
+}
+button.roll-launch-broadcast-card.critical {
+  --bg-color: #444444;
+  --launch-result-color: #ffca00;
+  --project-result-color: #00FF00;
+}
+
+/** `roll-launch-broadcast-card` interior elements:
+* The current simple text content is inadequate. The HTML structure of each project card should be as follows:
+*
+* 	<button type="button" class="roll-launch-broadcast-card {{ready|broadcasting|muted|dismissed}} {{failure|win|critical}}" style="--seat: {{player seat color}};">
+* 		<span class="roll-launch-broadcast-card-name">{{Lord Lucien|Rashid|Aishe|Fomórach|Black Caesar}}</span>
+* 		<span class="roll-launch-broadcast-card-title-container">
+* 			<span class="roll-launch-broadcast-card-title">{{Project Title}}</span>
+* 			<span class="roll-launch-broadcast-card-content-container">
+* 				<span class="roll-launch-broadcast-card-launch-result">{{TOTAL FAILURE|FAILURE|WIN|CRITICAL WIN}}</span>
+* 				<span class="roll-launch-broadcast-card-project-result">{{LAUNCHED|COLLAPSED}}</span>
+* 				<span class="roll-launch-broadcast-card-effects ready">{{EFFECTS COUNT}} effect{{s}}</span> <!-- Exclude this element entirely if there are zero effects. -->
+* 			</span>
+* 		</span>
+* 	</button>
+* The styles below assume the above structure.
+*/
+
+.roll-launch-broadcast-card-name {
+  background: var(--bg-color-seat);
+  font-size: 12px;
+  font-family: "Bebas Neue";
+  writing-mode: sideways-lr;
+  text-align: center;
+  line-height: 1;
+  padding: 3px 1px 3px 1px;
+  border-right: 1px solid var(--seat);
+  text-shadow: var(--text-shadow);
+  overflow: hidden;
+}
+.roll-launch-broadcast-card-title-container {
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: 5px;
+}
+.roll-launch-broadcast-card-title {
+  background-color: var(--bg-color-seat);
+  width: calc(100% + 10px);
+  font-family: "Franklin Gothic Demi Cond", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  text-align: left;
+  text-indent: 5px;
+  margin: 0px 0px 15px -6px;
+  padding-right: 5px;
+  border-bottom: 1px solid var(--seat);
+}
+
+.roll-launch-broadcast-card-content-container {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+}
+
+.roll-launch-broadcast-card-launch-result:first-child {
+  padding-left: 15px;
+}
+.roll-launch-broadcast-card-effects:last-child,
+.roll-launch-broadcast-card-project-result:last-child {
+  padding-right: 15px;
+}
+
+.roll-launch-broadcast-card-launch-result,
+.roll-launch-broadcast-card-project-result
+{
+  color: var(--launch-result-color);
+  text-transform: uppercase;
+  font-weight: bold;
+  line-height: 12px;
+}
+
+.roll-launch-broadcast-card-project-result {
+  color: var(--project-result-color);
+}
+
+.roll-launch-broadcast-card-effects {
+  font-style: italic;
+  color: #ffb800;
+}

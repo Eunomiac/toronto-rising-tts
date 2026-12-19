@@ -34,6 +34,7 @@ return {
   ianRammond = { cardScale = 63 },
   iq = { cardScale = 45 },
   jackBeNimble = { cardScale = 50 },
+  jeanDucheskiI = { yLevelDelta = 40 },
   jesseSharp = { cardScale = 50 },
   kai = { cardScale = 50 },
   lexiMadi = { cardScale = 48 },
