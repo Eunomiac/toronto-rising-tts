@@ -9,7 +9,10 @@ import {
 
 export type SheetRecord = Readonly<Record<string, string>>;
 const cleanHeader = (value: string): string => value.replace(/\*/g, "").replace(/\s+/g, " ").trim();
-export const blank = (value: string | undefined): boolean => !value || value.trim() === "" || value.trim() === "~";
+export const blank = (value: string | undefined): boolean => {
+  const text = (value ?? "").trim();
+  return text === "" || text === "~" || /^n\/a$/i.test(text);
+};
 
 export const sheetRecords = (rows: CsvRows, tab: string): readonly SheetRecord[] => {
   const [header, ...body] = rows;
@@ -56,9 +59,10 @@ export const disciplinePowerLookup = (rows: readonly SheetRecord[]): DisciplineP
   const powers = new Map<string, DisciplinePower>();
   for (const row of rows) {
     const discipline = row.Discipline ?? "", name = row.Name ?? "";
+    if (blank(discipline) || blank(name) || blank(row.Level)) continue;
     const level = Number(row.Level), rouse = Number(row["Rouse Checks"]);
     const difficulty = row["Difficulty Range"] ?? "";
-    const traits: [string, string] = [row["Trait Affinity 1"] ?? "", row["Trait Affinity 2"] ?? ""];
+    const traits: [string, string] = [blank(row["Trait Affinity 1"]) ? "" : (row["Trait Affinity 1"] ?? ""), blank(row["Trait Affinity 2"]) ? "" : (row["Trait Affinity 2"] ?? "")];
     const key = disciplinePowerKey(discipline, name);
     if (!discipline.trim() || !name.trim() || !/^\d+$/.test(row.Level ?? "") || level < RANGES.level[0] || level > RANGES.level[1] ||
         !/^\d+$/.test(row["Rouse Checks"] ?? "") || rouse < RANGES.rouse[0] || rouse > RANGES.rouse[1] ||
@@ -92,7 +96,7 @@ const splitNamedPowers = (text: string): string[] => {
   return powers;
 };
 
-export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, catalogue?: DisciplinePowerLookup): NpcStatBlock => {
+export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, catalogue?: DisciplinePowerLookup, warnings?: string[]): NpcStatBlock => {
   const problems: string[] = [];
   const readInt = (header: string, range: readonly [number, number]): number | undefined => {
     const raw = row[header];
@@ -130,6 +134,10 @@ export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, c
     } else { difficultyStrong = Number(match[1]); difficultyWeak = Number(match[2]); }
   }
 
+  const physical = readInt("Phy", RANGES.dice);
+  const social = readInt("Soc", RANGES.dice);
+  const mental = readInt("Men", RANGES.dice);
+  const supernatural = readInt("Pow", RANGES.dice);
   const ids = new Set<string>();
   const exceptional: NpcPool[] = [];
   for (const entry of splitPipe(row["Exceptional Pools"])) {
@@ -148,17 +156,16 @@ export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, c
     const found = exceptional.find((pool) => pool.name.toLowerCase() === value);
     return found ? `ex:${found.id}` : undefined;
   };
-  const attacks: NpcAttack[] = [];
+  const pendingAttacks: { attack: NpcAttack; token: string; entry: string }[] = [];
   for (const entry of splitPipe(row.Attacks)) {
-    const match = /^(.+?)=(.+?)([+-]\d+)(?::(.+))?$/.exec(entry);
-    if (!match) { problems.push(`Attack "${entry}" is not <name>=<pool>+<bonus>[:traits]`); continue; }
+    const match = /^(.+?)=(.+?)([+-](?:\d+|[^+:=]+?))(?::(.+))?$/.exec(entry);
+    if (!match) { problems.push(`Attack "${entry}" is not <name>=<pool>+<bonus or pool>[:traits]`); continue; }
     const pool = poolRef(match[2]!);
-    const bonus = Number(match[3]);
     if (!pool) { problems.push(`Attack "${entry}" refers to unknown pool "${match[2]!.trim()}"`); continue; }
-    if (bonus < RANGES.bonus[0] || bonus > RANGES.bonus[1]) { problems.push(`Attack "${entry}" has an invalid bonus`); continue; }
     const name = match[1]!.trim();
-    attacks.push({ id: stableId(name, ids), name, pool, bonus, ...metadata(match[4], problems) });
+    pendingAttacks.push({ attack: { id: stableId(name, ids), name, pool, bonus: 0, ...metadata(match[4], problems) }, token: match[3]!, entry });
   }
+  const attacks: NpcAttack[] = pendingAttacks.map((pending) => pending.attack);
 
   const powerRef = (raw: string): string | undefined => {
     const direct = poolRef(raw);
@@ -202,6 +209,36 @@ export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, c
     powers.push({ name: category, dots, powers: entries });
   }
 
+  const standardRating: Readonly<Record<string, number | undefined>> = {
+    phy: physical, soc: social, men: mental, pow: supernatural,
+    physical, social, mental, supernatural
+  };
+  const resolveAttackBonus = (token: string): number | undefined => {
+    if (/^[+-]\d+$/.test(token)) return Number(token);
+    const sign = token.startsWith("-") ? -1 : 1;
+    const ref = token.slice(1).trim();
+    const category = powers.find((entry) => entry.name.toLowerCase() === ref.toLowerCase());
+    if (category?.dots !== undefined) return sign * category.dots;
+    const standard = standardRating[ref.toLowerCase()];
+    if (standard !== undefined) return sign * standard;
+    const pool = exceptional.find((entry) => entry.name.toLowerCase() === ref.toLowerCase());
+    if (pool) return sign * pool.dice;
+    return undefined;
+  };
+  for (let index = 0; index < pendingAttacks.length; index++) {
+    const pending = pendingAttacks[index]!;
+    const bonus = resolveAttackBonus(pending.token);
+    if (bonus === undefined) {
+      warnings?.push(`${key}: Attack "${pending.attack.name}" uses ${pending.token.slice(1).trim()}, but that pool or Discipline is missing; bonus treated as 0`);
+      continue;
+    }
+    if (bonus < RANGES.bonus[0] || bonus > RANGES.bonus[1]) {
+      problems.push(`Attack "${pending.entry}" has an invalid bonus`);
+      continue;
+    }
+    attacks[index] = { ...pending.attack, bonus };
+  }
+
   const advantages: NpcAdvantage[] = named ? splitPipe(row.Advantages).map((name) => ({ id: stableId(name, ids), name })) : [];
   const notes = npcNotesFromSheetSections([
     { label: "Ancilla Powers", entries: splitPipe(row["Ancilla Power(s)"]) },
@@ -217,8 +254,8 @@ export const parseStatRecord = (row: SheetRecord, key: string, named: boolean, c
     ...optional("humanity", vampire ? readInt("Humanity", RANGES.humanity) : undefined),
     ...optional("difficultyStrong", difficultyStrong), ...optional("difficultyWeak", difficultyWeak),
     ...optional("health", readInt("Health", RANGES.tracker)), ...optional("willpower", readInt("Willpower", RANGES.tracker)),
-    ...optional("physical", readInt("Phy", RANGES.dice)), ...optional("social", readInt("Soc", RANGES.dice)),
-    ...optional("mental", readInt("Men", RANGES.dice)), ...optional("supernatural", readInt("Pow", RANGES.dice)),
+    ...optional("physical", physical), ...optional("social", social),
+    ...optional("mental", mental), ...optional("supernatural", supernatural),
     exceptional, attacks, powers, advantages,
     ...optional("notes", notes || undefined),
     ...optional("roleplayNotes", roleplayNotes)

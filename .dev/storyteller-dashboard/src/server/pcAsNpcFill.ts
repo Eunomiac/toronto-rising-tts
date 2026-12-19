@@ -57,7 +57,7 @@ export const fillPlayAsSheets = (
     if (!row) continue;
     const block = statBlockFor(stats, { characterKey: key, generic: !!tier, tier, keptId });
     const seed = row["RP Notes"]?.trim();
-    const permanent = block || keptId ? block?.roleplayNotes : seed === "~" ? "" : seed;
+    const permanent = block || keptId ? block?.roleplayNotes : !seed || seed === "~" || /^n\/a$/i.test(seed) ? "" : seed;
     const roleplayNotes = assignmentNotes(permanent, request.roleplayNotesTemp);
     sheets[key] = fillNpcSheet(row, { tracker: { roleplayNotes } }).elements;
   }

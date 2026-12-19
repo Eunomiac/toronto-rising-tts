@@ -30,6 +30,35 @@ describe("new NPC Sheet notation", () => {
     expect(block.advantages).toEqual([]);
   });
 
+  it("uses a Discipline or pool rating as an attack modifier and warns when it is missing", () => {
+    const warnings: string[] = [];
+    const rated = parseStatRecord(base({
+      Powers: "Potence 2 (1-0:Lethal Body)",
+      Attacks: "Fists (Prowess)=Stealth+Potence:Strength+Brawl"
+    }), "rated", true, undefined, warnings);
+    expect(rated.attacks[0]).toMatchObject({ name: "Fists (Prowess)", bonus: 2 });
+    expect(warnings).toEqual([]);
+    const missing: string[] = [];
+    const blankProwess = parseStatRecord(base({
+      Powers: "N/A",
+      Attacks: "Fists (Prowess)=Stealth+Potence:Strength+Brawl"
+    }), "missing", true, undefined, missing);
+    expect(blankProwess.attacks[0]?.bonus).toBe(0);
+    expect(missing[0]).toMatch(/Potence.*missing.*0/);
+  });
+
+  it("treats N/A as an inapplicable empty cell", () => {
+    const block = parseStatRecord(base({
+      Kind: "Mortal", Clan: "N/A", Generation: "N/A", Rank: "N/A", "Blood Potency": "N/A", Humanity: "N/A",
+      Pow: "N/A", Powers: "N/A", "Ancilla Power(s)": "N/A", "Elder Power(s)": "N/A", "Methuselah Power(s)": "n/a",
+      Advantages: "N/A", "Special Abilities": "N/A"
+    }), "mortal", true);
+    expect(block.powers).toEqual([]);
+    expect(block.supernatural).toBeUndefined();
+    expect(block.notes).toBeUndefined();
+    expect(block.advantages).toEqual([]);
+  });
+
   it("recognizes the Superhuman generic tier", () => expect(parseTier("Superhuman")).toBe("superhuman"));
 
   it("reports bad references instead of guessing", () => {

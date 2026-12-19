@@ -31,6 +31,12 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Play as NPC hides N/A sheet fields and can show a Discipline attack bonus
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Foundation & Tooling: “Treat sheet N/A as an inapplicable cell, and allow attack bonuses to name a pool or Discipline.” Related to TOR-95 (Play as NPC).
+
+**How to verify:** Save & Play. On the Storyteller Dashboard, Play as NPC with a mortal whose sheet uses `N/A` for Powers and elder notes, such as Abbas Faruk. The NPC sheet should hide Powers and those notes instead of printing `N/A`. Then Play as an NPC whose Powers include Potence and whose attack is written like `Fists (Prowess)=Brawl+Potence`. That attack should show the Potence dots as its bonus. Fourteen catalogued NPCs currently have a Prowess attack but no Potence on the row, so the Full build warns and uses a bonus of 0 until those Powers are filled in.
+
 #### 🟡 TTS 2.0 session intro - character captions, session number and title
 
 **How to verify**

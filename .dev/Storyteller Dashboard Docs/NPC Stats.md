@@ -90,7 +90,7 @@ Named NPCs can have Advantages, one editable entry per line. Advantages have no 
 
 ### Notes
 
-Notes use a toolbar-free rich-text field. Standard Ctrl/Cmd+B and Ctrl/Cmd+I shortcuts provide inline bold and italic; other formatting is removed when saved. Imported Ancilla, Elder and Methuselah powers and Special Abilities each appear on their own line with the power or ability name in bold. Discipline Expression is not imported.
+Notes use a toolbar-free rich-text field. Standard Ctrl/Cmd+B and Ctrl/Cmd+I shortcuts provide inline bold and italic; other formatting is removed when saved. Imported Ancilla, Elder and Methuselah powers and Special Abilities each appear on their own line with the power or ability name in bold. Conceptualize: Principal Discipline Expression is not imported.
 
 ### Hunger
 

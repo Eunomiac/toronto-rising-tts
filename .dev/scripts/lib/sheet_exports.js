@@ -12,8 +12,12 @@ const root = path.resolve(__dirname, "../../..");
 const defaultSnapshotPath = path.join(root, ".dev/storyteller-dashboard/data/sheet-exports.json");
 const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const list = (text) => String(text || "").split(",").map(s => s.trim()).filter(Boolean);
-const memoriamPeriods = row => list(row["Memoriam Periods"]).filter(period => period !== "~");
-const portraitOwners = row => list(row["Has Portrait"]).filter(owner => owner !== "~");
+const unusedMarker = (text) => {
+  const value = String(text || "").trim();
+  return value === "" || value === "~" || /^n\/a$/i.test(value);
+};
+const memoriamPeriods = row => list(row["Memoriam Periods"]).filter(period => !unusedMarker(period));
+const portraitOwners = row => list(row["Has Portrait"]).filter(owner => !unusedMarker(owner));
 const playerKeys = new Set(["lordLucien", "rashid", "aishe", "fomorach", "blackCaesar"]);
 const portraitRecipients = new Set([...playerKeys, "coterie"]);
 const bool = (text, label, blank = false) => {
@@ -22,7 +26,10 @@ const bool = (text, label, blank = false) => {
   return text.toUpperCase() === "TRUE";
 };
 const rowsOf = (snapshot, name) => snapshot.tables[`EXPORT_${name}`];
-const records = (rows) => rows.slice(1).map(row => Object.fromEntries(rows[0].map((key, i) => [key, row[i] || ""])));
+const records = (rows) => rows.slice(1).map(row => Object.fromEntries(rows[0].map((key, i) => [key, row[i] || ""]))).filter(row => {
+  const identity = row["API Key"] || row.Key || row.Index || row["Compulsion Key"] || row.Discipline || row.Month || "";
+  return !/^n\/a$/i.test(String(identity).trim());
+});
 const dataOf = (snapshot, name) => records(rowsOf(snapshot, name));
 const namedRows = snapshot => dataOf(snapshot, "CHARACTERS_NAMED").filter(row =>
   bool(row["Is PC"], row["API Key"]) || bool(row["In Catalog"], row["API Key"]) || memoriamPeriods(row).length > 0);
@@ -30,7 +37,10 @@ const csvOf = (snapshot, name) => rowsOf(snapshot, name).map(row => row.map(v =>
 
 function parseExport(csv, spec) {
   if (/^\s*(?:<!doctype|<html|\)\]\}')/i.test(csv)) throw new Error(`${spec.name}: received HTML/login instead of CSV`);
-  const rows = parseCsv(csv).filter(row => row.some(cell => cell.trim() !== ""));
+  const rows = parseCsv(csv).filter(row => row.some(cell => {
+    const value = cell.trim();
+    return value !== "" && !/^n\/a$/i.test(value);
+  }));
   if (JSON.stringify(rows[0]) !== JSON.stringify(spec.headers)) throw new Error(`${spec.name}: headers differ from Spreadsheet Export Contract.json`);
   if (rows.length < 2) throw new Error(`${spec.name}: no data rows`);
   for (const [i, row] of rows.entries()) {

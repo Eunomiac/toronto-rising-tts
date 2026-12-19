@@ -55,4 +55,21 @@ describe("Sheet write-back", () => {
     expect(WRITE_HEADERS).toContain("Advantages");
     expect(WRITE_HEADERS).not.toContain("Type");
   });
+
+  it("treats N/A as the same empty marker as ~ when planning a write", () => {
+    const marked = { ...row, Powers: "N/A", Advantages: "N/A" };
+    const block = parseStatRecord(marked, "detective", true);
+    const plan = planRowWrite("detective", block, marked, undefined, block);
+    expect(plan.problems).toEqual([]);
+    expect(plan.cells).toEqual({});
+  });
+
+  it("keeps a named attack modifier when an unrelated field is saved", () => {
+    const marked = { ...row, Attacks: "Fists (Prowess)=Investigation+Potence:Strength+Brawl", Powers: "N/A" };
+    const block = parseStatRecord(marked, "detective", true);
+    const edited = { ...block, health: 6 };
+    const plan = planRowWrite("detective", edited, marked, undefined, block);
+    expect(plan.problems).toEqual([]);
+    expect(plan.cells).toEqual({ Health: 6 });
+  });
 });

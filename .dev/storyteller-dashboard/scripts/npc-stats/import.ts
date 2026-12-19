@@ -40,14 +40,18 @@ const collectImports = async (): Promise<{ imported: Imported; skipped: string[]
     const key = row["API Key"]!;
     if (row["Is PC"] === "TRUE" || !hasStats(row)) { skipped.push(key); continue; }
     try {
-      add(key, "named", parseStatRecord(row, key, true, disciplines));
+      const warnings: string[] = [];
+      add(key, "named", parseStatRecord(row, key, true, disciplines, warnings));
+      for (const warning of warnings) console.warn(`npc-stats:import: ${warning}`);
     } catch (reason) { errors.push(`${key}: ${String(reason)}`); }
   }
   for (const row of dataOf(snapshot, "CHARACTERS_GENERIC")) {
     const key = row["API Key"]!, tier = parseTier(row.Tier ?? "");
     if (!tier) { errors.push(`${key}: unsupported Tier ${row.Tier}`); continue; }
     try {
-      add(genericStatsKey(key), tier, parseStatRecord(row, `${key}/${tier}`, false));
+      const warnings: string[] = [];
+      add(genericStatsKey(key), tier, parseStatRecord(row, `${key}/${tier}`, false, undefined, warnings));
+      for (const warning of warnings) console.warn(`npc-stats:import: ${warning}`);
     } catch (reason) { errors.push(`${key}/${tier}: ${String(reason)}`); }
   }
   return { imported, skipped, errors };

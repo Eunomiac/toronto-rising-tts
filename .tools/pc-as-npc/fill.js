@@ -13,7 +13,9 @@ const HUNGER_SLOTS = 5;
 const BOX_SLOTS = 10;
 
 function blank(v) {
-  return v == null || EMPTY.has(String(v).trim());
+  if (v == null) return true;
+  const text = String(v).trim();
+  return EMPTY.has(text) || /^n\/a$/i.test(text);
 }
 
 function normalizeRow(row) {
@@ -24,7 +26,8 @@ function normalizeRow(row) {
 
 function isEmptyVal(value, emptyVals) {
   const list = emptyVals || ["", "~", "0"];
-  return list.includes(value == null ? "" : String(value));
+  const text = value == null ? "" : String(value).trim();
+  return list.includes(text) || /^n\/a$/i.test(text);
 }
 
 function rept(n, ch) {
@@ -92,6 +95,29 @@ function parsePowersHierarchy(powersRaw) {
     groups.push({ discipline, dots, names });
   }
   return groups;
+}
+
+function resolveAttackBonus(data, signed) {
+  if (/^[+-]?\d+$/.test(signed)) return Number(signed);
+  const sign = String(signed).startsWith("-") ? -1 : 1;
+  const ref = String(signed).replace(/^[+-]/, "").trim();
+  if (!ref) return 0;
+  const groups = blank(data.Powers) ? [] : parsePowersHierarchy(data.Powers);
+  const category = groups.find((group) => group.discipline.toLowerCase() === ref.toLowerCase());
+  if (category) return sign * category.dots;
+  const standard = {
+    phy: data.Phy, soc: data.Soc, men: data.Men, pow: data.Pow,
+    physical: data.Phy, social: data.Soc, mental: data.Men, supernatural: data.Pow,
+  };
+  const rating = standard[ref.toLowerCase()];
+  if (rating !== undefined && !blank(rating) && /^-?\d+$/.test(String(rating).trim())) {
+    return sign * Number(rating);
+  }
+  const diff = /^(\d+)\s*\/\s*\d+/.exec(String(data.Difficulty || ""));
+  const exceptionalDice = diff ? Number(diff[1]) * 2 : 0;
+  const pools = splitPipe(data["Exceptional Pools"]).map((entry) => entry.split(":")[0].trim());
+  if (pools.some((name) => name.toLowerCase() === ref.toLowerCase())) return sign * exceptionalDice;
+  return 0;
 }
 
 /**
@@ -336,11 +362,11 @@ function fillNpcSheet(row, opts = {}) {
         hide(elements, `npc_attack_${i}`);
         continue;
       }
-      const m = /^([^=]+)=(?:Phy|Soc|Men|Pow|[^=|:]+)([+-]\d+)/i.exec(raw);
+      const m = /^([^=]+)=(?:Phy|Soc|Men|Pow|[^=|:]+)([+-](?:\d+|[^+:=]+))/i.exec(raw);
       const name = m ? m[1].trim() : raw.split("=")[0].trim();
       const signed = m ? m[2] : "+0";
-      const zero = signed === "0" || signed === "+0" || signed === "-0";
-      const display = zero ? name : `${name} (${signed.startsWith("-") ? signed : `+${String(signed).replace(/^\+/, "")}`})`;
+      const bonus = resolveAttackBonus(data, signed);
+      const display = !bonus ? name : `${name} (${bonus < 0 ? bonus : `+${bonus}`})`;
       showText(elements, `npc_attack_${i}`, display);
     }
   }
@@ -462,6 +488,7 @@ module.exports = {
   fillNpcSheet,
   loadTemplate,
   parsePowersHierarchy,
+  resolveAttackBonus,
   powerDisplayName,
   paintBoxSlots,
   paintHungerSlots,

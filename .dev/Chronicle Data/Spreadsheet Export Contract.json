@@ -10,7 +10,7 @@
   "exports": [
     {
       "name": "EXPORT_CHARACTERS_NAMED",
-      "rangeAtVerification": "C3:BC3000",
+      "rangeAtVerification": "C3:BB3000",
       "headers": [
         "API Key",
         "Type",
@@ -18,7 +18,6 @@
         "Variant Of",
         "Years Active",
         "Locations Active",
-        "Memoriam Periods",
         "In Catalog",
         "Has Figurine",
         "Figurine Filename",
@@ -54,7 +53,7 @@
         "Exceptional Pools",
         "Attacks",
         "Powers",
-        "Discipline Expression",
+        "Conceptualize: Principal Discipline Expression",
         "Ancilla Power(s)",
         "Elder Power(s)",
         "Methuselah Power(s)",

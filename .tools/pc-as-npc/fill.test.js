@@ -56,6 +56,20 @@ test("empty identity fields hide", () => {
   assert.equal(elements.npc_name_title.active, false);
 });
 
+test("N/A hides inapplicable Powers and elder notes", () => {
+  const { elements } = fillNpcSheet({
+    ...ren,
+    Powers: "N/A",
+    "Elder Power(s)": "N/A",
+    "Methuselah Power(s)": "N/A",
+    "Ancilla Power(s)": "N/A",
+  });
+  assert.equal(elements.npc_powers_label.active, false);
+  assert.equal(elements.npc_power_row_1.active, false);
+  assert.equal(elements.npc_elder_label.active, false);
+  assert.equal(elements.npc_methuselah_label.active, false);
+});
+
 test("generic Label aliases Name", () => {
   const { elements } = fillNpcSheet({ Label: "Extra", Title: "Scout" });
   assert.equal(elements.npc_name_title.text, "Scout ◆ Extra");
@@ -81,6 +95,21 @@ test("attacks omit (+0) and keep nonzero bonus", () => {
   assert.equal(elements.npc_attack_1.text, "Fists");
   assert.equal(elements.npc_attack_2.text, "Knife (+2)");
   assert.equal(elements.npc_attack_3.active, false);
+});
+
+test("named attack modifiers use the Discipline rating, or hide when missing", () => {
+  const rated = fillNpcSheet({
+    ...ren,
+    Powers: "Potence 2 (Lethal Body)",
+    Attacks: "Fists (Prowess)=Melee+Potence:Strength+Brawl",
+  });
+  assert.equal(rated.elements.npc_attack_1.text, "Fists (Prowess) (+2)");
+  const missing = fillNpcSheet({
+    ...ren,
+    Powers: "N/A",
+    Attacks: "Fists (Prowess)=Melee+Potence:Strength+Brawl",
+  });
+  assert.equal(missing.elements.npc_attack_1.text, "Fists (Prowess)");
 });
 
 test("powersDisciplineRows + custom display name", () => {

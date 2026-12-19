@@ -1,14 +1,14 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { parseExport, contract, exportUrl, validateSnapshot, genericFigures, uniqueCharacters, compulsions } = require("./lib/sheet_exports.js");
+const { parseExport, contract, exportUrl, validateSnapshot, genericFigures, uniqueCharacters, compulsions, dataOf } = require("./lib/sheet_exports.js");
 const spec = name => contract.exports.find(s => s.name === `EXPORT_${name}`);
 const table = (name, rows) => [spec(name).headers, ...rows.map(row => spec(name).headers.map(h => row[h] || ""))];
 function fixture() {
   const tables = Object.fromEntries(contract.exports.map(s => [s.name, [s.headers, s.headers.map(() => "value")]]));
   tables.EXPORT_CHARACTERS_NAMED = table("CHARACTERS_NAMED", [
     { "API Key": "base", Type: "Named NPC", Name: "Base", "Is PC": "FALSE", "In Catalog": "TRUE", "Has Figurine": "TRUE", "Figurine Filename": "npc_base.webp" },
-    { "API Key": "base_historical", Type: "Named NPC", Name: "Variant", "Is PC": "FALSE", "In Catalog": "FALSE", "Has Figurine": "TRUE", "Figurine Filename": "npc_base_historical.webp", "Variant Of": "base", "Memoriam Periods": "period" },
+    { "API Key": "base_historical", Type: "Named NPC", Name: "Variant", "Is PC": "FALSE", "In Catalog": "TRUE", "Has Figurine": "TRUE", "Figurine Filename": "npc_base_historical.webp", "Variant Of": "base" },
   ]);
   tables.EXPORT_CHARACTERS_GENERIC = table("CHARACTERS_GENERIC", ["Weak", "Average"].map(Tier => ({ "API Key": "extra_01", Tier, Kind: "Mortal", Label: "Extra", "Has Figurine": "TRUE", "Figurine Filename": "npc_extra_01.webp", "In Catalog": "TRUE" })));
   tables.EXPORT_LOCATIONS_DISTRICTS = table("LOCATIONS_DISTRICTS", [{ Key: "district", Name: "District" }]);
@@ -37,6 +37,8 @@ test("CSV preserves zero, Unicode minus, X, ~, booleans and quoted multiline tex
   assert.deepEqual(parseExport('zero,minus,x,unset,flag,text\n0,−2,X,~,FALSE,"A, B\nC"', { name: "sample", headers })[1], ["0", "−2", "X", "~", "FALSE", "A, B\nC"]);
   assert.throws(() => parseExport("<html>login</html>", { name: "sample", headers }), /HTML/);
   assert.throws(() => parseExport("zero\n#REF!", { name: "sample", headers: ["zero"] }), /formula error/);
+  assert.deepEqual(parseExport("zero,text\n1,N/A", { name: "sample", headers: ["zero", "text"] })[1], ["1", "N/A"]);
+  assert.throws(() => parseExport("zero\n#N/A", { name: "sample", headers: ["zero"] }), /formula error/);
 });
 test("one figure groups supplied tiers; Named variants retain their parent identity", () => {
   const snapshot = validateSnapshot(fixture());
@@ -100,14 +102,26 @@ test("complete domain preflight rejects bad hours, audio references and incomple
 });
 
 test("unapproved period assignments remain visible and generic metadata must agree between tiers", () => {
-  const snapshot = fixture(), headers = spec("CHARACTERS_NAMED").headers;
-  snapshot.tables.EXPORT_CHARACTERS_NAMED[1][headers.indexOf("Memoriam Periods")] = "unapproved";
+  const snapshot = fixture(), headers = spec("CHARACTERS_GENERIC").headers;
+  snapshot.tables.EXPORT_CHARACTERS_GENERIC[1][headers.indexOf("Memoriam Periods")] = "unapproved";
+  snapshot.tables.EXPORT_CHARACTERS_GENERIC[2][headers.indexOf("Memoriam Periods")] = "unapproved";
   const validated = validateSnapshot(snapshot);
   assert.match(validated.warnings[0], /unapproved.*retained/);
-  assert.equal(validated.tables.EXPORT_CHARACTERS_NAMED[1][headers.indexOf("Memoriam Periods")], "unapproved");
+  assert.equal(validated.tables.EXPORT_CHARACTERS_GENERIC[1][headers.indexOf("Memoriam Periods")], "unapproved");
   const generic = fixture();
   generic.tables.EXPORT_CHARACTERS_GENERIC[2][spec("CHARACTERS_GENERIC").headers.indexOf("Label")] = "Different figure";
   assert.throws(() => validateSnapshot(generic), /inconsistent figure metadata/);
+});
+
+test("N/A identity rows are omitted and N/A list markers stay unused", () => {
+  const snapshot = fixture();
+  const named = spec("CHARACTERS_NAMED").headers;
+  snapshot.tables.EXPORT_CHARACTERS_NAMED.push(named.map(() => "N/A"));
+  snapshot.tables.EXPORT_CHARACTERS_NAMED[1][named.indexOf("Has Portrait")] = "N/A";
+  const validated = validateSnapshot(snapshot);
+  assert.equal(dataOf(validated, "CHARACTERS_NAMED").length, 2);
+  assert.equal(uniqueCharacters(validated).base.portraitAsset, "");
+  assert.equal(uniqueCharacters(validated)["N/A"], undefined);
 });
 
 test("named Discipline references use exact pool precedence and retain explicit powers", () => {

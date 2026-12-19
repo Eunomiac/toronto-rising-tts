@@ -37,7 +37,7 @@ const loadExportRows = async (): Promise<Record<string, string>[]> => {
 
 const blank = (value: string | undefined): boolean => {
   const text = (value ?? "").trim();
-  return text === "" || text === "~" || text === "–" || text === "-";
+  return text === "" || text === "~" || text === "–" || text === "-" || /^n\/a$/i.test(text);
 };
 
 const pairKey = (discipline: string, name: string): string =>

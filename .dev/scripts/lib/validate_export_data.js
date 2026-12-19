@@ -14,13 +14,14 @@ function validateExportData(snapshot, { includeComplications = true } = {}) {
   const { parseStatRecord, blank, disciplinePowerLookup } = require("../../storyteller-dashboard/scripts/npc-stats/sheet.ts");
   const disciplines = disciplinePowerLookup(dataOf(snapshot, "DISCIPLINES"));
   let namedStats = 0;
+  const statWarnings = [];
   for (const row of namedRows(snapshot)) {
     if (bool(row["Is PC"], row["API Key"]) || !["Difficulty", "Health", "Willpower", "Phy", "Soc", "Men", "Pow", "Exceptional Pools", "Attacks", "Powers"].some(h => !blank(row[h]))) continue;
-    parseStatRecord(row, row["API Key"], true, disciplines);
+    parseStatRecord(row, row["API Key"], true, disciplines, statWarnings);
     namedStats++;
   }
   const genericTiers = dataOf(snapshot, "CHARACTERS_GENERIC");
-  for (const row of genericTiers) parseStatRecord(row, `${row["API Key"]}/${row.Tier}`, false);
+  for (const row of genericTiers) parseStatRecord(row, `${row["API Key"]}/${row.Tier}`, false, undefined, statWarnings);
   const weather = parseWeatherSheetRows(rowsOf(snapshot, "WEATHER"), loadWeatherValidationSets(fs.readFileSync(lib("constants.ttslua"), "utf8")));
   const monthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   weather.forEach((month, i) => { if (month.days.length !== monthDays[i]) throw new Error(`EXPORT_WEATHER month ${i + 1}: expected ${monthDays[i]} days`); });
@@ -55,7 +56,7 @@ function validateExportData(snapshot, { includeComplications = true } = {}) {
     conditionIds: new Set(Object.entries(defs).filter(([, d]) => d.canApplyManually === true).map(([k, d]) => typeof d.id === "string" ? d.id : k)),
     labelMap: getSoundscapeLabelMap(),
   });
-  snapshot.warnings = [...new Set([...snapshot.warnings, ...result.warnings, ...audioWarnings])];
+  snapshot.warnings = [...new Set([...snapshot.warnings, ...statWarnings, ...result.warnings, ...audioWarnings])];
   return { disciplinePowers: disciplines.size, unique: Object.keys(uniqueCharacters(snapshot)).length, genericFigures: genericFigures(snapshot).length, namedStats, genericTiers: genericTiers.length, weatherHours: weather.reduce((n, m) => n + m.days.length * 24, 0), districts: result.districts.length, sites: result.sites.length, skyboxes: skyboxes.length, memoriam: Object.keys(memoriam).length, complications, compulsions: Object.keys(compulsions(snapshot)).length };
 }
 module.exports = { validateExportData };

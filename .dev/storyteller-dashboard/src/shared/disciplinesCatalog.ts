@@ -57,7 +57,7 @@ const escapeHtml = (value: string): string =>
 
 const blank = (value: string): boolean => {
   const text = value.trim();
-  return text === "" || text === "~" || text === "–" || text === "-";
+  return text === "" || text === "~" || text === "–" || text === "-" || /^n\/a$/i.test(text);
 };
 
 /** Build the shared tooltip DOM string from a catalog entry. */
