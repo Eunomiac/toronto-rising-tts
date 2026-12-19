@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 1723,
-      "y": 456,
-      "text": "Broadcasting and dismissing projects is still skipping the fade in/fade out animation. Confirm that:\n\n(1) The main element is being shown with UI.show() (and hidden with UI.hide()). Under no circumstances should the parent element be shown/hidden by toggling active=true/false.\n(2) Dynamically populating child elements with data is _completed_ before the UI.show() call\n(3) All elements that will be visible in the broadcast message are set active=true _before_ the UI.show() call.\n(4) Most importantly, that there is no work being done during the show/hide windows that would interrupt the animations, including communications between TTS and the Dashboard. All of this should be done before UI.show/UI.hide is called, even at the cost of a delay.",
-      "status": "open",
-      "createdAt": "2026-12-19T11:01:15.516Z",
-      "updatedAt": "2026-12-19T11:01:15.516Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 524,

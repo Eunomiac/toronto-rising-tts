@@ -659,6 +659,7 @@ Standalone second-monitor web app (`.dev/storyteller-dashboard/`). Not the in-ta
 - [x] **Dashboard Compulsion badge:** PC seat snapshot carries `compulsion { type, n }` (`Compulsions.activeForColor`, cached per seat, re-pushed on select / return); the Scenes tab shows a red tag on the seat with an Influence / Burden / Catharsis tooltip from the author's git-ignored `data/compulsions.jsonc` (36 cards, extracted from the Compulsions PSB with `.tools/photoshop/dump-text-layers.jsx`). Pending Save & Play + dashboard restart. _(TOR-711)_
 - [ ] **Stage NPCs saved tags + Lua Execute Code:** Persistent A–Z tag rail; Lua tab uses External Editor 39998/39999 (conflicts with TTS Tools extension — one at a time). Pending dashboard/TTS check. _(TOR-555)_
 - [ ] **Launch Broadcast / Dismiss feel immediate:** Dashboard restyles on click and reuses the listed Companion row; TTS shows the overlay first, then applies Deck effects and the sheet mirror after FadeIn. Refresh rediscovers new Launches. Pending Dashboard restart + Save & Play. Linear could not open a new issue (workspace issue cap).
+- [x] **Launch Broadcast overlay FadeIn / FadeOut:** Save write and Dashboard push now finish before `UI.show` / `UI.hide`, so the 1s fade is not interrupted. Pending Save & Play. Linear could not open a new issue (workspace issue cap).
 
 ## Table Objects
 

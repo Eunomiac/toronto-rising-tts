@@ -1627,6 +1627,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play. Open a scene that seats at least one NPC, then mark that NPC out of the scene (the In/Out control on their seat). After the cover lifts, that NPC’s chair and figurine should be gone from the table, not sitting there with the lights off. The other seated people should stay in their chairs. Mark the NPC present again: the chair and figurine should return to the same seat.
 
+#### 🟡 Launch Broadcast and Dismiss fade in and out instead of snapping
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-37: “Launch Broadcast overlay still skips FadeIn and FadeOut.” From Storyteller Dashboard Scenes pin 3.
+
+> **Agent-assessment note:** The show and hide calls were already `UI.show` / `UI.hide`. After Save & Play, you need to watch the overlay: FadeIn and FadeOut are visual.
+
+**How to verify:** Save & Play, then restart the Storyteller Dashboard. On the Rolls strip, click a ready Launch Broadcast card. The table overlay should fade in over about a second, not pop on. Click the same card to dismiss. The overlay should fade out, not vanish at once.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

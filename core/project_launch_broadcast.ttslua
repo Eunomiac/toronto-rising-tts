@@ -270,6 +270,7 @@ function PLB.show(payload)
 
     -- Arm inner visibility/copy while the panel is still hidden, then UI.show (FadeIn).
     -- Do not toggle inner `active` on dismiss — that snaps children off mid hideAnimation.
+    -- Save write and Dashboard push also finish before UI.show.
     clearOverlay()
     applyFigure(payload)
 
@@ -379,9 +380,9 @@ function PLB.show(payload)
         }, "projectLaunchBroadcasts", sessionId)
     end
 
-    UI.show(PANEL_ID)
-    -- Passive Dashboard mirror — never expect the Dashboard to poll this via executeLua.
+    -- Push before UI.show so the Dashboard refetch cannot land during FadeIn.
     require("dashboard.push").projectLaunchBroadcasts()
+    UI.show(PANEL_ID)
 
     followupGeneration = followupGeneration + 1
     local generation = followupGeneration
@@ -406,7 +407,6 @@ end
 --- Does not re-apply queue effects.
 --- @param sessionId string|nil Companion session id to mark dismissed in gameState
 function PLB.dismiss(sessionId)
-    UI.hide(PANEL_ID)
     if type(sessionId) == "string" and sessionId ~= "" then
         local prior = S.getStateVal("projectLaunchBroadcasts", sessionId)
         if type(prior) ~= "table" then
@@ -418,7 +418,9 @@ function PLB.dismiss(sessionId)
             dismissed = true,
         }, "projectLaunchBroadcasts", sessionId)
     end
+    -- Push before UI.hide so the Dashboard refetch cannot land during FadeOut.
     require("dashboard.push").projectLaunchBroadcasts()
+    UI.hide(PANEL_ID)
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
