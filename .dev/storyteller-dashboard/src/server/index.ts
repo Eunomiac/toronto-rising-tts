@@ -851,8 +851,10 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         markProjectLaunchBroadcastShowing(sessionId);
         // Local mirror until the passive console push arrives (no status poll).
         noteBroadcastApplied(sessionId, pending.roomId);
-        // First sheet write happens here — not at Companion Launch. Page 5 stays empty until Broadcast.
+        // Overlay FadeIn is 1s. Sheet refresh remounts CSHEET Page 5 and hitch-freezes that fade
+        // if it starts in the same moment as UI.show.
         if (pending.settlement === "launched" && pending.sheetSync) {
+          await new Promise((resolve) => setTimeout(resolve, 1100));
           const mirrored = await writeSheetMirrorFromBroadcast(pending.sheetSync);
           sheetMirror = mirrored.ok
             ? { ok: true }

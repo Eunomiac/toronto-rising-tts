@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 1768,
-      "y": 518,
-      "text": "The broadcast animations for some Projects are not animating, but snapping into view immediately. It seems to occur when Projects have a lot of elements that need to be dynamically generated and shown -- which suggests not enough time is being given to set these values, leading to an interruption of the aninmation. This is just speculation, though, please diagnose the actual bug before implementing a fix.",
-      "status": "open",
-      "createdAt": "2026-12-17T13:37:27.835Z",
-      "updatedAt": "2026-12-17T13:37:27.835Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 901,
