@@ -55,18 +55,18 @@ import {
   flushProjectCollectQueue,
   listCollectedProjects,
   syncPendingProjectCollects,
-  writeSheetMirrorFromBroadcast,
 } from "./projectCollectFeed.js";
 import { listOpenProjectLaunches } from "./projectLaunchOpen.js";
 import {
   bindProjectLaunchBroadcastPassive,
+  broadcastSaveRecord,
   buildProjectLaunchBroadcastLuaPayload,
-  clearProjectLaunchBroadcastShowing,
   fetchPendingProjectDeckBroadcasts,
-  markProjectLaunchBroadcastShowing,
   noteBroadcastApplied,
   noteBroadcastDismissed,
+  pendingBroadcastForApply,
   releaseCompanionSheetMirror,
+  restoreBroadcastSaveRecord,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
 
@@ -818,13 +818,14 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "sessionId is required." });
         return;
       }
-      const pending = (await fetchPendingProjectDeckBroadcasts())
-        .all
-        .find((row) => row.sessionId === sessionId);
+      const pending = await pendingBroadcastForApply(sessionId);
       if (!pending) {
         sendJson(response, 404, { error: "That project is not waiting for a Launch broadcast." });
         return;
       }
+      const prior = broadcastSaveRecord(sessionId);
+      // Restyle from this click; TTS confirmation is not required for the Dashboard card.
+      noteBroadcastApplied(sessionId, pending.roomId);
       const payload = buildProjectLaunchBroadcastLuaPayload(pending);
       const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
@@ -846,36 +847,24 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         applied = result.returnValue as { ok?: boolean; error?: string | null; showing?: boolean };
       }
       const appliedOk = applied?.ok;
-      let sheetMirror: { ok: boolean; error?: string } | undefined;
-      if (!result.error && !result.timedOut && appliedOk !== false) {
-        markProjectLaunchBroadcastShowing(sessionId);
-        // Local mirror until the passive console push arrives (no status poll).
-        noteBroadcastApplied(sessionId, pending.roomId);
-        // Overlay FadeIn is 1s. Sheet refresh remounts CSHEET Page 5 and hitch-freezes that fade
-        // if it starts in the same moment as UI.show.
-        if (pending.settlement === "launched" && pending.sheetSync) {
-          await new Promise((resolve) => setTimeout(resolve, 1100));
-          const mirrored = await writeSheetMirrorFromBroadcast(pending.sheetSync);
-          sheetMirror = mirrored.ok
-            ? { ok: true }
-            : { ok: false, error: mirrored.error };
-        }
-        // Release Companion→TTS sheet-sync for later edits (TTS save remains Broadcast SoT).
-        try {
-          await releaseCompanionSheetMirror(sessionId);
-        } catch (error: unknown) {
-          sheetMirror = {
-            ok: false,
-            error: error instanceof Error ? error.message : "Could not release Companion sheet sync.",
-          };
-        }
+      if (result.error || result.timedOut || appliedOk === false) {
+        restoreBroadcastSaveRecord(sessionId, prior);
+      } else {
+        // Lua writes the first sheet mirror after FadeIn. Release Companion sheet-sync after that.
+        setTimeout(() => {
+          void releaseCompanionSheetMirror(sessionId).catch((error: unknown) => {
+            console.warn(
+              "[dashboard] Companion sheet-sync release after Broadcast failed:",
+              error instanceof Error ? error.message : String(error),
+            );
+          });
+        }, 2500);
       }
       sendJson(response, 200, {
         ...result,
         showing: true,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
-        ...(sheetMirror ? { sheetMirror } : {}),
       });
     } catch (error: unknown) {
       sendJson(response, 500, {
@@ -897,6 +886,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         sendJson(response, 400, { error: "sessionId is required." });
         return;
       }
+      const prior = broadcastSaveRecord(sessionId);
+      noteBroadcastDismissed(sessionId);
       const payloadJson = JSON.stringify({ dismiss: true, sessionId });
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
@@ -913,16 +904,14 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         applied = result.returnValue as { ok?: boolean; error?: string | null };
       }
       const appliedOk = applied?.ok;
-      const normalized = {
+      if (result.error || result.timedOut || appliedOk === false) {
+        restoreBroadcastSaveRecord(sessionId, prior);
+      }
+      sendJson(response, 200, {
         ...result,
         returnValue: applied ?? result.returnValue,
         ...(appliedOk === false && applied?.error ? { error: applied.error } : {}),
-      };
-      if (!result.error && !result.timedOut && appliedOk !== false) {
-        clearProjectLaunchBroadcastShowing(sessionId);
-        noteBroadcastDismissed(sessionId);
-      }
-      sendJson(response, 200, normalized);
+      });
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not dismiss Launch broadcast.",

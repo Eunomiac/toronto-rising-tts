@@ -1030,7 +1030,6 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [awaitingClear, setAwaitingClear] = useState<Set<string>>(() => readAwaitingClearLaunchBroadcasts());
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -1089,8 +1088,22 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
     return { body, applied };
   };
 
+  const setRowPhase = (sessionId: string, phase: LaunchBroadcastPhase) => {
+    setRows((current) => current.map((row) => (
+      row.sessionId === sessionId ? { ...row, phase } : row
+    )));
+  };
+
   const showBroadcast = (row: PendingLaunchBroadcast) => {
-    setBusy(row.sessionId);
+    const previous = row.phase ?? "ready";
+    setRowPhase(row.sessionId, "broadcasting");
+    setAwaitingClear((current) => {
+      if (!current.has(row.sessionId)) return current;
+      const next = new Set(current);
+      next.delete(row.sessionId);
+      writeAwaitingClearLaunchBroadcasts(next);
+      return next;
+    });
     void fetch("/api/project-launch-broadcast/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1108,24 +1121,24 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
-        setAwaitingClear((current) => {
-          if (!current.has(row.sessionId)) return current;
-          const next = new Set(current);
-          next.delete(row.sessionId);
-          writeAwaitingClearLaunchBroadcasts(next);
-          return next;
-        });
-        void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
-        load();
+        window.setTimeout(() => {
+          void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
+        }, 2500);
       })
       .catch((reason: unknown) => {
+        setRowPhase(row.sessionId, previous);
         window.alert(reason instanceof Error ? reason.message : "Could not broadcast Launch results.");
-      })
-      .finally(() => setBusy(null));
+      });
   };
 
   const dismissBroadcast = (sessionId: string) => {
-    setBusy(sessionId);
+    setRowPhase(sessionId, "dismissed");
+    setAwaitingClear((current) => {
+      const next = new Set(current);
+      next.add(sessionId);
+      writeAwaitingClearLaunchBroadcasts(next);
+      return next;
+    });
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1143,18 +1156,18 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
+      })
+      .catch((reason: unknown) => {
+        setRowPhase(sessionId, "broadcasting");
         setAwaitingClear((current) => {
+          if (!current.has(sessionId)) return current;
           const next = new Set(current);
-          next.add(sessionId);
+          next.delete(sessionId);
           writeAwaitingClearLaunchBroadcasts(next);
           return next;
         });
-        load();
-      })
-      .catch((reason: unknown) => {
         window.alert(reason instanceof Error ? reason.message : "Could not dismiss Launch broadcast.");
-      })
-      .finally(() => setBusy(null));
+      });
   };
 
   const visible = order.flatMap((sessionId) => {
@@ -1174,11 +1187,20 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
     });
   };
 
-  if (visible.length === 0 && !error) return null;
   const broadcasting = visible.some((row) => (row.phase ?? "ready") === "broadcasting");
   return (
     <div className="roll-project-launch-broadcast">
-      {visible.length > 0 && <p className="lab-note">Project Launch broadcasts</p>}
+      <div className="roll-launch-broadcast-header">
+        <p className="lab-note">Project Launch broadcasts</p>
+        <button
+          type="button"
+          className="lab-btn"
+          title="Check the Companion for newly settled Launches"
+          onClick={() => load()}
+        >
+          Refresh
+        </button>
+      </div>
       {error && <p className="lab-note">{error}</p>}
       {visible.map((row) => {
         const phase = row.phase ?? "ready";
@@ -1199,7 +1221,6 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
             className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}`}
             style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
             title={title}
-            disabled={busy === row.sessionId}
             onClick={() => {
               if (phase === "ready") showBroadcast(row);
               else if (phase === "broadcasting") dismissBroadcast(row.sessionId);

@@ -1,15 +1,18 @@
 /**
  * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
- * First click shows the TTS overlay and applies any Deck queue; dismiss hides the overlay.
+ * First click shows the TTS overlay; Deck helpers and the first sheet mirror run in Lua
+ * after the overlay FadeIn. Dismiss hides the overlay.
  *
  * Source of truth for “already Broadcast / effects applied / dismissed” is the TTS JSON
  * save (`gameState.projectLaunchBroadcasts`). Completion arrives via:
  *   - passive `<@DASHBOARD@>` topic `projectLaunchBroadcasts` (after show/dismiss / full UI refresh)
- *   - local cache updates when this Dashboard’s own apply/dismiss executeLua succeeds
+ *   - local cache updates when this Dashboard sends Broadcast / Dismiss
  * Never poll TTS / executeLua (and never timer-poll Companion lists for that reason).
  * Dashboard↔TTS: startup/connect + author actions only — see toronto-rising-dashboard.mdc.
- * Companion only supplies settlement payloads (who/what to show). Already-Broadcast rows
- * never stay in the Broadcast button list — they belong under open projects / dismiss overlay.
+ * Companion only supplies settlement payloads (who/what to show). Broadcast / Dismiss reuse
+ * the last listed Companion row; Refresh (or mount / TTS push) rediscovers new Launches.
+ * Already-Broadcast rows never stay in the Broadcast button list — they belong under open
+ * projects / dismiss overlay.
  */
 
 import { ttsEventHub, type TtsPushEvent } from "./ttsEvents.js";
@@ -93,6 +96,9 @@ let saveCacheHydrateInFlight: Promise<void> | null = null;
 
 let passiveBound = false;
 let onSaveCacheChanged: (() => void) | null = null;
+
+/** Last Companion pending-broadcast list. Click uses this; Refresh / mount / push refill it. */
+let lastPendingBySession = new Map<string, ProjectLaunchBroadcastPending>();
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -189,6 +195,46 @@ export function noteBroadcastDismissed(sessionId: string): void {
     },
   };
   showingSessionIds.delete(sessionId);
+  onSaveCacheChanged?.();
+}
+
+export function broadcastSaveRecord(
+  sessionId: string,
+): ProjectLaunchBroadcastSaveRecord | undefined {
+  return saveCache[sessionId];
+}
+
+export function restoreBroadcastSaveRecord(
+  sessionId: string,
+  prior: ProjectLaunchBroadcastSaveRecord | undefined,
+): void {
+  if (!sessionId) return;
+  if (!prior) {
+    const next = { ...saveCache };
+    delete next[sessionId];
+    saveCache = next;
+    showingSessionIds.delete(sessionId);
+  } else {
+    saveCache = { ...saveCache, [sessionId]: prior };
+    if (prior.effectsApplied === true && prior.dismissed !== true) {
+      showingSessionIds.add(sessionId);
+    } else {
+      showingSessionIds.delete(sessionId);
+    }
+  }
+  onSaveCacheChanged?.();
+}
+
+export function cachedPendingBroadcast(
+  sessionId: string,
+): ProjectLaunchBroadcastPending | undefined {
+  return lastPendingBySession.get(sessionId);
+}
+
+export function rememberPendingBroadcasts(
+  rows: readonly ProjectLaunchBroadcastPending[],
+): void {
+  lastPendingBySession = new Map(rows.map((row) => [row.sessionId, row]));
 }
 
 export function replaceBroadcastSaveCache(
@@ -356,6 +402,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
     const pending = normalizePending(row);
     return pending ? [pending] : [];
   });
+  rememberPendingBroadcasts(all);
 
   const bySession = new Map(all.map((row) => [row.sessionId, row]));
   const sessions: ProjectLaunchBroadcastPending[] = [];
@@ -424,5 +471,16 @@ export function buildProjectLaunchBroadcastLuaPayload(
     settlement: pending.settlement,
     completedAlready: pending.completedAlready,
     queue: pending.queue,
+    sheetSync: pending.sheetSync,
   };
+}
+
+/** Resolve the listed Companion row for Broadcast. Refetch only when the list cache is empty. */
+export async function pendingBroadcastForApply(
+  sessionId: string,
+): Promise<ProjectLaunchBroadcastPending | undefined> {
+  const cached = cachedPendingBroadcast(sessionId);
+  if (cached) return cached;
+  const fetched = await fetchPendingProjectDeckBroadcasts();
+  return fetched.all.find((row) => row.sessionId === sessionId);
 }

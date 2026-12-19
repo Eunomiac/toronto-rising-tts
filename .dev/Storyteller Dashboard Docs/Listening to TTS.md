@@ -34,7 +34,7 @@ Allowed TTS contact:
 2. **Browser reload / TTS `reload`** — refetch or re-hydrate once.
 3. **Author-triggered Dashboard changes** — clicks and other controls that send a command or open a one-shot fetch (sheet apply, scene apply, Broadcast, Claim Port, Lua Run, opening a list the strip just showed, …).
 
-Forbidden: `setInterval` (or any recurring timer) that calls `executeLua`, warms the bridge, or hydrates from TTS because a Companion list is refreshed on a timer. That pattern hung session start when Project Launch Broadcast listed pending rows every few seconds and each pass tried a status hydrate. The same status read once on mount/restart/list open is allowed. Companion lists load on mount, after a Dashboard action, or when a TTS push says to refetch — not on a poll loop.
+Forbidden: `setInterval` (or any recurring timer) that calls `executeLua`, warms the bridge, or hydrates from TTS because a Companion list is refreshed on a timer. That pattern hung session start when Project Launch Broadcast listed pending rows every few seconds and each pass tried a status hydrate. The same status read once on mount/restart/list open is allowed. Companion lists load on mount, after a Dashboard action such as **Refresh** on the Launch Broadcast list, or when a TTS push says to refetch — not on a poll loop. Broadcast and Dismiss reuse the last listed Companion row and do not query Companion again.
 
 A view gets its data from (1) the pushes, (2) the server's replay of cached pushes when it connects, and (3) one-shot execute-lua when it opens, the Dashboard restarts, or after a game load. Every push carries a whole seat or a whole slice, so a view simply replaces what it had — there are no deltas to apply and no ordering to track.
 

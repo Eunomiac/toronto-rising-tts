@@ -153,7 +153,7 @@ The Dashboard can stay useful when Tabletop Simulator is closed:
 
 1. **Snapshots** — Successful TTS reads write last-good world / PC / projects JSON under `data/tts-snapshot-*.json`. When the bridge is down, the UI loads those instead of an empty sheet.
 2. **DATA queue** — Edits that update saved game data (PC stats, projects, session name, NPC trackers, and so on) are queued in `data/tts-offline-queue.json` with a `gameStateOverlay`. Live game actions (rolls, play scene, stage moves, soundscape) stay blocked until TTS is connected.
-3. **Send to TTS** — When offline data edits are queued and the bridge is usable, a centered **Send to TTS** button replays those Apply commands, then clears the queue. Companion project sheet mirrors write automatically on Launch Broadcast (and retry while TTS is connected); they do not use that prompt.
+3. **Send to TTS** — When offline data edits are queued and the bridge is usable, a centered **Send to TTS** button replays those Apply commands, then clears the queue. Companion project sheet mirrors write automatically on Launch Broadcast after the overlay FadeIn (and retry while TTS is connected); they do not use that prompt.
 4. **FULL build** — `npm run build:full` (via `run_export_build.js --full`) merges `gameStateOverlay` into save **230**’s Global `LuaScriptState` and clears the queue. Dashboard-only files (scene library, NPC overrides) stay on disk and are not injected. You can also run `npm run dashboard:flush-offline-queue` alone.
 
 Scene library and other dashboard-owned catalogs already live on disk; they do not need a TTS connection.

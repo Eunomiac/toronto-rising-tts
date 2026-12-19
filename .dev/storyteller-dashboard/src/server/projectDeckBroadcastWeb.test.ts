@@ -354,4 +354,47 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     const pending = await mod.fetchPendingProjectDeckBroadcasts();
     expect(pending.sessions).toEqual([]);
   });
+
+  it("reuses the last listed Companion row for Broadcast instead of fetching again", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        sessions: [
+          {
+            sessionId: "listed",
+            roomId: "room-listed",
+            color: "Red",
+            rollId: "r-listed",
+            settlement: "launched",
+            queue: [],
+            sheetSync: { sessionId: "listed", fields: { owner: "lucien" } },
+          },
+        ],
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.COMPLICATIONS_API_URL = "http://companion.test";
+    process.env.COMPLICATIONS_HOST_SECRET = "secret";
+
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    mod.bindProjectLaunchBroadcastPassive();
+    ttsEventHub._emit({
+      topic: "projectLaunchBroadcasts",
+      data: { broadcasts: {} },
+    });
+
+    await mod.fetchPendingProjectDeckBroadcasts();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const cached = await mod.pendingBroadcastForApply("listed");
+    expect(cached?.sessionId).toBe("listed");
+    expect(cached?.sheetSync).toEqual({ sessionId: "listed", fields: { owner: "lucien" } });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const payload = mod.buildProjectLaunchBroadcastLuaPayload(cached!);
+    expect(payload.sheetSync).toEqual({ sessionId: "listed", fields: { owner: "lucien" } });
+  });
 });

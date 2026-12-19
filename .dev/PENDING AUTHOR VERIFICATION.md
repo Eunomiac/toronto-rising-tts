@@ -1592,6 +1592,17 @@ The extra copies are still on Cloud until the next full build with Tabletop Simu
 
 Linear could not open a new issue because the workspace is at its issue cap. This check is noted on **TOR-38** (character sheets).
 
+#### 🟡 Launch Broadcast and Dismiss restyle at once; overlay FadeIn finishes before Deck and sheet work
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-37: “Launch Broadcast and Dismiss wait too long on Dashboard and TTS.”
+
+**How to verify**
+
+1. Restart the Storyteller Dashboard so it loads the new Broadcast path, then Save & Play so TTS loads the overlay timing change.
+2. On the Dashboard Scenes tab, look at **Project Launch broadcasts**. Click **Refresh** if you need to pick up a newly settled Launch. Click a ready card. The card should switch to the broadcasting look immediately. The table overlay should FadeIn without waiting for Hunger, Conditions, or Page 5 to update.
+3. After the overlay is fully visible, Deck effects and the launched project’s sheet may update. Click the broadcasting card to dismiss. The Dashboard should switch to the dismissed look immediately. The overlay should FadeOut, not snap off after a second delay.
+4. Click **Refresh** again. A Launch that settled after the list first opened should appear.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

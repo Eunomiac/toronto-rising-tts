@@ -14,7 +14,11 @@ local EFFECTS_QUEUE_ID = "player_overlay_project_broadcast_doc_effects_queue"
 local EFFECTS_QUEUE_PADDING = 12
 local EFFECTS_HEADER_HEIGHT = 28
 local EFFECT_ROW_STEP = 26
+-- Overlay FadeIn / FadeOut are 1s. Deck helpers and the first sheet mirror wait until FadeIn ends.
+local FADE_IN_SECONDS = 1.05
 local S = require("core.state")
+local U = require("lib.util")
+local followupGeneration = 0
 
 local OUTCOME_CLASS = {
     ["WIN"] = "win",
@@ -200,7 +204,54 @@ local function clearOverlay()
     clearEffects()
 end
 
---- Show the overlay and optionally apply the Deck queue. No auto-hide.
+--- Apply Deck helpers and the first sheet mirror after the overlay FadeIn.
+--- Runs while the broadcast stays on screen. A later show cancels an unfinished follow-up.
+--- @param payload table
+local function applyBroadcastFollowup(payload)
+    if type(payload) ~= "table" then
+        error("Project Launch Broadcast follow-up needs a payload table.")
+    end
+    local color = payload.color
+    local roomId = payload.roomId
+    local changed = false
+    if type(payload.queue) == "table" and #payload.queue > 0 then
+        local Queue = require("core.complications_queue_apply")
+        if not Queue.finished(roomId) then
+            local err, didChange = Queue.apply(color, payload.queue, roomId)
+            if err then
+                error(tostring(err))
+            end
+            changed = didChange and true or false
+        end
+    end
+    if changed then
+        require("core.sync").player(color)
+    end
+
+    if payload.settlement == "launched" and type(payload.sheetSync) == "table" then
+        local sheetSync = payload.sheetSync
+        local fields = sheetSync.fields
+        if type(fields) ~= "table" then
+            error("Broadcast sheet payload is missing project fields.")
+        end
+        local sessionId = type(payload.sessionId) == "string" and payload.sessionId or sheetSync.sessionId
+        local encoded = require("dashboard.projects").apply(JSON.encode({
+            op = "upsertFromCompanion",
+            companionSessionId = sessionId,
+            sessionId = sessionId,
+            fields = fields,
+            stakeRows = sheetSync.stakeRows,
+            displaySources = sheetSync.displaySources,
+        }))
+        local decoded = JSON.decode(encoded)
+        if type(decoded) ~= "table" or decoded.ok ~= true then
+            local sheetErr = type(decoded) == "table" and decoded.error or "Sheet mirror write failed."
+            error(tostring(sheetErr))
+        end
+    end
+end
+
+--- Show the overlay. Deck helpers and the sheet mirror run after FadeIn.
 --- @param payload table
 --- @return string|nil error
 function PLB.show(payload)
@@ -316,24 +367,10 @@ function PLB.show(payload)
     end
     setActive(EFFECTS_QUEUE_ID, showEffects)
 
-    local changed = false
-    if type(payload.queue) == "table" and #payload.queue > 0 then
-        local Queue = require("core.complications_queue_apply")
-        if not Queue.finished(roomId) then
-            local err, didChange = Queue.apply(color, payload.queue, roomId)
-            if err then
-                return tostring(err)
-            end
-            changed = didChange and true or false
-        end
-    end
-    if changed then
-        require("core.sync").player(color)
-    end
-
     local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
     if sessionId and sessionId ~= "" then
-        -- Persist in the TTS JSON save so File→Load keeps Broadcast/effects completion with that save.
+        -- Persist in the TTS JSON save so File→Load keeps Broadcast completion with that save.
+        -- Deck helpers and the sheet mirror run after FadeIn, while the overlay stays up.
         S.setStateVal({
             roomId = roomId,
             effectsApplied = true,
@@ -344,6 +381,23 @@ function PLB.show(payload)
     UI.show(PANEL_ID)
     -- Passive Dashboard mirror — never expect the Dashboard to poll this via executeLua.
     require("dashboard.push").projectLaunchBroadcasts()
+
+    followupGeneration = followupGeneration + 1
+    local generation = followupGeneration
+    local followup = {
+        color = color,
+        roomId = roomId,
+        sessionId = sessionId,
+        queue = payload.queue,
+        sheetSync = payload.sheetSync,
+        settlement = settlement,
+    }
+    U.await(function()
+        if generation ~= followupGeneration then
+            return
+        end
+        applyBroadcastFollowup(followup)
+    end, FADE_IN_SECONDS)
     return nil
 end
 

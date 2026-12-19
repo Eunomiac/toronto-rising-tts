@@ -866,6 +866,17 @@ $phase-held: #ff8a5c;
   flex-direction: column;
   gap: 4px;
 
+  .roll-launch-broadcast-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    .lab-note {
+      margin: 0;
+    }
+  }
+
   .roll-launch-broadcast-card {
     --bg-color-seat: oklch(from var(--seat) calc(l - 0.25) c h);
     --text-shadow:
