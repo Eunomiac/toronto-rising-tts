@@ -9,6 +9,40 @@ export const stableLaunchBroadcastOrder = (
   return [...kept, ...incoming.filter((id) => !keptSet.has(id))];
 };
 
+export type LaunchBroadcastResultClass = "failure" | "win" | "critical";
+
+/** Deck-adjusted outcome wins when the Complications deck was played. */
+export const launchBroadcastOutcome = (row: {
+  readonly deckPlayed?: boolean;
+  readonly initialOutcome?: string;
+  readonly adjustedOutcome?: string | null;
+}): string => (
+  row.deckPlayed
+    ? (row.adjustedOutcome || row.initialOutcome || "")
+    : (row.initialOutcome || "")
+);
+
+export const launchBroadcastResultClass = (outcome: string): LaunchBroadcastResultClass => {
+  const text = outcome.trim().toUpperCase();
+  if (text.includes("CRITICAL")) return "critical";
+  if (text.includes("FAIL")) return "failure";
+  return "win";
+};
+
+export const launchBroadcastProjectResult = (row: {
+  readonly settlement: "launched" | "collapsed";
+  readonly completedAlready?: boolean;
+}): "COLLAPSED" | "COMPLETED" | "LAUNCHED" => {
+  if (row.settlement === "collapsed") return "COLLAPSED";
+  if (row.completedAlready) return "COMPLETED";
+  return "LAUNCHED";
+};
+
+export const launchBroadcastEffectsLabel = (count: number): string | null => {
+  if (count <= 0) return null;
+  return count === 1 ? "1 effect" : `${count} effects`;
+};
+
 export const LAUNCH_BROADCAST_AWAITING_CLEAR_KEY = "tr.dashboard.launchBroadcastAwaitingClear";
 
 export const readAwaitingClearLaunchBroadcasts = (): Set<string> => {

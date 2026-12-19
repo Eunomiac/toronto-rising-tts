@@ -867,30 +867,138 @@ $phase-held: #ff8a5c;
   gap: 4px;
 
   .roll-launch-broadcast-card {
-    display: block;
+    --bg-color-seat: oklch(from var(--seat) calc(l - 0.25) c h);
+    --text-shadow:
+      0 0 1px #000,
+      0 0 1px #000,
+      0 0 3px #000,
+      0 0 3px #000,
+      0 0 3px #000;
+
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: stretch;
     width: 100%;
     margin: 0;
-    padding: 5px 7px;
+    padding: 0;
     border: 1px solid var(--seat, #888);
     border-radius: 3px;
     color: #e8e8ef;
     font: inherit;
     text-align: left;
-    background: #1a1a20;
+    background-color: transparent;
+    background-image: linear-gradient(180deg, var(--bg-color, #1a1a20) 50%, transparent);
+    text-shadow: var(--text-shadow);
     cursor: pointer;
 
+    &.ready {
+      filter: saturate(0.75) brightness(0.75);
+    }
+
     &.broadcasting {
-      border-width: 3px;
-      box-shadow: 0 0 8px var(--seat, #888);
+      z-index: 2;
+      filter: saturate(1.5) brightness(1.5);
+      animation: lab-reminder-pulse 1.6s ease-in-out infinite;
+    }
+
+    &.muted {
+      filter: saturate(0) brightness(0.5);
     }
 
     &.dismissed {
-      box-shadow: inset 0 0 10px #c41818;
+      max-height: 18px;
+      overflow: hidden;
+      border-color: transparent;
+      opacity: 0.5;
+      filter: saturate(0) brightness(0.5);
+    }
+
+    &.failure {
+      --bg-color: #220000;
+      --launch-result-color: #f00;
+      --project-result-color: #f00;
+    }
+
+    &.win {
+      --bg-color: #222;
+      --launch-result-color: #fff;
+      --project-result-color: #0f0;
+    }
+
+    &.critical {
+      --bg-color: #444;
+      --launch-result-color: #ffca00;
+      --project-result-color: #0f0;
     }
 
     &:disabled {
       opacity: 0.55;
       cursor: default;
+    }
+
+    &-name {
+      padding: 3px 1px;
+      overflow: hidden;
+      border-right: 1px solid var(--seat);
+      background: var(--bg-color-seat);
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 12px;
+      line-height: 1;
+      text-align: center;
+      text-shadow: var(--text-shadow);
+      writing-mode: sideways-lr;
+    }
+
+    &-title-container {
+      display: flex;
+      flex-wrap: wrap;
+      padding-left: 5px;
+    }
+
+    &-title {
+      width: calc(100% + 10px);
+      margin: 0 0 15px -6px;
+      padding-right: 5px;
+      border-bottom: 1px solid var(--seat);
+      background-color: var(--bg-color-seat);
+      font-family: "Franklin Gothic Demi Cond", "Arial Narrow", sans-serif;
+      text-align: left;
+      text-indent: 5px;
+      text-transform: uppercase;
+    }
+
+    &-content-container {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 30px;
+    }
+
+    &-launch-result,
+    &-project-result {
+      color: var(--launch-result-color);
+      font-weight: bold;
+      line-height: 12px;
+      text-transform: uppercase;
+    }
+
+    &-launch-result:first-child {
+      padding-left: 15px;
+    }
+
+    &-project-result {
+      color: var(--project-result-color);
+    }
+
+    &-effects:last-child,
+    &-project-result:last-child {
+      padding-right: 15px;
+    }
+
+    &-effects {
+      color: #ffb800;
+      font-style: italic;
     }
   }
 }

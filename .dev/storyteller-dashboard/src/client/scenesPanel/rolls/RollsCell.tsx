@@ -20,6 +20,10 @@ import { saveRollPermanent, useRollChronicle, useRollChronicleSync } from "../..
 import { NpcConfigure, type ConfigureAt } from "./npcConfigure";
 import { rollCardKeys, NPC_FOLD, slotFold } from "./rollFolds";
 import {
+  launchBroadcastEffectsLabel,
+  launchBroadcastOutcome,
+  launchBroadcastProjectResult,
+  launchBroadcastResultClass,
   readAwaitingClearLaunchBroadcasts,
   stableLaunchBroadcastOrder,
   writeAwaitingClearLaunchBroadcasts
@@ -1171,21 +1175,18 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
   };
 
   if (visible.length === 0 && !error) return null;
+  const broadcasting = visible.some((row) => (row.phase ?? "ready") === "broadcasting");
   return (
     <div className="roll-project-launch-broadcast">
       {visible.length > 0 && <p className="lab-note">Project Launch broadcasts</p>}
       {error && <p className="lab-note">{error}</p>}
       {visible.map((row) => {
         const phase = row.phase ?? "ready";
-        const status = row.settlement === "collapsed"
-          ? "Collapsed"
-          : (row.completedAlready ? "Completed" : "Launched");
-        const outcome = row.deckPlayed
-          ? (row.adjustedOutcome || row.initialOutcome || "")
-          : (row.initialOutcome || "");
-        const effects = row.queue.length === 0
-          ? ""
-          : (row.queue.length === 1 ? " · 1 effect" : ` · ${row.queue.length} effects`);
+        const outcome = launchBroadcastOutcome(row);
+        const resultClass = launchBroadcastResultClass(outcome);
+        const projectResult = launchBroadcastProjectResult(row);
+        const effects = launchBroadcastEffectsLabel(row.queue.length);
+        const muted = broadcasting && phase !== "broadcasting";
         const title = phase === "ready"
           ? "Click to broadcast this Launch"
           : phase === "broadcasting"
@@ -1195,7 +1196,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           <button
             key={row.sessionId}
             type="button"
-            className={`roll-launch-broadcast-card ${phase}`}
+            className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}`}
             style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
             title={title}
             disabled={busy === row.sessionId}
@@ -1209,11 +1210,15 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
               if (phase === "dismissed") showBroadcast(row);
             }}
           >
-            {row.playerLabel || row.charKey}: {row.label}
-            {outcome ? ` · ${outcome}` : ""}
-            {` · ${status}`}
-            {effects}
-            {busy === row.sessionId ? "…" : ""}
+            <span className="roll-launch-broadcast-card-name">{row.playerLabel || row.charKey}</span>
+            <span className="roll-launch-broadcast-card-title-container">
+              <span className="roll-launch-broadcast-card-title">{row.label}</span>
+              <span className="roll-launch-broadcast-card-content-container">
+                {outcome ? <span className="roll-launch-broadcast-card-launch-result">{outcome}</span> : null}
+                <span className="roll-launch-broadcast-card-project-result">{projectResult}</span>
+                {effects ? <span className="roll-launch-broadcast-card-effects">{effects}</span> : null}
+              </span>
+            </span>
           </button>
         );
       })}

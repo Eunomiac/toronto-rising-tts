@@ -17,6 +17,7 @@
 - ✔️ Pin 4. Launch Broadcast cards stay in a stable order, use the player’s seat color, and take Broadcast / Dismiss / Resend / Remove from clicks on the card. The Broadcast and Dismiss buttons are gone.
 - ✔️ Pin 5. Launch Broadcast FadeIn is no longer cut off by the sheet mirror write. The Dashboard waits for the 1s overlay fade before refreshing Page 5.
 - ✔️ Pin 6. Clicking a PC who is playing an NPC opens Broadcast above that NPC's tracker box, instead of hiding Broadcast behind the floating tracker.
+- ✔️ Launch Broadcast cards on the Rolls strip use the new name / title / result layout, with ready, broadcasting, muted, and dismissed looks.
 - ✔️ Companion project sheet-sync (lasting SoT): Companion keeps ongoing rows; **sheets stay empty until Launch Broadcast**, which writes the first TTS mirror then releases Companion sheet-sync for later edits; host APIs `pending-collect` / `ack-collected` (ack after successful TTS write; revision recorded, row kept); WS `project-sheet-sync` (+ legacy `project-collect`); durable `data/tts-project-collect-queue.json`; live `upsertFromCompanion` / `removeFromCompanion`. Page 5 read-only mirror. Stake rows sync for Page 3 dots. Deck Apply remains live-only. Restart Dashboard + redeploy Companion worker; Save & Play for slim Lua upsert returns.
 
 - ✔️ Companion project collector (superseded by lasting SoT above): earlier one-shot collect deleted Companion rows after ack; create→begin only.
