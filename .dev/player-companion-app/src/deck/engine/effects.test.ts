@@ -339,6 +339,21 @@ describe("revised immediate card rules", () => {
 describe("revised queued effects", () => {
   const plain = card({ index: 200, name: "Plain card", rarity: "Very Common" });
 
+  it("queues Exhausted with the Condition Base Description, not the broadcast", () => {
+    const exhausted = card({ index: 17, name: "Exhausted", rarity: "Common" });
+    const g = createGame(target, [exhausted, filler], () => 0);
+    g.sheet = { status: [], convictions: [], tenets: [], disciplines: [], sessionNum: 6 };
+    reveal(g, place(g, exhausted.index).publicId, g.catalog!);
+    expect(g.play.queue[0]).toMatchObject({
+      helper: "queueConditions",
+      broadcastMsg: "Lord Lucien's Willpower refresh equals the lower of their Resolve or Composure until the end of Session Eight.",
+      effectData: {
+        description: "Your Willpower refresh equals the LOWEST of your Resolve or Composure.",
+        endsAtSession: 8,
+      },
+    });
+  });
+
   it("queues a timed suppression when Prolonged Absence chooses a Minor benefit", () => {
     const source = card({ index: 42, name: "Prolonged Absence", rarity: "Rare" });
     const g = createGame(target, [plain, source], () => 0);

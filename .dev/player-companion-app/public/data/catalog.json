@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T11:43:41.678Z",
+  "generatedAt": "2026-12-19T11:47:38.172Z",
   "cards": [
     {
       "index": 1,
@@ -176,7 +176,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "11-cognitive-dissonance"
+      "imageStem": "11-cognitive-dissonance",
+      "condition": {
+        "baseDescription": "The number of dice you can reroll when spending Willpower is reduced to two.",
+        "enhancedDescription": "The number of dice you can reroll when spending Willpower is reduced to one."
+      }
     },
     {
       "index": 12,
@@ -240,7 +244,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "15-ennui"
+      "imageStem": "15-ennui",
+      "condition": {
+        "baseDescription": "-1 Humanity",
+        "enhancedDescription": "-2 Humanity"
+      }
     },
     {
       "index": 16,
@@ -272,7 +280,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "17-exhausted"
+      "imageStem": "17-exhausted",
+      "condition": {
+        "baseDescription": "Your Willpower refresh equals the LOWEST of your Resolve or Composure.",
+        "enhancedDescription": "Your Willpower refresh equals ONE."
+      }
     },
     {
       "index": 18,
@@ -400,7 +412,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "25-guilt-by-association"
+      "imageStem": "25-guilt-by-association",
+      "condition": {
+        "baseDescription": "-1 Status (<STATUSFOCUS>)",
+        "enhancedDescription": "-2 Status (<STATUSFOCUS>)"
+      }
     },
     {
       "index": 26,
@@ -416,7 +432,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "26-heavy-lies-the-crown"
+      "imageStem": "26-heavy-lies-the-crown",
+      "condition": {
+        "baseDescription": "Whenever you spend Willpower to reroll, <COTERIE_MATE NAME> must also spend Willpower.",
+        "enhancedDescription": "Whenever you spend Willpower to reroll, <COTERIE_MATE_1 NAME> and <COTERIE_MATE_2 NAME> must also spend Willpower."
+      }
     },
     {
       "index": 27,
@@ -528,7 +548,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "33-mental-block"
+      "imageStem": "33-mental-block",
+      "condition": {
+        "baseDescription": "You may not use <POWER>.",
+        "enhancedDescription": "You may not use any <DISCIPLINE> Powers, Rituals or Ceremonies."
+      }
     },
     {
       "index": 34,
@@ -544,7 +568,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "34-micromanagement"
+      "imageStem": "34-micromanagement",
+      "condition": {
+        "baseDescription": "You must reroll successful Rouse Checks.",
+        "enhancedDescription": "You must reroll successful Rouse Checks."
+      }
     },
     {
       "index": 35,
@@ -592,7 +620,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "37-obsessed"
+      "imageStem": "37-obsessed",
+      "condition": {
+        "baseDescription": "-2 to all Social rolls.",
+        "enhancedDescription": "-2 to all Social rolls."
+      }
     },
     {
       "index": 38,
@@ -624,7 +656,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "39-overwhelmed"
+      "imageStem": "39-overwhelmed",
+      "condition": {
+        "baseDescription": "-2 to all Mental rolls.",
+        "enhancedDescription": "-2 to all Mental rolls."
+      }
     },
     {
       "index": 40,
@@ -656,7 +692,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "41-preoccupied"
+      "imageStem": "41-preoccupied",
+      "condition": {
+        "baseDescription": "-1 to all Social rolls.",
+        "enhancedDescription": "-1 to all Social rolls."
+      }
     },
     {
       "index": 42,
@@ -672,7 +712,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "42-prolonged-absence"
+      "imageStem": "42-prolonged-absence",
+      "condition": {
+        "baseDescription": "Your <ORIGINAL_TIER> Domain Control benefit over <DISTRICT> drops one tier. A Minor benefit is suppressed.",
+        "enhancedDescription": "All Domain Control benefits of your domains are negated."
+      }
     },
     {
       "index": 43,
@@ -800,7 +844,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "50-spread-thin"
+      "imageStem": "50-spread-thin",
+      "condition": {
+        "baseDescription": "-1 to all Mental rolls.",
+        "enhancedDescription": "-1 to all Mental rolls."
+      }
     },
     {
       "index": 51,
@@ -832,7 +880,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "52-the-beast-ascendant"
+      "imageStem": "52-the-beast-ascendant",
+      "condition": {
+        "baseDescription": "Each Bestial die you roll negates one success.",
+        "enhancedDescription": "Each Bestial Die you roll negates one success and one Critical non-Hunger Die."
+      }
     },
     {
       "index": 53,
@@ -848,7 +900,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "53-the-beast-despotic"
+      "imageStem": "53-the-beast-despotic",
+      "condition": {
+        "baseDescription": "You gain the \"Prey Exclusion\" flaw against feeding from <PREYTYPE>.",
+        "enhancedDescription": "You gain the \"Prey Exclusion\" flaw against feeding from any mortals except <PREYTYPE>."
+      }
     },
     {
       "index": 54,
@@ -864,7 +920,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "54-the-beast-insatiable"
+      "imageStem": "54-the-beast-insatiable",
+      "condition": {
+        "baseDescription": "-1 Hunger slaked from humans, bagged blood and animals.",
+        "enhancedDescription": "-1 Hunger slaked from humans, bagged blood and animals."
+      }
     },
     {
       "index": 55,
@@ -880,7 +940,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "55-the-beast-insensate"
+      "imageStem": "55-the-beast-insensate",
+      "condition": {
+        "baseDescription": "You do not benefit from resonance or dyscrasias of the Blood.",
+        "enhancedDescription": "You do not benefit from resonance or dyscrasias of the Blood."
+      }
     },
     {
       "index": 56,
@@ -896,7 +960,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "56-the-beast-perilous"
+      "imageStem": "56-the-beast-perilous",
+      "condition": {
+        "baseDescription": "You must kill to reduce your Hunger below 2.",
+        "enhancedDescription": "You must kill to reduce your Hunger below 3."
+      }
     },
     {
       "index": 57,
@@ -912,7 +980,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "57-the-beast-rampant"
+      "imageStem": "57-the-beast-rampant",
+      "condition": {
+        "baseDescription": "You may not spend Willpower to reroll your next Messy Critical.",
+        "enhancedDescription": "You may not spend Willpower to reroll Messy Criticals."
+      }
     },
     {
       "index": 58,
@@ -928,7 +1000,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "58-the-beast-ravenous"
+      "imageStem": "58-the-beast-ravenous",
+      "condition": {
+        "baseDescription": "Your Hunger is treated as being one point higher when checking for hunger frenzy.",
+        "enhancedDescription": "Your Hunger is treated as being one point higher when checking for hunger frenzy."
+      }
     },
     {
       "index": 59,
@@ -944,7 +1020,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "59-the-beast-scorned"
+      "imageStem": "59-the-beast-scorned",
+      "condition": {
+        "baseDescription": "You may not activate Blood Surge.",
+        "enhancedDescription": "You may not activate Blood Surge and you do not receive your Discipline Bonus."
+      }
     },
     {
       "index": 60,
@@ -976,7 +1056,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "61-tilted"
+      "imageStem": "61-tilted",
+      "condition": {
+        "baseDescription": "-1 to all Physical rolls.",
+        "enhancedDescription": "-1 to all Physical rolls."
+      }
     },
     {
       "index": 62,
@@ -1056,7 +1140,11 @@
         "launch": true,
         "goal": true
       },
-      "imageStem": "66-weight-of-the-world"
+      "imageStem": "66-weight-of-the-world",
+      "condition": {
+        "baseDescription": "-2 to all Physical rolls.",
+        "enhancedDescription": "-2 to all Physical rolls."
+      }
     }
   ]
 }

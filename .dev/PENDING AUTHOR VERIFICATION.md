@@ -1635,6 +1635,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play, then restart the Storyteller Dashboard. On the Rolls strip, click a ready Launch Broadcast card. The table overlay should fade in over about a second, not pop on. Click the same card to dismiss. The overlay should fade out, not vanish at once.
 
+#### 🟡 Deck queued Conditions use the Condition description, not the broadcast
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Deck queued Conditions use broadcast text instead of Condition descriptions.” Related to TOR-832 (Apply the web Deck of Complications queue in TTS). From Storyteller Dashboard Scenes pin 4.
+
+> **Agent-assessment note:** Companion tests now check that Exhausted queues the Condition Base Description. After the Companion worker is redeployed, you still need to Apply a new Exhausted in TTS and read the sheet.
+
+**How to verify:** Redeploy the Player Companion so the Deck uses the new queue text, then Save & Play. Play a Deck of Complications game that leaves Exhausted on a player, and Apply it from the Storyteller Dashboard. Open that player’s Conditions on the character sheet. Exhausted should read “Your Willpower refresh equals the LOWEST of your Resolve or Composure.” It should not repeat the spoken broadcast. A Condition already on the sheet from before this change keeps its old text until it is applied again.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

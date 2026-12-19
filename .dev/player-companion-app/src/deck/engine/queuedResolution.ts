@@ -64,6 +64,8 @@ function options(g: GameState, choice: QueueChoice): Option[] {
         id, label: tier ? `${label} (${tier[0]?.toUpperCase()}${tier.slice(1)})` : label, vars: {
           "CHOSEN_BENEFIT.districtName": label,
           "CHOSEN_BENEFIT.consequence": tier ? consequences[tier] : "reduced by one tier",
+          DISTRICT: label,
+          ORIGINAL_TIER: tier ? `${tier[0]?.toUpperCase()}${tier.slice(1)}` : "",
         },
       }));
     }
@@ -163,6 +165,14 @@ export function prepareQueuedResolution(
         }
       });
       if (text) vars["CHOSEN_NPC.fullName"] = answers[0] ?? "";
+      if (vars["CHOSEN_ADVANTAGE.focus"]) vars.STATUSFOCUS = vars["CHOSEN_ADVANTAGE.focus"];
+      if (vars["CHOSEN_PC.fullName"]) vars["COTERIE_MATE NAME"] = vars["CHOSEN_PC.fullName"];
+      if (vars["CHOSEN_PCS[0].fullName"]) {
+        vars["COTERIE_MATE_1 NAME"] = vars["CHOSEN_PCS[0].fullName"];
+        vars["COTERIE_MATE_2 NAME"] = vars["CHOSEN_PCS[1].fullName"] ?? "";
+      }
+      if (vars["CHOSEN_POWER.name"]) vars.POWER = vars["CHOSEN_POWER.name"];
+      if (vars["CHOSEN_DISCIPLINE.name"]) vars.DISCIPLINE = vars["CHOSEN_DISCIPLINE.name"];
     } else if (!pendingManualChoice) {
       const guidance = choiceGuidance[card.name];
       const detail = typeof guidance === "string" ? guidance : guidance?.[version === "enhanced" ? 1 : 0];

@@ -21,6 +21,26 @@ function slugify(name) {
     .replace(/^-|-$/g, "");
 }
 
+function readLuaString(source, key) {
+  const marker = source.search(new RegExp(`${key}\\s*=\\s*"`));
+  if (marker < 0) return undefined;
+  const quote = source.indexOf('"', marker);
+  let i = quote + 1;
+  let out = "";
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === "\\") {
+      out += source[i + 1] ?? "";
+      i += 2;
+      continue;
+    }
+    if (ch === '"') return out;
+    out += ch;
+    i += 1;
+  }
+  return undefined;
+}
+
 function parseLuaCatalog(text) {
   const cards = [];
   const entryRe =
@@ -44,6 +64,8 @@ function parseLuaCatalog(text) {
     let value = valueMatch ? valueMatch[1] : "0";
     if (value !== '"X"') value = Number(value);
     else value = "X";
+    const baseDescription = readLuaString(body, "baseDescription");
+    const enhancedDescription = readLuaString(body, "enhancedDescription");
     cards.push({
       index,
       name,
@@ -53,6 +75,9 @@ function parseLuaCatalog(text) {
       requiresPause: pauseMatch ? pauseMatch[1] === "true" : true,
       rollTypes,
       imageStem: `${String(index).padStart(2, "0")}-${slugify(name)}`,
+      ...(baseDescription || enhancedDescription
+        ? { condition: { baseDescription: baseDescription ?? "", enhancedDescription: enhancedDescription ?? "" } }
+        : {}),
     });
   }
   return cards.sort((a, b) => a.index - b.index);

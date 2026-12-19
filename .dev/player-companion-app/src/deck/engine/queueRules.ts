@@ -1,5 +1,14 @@
-import type { QueuedEffect } from "./types";
+import type { CatalogCard, QueuedEffect } from "./types";
 import type { ProjectStakeMods } from "../../../worker/sessions";
+import catalogFile from "../../../public/data/catalog.json";
+
+const catalogCards = catalogFile.cards as CatalogCard[];
+
+function sheetConditionDescription(name: string, version: "base" | "enhanced"): string | undefined {
+  const condition = catalogCards.find((card) => card.name === name)?.condition;
+  const text = version === "enhanced" ? condition?.enhancedDescription : condition?.baseDescription;
+  return text || undefined;
+}
 
 export type QueueChoice =
   | "condition" | "randomProject" | "project" | "npc" | "status" | "pc" | "twoPcs"
@@ -152,12 +161,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Weaker Willpower Reroll",
       broadcast: "<PC> can reroll at most two dice when spending Willpower until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "The maximum number of dice you can reroll when spending Willpower is two until the end of the Session after next.", mechanics: "WPRerollLimit:2" },
+      tts: { kind: "condition", durationOffset: 2, description: "The number of dice you can reroll when spending Willpower is reduced to two.", mechanics: "WPRerollLimit:2" },
     },
     enhanced: {
       display: "Reroll at Most One Die with Willpower",
       broadcast: "<PC> can reroll at most one die when spending Willpower until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "The maximum number of dice you can reroll when spending Willpower is one until the end of the Session after next.", mechanics: "WPRerollLimit:1" },
+      tts: { kind: "condition", durationOffset: 2, description: "The number of dice you can reroll when spending Willpower is reduced to one.", mechanics: "WPRerollLimit:1" },
     },
   },
   "Collateral Damage": {
@@ -203,12 +212,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "−1 Humanity",
       broadcast: "<PC>'s Humanity is reduced by one until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Your Humanity is reduced by one until the end of the Session after next.", mechanics: "StatMod:humanity:-1" },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 Humanity", mechanics: "StatMod:humanity:-1" },
     },
     enhanced: {
       display: "−2 Humanity",
       broadcast: "<PC>'s Humanity is reduced by two until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Your Humanity is reduced by two until the end of the Session after next.", mechanics: "StatMod:humanity:-2" },
+      tts: { kind: "condition", durationOffset: 2, description: "-2 Humanity", mechanics: "StatMod:humanity:-2" },
     },
   },
   "Espionage": {
@@ -227,12 +236,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Weaker Willpower Refresh",
       broadcast: "<PC>'s Willpower refresh equals the lower of their Resolve or Composure until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Your Willpower refresh equals the lowest of your Resolve or Composure until the end of the Session after next.", mechanics: "WPRefresh:low" },
+      tts: { kind: "condition", durationOffset: 2, description: "Your Willpower refresh equals the LOWEST of your Resolve or Composure.", mechanics: "WPRefresh:low" },
     },
     enhanced: {
       display: "Willpower Refresh 1",
       broadcast: "<PC>'s Willpower refresh is one until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Your Willpower refresh equals one until the end of the Session after next.", mechanics: "WPRefresh:1" },
+      tts: { kind: "condition", durationOffset: 2, description: "Your Willpower refresh equals ONE.", mechanics: "WPRefresh:1" },
     },
   },
   "Fake News": {
@@ -312,13 +321,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "−1 Status: <CHOSEN_ADVANTAGE.focus>",
       broadcast: "<PC>'s Status (<CHOSEN_ADVANTAGE.focus>) is reduced by one until the end of the Session after next.",
       choice: "status",
-      tts: { kind: "condition", durationOffset: 2, description: "Choose your highest Status Advantage. Reduce it by one until the end of the Session after next.", mechanics: "StatMod:Status:<CHOSEN_ADVANTAGE.focus>:-1" },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 Status (<STATUSFOCUS>)", mechanics: "StatMod:Status:<CHOSEN_ADVANTAGE.focus>:-1" },
     },
     enhanced: {
       display: "−2 Status: <CHOSEN_ADVANTAGE.focus>",
       broadcast: "<PC>'s Status (<CHOSEN_ADVANTAGE.focus>) is reduced by two until the end of the Session after next.",
       choice: "status",
-      tts: { kind: "condition", durationOffset: 2, description: "Choose your highest Status Advantage. Reduce it by two until the end of the Session after next.", mechanics: "StatMod:Status:<CHOSEN_ADVANTAGE.focus>:-2" },
+      tts: { kind: "condition", durationOffset: 2, description: "-2 Status (<STATUSFOCUS>)", mechanics: "StatMod:Status:<CHOSEN_ADVANTAGE.focus>:-2" },
     },
   },
   "Heavy Lies the Crown": {
@@ -326,13 +335,13 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "WP Reroll Link: <CHOSEN_PC.fullName>",
       broadcast: "When <PC> spends Willpower to reroll, <CHOSEN_PC.fullName> must also spend Willpower until the end of the next Session.",
       choice: "pc",
-      tts: { kind: "condition", durationOffset: 1, description: "Choose a coterie-mate. Until the end of the next Session, when you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PC.key>" },
+      tts: { kind: "condition", durationOffset: 1, description: "Whenever you spend Willpower to reroll, <COTERIE_MATE NAME> must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PC.key>" },
     },
     enhanced: {
       display: "WP Reroll Link: <CHOSEN_PCS[0].fullName> and <CHOSEN_PCS[1].fullName>",
       broadcast: "When <PC> spends Willpower to reroll, <CHOSEN_PCS[0].fullName> and <CHOSEN_PCS[1].fullName> must also spend Willpower until the end of the next Session.",
       choice: "twoPcs",
-      tts: { kind: "condition", durationOffset: 1, description: "Choose two coterie-mates. until the end of the next Session, whenever you spend Willpower to reroll, they must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PCS[0].key>, WPRerollLink:<CHOSEN_PCS[1].key>" },
+      tts: { kind: "condition", durationOffset: 1, description: "Whenever you spend Willpower to reroll, <COTERIE_MATE_1 NAME> and <COTERIE_MATE_2 NAME> must also spend Willpower.", mechanics: "WPRerollLink:<CHOSEN_PCS[0].key>, WPRerollLink:<CHOSEN_PCS[1].key>" },
     },
   },
   "Immortal Clay": {
@@ -410,25 +419,25 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "Can't Use \"<CHOSEN_POWER.name>\"",
       broadcast: "<PC> cannot use <CHOSEN_POWER.name> until the end of the Session after next.",
       choice: "power",
-      tts: { kind: "condition", durationOffset: 2, description: "Choose a Discipline Power. You may not use that Power until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "You may not use <POWER>." },
     },
     enhanced: {
       display: "Can't Use \"<CHOSEN_DISCIPLINE.name>\"",
       broadcast: "<PC> cannot use <CHOSEN_DISCIPLINE.name> until the end of the Session after next.",
       choice: "discipline",
-      tts: { kind: "condition", durationOffset: 2, description: "Choose a Discipline. You may not use that Discipline until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "You may not use any <DISCIPLINE> Powers, Rituals or Ceremonies." },
     },
   },
   "Micromanagement": {
     base: {
       display: "Reroll Rouse Checks",
       broadcast: "<PC> must reroll successful Rouse Checks until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "You must reroll successful Rouse Checks until the end of the next Session.", mechanics: "rerollSuccessfulRouse" },
+      tts: { kind: "condition", durationOffset: 1, description: "You must reroll successful Rouse Checks.", mechanics: "rerollSuccessfulRouse" },
     },
     enhanced: {
       display: "Reroll Rouse Checks",
       broadcast: "<PC> must reroll successful Rouse Checks until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You must reroll winning Rouse Checks until the end of the Session after next.", mechanics: "rerollSuccessfulRouse" },
+      tts: { kind: "condition", durationOffset: 2, description: "You must reroll successful Rouse Checks.", mechanics: "rerollSuccessfulRouse" },
     },
   },
   "Necessary Evils": {
@@ -447,36 +456,36 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "−2 to Social Rolls",
       broadcast: "<PC> suffers a −2 penalty to Social rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −2 penalty to Social rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-2 to all Social rolls." },
     },
     enhanced: {
       display: "−2 to Social Rolls",
       broadcast: "<PC> suffers a −2 penalty to Social rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -2 penalty to Social rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-2 to all Social rolls." },
     },
   },
   "Overwhelmed": {
     base: {
       display: "−2 to Mental Rolls",
       broadcast: "<PC> suffers a −2 penalty to Mental rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −2 penalty to Mental rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-2 to all Mental rolls." },
     },
     enhanced: {
       display: "−2 to Mental Rolls",
       broadcast: "<PC> suffers a −2 penalty to Mental rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -2 penalty to Mental rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-2 to all Mental rolls." },
     },
   },
   "Preoccupied": {
     base: {
       display: "−1 to Social Rolls",
       broadcast: "<PC> suffers a −1 penalty to Social rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −1 penalty to Social rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-1 to all Social rolls." },
     },
     enhanced: {
       display: "−1 to Social Rolls",
       broadcast: "<PC> suffers a −1 penalty to Social rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -1 penalty to Social rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 to all Social rolls." },
     },
   },
   "Prolonged Absence": {
@@ -484,12 +493,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       display: "Reduce <CHOSEN_BENEFIT.districtName>'s Domain Control Benefit",
       broadcast: "<PC>'s Domain Control benefit in <CHOSEN_BENEFIT.districtName> is <CHOSEN_BENEFIT.consequence> until the end of the Session after next.",
       choice: "domainBenefit",
-      tts: { kind: "condition", durationOffset: 2, domainControl: "chosen", description: "Reduce the chosen Domain Control benefit by one tier. Suppress a Minor benefit." },
+      tts: { kind: "condition", durationOffset: 2, domainControl: "chosen", description: "Your <ORIGINAL_TIER> Domain Control benefit over <DISTRICT> drops one tier. A Minor benefit is suppressed." },
     },
     enhanced: {
       display: "Lose All Domain Control Benefits",
       broadcast: "All of <PC>'s Domain Control benefits are suppressed until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, domainControl: "all", description: "Suppress all Domain Control benefits." },
+      tts: { kind: "condition", durationOffset: 2, domainControl: "all", description: "All Domain Control benefits of your domains are negated." },
     },
   },
   "Pyrrhic Victory": {
@@ -522,12 +531,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "−1 to Mental Rolls",
       broadcast: "<PC> suffers a −1 penalty to Mental rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −1 penalty to Mental rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-1 to all Mental rolls." },
     },
     enhanced: {
       display: "−1 to Mental Rolls",
       broadcast: "<PC> suffers a −1 penalty to Mental rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -1 penalty to Mental rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 to all Mental rolls." },
     },
   },
   "Tangled Webs": {
@@ -546,12 +555,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Bestial Dice Negate Successes",
       broadcast: "Each Bestial Die <PC> rolls negates one success until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Bestial Dice negate successes until the end of the Session after next.", mechanics: "BestialNullBasicSuccess" },
+      tts: { kind: "condition", durationOffset: 2, description: "Each Bestial die you roll negates one success.", mechanics: "BestialNullBasicSuccess" },
     },
     enhanced: {
       display: "Bestial Dice Negate Successes and Critical Dice",
       broadcast: "Each Bestial Die <PC> rolls negates one success and one Critical non-Hunger Die until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Each Bestial Die negates one success and one Critical non-Hunger Die until the end of the Session after next.", mechanics: "BestialNullBasicSuccess, BestialNullCrit" },
+      tts: { kind: "condition", durationOffset: 2, description: "Each Bestial Die you roll negates one success and one Critical non-Hunger Die.", mechanics: "BestialNullBasicSuccess, BestialNullCrit" },
     },
   },
   "The Beast Despotic": {
@@ -570,84 +579,84 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "Slake Less Hunger",
       broadcast: "<PC> slakes one less Hunger from humans, bagged blood, and animals until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "−1 Hunger slaked from humans, bagged blood and animals until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-1 Hunger slaked from humans, bagged blood and animals." },
     },
     enhanced: {
       display: "Slake Less Hunger",
       broadcast: "<PC> slakes one less Hunger from humans, bagged blood, and animals until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "-1 Hunger slaked from humans, bagged blood and animals until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 Hunger slaked from humans, bagged blood and animals." },
     },
   },
   "The Beast Insensate": {
     base: {
       display: "Numb to Resonance",
       broadcast: "<PC> cannot benefit from Resonance or Dyscrasias of the Blood until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "You are unable to benefit from Resonance or Dyscrasias of the Blood until the end of the next Session.", mechanics: "NoResonance" },
+      tts: { kind: "condition", durationOffset: 1, description: "You do not benefit from resonance or dyscrasias of the Blood.", mechanics: "NoResonance" },
     },
     enhanced: {
       display: "Numb to Resonance",
       broadcast: "<PC> cannot benefit from Resonance or Dyscrasias of the Blood until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You are unable to benefit from Resonance or Dyscrasias of the Blood until the end of the Session after next.", mechanics: "NoResonance" },
+      tts: { kind: "condition", durationOffset: 2, description: "You do not benefit from resonance or dyscrasias of the Blood.", mechanics: "NoResonance" },
     },
   },
   "The Beast Perilous": {
     base: {
       display: "Weaker Humane Feeding",
       broadcast: "<PC> must kill a human to reduce Hunger below 2 until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You must kill a human to reduce your Hunger below 2 until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "You must kill to reduce your Hunger below 2." },
     },
     enhanced: {
       display: "Kill to Reduce Hunger Below 3",
       broadcast: "<PC> must kill a human to reduce Hunger below 3 until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You must kill a human to reduce your Hunger below 3 until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "You must kill to reduce your Hunger below 3." },
     },
   },
   "The Beast Rampant": {
     base: {
       display: "Can't Reroll Next Messy Critical",
       broadcast: "<PC> may not spend Willpower to reroll their next Messy Critical.",
-      tts: { kind: "condition", durationOffset: 1, description: "The next time you roll a Messy Critical, you may not spend Willpower to reroll it.", mechanics: "NoMessyReroll" },
+      tts: { kind: "condition", durationOffset: 1, description: "You may not spend Willpower to reroll your next Messy Critical.", mechanics: "NoMessyReroll" },
     },
     enhanced: {
       display: "Can't Reroll Messy Criticals",
       broadcast: "<PC> may not spend Willpower to reroll Messy Criticals until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "You may not reroll Messy Criticals until the end of the next Session.", mechanics: "NoMessyReroll" },
+      tts: { kind: "condition", durationOffset: 1, description: "You may not spend Willpower to reroll Messy Criticals.", mechanics: "NoMessyReroll" },
     },
   },
   "The Beast Ravenous": {
     base: {
       display: "Sensitive to Hunger Frenzy",
       broadcast: "<PC>'s Hunger counts as one point higher when checking for hunger frenzy until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Your Hunger is treated as one point higher when checking for hunger frenzy until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "Your Hunger is treated as being one point higher when checking for hunger frenzy." },
     },
     enhanced: {
       display: "Sensitive to Hunger Frenzy",
       broadcast: "<PC>'s Hunger counts as one point higher when checking for hunger frenzy until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Your Hunger is treated as one point higher when checking hunger frenzy until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "Your Hunger is treated as being one point higher when checking for hunger frenzy." },
     },
   },
   "The Beast Scorned": {
     base: {
       display: "Can't Blood Surge",
       broadcast: "<PC> cannot activate Blood Surge until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You may not activate Blood Surge until the end of the Session after next.", mechanics: "noBloodSurge" },
+      tts: { kind: "condition", durationOffset: 2, description: "You may not activate Blood Surge.", mechanics: "noBloodSurge" },
     },
     enhanced: {
       display: "No Blood Surge or Discipline Bonus",
       broadcast: "<PC> cannot activate Blood Surge or receive their Discipline Bonus until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "You may not activate Blood Surge and you do not receive your Discipline Bonus until the end of the Session after next.", mechanics: "noBloodSurge, NoDisciplineBonus" },
+      tts: { kind: "condition", durationOffset: 2, description: "You may not activate Blood Surge and you do not receive your Discipline Bonus.", mechanics: "noBloodSurge, NoDisciplineBonus" },
     },
   },
   "Tilted": {
     base: {
       display: "−1 to Physical Rolls",
       broadcast: "<PC> suffers a −1 penalty to Physical rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −1 penalty to Physical rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-1 to all Physical rolls." },
     },
     enhanced: {
       display: "−1 to Physical Rolls",
       broadcast: "<PC> suffers a −1 penalty to Physical rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -1 penalty to Physical rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-1 to all Physical rolls." },
     },
   },
   "Under the Bus": {
@@ -668,12 +677,12 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
     base: {
       display: "−2 to Physical Rolls",
       broadcast: "<PC> suffers a −2 penalty to Physical rolls until the end of the next Session.",
-      tts: { kind: "condition", durationOffset: 1, description: "Suffer a −2 penalty to Physical rolls until the end of the next Session." },
+      tts: { kind: "condition", durationOffset: 1, description: "-2 to all Physical rolls." },
     },
     enhanced: {
       display: "−2 to Physical Rolls",
       broadcast: "<PC> suffers a −2 penalty to Physical rolls until the end of the Session after next.",
-      tts: { kind: "condition", durationOffset: 2, description: "Suffer a -2 penalty to Physical rolls until the end of the Session after next." },
+      tts: { kind: "condition", durationOffset: 2, description: "-2 to all Physical rolls." },
     },
   },
 };
@@ -701,7 +710,8 @@ export function tableEffect(
       return { helper: "queueXP", effectData: { amount: effect.amount, note: title } };
     case "condition":
       return { helper: "queueConditions", effectData: {
-        title, durationOffset: effect.durationOffset, description: render(face.broadcast || effect.description),
+        title, durationOffset: effect.durationOffset,
+        description: render(sheetConditionDescription(name, version) || effect.description),
         ...(sessionNum === undefined ? {} : { endsAtSession: sessionNum + effect.durationOffset }),
         mechanics: effect.mechanics ? render(effect.mechanics) : "",
         ...(effect.domainControl === "all" ? { domainControl: { all: true } } : {}),

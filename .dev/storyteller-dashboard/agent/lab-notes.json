@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 524,
-      "y": 281,
-      "text": "(Deck of Complications Queued Effects)\n\nWhen a Deck of Complications queued effect applies a Condition (e.g. the card \"Exhausted\"), the text of the Condition should be derived from the \"Condition Base Description\"/\"Condition Enhanced Description\" fields, not from th broadcast fields. \n\nFor example, currently the text for Exhausted (recently applied to Lord Lucien) reads \"Lord Lucien's Willpower refresh equals the lower of their Resolve or Composure until the end of Session Eight\". But this is the broadcast text; the \"Condition Base Description\" reads \"Your Willpower refresh equals the LOWEST of your Resolve or Composure\", and this is what the Condition text should say in the character sheet UI panel.\n\nYou may need to modify how the parameters have been written in the Google Sheet from which the export data is derived to align it with what the code expects, and you are free to do that.",
-      "status": "open",
-      "createdAt": "2026-12-19T11:13:51.069Z",
-      "updatedAt": "2026-12-19T11:14:40.547Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 822,

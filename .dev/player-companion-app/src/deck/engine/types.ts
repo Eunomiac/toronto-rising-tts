@@ -35,6 +35,11 @@ export interface CatalogCard {
   requiresPause: boolean;
   rollTypes: RollTypes;
   imageStem: string;
+  /** Sheet Condition Base / Enhanced Description, when this card applies a Condition. */
+  condition?: {
+    baseDescription: string;
+    enhancedDescription: string;
+  };
 }
 
 export type QueuedStyle = "base" | "enhanced" | "negated" | "benefit" | "duplicateEffect";
