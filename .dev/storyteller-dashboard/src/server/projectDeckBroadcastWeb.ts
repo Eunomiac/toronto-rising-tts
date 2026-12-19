@@ -1,7 +1,7 @@
 /**
  * Companion Launch settlements waiting for Storyteller Broadcast on the Rolls strip.
- * First click shows the TTS overlay; Deck helpers and the first sheet mirror run in Lua
- * after the overlay FadeIn. Dismiss hides the overlay.
+ * First click shows the TTS overlay; Deck helpers, the first sheet mirror, and the Dashboard
+ * push run in Lua after the overlay FadeIn. Dismiss hides the overlay, then pushes after FadeOut.
  *
  * Source of truth for “already Broadcast / effects applied / dismissed” is the TTS JSON
  * save (`gameState.projectLaunchBroadcasts`). Completion arrives via:
@@ -167,7 +167,11 @@ export function clearProjectLaunchBroadcastShowing(sessionId: string): void {
   showingSessionIds.delete(sessionId);
 }
 
-export function noteBroadcastApplied(sessionId: string, roomId?: string): void {
+export function noteBroadcastApplied(
+  sessionId: string,
+  roomId?: string,
+  opts?: { notify?: boolean },
+): void {
   if (!sessionId) return;
   const resolvedRoomId = typeof roomId === "string" && roomId
     ? roomId
@@ -181,10 +185,13 @@ export function noteBroadcastApplied(sessionId: string, roomId?: string): void {
     },
   };
   showingSessionIds.add(sessionId);
-  onSaveCacheChanged?.();
+  if (opts?.notify !== false) onSaveCacheChanged?.();
 }
 
-export function noteBroadcastDismissed(sessionId: string): void {
+export function noteBroadcastDismissed(
+  sessionId: string,
+  opts?: { notify?: boolean },
+): void {
   if (!sessionId) return;
   const prior = saveCache[sessionId];
   saveCache = {
@@ -196,7 +203,7 @@ export function noteBroadcastDismissed(sessionId: string): void {
     },
   };
   showingSessionIds.delete(sessionId);
-  onSaveCacheChanged?.();
+  if (opts?.notify !== false) onSaveCacheChanged?.();
 }
 
 export function broadcastSaveRecord(

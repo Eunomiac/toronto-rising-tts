@@ -1639,8 +1639,8 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 **How to verify**
 
 1. Restart the Storyteller Dashboard so it loads the new Broadcast path, then Save & Play so TTS loads the overlay timing change.
-2. On the Dashboard Scenes tab, look at **Project Launch broadcasts**. Click **Refresh** if you need to pick up a newly settled Launch. Click a ready card. The card should switch to the broadcasting look immediately. The table overlay should FadeIn without waiting for Hunger, Conditions, or Page 5 to update.
-3. After the overlay is fully visible, Deck effects and the launched project’s sheet may update. Click the broadcasting card to dismiss. The Dashboard should switch to the dismissed look immediately. The overlay should FadeOut, not snap off after a second delay.
+2. On the Dashboard Scenes tab, look at **Project Launch broadcasts**. Click **Refresh** if you need to pick up a newly settled Launch. Click a ready card. The card should switch to the broadcasting look immediately. The table overlay should FadeIn over about a second. Hunger, Conditions, and Page 5 should stay unchanged until that fade has finished.
+3. After the overlay is fully visible, Deck effects and the launched project’s sheet may update. Click the broadcasting card to dismiss. The Dashboard should switch to the dismissed look immediately. The overlay should start fading out at once, not sit still and then snap off.
 4. Click **Refresh** again. A Launch that settled after the list first opened should appear.
 
 #### 🟡 NPCs out of the scene hide their chairs and figurines
@@ -1655,9 +1655,9 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD / TOR-37: “Launch Broadcast overlay still skips FadeIn and FadeOut.” From Storyteller Dashboard Scenes pin 3.
 
-> **Agent-assessment note:** The show and hide calls were already `UI.show` / `UI.hide`. After Save & Play, you need to watch the overlay: FadeIn and FadeOut are visual.
+> **Agent-assessment note:** Show now waits for FadeIn before Deck, sheet, and Dashboard sheet-sync. Dismiss hides first and waits for FadeOut before the Dashboard push. After Save & Play, you need to watch the overlay: FadeIn and FadeOut are visual.
 
-**How to verify:** Save & Play, then restart the Storyteller Dashboard. On the Rolls strip, click a ready Launch Broadcast card. The table overlay should fade in over about a second, not pop on. Click the same card to dismiss. The overlay should fade out, not vanish at once.
+**How to verify:** Save & Play, then restart the Storyteller Dashboard. On the Rolls strip, click a ready Launch Broadcast card, including a Project with no Deck effects. The table overlay should fade in over about a second, not pop on. After it is fully visible, the sheet may update. Click the same card to dismiss. The overlay should fade out over about a second, not pause and then vanish.
 
 #### 🟡 Deck queued Conditions use the Condition description, not the broadcast
 

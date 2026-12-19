@@ -825,7 +825,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       }
       const prior = broadcastSaveRecord(sessionId);
       // Restyle from this click; TTS confirmation is not required for the Dashboard card.
-      noteBroadcastApplied(sessionId, pending.roomId);
+      // Do not start Companion sheet-sync here — that catch-up waits for the FadeIn push.
+      noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
       const payload = buildProjectLaunchBroadcastLuaPayload(pending);
       const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
@@ -887,12 +888,15 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         return;
       }
       const prior = broadcastSaveRecord(sessionId);
-      noteBroadcastDismissed(sessionId);
       const payloadJson = JSON.stringify({ dismiss: true, sessionId });
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
+      // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
       const result = await dashboardTtsBridge.executeLua(script);
+      if (!(result.error || result.timedOut)) {
+        noteBroadcastDismissed(sessionId, { notify: false });
+      }
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
         try {

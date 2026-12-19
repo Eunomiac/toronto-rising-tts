@@ -1998,7 +1998,7 @@ function GlobalDashboardComplicationsApply(params)
 end
 
 --- Storyteller Dashboard: show or dismiss the Project Launch Result Broadcast overlay.
---- Show fills the panel, applies any Deck queue helpers, and stays up until dismiss.
+--- Show fills the panel and UI.show; Deck helpers and the sheet mirror wait until FadeIn ends.
 --- @param params table|string overlay payload, or `{ dismiss = true }`
 --- @return string JSON `{ ok, error?, showing?, dismissed? }`
 function GlobalDashboardProjectLaunchBroadcast(params)

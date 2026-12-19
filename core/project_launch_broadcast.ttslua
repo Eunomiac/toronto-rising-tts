@@ -14,8 +14,9 @@ local EFFECTS_QUEUE_ID = "player_overlay_project_broadcast_doc_effects_queue"
 local EFFECTS_QUEUE_PADDING = 12
 local EFFECTS_HEADER_HEIGHT = 28
 local EFFECT_ROW_STEP = 26
--- Overlay FadeIn / FadeOut are 1s. Deck helpers and the first sheet mirror wait until FadeIn ends.
+-- Overlay FadeIn / FadeOut are 1s. Deck helpers, the sheet mirror, and the Dashboard push wait until the fade ends.
 local FADE_IN_SECONDS = 1.05
+local FADE_OUT_SECONDS = 1.05
 local S = require("core.state")
 local U = require("lib.util")
 local followupGeneration = 0
@@ -270,7 +271,7 @@ function PLB.show(payload)
 
     -- Arm inner visibility/copy while the panel is still hidden, then UI.show (FadeIn).
     -- Do not toggle inner `active` on dismiss — that snaps children off mid hideAnimation.
-    -- Save write and Dashboard push also finish before UI.show.
+    -- Save write finishes before UI.show. Dashboard push, Deck helpers, and the sheet mirror wait until FadeIn ends.
     clearOverlay()
     applyFigure(payload)
 
@@ -380,8 +381,6 @@ function PLB.show(payload)
         }, "projectLaunchBroadcasts", sessionId)
     end
 
-    -- Push before UI.show so the Dashboard refetch cannot land during FadeIn.
-    require("dashboard.push").projectLaunchBroadcasts()
     UI.show(PANEL_ID)
 
     followupGeneration = followupGeneration + 1
@@ -394,12 +393,19 @@ function PLB.show(payload)
         sheetSync = payload.sheetSync,
         settlement = settlement,
     }
-    U.await(function()
-        if generation ~= followupGeneration then
-            return
-        end
-        applyBroadcastFollowup(followup)
-    end, FADE_IN_SECONDS)
+    U.chain({
+        function()
+            return FADE_IN_SECONDS
+        end,
+        function()
+            if generation ~= followupGeneration then
+                return
+            end
+            applyBroadcastFollowup(followup)
+            -- Push after FadeIn so the Dashboard sheet-mirror catch-up cannot land during the fade.
+            require("dashboard.push").projectLaunchBroadcasts()
+        end,
+    })
     return nil
 end
 
@@ -407,6 +413,8 @@ end
 --- Does not re-apply queue effects.
 --- @param sessionId string|nil Companion session id to mark dismissed in gameState
 function PLB.dismiss(sessionId)
+    -- Cancel a follow-up that has not started yet, so Deck / sheet work cannot land during FadeOut.
+    followupGeneration = followupGeneration + 1
     if type(sessionId) == "string" and sessionId ~= "" then
         local prior = S.getStateVal("projectLaunchBroadcasts", sessionId)
         if type(prior) ~= "table" then
@@ -418,9 +426,16 @@ function PLB.dismiss(sessionId)
             dismissed = true,
         }, "projectLaunchBroadcasts", sessionId)
     end
-    -- Push before UI.hide so the Dashboard refetch cannot land during FadeOut.
-    require("dashboard.push").projectLaunchBroadcasts()
     UI.hide(PANEL_ID)
+    U.chain({
+        function()
+            return FADE_OUT_SECONDS
+        end,
+        function()
+            -- Push after FadeOut so the Dashboard sheet-mirror catch-up cannot land during the fade.
+            require("dashboard.push").projectLaunchBroadcasts()
+        end,
+    })
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
