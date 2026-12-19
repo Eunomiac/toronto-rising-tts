@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ NPC project events: the Rolls column lists nearby NPC events with the PC Projects, on one date timeline. Clicking an event opens the project and its four events. Restart the Dashboard after this change so it fetches `EXPORT_NPC_PROJECT_EVENTS`.
+
 - ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
 
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.

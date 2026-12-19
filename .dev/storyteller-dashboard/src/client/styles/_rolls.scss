@@ -507,6 +507,172 @@ $phase-held: #ff8a5c;
   .when {
     color: #b7b0a2;
   }
+
+  .npc-event {
+    padding: 0;
+    border-left-color: #c4a46a;
+    background: rgba(196, 164, 106, 0.08);
+
+    button {
+      display: block;
+      width: 100%;
+      padding: 3px 6px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+  }
+}
+
+.npc-project-modal {
+  width: min(42rem, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(196, 164, 106, 0.55);
+  border-radius: 0.5rem;
+  background: #0c0c10;
+  color: #f3e6cf;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+  &-header {
+    padding: 1rem 1.2rem 0.8rem;
+    border-bottom: 1px solid rgba(196, 164, 106, 0.28);
+
+    h2 {
+      margin: 0.15rem 0 0;
+      font-family: "Trajan Pro 3", serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  &-body {
+    overflow: auto;
+    padding: 1rem 1.2rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
+
+.npc-project-kicker {
+  margin: 0;
+  color: #c4a46a;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.npc-project-goal {
+  margin: 0.45rem 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.npc-project-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem 1rem;
+
+  p {
+    margin: 0;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+
+  span {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: #c4a46a;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .npc-project-span,
+  .npc-project-die {
+    grid-column: 1 / -1;
+  }
+}
+
+.npc-project-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.npc-project-event {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgba(196, 164, 106, 0.22);
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.02);
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    color: #c4a46a;
+    font-size: 0.8rem;
+  }
+
+  h3 {
+    margin: 0.35rem 0;
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+
+  span {
+    color: #c4a46a;
+  }
+
+  p span {
+    display: block;
+    margin-bottom: 0.1rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &.is-past {
+    opacity: 0.48;
+  }
+
+  &.is-next {
+    border-color: rgba(232, 184, 60, 0.85);
+    box-shadow: 0 0 16px rgba(232, 184, 60, 0.28);
+  }
+}
+
+.npc-project-after {
+  padding-top: 0.2rem;
+  border-top: 1px solid rgba(196, 164, 106, 0.22);
+
+  span {
+    display: block;
+    color: #c4a46a;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0.3rem 0 0;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
 }
 
 .roll-chronicle {

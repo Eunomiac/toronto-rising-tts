@@ -11,6 +11,18 @@ import { SEAT_ACCENT } from "../../pcSheet/layout";
 import { projectsDueNearPresent, type ProjectsSnapshot } from "../../pcSheet/projects";
 import { fetchProjectsSnapshot } from "../../pcSheet/projectsBridge";
 import { subscribeTtsEvents } from "../../ttsEvents";
+import { useSceneCatalogs } from "../roster";
+import { NpcProjectModal } from "./NpcProjectModal";
+import {
+  eventNumMark,
+  eventsInPresentWindow,
+  fetchNpcProjectEvents,
+  groupNpcProjects,
+  mergeDueList,
+  ownerDisplayName,
+  presentDayFromClock,
+  type NpcProjectEvent
+} from "./npcProjectEvents";
 import { bloodPotencyRow, ROLL_TYPE_RULES, STRUCTURAL_OPTIONS } from "../../catalogVocab";
 import { useWorldState, type PcRoll, type PoolKind, type RollPool, type RollResult, type RollsSlice, type StLiveRoll, type StRollSlot } from "../../worldState";
 import type { RollOptionsView } from "./bridge";
@@ -1260,6 +1272,11 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   useRollChronicleSync(pushed);
   const chronicle = useRollChronicle();
   const [projects, setProjects] = useState<ProjectsSnapshot | null>(null);
+  const [npcEvents, setNpcEvents] = useState<readonly NpcProjectEvent[]>([]);
+  const [exportOwnerNames, setExportOwnerNames] = useState<ReadonlyMap<string, string>>(new Map());
+  const [openNpcProjectKey, setOpenNpcProjectKey] = useState<string | null>(null);
+  const { catalogs } = useSceneCatalogs();
+  const clock = useWorldState().clock;
   useEffect(() => {
     let cancelled = false;
     const load = (): void => {
@@ -1286,7 +1303,34 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
       stop();
     };
   }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchNpcProjectEvents()
+      .then((payload) => {
+        if (!cancelled) {
+          setNpcEvents(payload.events);
+          setExportOwnerNames(new Map(payload.owners.map((owner) => [owner.key, owner.fullName])));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNpcEvents([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const due = projects?.ok ? projectsDueNearPresent(projects) : [];
+  const presentDay = presentDayFromClock(clock?.presentDay, projects?.presentDay);
+  const nearbyNpcEvents = eventsInPresentWindow(npcEvents, presentDay);
+  const dueRows = mergeDueList(due, nearbyNpcEvents);
+  const npcProjects = groupNpcProjects(npcEvents);
+  const ownerNames = new Map([
+    ...exportOwnerNames,
+    ...[...(catalogs?.namedNpcs ?? []), ...(catalogs?.pcs ?? [])].map((npc) => [npc.characterKey, npc.fullName] as const)
+  ]);
+  const openNpcProject = openNpcProjectKey ? npcProjects.get(openNpcProjectKey) : undefined;
   const [popup, setPopup] = useState<OptionsPopup | null>(null);
   const [poolRing, setPoolRing] = useState<PoolRing | null>(null);
   const [configureAt, setConfigureAt] = useState<ConfigureAt | null>(null);
@@ -1474,19 +1518,38 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
           </ul>
         </details>
       )}
-      {due.length > 0 && (
+      {dueRows.length > 0 && (
         <ul className="roll-due">
-          {due.map((project) => {
-            const source = projects?.sources.find((row) => row.key === project.owner);
-            const accent = source?.color ? SEAT_ACCENT[source.color] : undefined;
+          {dueRows.map((row) => {
+            if (row.kind === "pc") {
+              const source = projects?.sources.find((entry) => entry.key === row.project.owner);
+              const accent = source?.color ? SEAT_ACCENT[source.color] : undefined;
+              return (
+                <li key={`pc:${row.project.id}`} style={accent ? { "--due-color": accent } as CSSProperties : undefined}>
+                  <span className="goal">{row.project.goal}</span>
+                  <span className="when">{row.project.derived.endText}</span>
+                </li>
+              );
+            }
+            const owner = ownerDisplayName(row.event.ownerKey, ownerNames);
             return (
-              <li key={project.id} style={accent ? { "--due-color": accent } as CSSProperties : undefined}>
-                <span className="goal">{project.goal}</span>
-                <span className="when">{project.derived.endText}</span>
+              <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className="npc-event">
+                <button type="button" onClick={() => setOpenNpcProjectKey(row.event.projectKey)}>
+                  <span className="goal">{owner} — {row.event.eventSummary}</span>
+                  <span className="when">{row.event.eventDateText} ({eventNumMark(row.event.eventNum)} {row.event.projectKey})</span>
+                </button>
               </li>
             );
           })}
         </ul>
+      )}
+      {openNpcProject && presentDay && (
+        <NpcProjectModal
+          project={openNpcProject}
+          presentDay={presentDay}
+          ownerNames={ownerNames}
+          onClose={() => setOpenNpcProjectKey(null)}
+        />
       )}
       {popup && <RollOptions popup={popup} access={options} send={send} onClose={() => setPopup(null)} />}
       {poolRing && ringRoll && (

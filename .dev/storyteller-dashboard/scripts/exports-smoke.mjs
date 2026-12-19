@@ -15,6 +15,9 @@ const data=await page.evaluate(async()=>{
  return {catalogs:await get('/api/scene-catalogs'),exports:await get('/api/chronicle-exports'),generics:await get('/api/generic-npcs'),compulsions:await get('/api/compulsions')};
 });
 assert(data.exports.districts.length > 0 && data.exports.sites.length > 0); assert.equal(data.exports.weather.length,366);
+assert(Array.isArray(data.exports.npcProjectEvents) && data.exports.npcProjectEvents.length > 0);
+assert.equal(data.exports.npcProjectEvents.length % 4, 0);
+assert(Array.isArray(data.exports.npcProjectOwners) && data.exports.npcProjectOwners.length > 0);
 assert(data.generics.npcs.length > 0); assert.equal(new Set(data.generics.npcs.map(n=>n.key)).size,data.generics.npcs.length);
 assert(Object.keys(data.compulsions).length > 0); for (const row of Object.values(data.compulsions)) assert.deepEqual(row.variants.map(v => v.card).sort(), [1,2,3,4]);
 const roster=page.locator('.lab-mroster');
@@ -37,6 +40,6 @@ await roster.getByRole('searchbox').fill(hidden.fullName);
 await page.waitForTimeout(300);
 assert.equal(await roster.getByRole('searchbox').getAttribute('placeholder'),'Search Memoriam NPCs…');
 assert.deepEqual(errors,[]);
-console.log('PASS actual export APIs: locations, 366 weather days, distinct generic figures and four numbered variants per Compulsion.');
+console.log('PASS actual export APIs: locations, 366 weather days, NPC project events, distinct generic figures and four numbered variants per Compulsion.');
 console.log(`PASS Catalog search excludes ${hidden.characterKey}; Catalog/Generic/Memoriam tabs exercised at 1920×1080; no browser exceptions.`);
 await browser.close();

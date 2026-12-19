@@ -476,7 +476,16 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
   }
 
   if (request.method === "GET" && pathname === "/api/chronicle-exports") {
-    sendJson(response, 200, { districts: exportRecords("LOCATIONS_DISTRICTS"), sites: exportRecords("LOCATIONS_SITES"), weather: exportRecords("WEATHER") });
+    sendJson(response, 200, {
+      districts: exportRecords("LOCATIONS_DISTRICTS"),
+      sites: exportRecords("LOCATIONS_SITES"),
+      weather: exportRecords("WEATHER"),
+      npcProjectEvents: exportRecords("NPC_PROJECT_EVENTS"),
+      npcProjectOwners: exportRecords("CHARACTERS_NAMED").map((row) => ({
+        key: row["API Key"],
+        fullName: row.Name || row["API Key"]
+      }))
+    });
     return;
   }
 
