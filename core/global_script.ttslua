@@ -2047,6 +2047,17 @@ function GlobalDashboardProjectsSnapshot()
     return DashProjects.snapshot()
 end
 
+--- Storyteller Dashboard: Companion-linked project rows with the mirror fingerprint each holds.
+--- Read on connect / game load so the Dashboard can re-send mirrors an older save rolled back.
+--- @return string JSON
+function GlobalDashboardProjectMirrorIndex()
+    local refusal = dashboardLoadingRefusal()
+    if refusal then
+        return refusal
+    end
+    return require("dashboard.projects").mirrorIndex()
+end
+
 --- Storyteller Dashboard sheet Page 5: apply one project command, then return a fresh snapshot JSON.
 --- @param params string|table JSON text, or `{ json = "..." }`
 --- @return string JSON

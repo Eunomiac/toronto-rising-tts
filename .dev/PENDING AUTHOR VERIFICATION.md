@@ -57,11 +57,13 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play, then load a fresh session-start save (9001). Connect a player. The first lit onboarding button should be **1 · Location A**, not **6 · Other Bundles**. Click through **1**–**6** one pack at a time; only the next pack should light up. After **6 · Other Bundles**, the Dashboard should not show the “Soundscape emitters restored incompletely” notice, and the TTS console health line should not list a wall of `tag missing` problems.
 
-#### 🟡 TTS Project end dates ignore incrementNum
+#### 🟡 TTS Project end dates ignore incrementNum, and a reloaded older save keeps stale Projects
 
-Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “TTS Project end dates ignore incrementNum.”
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “TTS Project end dates ignore incrementNum; Dashboard re-sends Project mirrors an older save rolled back.”
 
-**How to verify:** Redeploy the Companion worker, restart the Storyteller Dashboard, then Save & Play. The Dashboard should rewrite ongoing sheet mirrors once so TTS stores each Project’s increment count. On character sheet Page 5, check that the end date matches the Companion for “Investigate the Iron Praxis Alarm” (2 days → about Oct 14, 2026) and “Solidify control over the criminal underworld” (2 years → about Jan 13, 2027). The Dashboard Page 5 card should say “Increments every 2 days” / “every 2 years”, not Daily / Yearly. Jump the present-day clock forward by one of that Project’s steps and confirm the Project Die drops by one, not by the old “every single day/year” pace.
+The live game was repaired on Dec 19 (Iron Praxis now ends Oct. 14, Solidify control Jan. 13, 2027). That repair is only in memory until you save the game. The lasting fix makes the Dashboard compare every Companion Project with the copy in TTS each time it connects or a game loads, and re-send any that differ.
+
+**How to verify:** Save the game once so the repaired dates are kept. Redeploy the Companion worker (the FULL build does this), restart the Storyteller Dashboard, then Save & Play. On character sheet Page 5 and in the Dashboard's due-dates list, check that “Investigate the Iron Praxis Alarm” ends about Oct. 14, 2026 and “Solidify control over the criminal underworld” about Jan. 13, 2027. “Find Deep Six's Haven” (already past its end date on the Companion) should leave Page 5. Then test the repair itself: load an older save from before Dec. 19 with File → Load, wait a few seconds for the Dashboard to notice the load, and confirm those two end dates come back correct without touching the Companion. Finally, jump the present-day clock forward by one of a Project's steps and confirm its Project Die drops by one.
 
 #### 🟡 Player roll dialogue green outline when ready to roll
 

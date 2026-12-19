@@ -67,6 +67,7 @@ Do not call Companion **Launch** “Lock & Begin” — that label is retired.
 
 - **Bridge:** `dashboard/projects.ttslua` via `GlobalDashboardProjectsSnapshot` / `GlobalDashboardProjectsApply`. Snapshot includes `companionSessionId` when mirrored. `listForDisplaySource` returns **`inProgress` only**, and skips a project whose end date is on or before the present-day clock.
 - **First write:** Dashboard Broadcast apply (`upsertFromCompanion` from the pending `sheetSync` payload), then Companion `deckBroadcastAcked` releases ongoing sheet-sync.
+- **Rollback repair:** every upsert stores `companionMirrorRevision`, a 16-character fingerprint of the Companion revision (`mirrorRevisionKey` in `.dev/storyteller-dashboard/src/server/projectMirrorRevision.ts`). Companion only re-sends a mirror when its own copy changes, so loading an older save would leave stale rows. When the Broadcast map arrives (Dashboard connect, game load, Broadcast click), the Dashboard reads `GlobalDashboardProjectMirrorIndex`, fetches every current mirror (`GET /api/projects/pending-collect?all=1`) and re-sends any row whose fingerprint differs, removes rows Companion has retired, and re-creates a missing row only when the save's Broadcast record shows it was already revealed (`reconcileProjectMirrorsWithTts`).
 - **Ops:** `upsertFromCompanion` / `removeFromCompanion` from the Dashboard sheet-sync feed (and Broadcast). Page 5 UI create/patch/begin/complete/launchRoll are refused. Orphan `delete` only when there is no Companion link.
 - **Dashboard UI:** `.dev/storyteller-dashboard/src/client/pcSheet/PageFive.tsx` (read-only cards + Coterie chip) and `ProjectEditor.tsx` (`readOnly`). No “Lock & Begin” control on Page 5.
 
@@ -96,6 +97,7 @@ Projects live in one map keyed by id (e.g. `gameState.projects[id]`). Sheets and
   -- Default when opening a new project: current present-day (or shown) clock datetime.
   increment = "daily",                -- daily|weekly|biweekly|monthly|quarterly|yearly|byDecade|byCentury
   incrementNum = 1,                   -- Companion count: each Project Die step advances this many units (default 1). Sheet-sync revision includes this; bump SHEET_MIRROR_VERSION if an older TTS write dropped it.
+  companionMirrorRevision = "…",      -- mirrored rows only: Dashboard fingerprint of the Companion revision last written (rollback repair)
   projectDieMod = 0,                  -- ST-edited; usually ≤ 0; "increments added to the standard 10"
   launchRollSkill = "Politics",       -- modal left field
   launchRollAdvantage = "Influence: Finance", -- modal right field

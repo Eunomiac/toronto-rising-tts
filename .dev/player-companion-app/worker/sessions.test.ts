@@ -1048,6 +1048,11 @@ describe("Dashboard sheet-sync payload", () => {
     });
     expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: staleRevision }])).toHaveLength(1);
     expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: payload?.revision }])).toHaveLength(0);
+    expect(pendingCollectSessions(
+      [{ ...session, ttsMirrorRevision: payload?.revision }],
+      undefined,
+      { includeAcked: true },
+    )).toEqual([expect.objectContaining({ action: "upsert", revision: payload?.revision })]);
   });
 
   it("drops due-complete mirrors from pending upserts and queues a TTS remove", () => {
@@ -1081,6 +1086,11 @@ describe("Dashboard sheet-sync payload", () => {
       expect.objectContaining({ action: "remove", sessionId: "launch-due" }),
     ]);
     expect(pendingCollectSessions([{ ...session, ttsMirrorRevision: "remove:launch-due:1" }], present)).toHaveLength(0);
+    expect(pendingCollectSessions(
+      [{ ...session, ttsMirrorRevision: "remove:launch-due:1" }],
+      present,
+      { includeAcked: true },
+    )).toEqual([{ action: "remove", sessionId: "launch-due", revision: "remove:launch-due:1" }]);
   });
 
   it("acks sheet sync by keeping the companion session and recording revision", async () => {

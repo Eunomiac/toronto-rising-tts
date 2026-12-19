@@ -945,17 +945,27 @@ export function buildTtsSheetRemovePayload(sessionId: string): TtsSheetRemovePay
 /**
  * Broadcast-released sheet mirrors that still need a TTS write or a due-complete remove
  * (Dashboard startup sync / post-Broadcast catch-up).
+ *
+ * `includeAcked` also lists mirrors whose write Companion already recorded. The Dashboard
+ * compares those against the revisions stored on the TTS rows, because loading an older
+ * save rolls TTS back without Companion knowing.
  */
 export function pendingCollectSessions(
   list: readonly SessionRecord[],
   presentDay?: ProjectDate | null,
+  opts?: { includeAcked?: boolean },
 ): TtsSheetSyncNotice[] {
+  const includeAcked = opts?.includeAcked === true;
   return list.flatMap((session): TtsSheetSyncNotice[] => {
     const normalized = normalizeSession(session);
     if (isSheetMirrorLive(normalized, presentDay)) {
       const payload = buildTtsCollectPayload(normalized, presentDay);
       if (!payload) return [];
-      if (normalized.ttsMirrorRevision && normalized.ttsMirrorRevision === payload.revision) {
+      if (
+        !includeAcked
+        && normalized.ttsMirrorRevision
+        && normalized.ttsMirrorRevision === payload.revision
+      ) {
         return [];
       }
       return [payload];
@@ -965,9 +975,13 @@ export function pendingCollectSessions(
       && normalized.deckBroadcastAcked === true
       && typeof normalized.ttsMirrorRevision === "string"
       && normalized.ttsMirrorRevision !== ""
-      && !normalized.ttsMirrorRevision.startsWith("remove:")
     ) {
-      return [buildTtsSheetRemovePayload(normalized.id)];
+      if (!normalized.ttsMirrorRevision.startsWith("remove:")) {
+        return [buildTtsSheetRemovePayload(normalized.id)];
+      }
+      if (includeAcked) {
+        return [{ action: "remove", sessionId: normalized.id, revision: normalized.ttsMirrorRevision }];
+      }
     }
     return [];
   });

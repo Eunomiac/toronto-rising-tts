@@ -9,6 +9,7 @@ import {
   fetchPendingProjectCollects,
 } from "./projectCollectWeb.js";
 import type { ProjectCollectStore } from "./projectCollectStore.js";
+import { mirrorsNeedingWrite, parseMirrorIndex } from "./projectMirrorRevision.js";
 import type { TtsOfflineStore } from "./ttsOfflineStore.js";
 import { dashboardTtsBridge } from "./ttsExecuteLua.js";
 
@@ -110,6 +111,44 @@ export async function syncPendingProjectCollects(opts?: {
     else if (result.queued) queued += 1;
   }
   return { queued, written, errors };
+}
+
+const MIRROR_INDEX_SCRIPT =
+  'return type(GlobalDashboardProjectMirrorIndex)=="function" and GlobalDashboardProjectMirrorIndex()'
+  + ' or [[{"ok":false,"error":"GlobalDashboardProjectMirrorIndex is missing (Save & Play needed)"}]]';
+
+let reconcileInFlight: Promise<{ readonly written: number; readonly errors: readonly string[] }> | null = null;
+
+/**
+ * Connect / game load: compare every current Companion mirror with the fingerprints on the TTS
+ * rows and re-send the ones that differ. Companion only re-sends when its own copy changes, so
+ * loading an older save would otherwise leave stale rows in TTS.
+ */
+export async function reconcileProjectMirrorsWithTts(
+  broadcastSessionIds: ReadonlySet<string>,
+): Promise<{ readonly written: number; readonly errors: readonly string[] }> {
+  if (reconcileInFlight) return reconcileInFlight;
+  reconcileInFlight = (async () => {
+    const status = await dashboardTtsBridge.getBridgeStatus();
+    if (!status.usable || await offlineQueueBusy()) return { written: 0, errors: [] };
+    const result = await dashboardTtsBridge.executeLua(MIRROR_INDEX_SCRIPT);
+    if (result.error || result.timedOut) {
+      throw new Error(result.error || "Project mirror index timed out.");
+    }
+    const index = parseMirrorIndex(result.returnValue);
+    const intents = await fetchPendingProjectCollects({ all: true });
+    let written = 0;
+    const errors: string[] = [];
+    for (const payload of mirrorsNeedingWrite(intents, index, broadcastSessionIds)) {
+      const outcome = await acceptPayload(payload, { tryLiveWrite: true });
+      if (outcome.error) errors.push(`${collectEntryLabel(payload)}: ${outcome.error}`);
+      if (outcome.written) written += 1;
+    }
+    return { written, errors };
+  })().finally(() => {
+    reconcileInFlight = null;
+  });
+  return reconcileInFlight;
 }
 
 export async function flushProjectCollectQueue(): Promise<{

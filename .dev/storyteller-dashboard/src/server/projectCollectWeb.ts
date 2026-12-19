@@ -13,10 +13,17 @@ function requireEnv(name: string): string {
   return value;
 }
 
-export async function fetchPendingProjectCollects(): Promise<readonly CompanionCollectPayload[]> {
+/**
+ * Companion sheet mirrors TTS should hold. Default: only writes Companion has not seen acknowledged.
+ * `all`: every current mirror (including acknowledged ones), for comparing against the TTS rows.
+ */
+export async function fetchPendingProjectCollects(
+  opts?: { all?: boolean },
+): Promise<readonly CompanionCollectPayload[]> {
   const apiBase = requireEnv("COMPLICATIONS_API_URL").replace(/\/$/, "");
   const hostSecret = requireEnv("COMPLICATIONS_HOST_SECRET");
-  const response = await fetch(`${apiBase}/api/projects/pending-collect`, {
+  const query = opts?.all ? "?all=1" : "";
+  const response = await fetch(`${apiBase}/api/projects/pending-collect${query}`, {
     headers: { "x-host-secret": hostSecret },
   });
   const body = (await response.json()) as { sessions?: unknown[]; error?: string };

@@ -1,4 +1,5 @@
 import type { CompanionCollectPayload } from "../shared/projectCollect.js";
+import { mirrorRevisionKey } from "./projectMirrorRevision.js";
 import { dashboardTtsBridge } from "./ttsExecuteLua.js";
 
 type ApplyJson = {
@@ -71,6 +72,7 @@ export async function applyCollectedProjectToTts(
     fields: payload.fields,
     stakeRows: payload.stakeRows,
     displaySources: payload.displaySources,
+    mirrorRevision: mirrorRevisionKey(payload.revision),
   };
   const upsertResult = await dashboardTtsBridge.executeLua(
     `return GlobalDashboardProjectsApply(${luaJsonArg(upsertCmd)})`,

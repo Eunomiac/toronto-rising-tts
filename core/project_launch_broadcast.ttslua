@@ -242,6 +242,7 @@ local function applyBroadcastFollowup(payload)
             fields = fields,
             stakeRows = sheetSync.stakeRows,
             displaySources = sheetSync.displaySources,
+            mirrorRevision = sheetSync.mirrorRevision,
         }))
         local decoded = JSON.decode(encoded)
         if type(decoded) ~= "table" or decoded.ok ~= true then

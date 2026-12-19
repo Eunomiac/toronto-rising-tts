@@ -387,6 +387,9 @@ OPS.upsertFromCompanion = function(cmd)
     end
   end
   project.companionSessionId = companionSessionId
+  -- Dashboard fingerprint of the Companion revision; mirrorIndex reports it so a rolled-back save is re-sent.
+  project.companionMirrorRevision = type(cmd.mirrorRevision) == "string" and cmd.mirrorRevision ~= ""
+    and cmd.mirrorRevision or nil
   if type(cmd.displaySources) == "table" and #cmd.displaySources > 0 then
     local displayFor = {}
     for i = 1, #cmd.displaySources do
@@ -424,6 +427,20 @@ end
 
 function M.snapshot()
   return encode(snapshotPayload(nil))
+end
+
+--- Companion-linked rows and the mirror fingerprint each holds ("" when written before fingerprints).
+function M.mirrorIndex()
+  local rows = {}
+  for _, p in pairs(Projects.ensureProjectsTable()) do
+    if type(p) == "table" and type(p.companionSessionId) == "string" and p.companionSessionId ~= "" then
+      rows[#rows + 1] = {
+        companionSessionId = p.companionSessionId,
+        mirrorRevision = type(p.companionMirrorRevision) == "string" and p.companionMirrorRevision or "",
+      }
+    end
+  end
+  return encode({ ok = true, rows = rows })
 end
 
 function M.apply(jsonText)

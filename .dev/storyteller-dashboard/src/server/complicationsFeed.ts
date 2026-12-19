@@ -6,6 +6,7 @@ import {
 } from "./complicationsWeb.js";
 import {
   ingestProjectCollectNotice,
+  reconcileProjectMirrorsWithTts,
   syncPendingProjectCollects,
 } from "./projectCollectFeed.js";
 import {
@@ -40,6 +41,13 @@ async function releaseSheetsForKnownBroadcasts(): Promise<void> {
   }
 }
 
+/** Broadcast map arrived (connect / game load / Broadcast click): release, then re-check TTS mirrors. */
+async function onBroadcastSaveCacheChanged(): Promise<void> {
+  await releaseSheetsForKnownBroadcasts();
+  const { errors } = await reconcileProjectMirrorsWithTts(new Set(listEffectsAppliedSessionIds()));
+  for (const error of errors) console.error(`[dashboard] Project mirror reconcile: ${error}`);
+}
+
 export function listFinishedDeckSessions(): readonly FinishedDeckSession[] {
   return finished;
 }
@@ -64,7 +72,7 @@ export function startComplicationsFeed() {
   if (!apiBase || !secret) return;
   started = true;
   setBroadcastSaveCacheListener(() => {
-    void releaseSheetsForKnownBroadcasts().catch((error: unknown) => {
+    void onBroadcastSaveCacheChanged().catch((error: unknown) => {
       console.error(error instanceof Error ? error.message : String(error));
     });
   });

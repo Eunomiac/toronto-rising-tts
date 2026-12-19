@@ -367,7 +367,7 @@ describe("projectDeckBroadcastWeb passive cache", () => {
             rollId: "r-listed",
             settlement: "launched",
             queue: [],
-            sheetSync: { sessionId: "listed", fields: { owner: "lucien" } },
+            sheetSync: { sessionId: "listed", revision: "rev-listed", fields: { owner: "lucien" } },
           },
         ],
       }),
@@ -391,10 +391,16 @@ describe("projectDeckBroadcastWeb passive cache", () => {
 
     const cached = await mod.pendingBroadcastForApply("listed");
     expect(cached?.sessionId).toBe("listed");
-    expect(cached?.sheetSync).toEqual({ sessionId: "listed", fields: { owner: "lucien" } });
+    expect(cached?.sheetSync).toEqual({ sessionId: "listed", revision: "rev-listed", fields: { owner: "lucien" } });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const payload = mod.buildProjectLaunchBroadcastLuaPayload(cached!);
-    expect(payload.sheetSync).toEqual({ sessionId: "listed", fields: { owner: "lucien" } });
+    const { mirrorRevisionKey } = await import("./projectMirrorRevision.js");
+    expect(payload.sheetSync).toEqual({
+      sessionId: "listed",
+      revision: "rev-listed",
+      fields: { owner: "lucien" },
+      mirrorRevision: mirrorRevisionKey("rev-listed"),
+    });
   });
 });

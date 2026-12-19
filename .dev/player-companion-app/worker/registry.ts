@@ -138,7 +138,9 @@ export class SessionRegistryV2 implements DurableObject {
 
     if (request.method === "GET" && url.pathname === "/pending-collect") {
       return Response.json({
-        sessions: pendingCollectSessions(await this.read(), await this.chroniclePresentDay()),
+        sessions: pendingCollectSessions(await this.read(), await this.chroniclePresentDay(), {
+          includeAcked: url.searchParams.get("all") === "1",
+        }),
       });
     }
 

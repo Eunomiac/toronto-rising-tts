@@ -129,7 +129,8 @@ export default {
 
     if (url.pathname === "/api/projects/pending-collect" && request.method === "GET") {
       if (!hostOk(request, env)) return json({ error: "Unauthorized" }, 401);
-      const response = await registry(env).fetch("https://registry/pending-collect");
+      const all = url.searchParams.get("all") === "1" ? "?all=1" : "";
+      const response = await registry(env).fetch(`https://registry/pending-collect${all}`);
       return json(await response.json(), response.status);
     }
 

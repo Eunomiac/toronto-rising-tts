@@ -15,6 +15,7 @@
  * projects / dismiss overlay.
  */
 
+import { mirrorRevisionKey } from "./projectMirrorRevision.js";
 import { ttsEventHub, type TtsPushEvent } from "./ttsEvents.js";
 
 export type ProjectLaunchBroadcastPending = {
@@ -471,7 +472,14 @@ export function buildProjectLaunchBroadcastLuaPayload(
     settlement: pending.settlement,
     completedAlready: pending.completedAlready,
     queue: pending.queue,
-    sheetSync: pending.sheetSync,
+    sheetSync: pending.sheetSync
+      ? {
+        ...pending.sheetSync,
+        mirrorRevision: mirrorRevisionKey(
+          typeof pending.sheetSync.revision === "string" ? pending.sheetSync.revision : undefined,
+        ),
+      }
+      : null,
   };
 }
 
