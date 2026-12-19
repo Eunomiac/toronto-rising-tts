@@ -1643,6 +1643,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Redeploy the Player Companion so the Deck uses the new queue text, then Save & Play. Play a Deck of Complications game that leaves Exhausted on a player, and Apply it from the Storyteller Dashboard. Open that player’s Conditions on the character sheet. Exhausted should read “Your Willpower refresh equals the LOWEST of your Resolve or Composure.” It should not repeat the spoken broadcast. A Condition already on the sheet from before this change keeps its old text until it is applied again.
 
+#### 🟡 Project date line is wider for the increment count
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / TOR-38: “Widen Project date line for increment count.” From Storyteller Dashboard Scenes pin 5.
+
+> **Agent-assessment note:** The date box is now 688 wide instead of 550, and it is still pinned to the lower right, so the extra room is on the left. After Save & Play, you still need to look at the sheet and confirm the longer increment label fits.
+
+**How to verify:** Save & Play. Open a character sheet to page 5 and look at a Project whose increment is more than one unit, such as every 2 days. The start date, end date, and increment label should all fit on one line. Then open the coterie sheet in the global HUD and check the same date line there.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

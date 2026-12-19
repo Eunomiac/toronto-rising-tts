@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 822,
-      "y": 260,
-      "text": "In the TTS Project display (on character sheet page 5, and the coterie sheet in the global HUD), the date line at the bottom needs to be expanded by about 25% to the left, to make room for the recently-added increment number tracking.)",
-      "status": "open",
-      "createdAt": "2026-12-19T11:19:05.376Z",
-      "updatedAt": "2026-12-19T11:19:05.376Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 879,
