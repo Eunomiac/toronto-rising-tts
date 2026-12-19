@@ -153,8 +153,25 @@ local function npcSheetGuid(color)
     return guid
 end
 
+--- Title-case seat color for XmlUI visibility (`Pink`, not `PINK`).
 --- @param color string
---- @return Object|nil
+--- @return string
+local function seatColorName(color)
+    local upper = string.upper(color)
+    return string.sub(upper, 1, 1) .. string.lower(string.sub(upper, 2))
+end
+
+--- Restrict the NPC sheet UI to the Storyteller and the seat that owns the tile.
+--- Bag extract can leave XmlUI unread for a beat, so paint retries this too.
+--- @param sheet Object|nil
+--- @param color string
+local function applyNpcSheetUiVisibility(sheet, color)
+    if sheet == nil or sheet.UI == nil or type(sheet.UI.setAttribute) ~= "function" then
+        return
+    end
+    sheet.UI.setAttribute("npc_sheet_root", "visibility", "Black|Host|" .. seatColorName(color))
+end
+
 local function npcSheet(color)
     local guid = npcSheetGuid(color)
     if guid == nil then
@@ -257,6 +274,7 @@ local function schedulePaint(color, elements)
         attempt = attempt + 1
         local sheet = npcSheetReadyToPaint(color)
         if sheet ~= nil then
+            applyNpcSheetUiVisibility(sheet, color)
             applySheetAttributes(sheet, elements)
             if sheetPaintMatches(sheet, elements) then
                 return
@@ -348,7 +366,9 @@ local function assignColor(color, npcKey, elements, index)
                 -- Drop PAGE_1 Blood Potency / decorative decals cloned onto this tile (object VM).
                 if type(obj.call) == "function" then
                     obj.call("clearPlayAsNpcDecals")
+                    obj.call("applyNpcSheetUiVisibility")
                 end
+                applyNpcSheetUiVisibility(obj, color)
                 schedulePaint(color, fill)
             else
                 print("[PcAsNpc] NPC sheet for " .. tostring(color) .. " stayed in storage.")

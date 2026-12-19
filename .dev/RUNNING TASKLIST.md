@@ -605,6 +605,7 @@ _Blocked: author must define data binding approach before substantial implementa
 - [ ] **Play as NPC:** Seat state, selective hide/show, and live sheet fill are in this build. **Pending Save & Play.** Memoriam roster-drop and map-pin last-seen are still open. Lighting exception per the scene row contract ([Scene Import Guide](Storyteller%20Dashboard%20Docs/Scene%20Import%20Guide.md) § Seat slots). _(TOR-95)_
 - [x] **Play as NPC no longer paints the sheet while it is leaving storage:** Assign waits until the NPC sheet is fully out of hidden storage before filling it, so the console should not show `Object reference not set to an instance of an object`. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
 - [x] **Sheet `N/A` and named attack bonuses:** Blank, `~`, and `N/A` are empty on the character exports. Attacks may use a named pool or Discipline as the bonus; a missing name becomes 0 and the Full build logs a warning. Play as NPC sheets hide `N/A` fields and show a resolved Discipline bonus. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). Pending Save & Play.
+- [x] **NPC sheet UI is private to Host and the owning seat:** The shared NPC sheet UI had no visibility filter, so every player who could see the tile could read it. Each sheet now shows only to Black, Host, and that seat's color. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
 
 ## Storyteller Dashboard
 

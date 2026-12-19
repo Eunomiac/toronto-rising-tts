@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet UI is private to the Host and the owning seat
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Host and the owning seat.” Related to TOR-95 (Play as NPC).
+
+> **Agent-assessment note:** The visibility string is set in the NPC sheet script and again when the sheet is painted. A second connected player is still needed to confirm they cannot read another seat’s sheet.
+
+**How to verify:** Save & Play. Assign Play as NPC to a seated player. You, as Host, should still see that NPC sheet. That player should see their own NPC sheet. Another connected player should not see the NPC sheet text.
+
 #### 🟡 TOR-95 — Play as NPC no longer errors while the sheet leaves storage
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC logs a null-reference error while the sheet leaves storage.” Related to TOR-95 (Play as NPC).

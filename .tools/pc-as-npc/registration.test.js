@@ -53,6 +53,15 @@ test("ui_csheet_npc bans core.* and lib.constants requires", () => {
   assert.doesNotMatch(lua, /require\s*\(\s*["']dashboard\./);
 });
 
+test("NPC sheet UI is visible only to Host, Black, and the owning seat color", () => {
+  const objectLua = fs.readFileSync(path.join(root, "ui/ui_csheet_npc.ttslua"), "utf8");
+  const globalLua = fs.readFileSync(path.join(root, "core/pc_as_npc.ttslua"), "utf8");
+  assert.match(objectLua, /Black\|Host\|/);
+  assert.match(objectLua, /npc_sheet_root/);
+  assert.match(globalLua, /Black\|Host\|/);
+  assert.match(globalLua, /applyNpcSheetUiVisibility/);
+});
+
 test("export contract includes RP Notes on named and generic", () => {
   const contract = JSON.parse(
     fs.readFileSync(path.join(root, ".dev/Chronicle Data/Spreadsheet Export Contract.json"), "utf8")

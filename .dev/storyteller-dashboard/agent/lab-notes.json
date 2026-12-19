@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 7,
-      "sketch": "scenes",
-      "x": 963,
-      "y": 583,
-      "text": "The UIs for all NPC sheet objects should be set visible to only the Host and the color of the player who owns the sheet.",
-      "status": "open",
-      "createdAt": "2026-12-19T11:24:38.226Z",
-      "updatedAt": "2026-12-19T11:24:38.226Z"
-    },
-    {
       "id": 8,
       "sketch": "scenes",
       "x": 596,

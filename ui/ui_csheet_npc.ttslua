@@ -4,6 +4,14 @@
 -- Clones from PAGE_1 can still carry Blood Potency / decorative AttachedDecals in the save;
 -- clear them in this object VM (setDecals must not travel through Global.call).
 
+local SEAT_COLOR = {
+  BROWN = "Brown",
+  ORANGE = "Orange",
+  RED = "Red",
+  PINK = "Pink",
+  PURPLE = "Purple",
+}
+
 local function clearInheritedDecals()
   if type(self.getDecals) ~= "function" or type(self.setDecals) ~= "function" then
     error("[ui_csheet_npc] getDecals/setDecals missing on NPC sheet")
@@ -14,8 +22,47 @@ local function clearInheritedDecals()
   end
 end
 
+local function ownerColor()
+  local notes = ""
+  if type(self.getGMNotes) == "function" then
+    notes = self.getGMNotes() or ""
+  end
+  local key = string.match(notes, "^CSHEET_NPC_(%u+)$")
+  if key ~= nil and SEAT_COLOR[key] ~= nil then
+    return SEAT_COLOR[key]
+  end
+  if type(self.getTags) == "function" then
+    local tags = self.getTags()
+    if type(tags) == "table" then
+      for i = 1, #tags do
+        local tag = tags[i]
+        if type(tag) == "string" then
+          local tagged = string.match(tag, "^(%a+)Object$")
+          if tagged ~= nil and SEAT_COLOR[string.upper(tagged)] ~= nil then
+            return SEAT_COLOR[string.upper(tagged)]
+          end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+--- NPC sheet XmlUI is private to the Storyteller and the seat that owns the tile.
+function applyNpcSheetUiVisibility()
+  local color = ownerColor()
+  if color == nil then
+    error("[ui_csheet_npc] NPC sheet has no seat color")
+  end
+  if self.UI == nil or type(self.UI.setAttribute) ~= "function" then
+    return
+  end
+  self.UI.setAttribute("npc_sheet_root", "visibility", "Black|Host|" .. color)
+end
+
 function onLoad()
   clearInheritedDecals()
+  applyNpcSheetUiVisibility()
 end
 
 --- Global asks after takeObject when onLoad already ran with PAGE_1 decals still attached.
