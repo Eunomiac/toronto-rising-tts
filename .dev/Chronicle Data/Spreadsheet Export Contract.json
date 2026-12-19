@@ -436,7 +436,7 @@
     },
     {
       "name": "EXPORT_NPC_PROJECT_EVENTS",
-      "rangeAtVerification": "IM2:JC3002",
+      "rangeAtVerification": "IM2:JF3002",
       "headers": [
         "Project Key",
         "Owner Key",
@@ -449,6 +449,9 @@
         "Areas of Focus",
         "Project Goal",
         "Ambition Served",
+        "Rewards for Looting",
+        "Means of Hijacking",
+        "Potential Encounter",
         "After Completion",
         "Project Notes",
         "Start Date",
@@ -456,7 +459,7 @@
         "Increment Num",
         "Increment Unit"
       ],
-      "source": "NPC Projects: four dated events per project, joined to owner, goal, ambition, notes, and completion text",
+      "source": "NPC Projects: four dated events per project, joined to owner, goal, ambition, loot, hijack, encounter, notes, and completion text",
       "verifiedRows": 108,
       "currentImporters": [
         ".dev/storyteller-dashboard/src/server/index.ts"

@@ -147,7 +147,7 @@ function parseChronicleDate(text, label) {
   if (!month || day < 1 || day > 31 || year < 1) throw new Error(`${label}: expected a chronicle date like "Aug. 31, 2026", got ${JSON.stringify(text)}`);
   return { year, month, day };
 }
-const npcProjectSharedFields = ["Owner Key", "Project Goal", "Ambition Served", "After Completion", "Project Notes", "Start Date", "End Date", "Increment Num", "Increment Unit"];
+const npcProjectSharedFields = ["Owner Key", "Project Goal", "Ambition Served", "Rewards for Looting", "Means of Hijacking", "After Completion", "Project Notes", "Start Date", "End Date", "Increment Num", "Increment Unit"];
 function npcProjectEvents(snapshot) {
   const named = new Set(dataOf(snapshot, "CHARACTERS_NAMED").map(row => row["API Key"]));
   const byProject = new Map();

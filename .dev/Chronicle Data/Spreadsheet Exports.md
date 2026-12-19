@@ -62,7 +62,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 | EXPORT_COMPLICATIONS | 66 | 31 | Toronto Rising Decks → [CPL] Cards, condition text, and base/enhanced resolution lines (immediate, queue, post-game, post-TTS, broadcast) |
 | EXPORT_COMPULSIONS | 36 | 11 | Toronto Rising Decks → COM_DEFINITIONS joined to COM_VARIANTS |
 | EXPORT_DISCIPLINES | 382 | 15 | V5: DISCIPLINES → normalized in the Toronto Rising export |
-| EXPORT_NPC_PROJECT_EVENTS | 108 | 17 | NPC Projects: four dated events per project, with owner, goal, ambition, notes, and completion text |
+| EXPORT_NPC_PROJECT_EVENTS | 108 | 20 | NPC Projects: four dated events per project, with owner, goal, ambition, loot, hijack, encounter, notes, and completion text |
 
 There are no manually maintained image URL fields in these export contracts. The legacy portrait URLs remain in the authoring source for review.
 
@@ -143,7 +143,7 @@ The Dashboard reads its generated private compulsions.jsonc cache for names/clan
 
 ### NPC project events
 
-The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
+The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. Rewards for Looting, Means of Hijacking, and After Completion are project-level and must agree across those four rows. Potential Encounter is event-level. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
 
 Headers must match the named range exactly, including `Increment Unit`.
 
