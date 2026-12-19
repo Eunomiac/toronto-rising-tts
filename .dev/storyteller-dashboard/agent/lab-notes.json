@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 6,
-      "sketch": "scenes",
-      "x": 901,
-      "y": 923,
-      "text": "When a player is assigned to play an NPC, the broadcast message dialog box appears behind the NPC tracker dialog box when their portrait is left-clicked.  The broadcast message box should be moved vertically above the tracker box.",
-      "status": "open",
-      "createdAt": "2026-12-17T13:38:28.965Z",
-      "updatedAt": "2026-12-17T13:38:28.965Z"
-    }
-  ]
+  "notes": []
 }

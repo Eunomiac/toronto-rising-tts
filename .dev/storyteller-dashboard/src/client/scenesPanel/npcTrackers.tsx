@@ -210,16 +210,19 @@ const LevelRow = ({ which, value, onStep }: { which: "hunger" | "rage"; value: n
 /**
  * An NPC's trackers as controls, like a PC's seat pop-up: click Health or Willpower for that tracker's ring
  * (left-click a button to add, right-click to remove); left-click Hunger / Rage to raise it, right-click to lower it.
- * Every click goes straight to TTS (`npcTracker`); the pop-up shows the pushed values. Render it inside an `Overlay`.
+ * Every click goes straight to TTS (`npcTracker`); the pop-up shows the pushed values. Floating clicks render it
+ * inside an `Overlay`; Play as NPC stacks it under Broadcast in the seat stack.
  */
-export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor }: {
+export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor, stacked = false }: {
   characterKey: string;
   name: string;
   /** Canvas point it opens from; it opens upward in the lower half of the canvas. */
-  at: { readonly x: number; readonly y: number; readonly up: boolean };
+  at?: { readonly x: number; readonly y: number; readonly up: boolean };
   send: (command: ScenesCommand) => void;
   /** When a PC is portraying this NPC, show Unassign for that seat color. */
   playingColor?: string;
+  /** Sit in the seat stack under Broadcast instead of floating at the click. */
+  stacked?: boolean;
 }): ReactElement => {
   const live = useContext(NpcLiveContext);
   const rollsSend = useContext(RollsCommandContext);
@@ -251,8 +254,8 @@ export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor }: 
   return (
     <>
       <div
-        className={`lab-seat-pop npc-tracker-pop${at.up ? " up" : ""}`}
-        style={{ left: at.x, top: at.y }}
+        className={`lab-seat-pop npc-tracker-pop${stacked ? " stacked" : ""}${at?.up ? " up" : ""}`}
+        {...(stacked || !at ? {} : { style: { left: at.x, top: at.y } })}
         role="dialog"
         aria-label={`${name} trackers`}
       >

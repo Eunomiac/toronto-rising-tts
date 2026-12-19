@@ -277,6 +277,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
 }): ReactElement => {
   const [dropChair, setDropChair] = useState<number | null>(null);
   const send = useScenesCommand();
+  const npcLive = useContext(NpcLiveContext);
   const tiers = useContext(GenericTiersContext);
   const openPcSheet = useOpenPcSheet();
   const sheet = liveSheet?.sheet ?? NO_SEATS;
@@ -442,15 +443,12 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               if ((event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
                 return;
               }
-              // PC portraying an NPC: open Broadcast for that player, plus the NPC's trackers.
+              // PC portraying an NPC: open Broadcast above that NPC's trackers in the seat stack.
               if (playAsNpc && controllable && seat.color) {
                 const next = open ? null : seat.color;
                 setRing(null);
                 setOpenColor(next);
                 liveSheet?.load();
-                if (next && npcTrackers && trackerTarget?.kind === "npc") {
-                  npcTrackers(event, trackerTarget.characterKey, trackerTarget.name);
-                }
                 return;
               }
               if (npcTrackers && trackerTarget?.kind === "npc") {
@@ -598,6 +596,15 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                       setOpenColor(null);
                       openPcSheet(openSeat.color);
                     } : undefined}
+                  />
+                )}
+                {npcLive && seat.playedBy && trackerTarget?.kind === "npc" && seat.color && (
+                  <NpcTrackerPopup
+                    characterKey={trackerTarget.characterKey}
+                    name={trackerTarget.name}
+                    send={send}
+                    playingColor={seat.color}
+                    stacked
                   />
                 )}
               </div>

@@ -532,6 +532,14 @@ $power-height: 20px;
     transform: translate(-50%, calc(-100% - 12px));
   }
 
+  &.stacked {
+    position: relative;
+    top: auto;
+    left: auto;
+    z-index: auto;
+    transform: none;
+  }
+
   .lab-track-icon.rage {
     fill: #d06a12;
   }
