@@ -246,7 +246,9 @@
       npc_power_row_i              — show row if group exists, else HIDE whole row
       npc_power_row_i_label        — "{{discipline}}"
       npc_power_row_i_1..5         — yellow Images for the Discipline rating
-      npc_power_row_i_p1..p6       — display name under the label; unused slots HIDE
+      npc_power_row_i_p1..p10      — display names in two columns of five; unused slots HIDE.
+                                     A Discipline block can show at least seven names. Ritual
+                                     and Ceremony blocks can show up to ten.
 
     Tooltips on each name Text, in priority order:
       1. ancillaTooltipOverlay — if Ancilla Power(s) has an entry whose leading name
@@ -270,7 +272,7 @@
       "row": "npc_power_row_{{i}}",
       "label": "npc_power_row_{{i}}_label",
       "dots": "npc_power_row_{{i}}_{{1-5}}",
-      "names": "npc_power_row_{{i}}_p{{1-6}}"
+      "names": "npc_power_row_{{i}}_p{{1-10}}"
     },
     "labelTemplate": "{{discipline}}",
     "nameTemplate": "{{name}}",

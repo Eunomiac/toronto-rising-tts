@@ -15,6 +15,7 @@ const STATUS_DOT_SLOTS = 5;
 const STANDARD_DOT_SLOTS = 15;
 const EXCEPTIONAL_GROUP_SLOTS = 10;
 const POWER_DOT_SLOTS = 5;
+const POWER_NAME_SLOTS = 10;
 const RATING_DOT = "dot_yellow";
 
 function blank(v) {
@@ -477,13 +478,17 @@ function fillNpcSheet(row, opts = {}) {
       hide(elements, `npc_power_row_${r}`);
       hide(elements, `npc_power_row_${r}_label`);
       hideRatingDots(elements, `npc_power_row_${r}`, POWER_DOT_SLOTS);
-      for (let p = 1; p <= 6; p++) hide(elements, `npc_power_row_${r}_p${p}`);
+      hide(elements, `db_npc_power_row_${r}_names_right`);
+      for (let p = 1; p <= POWER_NAME_SLOTS; p++) hide(elements, `npc_power_row_${r}_p${p}`);
       continue;
     }
     setEl(elements, `npc_power_row_${r}`, { active: true });
     showText(elements, `npc_power_row_${r}_label`, g.discipline);
     showRatingDots(elements, `npc_power_row_${r}`, g.dots, POWER_DOT_SLOTS);
-    for (let p = 1; p <= 6; p++) {
+    if (g.names.length > POWER_NAME_SLOTS) {
+      warnings.push(`${g.discipline} has ${g.names.length} powers; the sheet shows the first ${POWER_NAME_SLOTS}`);
+    }
+    for (let p = 1; p <= POWER_NAME_SLOTS; p++) {
       const name = g.names[p - 1];
       if (!name) {
         hide(elements, `npc_power_row_${r}_p${p}`);
@@ -492,6 +497,7 @@ function fillNpcSheet(row, opts = {}) {
       const tip = ancilla.has(name) ? ancilla.get(name) : discTip(g.discipline, name);
       showText(elements, `npc_power_row_${r}_p${p}`, name, { tooltip: tip || "" });
     }
+    setEl(elements, `db_npc_power_row_${r}_names_right`, { active: g.names.length > 5 });
   }
 
   // --- Elder / Methuselah / Advantages / Special ---
@@ -582,4 +588,5 @@ module.exports = {
   STANDARD_DOT_SLOTS,
   EXCEPTIONAL_GROUP_SLOTS,
   POWER_DOT_SLOTS,
+  POWER_NAME_SLOTS,
 };

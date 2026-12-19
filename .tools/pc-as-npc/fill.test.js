@@ -160,6 +160,25 @@ test("powersDisciplineRows + custom display name", () => {
   assert.equal(wolf.elements.npc_powers_label.text, "Gifts");
 });
 
+test("Discipline cells show seven names; Ritual and Ceremony cells show ten in two columns", () => {
+  const elder = fillNpcSheet({
+    ...ren,
+    Powers:
+      "Potence 5 (One,Two,Three,Four,Five,Six,Seven)|Ceremonies 5 (Knowing Stone,Summon Spirit,Nekyia,Where the Shroud Thins,Fortezza Sindonica,Knit the Veil,Bind the Spirit,Ex Nihilo)",
+  });
+  assert.equal(elder.elements.npc_power_row_1_p7.text, "Seven");
+  assert.equal(elder.elements.npc_power_row_1_p7.active, true);
+  assert.equal(elder.elements.npc_power_row_1_p8.active, false);
+  assert.equal(elder.elements["db_npc_power_row_1_names_right"].active, true);
+  assert.equal(elder.elements.npc_power_row_2_p6.text, "Knit the Veil");
+  assert.equal(elder.elements.npc_power_row_2_p7.text, "Bind the Spirit");
+  assert.equal(elder.elements.npc_power_row_2_p8.text, "Ex Nihilo");
+  assert.equal(elder.elements.npc_power_row_2_p8.active, true);
+  assert.equal(elder.elements.npc_power_row_2_p9.active, false);
+  const short = fillNpcSheet(ren);
+  assert.equal(short.elements["db_npc_power_row_1_names_right"].active, false);
+});
+
 test("Ancilla overlays tooltip and strips Discipline N. prefix", () => {
   const { elements, warnings } = fillNpcSheet(ren, {
     disciplines: [
@@ -257,6 +276,10 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="npc_exceptional_pool_1_b_6"/);
   assert.match(xml, /<HorizontalLayout id="db_npc_exceptional_pool_1" class="npc_exceptional_cell">/);
   assert.ok(xml.indexOf('id="npc_trackers_label"') > xml.indexOf('id="npc_specialAbilities_label"'));
+  assert.match(xml, /id="db_npc_power_row_1_names_right"/);
+  assert.match(xml, /id="npc_power_row_1_p7"/);
+  assert.match(xml, /id="npc_power_row_1_p10"/);
+  assert.match(xml, /id="npc_power_row_7_p8"/);
   const xmlIds = listXmlIds(xml);
   const { elements } = fillNpcSheet(ren);
   for (const id of Object.keys(elements)) {
