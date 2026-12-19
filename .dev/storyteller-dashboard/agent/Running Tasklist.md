@@ -12,6 +12,7 @@
 
 - ✔️ Offline Dashboard: last-good TTS snapshots for world / PCs / projects; DATA vs ACTION gating; durable offline queue with gameState overlay; centered Send to TTS when the bridge returns; FULL build merges overlay into save 230 only (no load-time pending ops). Dashboard-only files stay on disk.
 
+- ✔️ Pin 2. Launch Broadcast writes the project sheet automatically. The Rolls strip no longer asks to Write to TTS, and queued project mirrors retry on their own while TTS is connected.
 - ✔️ Companion project sheet-sync (lasting SoT): Companion keeps ongoing rows; **sheets stay empty until Launch Broadcast**, which writes the first TTS mirror then releases Companion sheet-sync for later edits; host APIs `pending-collect` / `ack-collected` (ack after successful TTS write; revision recorded, row kept); WS `project-sheet-sync` (+ legacy `project-collect`); durable `data/tts-project-collect-queue.json`; live `upsertFromCompanion` / `removeFromCompanion`. Page 5 read-only mirror. Stake rows sync for Page 3 dots. Deck Apply remains live-only. Restart Dashboard + redeploy Companion worker; Save & Play for slim Lua upsert returns.
 
 - ✔️ Companion project collector (superseded by lasting SoT above): earlier one-shot collect deleted Companion rows after ack; create→begin only.

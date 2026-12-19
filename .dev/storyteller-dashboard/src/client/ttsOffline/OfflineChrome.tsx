@@ -95,9 +95,17 @@ export const OfflineChrome = (): ReactElement | null => {
     void refreshBridgeAndQueue();
   }, []);
 
-  const pendingCount = mode.queue.ops.length + collectCount;
+  useEffect(() => {
+    if (!mode.bridgeConnected || collectCount === 0 || sending) return;
+    void flushCollectedProjects().then((collect) => {
+      setCollectCount(collect.remaining);
+      if (collect.error) setSendError(collect.error);
+    });
+  }, [mode.bridgeConnected, collectCount, sending]);
+
+  const pendingCount = mode.queue.ops.length;
   const showSend = mode.bridgeConnected && pendingCount > 0 && !deferred;
-  const showBadge = mode.usingSnapshot || pendingCount > 0;
+  const showBadge = mode.usingSnapshot || pendingCount > 0 || collectCount > 0;
 
   if (!showSend && !showBadge) {
     return null;
@@ -110,21 +118,14 @@ export const OfflineChrome = (): ReactElement | null => {
           {mode.usingSnapshot
             ? `Using snapshot${mode.snapshotMeta?.capturedAt ? ` from ${new Date(mode.snapshotMeta.capturedAt).toLocaleString()}` : ""}`
             : (mode.bridgeConnected ? "Live from Tabletop Simulator" : "Tabletop Simulator offline")}
-          {pendingCount > 0 ? ` · ${pendingCount} queued` : ""}
+          {pendingCount + collectCount > 0 ? ` · ${pendingCount + collectCount} queued` : ""}
         </div>
       )}
       {showSend && (
         <div className="tts-offline-send-panel" role="region" aria-label="Send queued changes to Tabletop Simulator">
           <h2>Send queued changes to TTS</h2>
           <p>
-            {mode.queue.ops.length > 0
-              ? `${mode.queue.ops.length} data edit${mode.queue.ops.length === 1 ? "" : "s"}`
-              : null}
-            {mode.queue.ops.length > 0 && collectCount > 0 ? " and " : null}
-            {collectCount > 0
-              ? `${collectCount} companion project${collectCount === 1 ? "" : "s"}`
-              : null}
-            {" "}waiting. Send when you are ready — the Dashboard stays usable either way.
+            {mode.queue.ops.length} data edit{mode.queue.ops.length === 1 ? "" : "s"} waiting. Send when you are ready — the Dashboard stays usable either way.
           </p>
           {sendError && <p className="status error">{sendError}</p>}
           <div className="tts-offline-send-actions">

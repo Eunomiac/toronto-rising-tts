@@ -1020,79 +1020,6 @@ function OpenProjectLaunches(): ReactElement | null {
   );
 }
 
-type CollectedProject = {
-  readonly sessionId: string;
-  readonly charKey: string;
-  readonly label: string;
-  readonly companionAcked: boolean;
-  readonly warnings: readonly string[];
-};
-
-function CollectedProjects(): ReactElement | null {
-  const [rows, setRows] = useState<CollectedProject[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    void fetch("/api/project-collect")
-      .then(async (response) => {
-        const body = (await response.json()) as { entries?: CollectedProject[]; error?: string };
-        if (!response.ok) throw new Error(body.error || "Could not list collected projects.");
-        setRows(body.entries ?? []);
-        setError(null);
-      })
-      .catch((reason: unknown) => {
-        setRows([]);
-        setError(reason instanceof Error ? reason.message : "Could not list collected projects.");
-      });
-  }, []);
-
-  useEffect(() => {
-    load();
-    const unsubscribe = subscribeTtsEvents((event) => {
-      if (event.topic === "projects" || event.topic === "reload") load();
-    });
-    return unsubscribe;
-  }, [load]);
-
-  const flush = () => {
-    setBusy(true);
-    void fetch("/api/project-collect/flush", { method: "POST" })
-      .then(async (response) => {
-        const body = (await response.json()) as {
-          error?: string;
-          errors?: string[];
-          queue?: { entries?: CollectedProject[] };
-        };
-        if (!response.ok) throw new Error(body.error || "Could not write projects to TTS.");
-        if (body.errors?.length) window.alert(body.errors.join("\n\n"));
-        setRows(body.queue?.entries ?? []);
-      })
-      .catch((reason: unknown) => {
-        window.alert(reason instanceof Error ? reason.message : "Could not write projects to TTS.");
-      })
-      .finally(() => setBusy(false));
-  };
-
-  if (rows.length === 0 && !error) return null;
-  return (
-    <div className="roll-project-collect">
-      <p className="lab-note">Projects waiting to write to TTS</p>
-      {error && <p className="lab-note">{error}</p>}
-      {rows.map((row) => (
-        <p key={row.sessionId}>
-          {row.charKey}: {row.label}
-          {row.warnings.length > 0 ? " (see warnings)" : ""}
-          {!row.companionAcked ? " · still on companion" : ""}
-        </p>
-      ))}
-      <button type="button" className="lab-btn" disabled={busy || rows.length === 0} onClick={flush}>
-        {busy ? "Writing…" : "Write to TTS"}
-      </button>
-    </div>
-  );
-}
-
 function PendingProjectLaunchBroadcasts(): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
   const [overlays, setOverlays] = useState<ActiveLaunchOverlay[]>([]);
@@ -1174,6 +1101,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
           );
         }
         if (body.warning) window.alert(body.warning);
+        void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
         load();
       })
       .catch((reason: unknown) => {
@@ -1407,7 +1335,6 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   return (
     <div className="roll-cell">
       <OpenProjectLaunches />
-      <CollectedProjects />
       <PendingProjectLaunchBroadcasts />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (

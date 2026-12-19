@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 2,
-      "sketch": "scenes",
-      "x": 1766,
-      "y": 364,
-      "text": "The \"Write to TTS\" and the popup asking if I want to write or do it \"Later\" are redundant, or should be: Projects should be written to TTS automatically when they are broadcast, and these UI elements should be removed.",
-      "status": "open",
-      "createdAt": "2026-12-17T13:32:27.509Z",
-      "updatedAt": "2026-12-17T13:32:27.509Z"
-    },
-    {
       "id": 3,
       "sketch": "scenes",
       "x": 1725,
