@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 8,
-      "sketch": "scenes",
-      "x": 596,
-      "y": 499,
-      "text": "The XML UI for the in-TTS NPC sheet objects needs some revision.  For the most part, you should be able to rely on the way the normal character sheets are styled for guidance.\n\n1. All dot lines should be represented with the yellow dot images and not the \"•\" character, just like the player character sheets. (If you need to create a cloud job to sync those images into the NPC sheets, please do that)\n\n2. Because NPC dice pools require longer dotlines to display than PC sheets do, expect to be able to fit no more than two per row. This means the Standard Pools will need to be split into two rows, and Exceptional Pools will need to be spread between two columns instead of three.\n\n3. The \"Powers\" header should be replaced with the appropriate name of the NPC's power set -- \"Disciplines\" for Kindred.\n\n4. Powers should be displayed as they are displayed on the PC character sheets -- three boxes to a row, with the dots using the yellow dot images, and the powers arranged below the main label.\n\n5. You can move everything in the interior container upwards to make room for the above changes; there's still quite a bit of room at the top.l\n\n6. All Attacks should show the damage bonus outside of parentheses immediately after the Attack name, followed by the pool name that will be rolled, in parentheses. For example, \"Fists +0 (PHY)\" or \"Fists +0 (Brawl)\" (if a Brawl Exceptional Pool has been defined)",
-      "status": "open",
-      "createdAt": "2026-12-19T11:30:35.153Z",
-      "updatedAt": "2026-12-19T11:32:44.569Z"
-    }
-  ]
+  "notes": []
 }

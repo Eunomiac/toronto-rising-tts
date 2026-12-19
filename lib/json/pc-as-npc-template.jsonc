@@ -9,12 +9,14 @@
  * - data in {{data.X}} / tooltipLookup is the whole export row (plus any capture fields).
  * - REPT:field:char repeats char N times where N is the numeric field value.
  * - id "foo_{{1-N}}" expands to foo_1..foo_N; /g captures serialize across those slots.
- * - parseAs "powersDisciplineRows" builds one row per Discipline (label + name Texts + close).
+ * - parseAs "powersDisciplineRows" builds one cell per Discipline (label + yellow dots + name Texts).
  * - Ancilla Power(s) is not a sheet section; it overlays tooltips onto matching power names.
  * - tooltipLookup / ancillaTooltipOverlay fill the XmlUI tooltip="" attribute.
  * - Shape: { trackerImages, elements }. Legacy bare arrays still load via load-template.js.
  * - Tracker slots are XmlUI Images; names must match Object Custom UI assets on CSHEET_NPC_*
  *   (cloud jobs csheetSharedDotsBlankRed + csheetSharedBoxes → assets/CSheets/Shared).
+ * - Rating dots (status, pools, powers) are XmlUI Images named dot_yellow
+ *   (cloud job csheetSharedDots → assets/CSheets/Shared).
  */
 {
   "trackerImages": {
@@ -113,14 +115,16 @@
     "id": "npc_sect_status",
     "dataKeys": ["Sect Status"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "{{data.Sect}} Status {{REPT:data.Sect Status:•}}",
+    "textTemplate": "{{data.Sect}} Status",
+    "notes": "Label only. Rating uses npc_sect_status_1..5 yellow Images.",
     "ifEmpty": "HIDE"
   },
   {
     "id": "npc_clan_status",
     "dataKeys": ["Clan Status"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "{{data.Clan}} Status {{REPT:data.Clan Status:•}}",
+    "textTemplate": "{{data.Clan}} Status",
+    "notes": "Label only. Rating uses npc_clan_status_1..5 yellow Images.",
     "ifEmpty": "HIDE"
   },
   {
@@ -134,28 +138,32 @@
     "id": "npc_phy",
     "dataKeys": ["Phy"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "PHYSICAL {{REPT:data.Phy:•}}",
+    "textTemplate": "PHYSICAL",
+    "notes": "Label only. Rating uses npc_phy_1..15 yellow Images.",
     "ifEmpty": "TEXT:PHYSICAL ~"
   },
   {
     "id": "npc_soc",
     "dataKeys": ["Soc"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "SOCIAL {{REPT:data.Soc:•}}",
+    "textTemplate": "SOCIAL",
+    "notes": "Label only. Rating uses npc_soc_1..15 yellow Images.",
     "ifEmpty": "TEXT:SOCIAL ~"
   },
   {
     "id": "npc_men",
     "dataKeys": ["Men"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "MENTAL {{REPT:data.Men:•}}",
+    "textTemplate": "MENTAL",
+    "notes": "Label only. Rating uses npc_men_1..15 yellow Images.",
     "ifEmpty": "TEXT:MENTAL ~"
   },
   {
     "id": "npc_pow",
     "dataKeys": ["Pow"],
     "emptyVals": [["", "~", "0"]],
-    "textTemplate": "POWER {{REPT:data.Pow:•}}",
+    "textTemplate": "POWER",
+    "notes": "Label only. Rating uses npc_pow_1..15 yellow Images.",
     "ifEmpty": "HIDE"
   },
   {
@@ -173,14 +181,15 @@
       "/(\\d+)\\s*\\/\\s*\\d+/",
       "/([^|:]+)(?::[^|:]*)?/g"
     ],
-    "textTemplate": "{{data.Exceptional Pools}} {{REPT:data.Difficulty:•}} {{REPT:data.Difficulty:•}}",
+    "textTemplate": "{{data.Exceptional Pools}}",
+    "notes": "Name only. Two yellow groups npc_exceptional_pool_N_a/b_1..10, each Difficulty left side.",
     "ifEmpty": "HIDE"
     /**
     Example:
       Difficulty: "4/2"  → capture "4"
       Exceptional Pools: "Animal Ken:Charisma+Animal Ken|Melee:Dexterity+Melee|Performance:Charisma+Performance"
         → ["Animal Ken", "Melee", "Performance"]
-      npc_exceptional_pool_1: "Animal Ken •••• ••••"  (8 dots)
+      npc_exceptional_pool_1: "Animal Ken" plus two groups of 4 yellow dots
     */
   },
   {
@@ -193,7 +202,7 @@
   {
     // Attacks: pipe-separated Name=Pool±bonus[:Trait+Trait]
     // Capture group 1 = name, group 2 = unsigned bonus digits, group 3 = signed pool token (Phy+0 / Melee+2).
-    // textTemplate uses name; if bonus !== "0", append " (+N)".
+    // Display: "Name +N (POOL)" — bonus always shown, pool is PHY/SOC/MEN/POW or the exceptional name.
     "id": "npc_attack_{{1-9}}",
     "dataKeys": ["Attacks"],
     "capturePatterns": [
@@ -207,8 +216,8 @@
     /**
     Example:
       Attacks: "Fists=Phy+0:Strength+Brawl|Knife=Melee+2:Dexterity+Melee"
-      → npc_attack_1: "Fists"
-      → npc_attack_2: "Knife (+2)"
+      → npc_attack_1: "Fists +0 (PHY)"
+      → npc_attack_2: "Knife +2 (Melee)"
       → npc_attack_3..9: HIDE
     */
   },
@@ -217,11 +226,12 @@
     "dataKeys": ["Powers"],
     "emptyVals": [["", "~", "0"]],
     "textTemplate": "Powers",
+    "notes": "Header is Disciplines / Gifts / Manifestations / Powers from Kind.",
     "ifEmpty": "HIDE"
   },
   {
     /**
-    Powers → one HorizontalLayout row per Discipline.
+    Powers → one cell per Discipline, three cells per row.
 
     Sheet form (pipe groups at parenthesis depth 0):
       Discipline Rating (entry,entry,...)
@@ -234,10 +244,9 @@
 
     Per group i (1..8), fill:
       npc_power_row_i              — show row if group exists, else HIDE whole row
-      npc_power_row_i_label        — "{{discipline}} {{REPT:dots:•}} ("
-      npc_power_row_i_p1..p6       — display name; unused slots HIDE
-      npc_power_row_i_sep1..sep5   — ", " shown only when both adjacent name slots are filled
-      npc_power_row_i_close        — ")"
+      npc_power_row_i_label        — "{{discipline}}"
+      npc_power_row_i_1..5         — yellow Images for the Discipline rating
+      npc_power_row_i_p1..p6       — display name under the label; unused slots HIDE
 
     Tooltips on each name Text, in priority order:
       1. ancillaTooltipOverlay — if Ancilla Power(s) has an entry whose leading name
@@ -260,13 +269,10 @@
     "rowElements": {
       "row": "npc_power_row_{{i}}",
       "label": "npc_power_row_{{i}}_label",
-      "names": "npc_power_row_{{i}}_p{{1-6}}",
-      "seps": "npc_power_row_{{i}}_sep{{1-5}}",
-      "close": "npc_power_row_{{i}}_close"
+      "dots": "npc_power_row_{{i}}_{{1-5}}",
+      "names": "npc_power_row_{{i}}_p{{1-6}}"
     },
-    "labelTemplate": "{{discipline}} {{REPT:dots:•}} (",
-    "closeTemplate": ")",
-    "sepTemplate": ", ",
+    "labelTemplate": "{{discipline}}",
     "nameTemplate": "{{name}}",
     "tooltipLookup": {
       "catalog": "EXPORT_DISCIPLINES",
@@ -299,13 +305,13 @@
       Ancilla Power(s):
         Lay Down the Chain (Presence 3. After a willing target confesses…)
 
-      Row 1 label: "Obfuscate ••• ("
+      Row 1 label: "Obfuscate" plus 3 yellow dots
         p1..p3: Silence of Death, Unseen Passage, Mask of Isolation  (+ EXPORT_DISCIPLINES tooltips)
-      Row 2 label: "Presence ••• ("
+      Row 2 label: "Presence" plus 3 yellow dots
         p1..p3: Eyes of the Serpent, Predator's Lure, True Love's Face  (+ catalogue tooltips)
         p4: Lay Down the Chain  (+ Ancilla rules tooltip, "Presence 3. " stripped)
-      Row 3: "Protean •• (Weight of the Feather, Serpent's Kiss)"
-      Row 4: "Dominate •• (Compel, The Stolen Voice)"
+      Row 3: "Protean" plus 2 yellow dots; Weight of the Feather, Serpent's Kiss
+      Row 4: "Dominate" plus 2 yellow dots; Compel, The Stolen Voice
       Rows 5–8: HIDE
     */
   },

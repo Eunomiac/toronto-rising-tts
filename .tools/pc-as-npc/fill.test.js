@@ -75,41 +75,65 @@ test("generic Label aliases Name", () => {
   assert.equal(elements.npc_name_title.text, "Scout ◆ Extra");
 });
 
-test("standard pools casing and Pow hide", () => {
+test("standard pools use yellow dots and Pow hide", () => {
   const { elements } = fillNpcSheet({ Phy: "3", Soc: "~", Men: "2", Pow: "0" });
-  assert.equal(elements.npc_phy.text, "PHYSICAL •••");
+  assert.equal(elements.npc_phy.text, "PHYSICAL");
+  assert.equal(elements.npc_phy_1.image, "dot_yellow");
+  assert.equal(elements.npc_phy_3.image, "dot_yellow");
+  assert.equal(elements.npc_phy_4.active, false);
   assert.equal(elements.npc_soc.text, "SOCIAL ~");
-  assert.equal(elements.npc_men.text, "MENTAL ••");
+  assert.equal(elements.npc_soc_1.active, false);
+  assert.equal(elements.npc_men.text, "MENTAL");
+  assert.equal(elements.npc_men_2.image, "dot_yellow");
   assert.equal(elements.npc_pow.active, false);
+  assert.equal(elements.npc_pow_1.active, false);
 });
 
-test("exceptional pools use left Difficulty × 2 dots", () => {
+test("status ratings use yellow dots", () => {
   const { elements } = fillNpcSheet(ren);
-  assert.equal(elements.npc_exceptional_pool_1.text, "Animal Ken •••• ••••");
-  assert.equal(elements.npc_exceptional_pool_2.text, "Melee •••• ••••");
+  assert.equal(elements.npc_sect_status.text, "Camarilla Status");
+  assert.equal(elements.npc_sect_status_3.image, "dot_yellow");
+  assert.equal(elements.npc_sect_status_4.active, false);
+  assert.equal(elements.npc_clan_status.text, "Ministry Status");
+  assert.equal(elements.npc_clan_status_5.image, "dot_yellow");
+});
+
+test("exceptional pools use left Difficulty dots in two yellow groups", () => {
+  const { elements } = fillNpcSheet(ren);
+  assert.equal(elements.npc_exceptional_pool_1.text, "Animal Ken");
+  assert.equal(elements.npc_exceptional_pool_1_a_4.image, "dot_yellow");
+  assert.equal(elements.npc_exceptional_pool_1_a_5.active, false);
+  assert.equal(elements.npc_exceptional_pool_1_b_4.image, "dot_yellow");
+  assert.equal(elements.npc_exceptional_pool_2.text, "Melee");
   assert.equal(elements.npc_exceptional_pool_4.active, false);
 });
 
-test("attacks omit (+0) and keep nonzero bonus", () => {
+test("attacks show bonus then pool name, including +0", () => {
   const { elements } = fillNpcSheet(ren);
-  assert.equal(elements.npc_attack_1.text, "Fists");
-  assert.equal(elements.npc_attack_2.text, "Knife (+2)");
+  assert.equal(elements.npc_attack_1.text, "Fists +0 (PHY)");
+  assert.equal(elements.npc_attack_2.text, "Knife +2 (Melee)");
   assert.equal(elements.npc_attack_3.active, false);
+  const brawl = fillNpcSheet({
+    ...ren,
+    "Exceptional Pools": "Brawl:Strength+Brawl",
+    Attacks: "Fists=Brawl+0:Strength+Brawl",
+  });
+  assert.equal(brawl.elements.npc_attack_1.text, "Fists +0 (Brawl)");
 });
 
-test("named attack modifiers use the Discipline rating, or hide when missing", () => {
+test("named attack modifiers use the Discipline rating, or +0 when missing", () => {
   const rated = fillNpcSheet({
     ...ren,
     Powers: "Potence 2 (Lethal Body)",
     Attacks: "Fists (Prowess)=Melee+Potence:Strength+Brawl",
   });
-  assert.equal(rated.elements.npc_attack_1.text, "Fists (Prowess) (+2)");
+  assert.equal(rated.elements.npc_attack_1.text, "Fists (Prowess) +2 (Melee)");
   const missing = fillNpcSheet({
     ...ren,
     Powers: "N/A",
     Attacks: "Fists (Prowess)=Melee+Potence:Strength+Brawl",
   });
-  assert.equal(missing.elements.npc_attack_1.text, "Fists (Prowess)");
+  assert.equal(missing.elements.npc_attack_1.text, "Fists (Prowess) +0 (Melee)");
 });
 
 test("powersDisciplineRows + custom display name", () => {
@@ -118,11 +142,16 @@ test("powersDisciplineRows + custom display name", () => {
   assert.equal(groups.length, 4);
   assert.equal(groups[1].names[3], "Lay Down the Chain");
   const { elements } = fillNpcSheet(ren);
-  assert.equal(elements.npc_power_row_1_label.text, "Obfuscate ••• (");
+  assert.equal(elements.npc_powers_label.text, "Disciplines");
+  assert.equal(elements.npc_power_row_1_label.text, "Obfuscate");
+  assert.equal(elements.npc_power_row_1_3.image, "dot_yellow");
+  assert.equal(elements.npc_power_row_1_4.active, false);
   assert.equal(elements.npc_power_row_2_p4.text, "Lay Down the Chain");
-  assert.equal(elements.npc_power_row_2_sep3.text, ", ");
-  assert.equal(elements.npc_power_row_2_sep4.active, false);
   assert.equal(elements.npc_power_row_5.active, false);
+  const mortal = fillNpcSheet({ ...ren, Kind: "Mortal" });
+  assert.equal(mortal.elements.npc_powers_label.text, "Powers");
+  const wolf = fillNpcSheet({ ...ren, Kind: "Werewolf" });
+  assert.equal(wolf.elements.npc_powers_label.text, "Gifts");
 });
 
 test("Ancilla overlays tooltip and strips Discipline N. prefix", () => {

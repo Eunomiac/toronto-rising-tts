@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet uses yellow dots and the player-sheet layout
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet uses yellow dots, two-pool rows, and Kind power headers.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard Scenes pin 8.
+
+> **Agent-assessment note:** Fill tests now check yellow dots, two-column exceptional pools, Kind headers, and attack lines such as `Fists +0 (PHY)`. After Save & Play, you still need to look at a filled NPC sheet at the table.
+
+**How to verify:** Save & Play. If Tabletop Simulator still has the old sheet, reload the save so the NPC tiles pick up the yellow dots. On the Storyteller Dashboard, Play as a Kindred NPC. The sheet should show yellow dots instead of bullet characters, Physical and Social on one row, Mental and Power on the next, Exceptional pools in two columns, and a **Disciplines** header with three power boxes to a row. Attacks should read like `Fists +0 (PHY)`. A werewolf sheet should say **Gifts**. A mortal sheet should say **Powers**.
+
 #### 🟡 TOR-95 — NPC sheet UI is private to the Host and the owning seat
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet UI visible only to Host and the owning seat.” Related to TOR-95 (Play as NPC).

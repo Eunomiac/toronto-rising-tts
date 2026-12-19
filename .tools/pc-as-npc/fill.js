@@ -11,6 +11,11 @@ const EMPTY = new Set(["", "~", "0"]);
 const HIDE_Y = -200;
 const HUNGER_SLOTS = 5;
 const BOX_SLOTS = 10;
+const STATUS_DOT_SLOTS = 5;
+const STANDARD_DOT_SLOTS = 15;
+const EXCEPTIONAL_GROUP_SLOTS = 10;
+const POWER_DOT_SLOTS = 5;
+const RATING_DOT = "dot_yellow";
 
 function blank(v) {
   if (v == null) return true;
@@ -28,11 +33,6 @@ function isEmptyVal(value, emptyVals) {
   const list = emptyVals || ["", "~", "0"];
   const text = value == null ? "" : String(value).trim();
   return list.includes(text) || /^n\/a$/i.test(text);
-}
-
-function rept(n, ch) {
-  const count = Math.max(0, Number(n) || 0);
-  return String(ch || "•").repeat(count);
 }
 
 function splitPipe(value) {
@@ -95,6 +95,49 @@ function parsePowersHierarchy(powersRaw) {
     groups.push({ discipline, dots, names });
   }
   return groups;
+}
+
+function parseAttack(raw) {
+  const text = String(raw || "").trim();
+  const m = /^([^=]+)=([^=|:]+)([+-](?:\d+|[^+:=]+))/i.exec(text);
+  if (!m) {
+    return { name: text.split("=")[0].trim() || text, pool: "", signed: "+0" };
+  }
+  return { name: m[1].trim(), pool: m[2].trim(), signed: m[3] };
+}
+
+function attackPoolLabel(data, poolToken) {
+  const token = String(poolToken || "").trim();
+  if (!token) return "";
+  const exceptional = splitPipe(data["Exceptional Pools"])
+    .map((entry) => entry.split(":")[0].trim())
+    .filter(Boolean);
+  const named = exceptional.find((name) => name.toLowerCase() === token.toLowerCase());
+  if (named) return named;
+  const standard = {
+    phy: "PHY",
+    physical: "PHY",
+    soc: "SOC",
+    social: "SOC",
+    men: "MEN",
+    mental: "MEN",
+    pow: "POW",
+    supernatural: "POW",
+  };
+  return standard[token.toLowerCase()] || token;
+}
+
+function formatAttackBonus(bonus) {
+  const n = Number(bonus) || 0;
+  return n < 0 ? String(n) : `+${n}`;
+}
+
+function powersHeaderForKind(kind) {
+  const key = String(kind || "").toLowerCase();
+  if (key === "vampire" || key === "ghoul") return "Disciplines";
+  if (key === "werewolf") return "Gifts";
+  if (key === "spirit") return "Manifestations";
+  return "Powers";
 }
 
 function resolveAttackBonus(data, signed) {
@@ -176,6 +219,25 @@ function applyImageSlots(elements, prefix, slotImages) {
 
 function hideImageSlots(elements, prefix, count) {
   for (let i = 1; i <= count; i++) hide(elements, `${prefix}_${i}`);
+}
+
+/** Filled yellow rating dots; unused slots hide so long NPC pools stay compact. */
+function paintRatingSlots(count, slotCount) {
+  const filled = Math.min(slotCount, Math.max(0, Number(count) || 0));
+  /** @type {(string|null)[]} */
+  const out = [];
+  for (let i = 0; i < slotCount; i++) {
+    out.push(i < filled ? RATING_DOT : null);
+  }
+  return out;
+}
+
+function showRatingDots(elements, prefix, count, slotCount) {
+  applyImageSlots(elements, prefix, paintRatingSlots(count, slotCount));
+}
+
+function hideRatingDots(elements, prefix, slotCount) {
+  hideImageSlots(elements, prefix, slotCount);
 }
 
 /**
@@ -305,11 +367,21 @@ function fillNpcSheet(row, opts = {}) {
     else showText(elements, "npc_kind_subkind_coterie", text);
   }
 
-  if (blank(data["Sect Status"])) hide(elements, "npc_sect_status");
-  else showText(elements, "npc_sect_status", `${data.Sect || ""} Status ${rept(data["Sect Status"], "•")}`.trim());
+  if (blank(data["Sect Status"])) {
+    hide(elements, "npc_sect_status");
+    hideRatingDots(elements, "npc_sect_status", STATUS_DOT_SLOTS);
+  } else {
+    showText(elements, "npc_sect_status", `${data.Sect || ""} Status`.trim());
+    showRatingDots(elements, "npc_sect_status", data["Sect Status"], STATUS_DOT_SLOTS);
+  }
 
-  if (blank(data["Clan Status"])) hide(elements, "npc_clan_status");
-  else showText(elements, "npc_clan_status", `${data.Clan || ""} Status ${rept(data["Clan Status"], "•")}`.trim());
+  if (blank(data["Clan Status"])) {
+    hide(elements, "npc_clan_status");
+    hideRatingDots(elements, "npc_clan_status", STATUS_DOT_SLOTS);
+  } else {
+    showText(elements, "npc_clan_status", `${data.Clan || ""} Status`.trim());
+    showRatingDots(elements, "npc_clan_status", data["Clan Status"], STATUS_DOT_SLOTS);
+  }
 
   // --- Standard pools ---
   const stdKeys = ["Phy", "Soc", "Men", "Pow"];
@@ -325,27 +397,39 @@ function fillNpcSheet(row, opts = {}) {
   ];
   for (const [id, key, label, ifEmpty] of stdMap) {
     if (blank(data[key])) {
+      hideRatingDots(elements, id, STANDARD_DOT_SLOTS);
       if (ifEmpty === "HIDE") hide(elements, id);
       else showText(elements, id, ifEmpty.replace(/^TEXT:/, ""));
     } else {
-      showText(elements, id, `${label} ${rept(data[key], "•")}`);
+      showText(elements, id, label);
+      showRatingDots(elements, id, data[key], STANDARD_DOT_SLOTS);
     }
   }
 
   // --- Exceptional pools ---
   if (blank(data["Exceptional Pools"])) {
     hide(elements, "npc_exceptionalPools_label");
-    for (let i = 1; i <= 9; i++) hide(elements, `npc_exceptional_pool_${i}`);
+    for (let i = 1; i <= 9; i++) {
+      hide(elements, `npc_exceptional_pool_${i}`);
+      hideRatingDots(elements, `npc_exceptional_pool_${i}_a`, EXCEPTIONAL_GROUP_SLOTS);
+      hideRatingDots(elements, `npc_exceptional_pool_${i}_b`, EXCEPTIONAL_GROUP_SLOTS);
+    }
   } else {
     showText(elements, "npc_exceptionalPools_label", "Exceptional Pools");
     const diff = /^(\d+)\s*\/\s*\d+/.exec(String(data.Difficulty || ""));
     const exceptional = diff ? Number(diff[1]) : 0;
-    const dots = rept(exceptional, "•") + " " + rept(exceptional, "•");
     const names = splitPipe(data["Exceptional Pools"]).map((e) => e.split(":")[0].trim()).filter(Boolean);
     for (let i = 1; i <= 9; i++) {
       const name = names[i - 1];
-      if (!name) hide(elements, `npc_exceptional_pool_${i}`);
-      else showText(elements, `npc_exceptional_pool_${i}`, `${name} ${dots}`.trim());
+      if (!name) {
+        hide(elements, `npc_exceptional_pool_${i}`);
+        hideRatingDots(elements, `npc_exceptional_pool_${i}_a`, EXCEPTIONAL_GROUP_SLOTS);
+        hideRatingDots(elements, `npc_exceptional_pool_${i}_b`, EXCEPTIONAL_GROUP_SLOTS);
+      } else {
+        showText(elements, `npc_exceptional_pool_${i}`, name);
+        showRatingDots(elements, `npc_exceptional_pool_${i}_a`, exceptional, EXCEPTIONAL_GROUP_SLOTS);
+        showRatingDots(elements, `npc_exceptional_pool_${i}_b`, exceptional, EXCEPTIONAL_GROUP_SLOTS);
+      }
     }
   }
 
@@ -362,16 +446,17 @@ function fillNpcSheet(row, opts = {}) {
         hide(elements, `npc_attack_${i}`);
         continue;
       }
-      const m = /^([^=]+)=(?:Phy|Soc|Men|Pow|[^=|:]+)([+-](?:\d+|[^+:=]+))/i.exec(raw);
-      const name = m ? m[1].trim() : raw.split("=")[0].trim();
-      const signed = m ? m[2] : "+0";
-      const bonus = resolveAttackBonus(data, signed);
-      const display = !bonus ? name : `${name} (${bonus < 0 ? bonus : `+${bonus}`})`;
+      const parsed = parseAttack(raw);
+      const bonus = resolveAttackBonus(data, parsed.signed);
+      const pool = attackPoolLabel(data, parsed.pool);
+      const display = pool
+        ? `${parsed.name} ${formatAttackBonus(bonus)} (${pool})`
+        : `${parsed.name} ${formatAttackBonus(bonus)}`;
       showText(elements, `npc_attack_${i}`, display);
     }
   }
 
-  // --- Powers discipline rows ---
+  // --- Powers discipline cells ---
   const groups = blank(data.Powers) ? [] : parsePowersHierarchy(data.Powers);
   const ancilla = parseAncillaMap(data["Ancilla Power(s)"]);
   if (ancilla.size > 0) {
@@ -383,36 +468,28 @@ function fillNpcSheet(row, opts = {}) {
   if (groups.length === 0) {
     hide(elements, "npc_powers_label");
   } else {
-    showText(elements, "npc_powers_label", "Powers");
+    showText(elements, "npc_powers_label", powersHeaderForKind(kind));
   }
   for (let r = 1; r <= 8; r++) {
     const g = groups[r - 1];
     if (!g) {
       hide(elements, `npc_power_row_${r}`);
       hide(elements, `npc_power_row_${r}_label`);
-      hide(elements, `npc_power_row_${r}_close`);
-      for (let p = 1; p <= 6; p++) {
-        hide(elements, `npc_power_row_${r}_p${p}`);
-        if (p < 6) hide(elements, `npc_power_row_${r}_sep${p}`);
-      }
+      hideRatingDots(elements, `npc_power_row_${r}`, POWER_DOT_SLOTS);
+      for (let p = 1; p <= 6; p++) hide(elements, `npc_power_row_${r}_p${p}`);
       continue;
     }
     setEl(elements, `npc_power_row_${r}`, { active: true });
-    showText(elements, `npc_power_row_${r}_label`, `${g.discipline} ${rept(g.dots, "•")} (`);
-    showText(elements, `npc_power_row_${r}_close`, ")");
+    showText(elements, `npc_power_row_${r}_label`, g.discipline);
+    showRatingDots(elements, `npc_power_row_${r}`, g.dots, POWER_DOT_SLOTS);
     for (let p = 1; p <= 6; p++) {
       const name = g.names[p - 1];
       if (!name) {
         hide(elements, `npc_power_row_${r}_p${p}`);
-        if (p < 6) hide(elements, `npc_power_row_${r}_sep${p}`);
         continue;
       }
       const tip = ancilla.has(name) ? ancilla.get(name) : discTip(g.discipline, name);
       showText(elements, `npc_power_row_${r}_p${p}`, name, { tooltip: tip || "" });
-      if (p < 6) {
-        if (g.names[p]) showText(elements, `npc_power_row_${r}_sep${p}`, ", ");
-        else hide(elements, `npc_power_row_${r}_sep${p}`);
-      }
     }
   }
 
@@ -488,12 +565,20 @@ module.exports = {
   fillNpcSheet,
   loadTemplate,
   parsePowersHierarchy,
+  parseAttack,
+  attackPoolLabel,
+  powersHeaderForKind,
   resolveAttackBonus,
   powerDisplayName,
   paintBoxSlots,
   paintHungerSlots,
+  paintRatingSlots,
   listXmlIds,
   blank,
   HUNGER_SLOTS,
   BOX_SLOTS,
+  STATUS_DOT_SLOTS,
+  STANDARD_DOT_SLOTS,
+  EXCEPTIONAL_GROUP_SLOTS,
+  POWER_DOT_SLOTS,
 };

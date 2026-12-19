@@ -342,11 +342,11 @@
       "filenameToNameReplacePattern": "box_$1"
     },
     {
-      // Page 2 has its own grey / white / yellow dots.
+      // Page 2 has its own grey / white / yellow dots. NPC sheets use yellow rating dots (TOR-95).
       "id": "csheetSharedDots",
       "folder": "CSheets/Shared",
       "output": "ObjectCustomUIAssets",
-      "targets": ["csheetPage1", "csheetPage3", "csheetPage4", "csheetPage5"],
+      "targets": ["csheetPage1", "csheetPage3", "csheetPage4", "csheetPage5", "csheetNpc"],
       "ownsAllRows": true,
       "filenameToNameSearchPattern": "^dot_(grey|white|yellow)\\.webp$",
       "filenameToNameReplacePattern": "dot_$1"
