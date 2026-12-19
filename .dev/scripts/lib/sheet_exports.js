@@ -1,6 +1,6 @@
 "use strict";
 
-// A build reads all nine header-first ranges once. Never use gviz here: its
+// A build reads all eleven header-first ranges once. Never use gviz here: its
 // majority-column typing discards mixed numbers, booleans, X, and ~.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -27,7 +27,7 @@ const bool = (text, label, blank = false) => {
 };
 const rowsOf = (snapshot, name) => snapshot.tables[`EXPORT_${name}`];
 const records = (rows) => rows.slice(1).map(row => Object.fromEntries(rows[0].map((key, i) => [key, row[i] || ""]))).filter(row => {
-  const identity = row["API Key"] || row.Key || row.Index || row["Compulsion Key"] || row.Discipline || row.Month || "";
+  const identity = row["API Key"] || row.Key || row.Index || row["Compulsion Key"] || row.Discipline || row.Month || row["Project Key"] || "";
   return !/^n\/a$/i.test(String(identity).trim());
 });
 const dataOf = (snapshot, name) => records(rowsOf(snapshot, name));
@@ -134,7 +134,48 @@ function validateSnapshot(snapshot, { includeComplications = true } = {}) {
   const periods = new Set(dataOf(snapshot, "MEMORIAM").map(r => r.Key));
   snapshot.warnings = [...new Set([...namedRows(snapshot), ...generic].flatMap(row => memoriamPeriods(row).filter(p => !periods.has(p)).map(p => `${row["API Key"]}: Memoriam period ${p} is not approved/exported; assignment retained`)))];
   compulsions(snapshot);
+  npcProjectEvents(snapshot);
   return snapshot;
+}
+
+const chronicleMonths = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function parseChronicleDate(text, label) {
+  const match = String(text || "").trim().match(/^([A-Za-z]+)\.?\s+(\d{1,2}),\s+(\d{4})$/);
+  const month = match ? chronicleMonths[match[1].slice(0, 3).toLowerCase()] : 0;
+  const day = match ? Number(match[2]) : 0;
+  const year = match ? Number(match[3]) : 0;
+  if (!month || day < 1 || day > 31 || year < 1) throw new Error(`${label}: expected a chronicle date like "Aug. 31, 2026", got ${JSON.stringify(text)}`);
+  return { year, month, day };
+}
+const npcProjectSharedFields = ["Owner Key", "Project Goal", "Ambition Served", "After Completion", "Project Notes", "Start Date", "End Date", "Increment Num", "Increment Unit"];
+function npcProjectEvents(snapshot) {
+  const named = new Set(dataOf(snapshot, "CHARACTERS_NAMED").map(row => row["API Key"]));
+  const byProject = new Map();
+  for (const row of dataOf(snapshot, "NPC_PROJECT_EVENTS")) {
+    const project = row["Project Key"];
+    const eventNum = Number(row["Event Num"]);
+    if (!identifier.test(project)) throw new Error(`NPC project events: invalid Project Key ${JSON.stringify(project)}`);
+    if (!Number.isInteger(eventNum) || eventNum < 1 || eventNum > 4) throw new Error(`${project}: Event Num must be 1–4, got ${JSON.stringify(row["Event Num"])}`);
+    if (!named.has(row["Owner Key"])) throw new Error(`${project}: unknown Owner Key ${JSON.stringify(row["Owner Key"])}`);
+    parseChronicleDate(row["Event Date"], `${project}/${eventNum} Event Date`);
+    parseChronicleDate(row["Start Date"], `${project} Start Date`);
+    parseChronicleDate(row["End Date"], `${project} End Date`);
+    if (!row["Event Summary"] || !row["Event Description"] || !row["The Lead"] || !row["Project Goal"]) {
+      throw new Error(`${project}/${eventNum}: missing event or project text`);
+    }
+    if (!byProject.has(project)) byProject.set(project, []);
+    const events = byProject.get(project);
+    if (events.some(existing => Number(existing["Event Num"]) === eventNum)) throw new Error(`${project}: duplicate Event Num ${eventNum}`);
+    const first = events[0];
+    if (first && npcProjectSharedFields.some(field => first[field] !== row[field])) {
+      throw new Error(`${project}: shared project fields differ across events`);
+    }
+    events.push(row);
+  }
+  for (const [project, events] of byProject) {
+    if (events.length !== 4) throw new Error(`${project}: needs events 1–4`);
+  }
+  return byProject;
 }
 
 function exportUrl(name) {
@@ -259,4 +300,4 @@ function compulsions(snapshot) {
   for (const [key, value] of Object.entries(out)) { if (value.variants.length !== 4) throw new Error(`${key}: needs cards 1–4`); value.variants.sort((a,b) => a.card-b.card); }
   return out;
 }
-module.exports = { contract, root, defaultSnapshotPath, list, bool, namedRows, portraitOwners, rowsOf, dataOf, csvOf, parseExport, validateSnapshot, fetchSnapshot, loadSnapshot, loadDashboardSnapshot, exportUrl, uniqueCharacters, renderUniqueLua, renderGenericLua, renderPortraitLua, genericFigures, memoriamFigures, compulsions, writeAtomic };
+module.exports = { contract, root, defaultSnapshotPath, list, bool, namedRows, portraitOwners, rowsOf, dataOf, csvOf, parseExport, parseChronicleDate, validateSnapshot, fetchSnapshot, loadSnapshot, loadDashboardSnapshot, exportUrl, uniqueCharacters, renderUniqueLua, renderGenericLua, renderPortraitLua, genericFigures, memoriamFigures, compulsions, npcProjectEvents, writeAtomic };

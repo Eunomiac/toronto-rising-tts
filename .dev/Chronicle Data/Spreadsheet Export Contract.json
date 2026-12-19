@@ -433,6 +433,40 @@
         ".dev/scripts/lib/validate_export_data.js",
         ".dev/storyteller-dashboard/scripts/npc-stats/import.ts"
       ]
+    },
+    {
+      "name": "EXPORT_NPC_PROJECT_EVENTS",
+      "rangeAtVerification": "IM2:JC3002",
+      "headers": [
+        "Project Key",
+        "Owner Key",
+        "Event Num",
+        "Event Date",
+        "Event Status",
+        "Event Summary",
+        "Event Description",
+        "The Lead",
+        "Areas of Focus",
+        "Project Goal",
+        "Ambition Served",
+        "After Completion",
+        "Project Notes",
+        "Start Date",
+        "End Date",
+        "Increment Num",
+        "Increment Unit"
+      ],
+      "source": "NPC Projects: four dated events per project, joined to owner, goal, ambition, notes, and completion text",
+      "verifiedRows": 108,
+      "currentImporters": [
+        ".dev/storyteller-dashboard/src/server/index.ts"
+      ],
+      "currentDataFiles": [
+        ".dev/storyteller-dashboard/data/sheet-exports.json"
+      ],
+      "runtimeConsumers": [
+        ".dev/storyteller-dashboard/src/client/scenesPanel/rolls/RollsCell.tsx"
+      ]
     }
   ],
   "snapshotLoader": ".dev/scripts/lib/sheet_exports.js",

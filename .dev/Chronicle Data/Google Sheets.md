@@ -2,7 +2,7 @@
 
 ## Export consolidation status — 2026-11-03
 
-All nine `EXPORT_*` ranges on Toronto Rising → `(exports)` now feed FULL and Dashboard readers through the validated loader in `.dev/scripts/lib/sheet_exports.js`. Read [Spreadsheet Exports.md](Spreadsheet%20Exports.md) for commands, runtime routes and local verification requirements, and the [exact schema](Spreadsheet%20Export%20Contract.json) before changing importers. Regular named-range CSV requires both `gid=1673786468` and the range name; gviz loses mixed values.
+All eleven `EXPORT_*` ranges on Toronto Rising → `(exports)` now feed FULL and Dashboard readers through the validated loader in `.dev/scripts/lib/sheet_exports.js`. Read [Spreadsheet Exports.md](Spreadsheet%20Exports.md) for commands, runtime routes and local verification requirements, and the [exact schema](Spreadsheet%20Export%20Contract.json) before changing importers. Regular named-range CSV requires both `gid=1673786468` and the range name; gviz loses mixed values.
 
 `Catalog?` controls the main roster catalog, independently of scene/session presence or historical applicability. Complications and Compulsions authoring share **Toronto Rising Decks** (`11kcsl9vAqWeEBEFFmadMs65xpDqMNV8SkCaCNM_09bU`) on `[CPL] Cards` and `[COM] Cards`.
 
@@ -28,7 +28,7 @@ All five are owned by the author and shared as **anyone with the link can view**
 
 | Sheet | Id | What lives there |
 | --- | --- | --- |
-| **Toronto Rising** | `10Ehs7cMR7016QYYW5TzT0mfmrc8XoGmfDlwz_Zh15Gs` | The chronicle workbook: `CHARACTERS` (named present-day NPC stats and character data), `GENERICS STATS`, `MEM NAMED STATS`, `MEM GENERIC STATS` (compatibility views), `STAT PROFILES`, `(exports)` (the nine production named ranges), `COTERIES`, `PCs`, `PREY`, `GM TIPS`, `SESSION ZERO`, `RUMORS`, `QUIZZES`, `MEMORIAMS` / `(memoriam export)`, `GENERICS` / `Generics Export` (figure authoring and compatibility view), `Memoriam NPC Export` (named range `MEMORIAMNPCCSV`), per-PC `… XP` ledgers, plus hidden tabs `WEATHER` (daily weather calendar: per month average temperature and per-day weather codes, with a JSON assembly column), `SITES`, `CBN STATS`. `AGENDAs (ignore)` and `AGENDA Randomizer (ignore)` are retired. |
+| **Toronto Rising** | `10Ehs7cMR7016QYYW5TzT0mfmrc8XoGmfDlwz_Zh15Gs` | The chronicle workbook: `CHARACTERS` (named present-day NPC stats and character data), `GENERICS STATS`, `MEM NAMED STATS`, `MEM GENERIC STATS` (compatibility views), `STAT PROFILES`, `(exports)` (the eleven production named ranges), `COTERIES`, `PCs`, `PREY`, `GM TIPS`, `SESSION ZERO`, `RUMORS`, `QUIZZES`, `MEMORIAMS` / `(memoriam export)`, `GENERICS` / `Generics Export` (figure authoring and compatibility view), `Memoriam NPC Export` (named range `MEMORIAMNPCCSV`), per-PC `… XP` ledgers, plus hidden tabs `WEATHER` (daily weather calendar: per month average temperature and per-day weather codes, with a JSON assembly column), `SITES`, `CBN STATS`. `AGENDAs (ignore)` and `AGENDA Randomizer (ignore)` are retired. |
 | **Toronto Rising API** | `1mzgMSivCYvTfYAQNL61oApAvTHUbEi7YoiwZFr7PPo4` | Export-shaped tabs that feed TTS: `Districts.csv`, `Sites_Unique.csv`, `Sites_Generic.csv` (clean one-row-per-card exports, below), `SOUNDSCAPE` (track definitions with Lua assembly lines), `SCENES` (scene lookups and snap-group data), `PCs`, `PREY`, `GM TIPS`, `SESSION ZERO`, `DecadeRP`, `(data)` (very wide lookup tab, ~2 MB), hidden `(characters)`. The skybox import reads named ranges here (site-card links come from `assets/Sites` via `npm run cloud-asset-sync`, not the sheet). |
 | **Districts & Sites of Toronto Rising** | `1ol1JOQNZER7QGsmBoeVXbKFNmCjYvKc-xibXtS3sFKk` | Authoring workbook for locations: `DISTRICTS`, `SITES` (aspects, resonance, soundscape, ambience, conditions, map positioning, validation), `RESONANCE` (resonance types, emotions, disciplines, district / site tallies), `SUGGESTIONS` (player-suggested aspects), `(data)` lookups, `(export)`, hidden `(songlist)`. Read finished location values from Toronto Rising `(exports)`. |
 | **Toronto Rising Decks** | `11kcsl9vAqWeEBEFFmadMs65xpDqMNV8SkCaCNM_09bU` | `[CPL] Cards` owns Complications; `[COM] Cards` owns the shared Compulsion definitions and numbered variants. |
@@ -61,7 +61,7 @@ https://docs.google.com/spreadsheets/d/<SHEET_ID>/gviz/tq?tqx=out:csv&headers=0&
 - Visible tab names: `https://docs.google.com/spreadsheets/d/<SHEET_ID>/htmlview` (look for `items.push({name: "…"`, which also carries each tab's `gid`); hidden tabs are not listed there.
 - Decode as UTF-8 (Node `fetch` does). PowerShell `Invoke-WebRequest` mangles accents such as "Fomórach".
 
-Production importers use `.dev/scripts/lib/sheet_exports.js` with the exact nine header contracts. Whole-tab reads are reserved for authoring inspection and the controlled CHARACTERS write-back channel. Variant links resolve against the full unique roster, including Catalog? false records.
+Production importers use `.dev/scripts/lib/sheet_exports.js` with the exact eleven header contracts. Whole-tab reads are reserved for authoring inspection and the controlled CHARACTERS write-back channel. Variant links resolve against the full unique roster, including Catalog? false records.
 
 ### Weather calendar (`WEATHER`, Toronto Rising sheet)
 

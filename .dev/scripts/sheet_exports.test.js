@@ -1,7 +1,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { parseExport, contract, exportUrl, validateSnapshot, genericFigures, uniqueCharacters, compulsions, dataOf } = require("./lib/sheet_exports.js");
+const { parseExport, contract, exportUrl, validateSnapshot, genericFigures, uniqueCharacters, compulsions, npcProjectEvents, dataOf } = require("./lib/sheet_exports.js");
 const spec = name => contract.exports.find(s => s.name === `EXPORT_${name}`);
 const table = (name, rows) => [spec(name).headers, ...rows.map(row => spec(name).headers.map(h => row[h] || ""))];
 function fixture() {
@@ -24,6 +24,25 @@ function fixture() {
   const days = [31,29,31,30,31,30,31,31,30,31,30,31];
   tables.EXPORT_WEATHER = table("WEATHER", days.flatMap((n, month) => Array.from({length:n}, (_, day) => ({ Month: String(month+1), "Average Temperature": "0", Day: String(day+1), DayCodes: Array(24).fill(`"${code}"`).join(",") }))));
   tables.EXPORT_COMPLICATIONS = table("COMPLICATIONS", [{ Index: "1", Name: "Test", Category: "", Rarity: "Common", Value: "0", Standard: "TRUE", Discipline: "TRUE", Willpower: "FALSE", Launch: "FALSE", Goal: "FALSE" }]);
+  tables.EXPORT_NPC_PROJECT_EVENTS = table("NPC_PROJECT_EVENTS", [1, 2, 3, 4].map(EventNum => ({
+    "Project Key": "sampleProject",
+    "Owner Key": "base",
+    "Event Num": String(EventNum),
+    "Event Date": `Oct. ${EventNum}, 2026`,
+    "Event Status": "UPCOMING",
+    "Event Summary": `Event ${EventNum}`,
+    "Event Description": `Description ${EventNum}`,
+    "The Lead": `Lead ${EventNum}`,
+    "Areas of Focus": "elysium",
+    "Project Goal": "Finish the sample project.",
+    "Ambition Served": "Keep the sample ambition.",
+    "After Completion": "The sample is done.",
+    "Project Notes": "Fixture notes.",
+    "Start Date": "Sep. 1, 2026",
+    "End Date": "Dec. 1, 2026",
+    "Increment Num": "1",
+    "Increment Unit": "Week",
+  })));
   return { version: 1, tables };
 }
 test("named CSV URL includes the export tab gid", () => {
@@ -74,6 +93,17 @@ test("coterie portraits validate, render and inherit alongside PC portrait recip
   assert.throws(() => validateSnapshot(snapshot), /portrait recipient/);
   snapshot.tables.EXPORT_CHARACTERS_NAMED[1][headers.indexOf("Has Portrait")] = "coterie, coterie";
   assert.throws(() => validateSnapshot(snapshot), /duplicate portrait recipient/);
+});
+test("NPC project events keep Project Key identity and require four numbered events", () => {
+  const snapshot = validateSnapshot(fixture());
+  assert.equal(dataOf(snapshot, "NPC_PROJECT_EVENTS").length, 4);
+  assert.deepEqual([...npcProjectEvents(snapshot).get("sampleProject").map(row => row["Event Num"])], ["1", "2", "3", "4"]);
+  const missing = fixture();
+  missing.tables.EXPORT_NPC_PROJECT_EVENTS.pop();
+  assert.throws(() => validateSnapshot(missing), /needs events 1–4/);
+  const unknownOwner = fixture();
+  unknownOwner.tables.EXPORT_NPC_PROJECT_EVENTS[1][1] = "nobody";
+  assert.throws(() => validateSnapshot(unknownOwner), /unknown Owner Key/);
 });
 test("Compulsion numbers control variant identity, with one shared Influence", () => {
   const snapshot = fixture();

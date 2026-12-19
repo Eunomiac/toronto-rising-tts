@@ -18,14 +18,14 @@ Status: the build import contract targets the Named, Generic, and Function Calls
 
 ## Running the aligned imports
 
-- `npm run exports:build`: fetch and validate all ten packages, then generate character catalogs, weather, locations, skyboxes, Complications metadata, Compulsion text and private NPC stats. Uses the current cloud manifest; no Steam upload or save mutation.
+- `npm run exports:build`: fetch and validate all eleven packages, then generate character catalogs, weather, locations, skyboxes, Complications metadata, Compulsion text and private NPC stats. Uses the current cloud manifest; no Steam upload or save mutation.
 - `npm run exports:build -- --check`: run preflight against the live exports or an explicit snapshot without generating files.
 - `npm run exports:test`: test the export contracts and verify pending edits and kept NPCs in an isolated stats import.
 - `npm run exports:verify-lua`: execute the generated modules through `lib.npcs_data` and check identities, PC exclusion, Garou flags, generic figure counts, art associations, site skyboxes and weather.
 - `npm run build:full`: existing backup/silence wrapper, then pending stat write-back, one validated snapshot (also written to the Dashboard `sheet-exports.json` cache), metadata/stats generation (including NPC stats and the Disciplines tooltip catalog), other tooling, artwork/cloud jobs, URL-dependent skybox/location generation, Player Map validation, save bundling, and session-start generation. Every later importer inherits the same snapshot. New skybox files are joined after cloud sync. Cloudflare publication of the Player Companion is the final step and does not run if anything earlier fails. That site is the map, the pins, and the deck. The old map site and the old deck site are no longer published.
 - Dashboard `npm run dev` starts a fresh server, validates one batch and refreshes its character/Compulsion caches. `/api/chronicle-exports` serves weather/location detail from that batch; browser gviz reads have been removed. Refresh failures stop startup instead of using a stale file. NPC stats still refresh during the build.
 
-For explicit offline replay, set `TR_EXPORT_SNAPSHOT` to the JSON written by `npm run exports:fetch`, or use `TR_EXPORT_CSV_DIR` with ten files named `EXPORT_<ID>.csv`. These private snapshots are ignored. A normal run fetches current data rather than loading the last cache. After a successful live fetch, `exports:build` / FULL also refreshes the gitignored Dashboard cache at `.dev/storyteller-dashboard/data/sheet-exports.json` (same file `npm run exports:fetch` writes). Offline replay through `TR_EXPORT_SNAPSHOT` leaves that cache alone. In this proxy-managed cloud session, live Node fetches required `NODE_USE_ENV_PROXY=1`.
+For explicit offline replay, set `TR_EXPORT_SNAPSHOT` to the JSON written by `npm run exports:fetch`, or use `TR_EXPORT_CSV_DIR` with eleven files named `EXPORT_<ID>.csv`. These private snapshots are ignored. A normal run fetches current data rather than loading the last cache. After a successful live fetch, `exports:build` / FULL also refreshes the gitignored Dashboard cache at `.dev/storyteller-dashboard/data/sheet-exports.json` (same file `npm run exports:fetch` writes). Offline replay through `TR_EXPORT_SNAPSHOT` leaves that cache alone. In this proxy-managed cloud session, live Node fetches required `NODE_USE_ENV_PROXY=1`.
 
 Set `TR_SKIP_PLAYER_MAP_PUBLISH=1` only for an intentional offline or CI FULL
 diagnostic. It still generates, validates, builds, and browser-tests the Player
@@ -42,7 +42,7 @@ Each horizontal package has its own named range with one header row followed by 
 https://docs.google.com/spreadsheets/d/10Ehs7cMR7016QYYW5TzT0mfmrc8XoGmfDlwz_Zh15Gs/export?format=csv&gid=1673786468&range=EXPORT_CHARACTERS_NAMED
 ```
 
-Substitute the named package, not column letters. Omitting gid returned HTTP 400 for the character ranges. The gid-qualified endpoint succeeded for all ten packages.
+Substitute the named package, not column letters. Omitting gid returned HTTP 400 for the character ranges. The gid-qualified endpoint succeeded for all eleven packages.
 
 Use the regular CSV export, not gviz's majority-column typing. Parse TRUE/FALSE deliberately, preserve numeric zero, negative numbers, `X`, `~`, Unicode, commas, quotes, and multiline prose. Reject spreadsheet errors before generating outputs. Blank optional fields and `~` must retain their current parser meaning; do not turn them into literal defaults.
 
@@ -62,6 +62,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 | EXPORT_COMPLICATIONS | 66 | 31 | Toronto Rising Decks → [CPL] Cards, condition text, and base/enhanced resolution lines (immediate, queue, post-game, post-TTS, broadcast) |
 | EXPORT_COMPULSIONS | 36 | 11 | Toronto Rising Decks → COM_DEFINITIONS joined to COM_VARIANTS |
 | EXPORT_DISCIPLINES | 382 | 15 | V5: DISCIPLINES → normalized in the Toronto Rising export |
+| EXPORT_NPC_PROJECT_EVENTS | 108 | 17 | NPC Projects: four dated events per project, with owner, goal, ambition, notes, and completion text |
 
 There are no manually maintained image URL fields in these export contracts. The legacy portrait URLs remain in the authoring source for review.
 
@@ -139,6 +140,12 @@ Physical deck sheets, image quantities, ordered settings sidecars, cloud sync, a
 ### Compulsions
 
 The Dashboard reads its generated private compulsions.jsonc cache for names/clan associations, Influence, and four numbered variants with Burden and Catharsis. TTS currently identifies physical cards by GM Notes type/variant in `core/compulsions.ttslua`; it does not consume a new Lua text catalog.
+
+### NPC project events
+
+The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
+
+Headers must match the named range exactly, including `Increment Unit`.
 
 The authoring source is now Toronto Rising Decks → [COM] Cards, with COM_DEFINITIONS and COM_VARIANTS. The export joins those into 11 fields with one row per Compulsion/card number. All nine Compulsions and 36 variants reproduce the existing parser output from the uploaded JSONC exactly. Source row order is not card identity; use the explicit key and Card number.
 
