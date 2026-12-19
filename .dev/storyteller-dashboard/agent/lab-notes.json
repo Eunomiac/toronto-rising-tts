@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 6,
-      "sketch": "scenes",
-      "x": 879,
-      "y": 742,
-      "text": "Clicking on NPC trackers after assigning them to be played by PCs (i.e. from the popup upon clicking on their seated image) doesn't do anything: No ring-menu appears, and there is no way for me to assign damage to them.",
-      "status": "open",
-      "createdAt": "2026-12-19T11:24:18.425Z",
-      "updatedAt": "2026-12-19T11:24:18.425Z"
-    },
-    {
       "id": 7,
       "sketch": "scenes",
       "x": 963,

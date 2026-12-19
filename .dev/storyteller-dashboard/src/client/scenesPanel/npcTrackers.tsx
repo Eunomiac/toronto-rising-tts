@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type MouseEvent, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 import { applyNpcConditions, npcConditionRatings, type NpcConditionView } from "../../shared/npcConditions";
 import { sheetArtUrl } from "../pcSheet/layout";
 import { paintDamageTrack, type BoxSlot } from "../pcSheet/paint";
@@ -170,6 +171,16 @@ const damageActions = (key: string, name: string, which: DamageWhich, block: Npc
 
 const DAMAGE_LABEL: Record<DamageWhich, string> = { health: "Health", willpower: "Willpower" };
 
+/** Ring clicks must not reach the stage or close the seat stack. */
+const swallowClicks = {
+  onClick: (event: MouseEvent) => event.stopPropagation(),
+  onDoubleClick: (event: MouseEvent) => event.stopPropagation(),
+  onContextMenu: (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+};
+
 const DamageRow = ({ which, sup, agg, max, onRing }: {
   which: DamageWhich;
   sup: number;
@@ -226,7 +237,7 @@ export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor, st
 }): ReactElement => {
   const live = useContext(NpcLiveContext);
   const rollsSend = useContext(RollsCommandContext);
-  const [ring, setRing] = useState<{ x: number; y: number; which: DamageWhich } | null>(null);
+  const [ring, setRing] = useState<{ x: number; y: number; which: DamageWhich; canvas: HTMLElement } | null>(null);
   if (!live) {
     throw new Error("NPC trackers need the live table (NpcLiveContext).");
   }
@@ -245,11 +256,11 @@ export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor, st
   };
   const openRing = (which: DamageWhich) => (event: MouseEvent<HTMLElement>): void => {
     const canvas = event.currentTarget.closest(".lab-canvas");
-    if (!canvas) {
+    if (!(canvas instanceof HTMLElement)) {
       throw new Error("NPC tracker ring opened outside the Scenes canvas.");
     }
     const rect = canvas.getBoundingClientRect();
-    setRing({ x: event.clientX - rect.left, y: event.clientY - rect.top, which });
+    setRing({ x: event.clientX - rect.left, y: event.clientY - rect.top, which, canvas });
   };
   return (
     <>
@@ -313,8 +324,8 @@ export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor, st
           ))}
         </details>
       </div>
-      {ring && (
-        <div className="lab-trait-ring-host">
+      {ring && createPortal(
+        <div className="lab-trait-ring-host" {...swallowClicks}>
           <TraitRing
             x={ring.x}
             y={ring.y}
@@ -322,7 +333,8 @@ export const NpcTrackerPopup = ({ characterKey, name, at, send, playingColor, st
             onPick={(action, button) => pickRing(button === "right" ? (action.right ?? action.left) : action.left)}
             onClose={() => setRing(null)}
           />
-        </div>
+        </div>,
+        ring.canvas
       )}
     </>
   );

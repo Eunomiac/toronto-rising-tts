@@ -276,6 +276,70 @@ try {
     await page.locator("[data-tr-dnd-roll]").count(),
   );
 
+  // Play as NPC stacks the NPC trackers under Broadcast. Health / Willpower must open the damage
+  // ring on the Scenes canvas; a ring left inside the transformed seat stack is clipped and unusable.
+  {
+    const ringPage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const ringErrors = [];
+    const ringCommands = [];
+    ringPage.on("pageerror", (e) => ringErrors.push(e.message));
+    const ringWorld = {
+      ...world,
+      seats: {
+        ...world.seats,
+        seats: world.seats.seats.map((row) => row.seat === "Pink"
+          ? { ...row, playingNpcKey: npc }
+          : row),
+        trackers: {
+          [npc]: { healthSup: 0, healthAgg: 0, wpSup: 0, wpAgg: 0, hunger: 1, rage: 0 }
+        }
+      }
+    };
+    await ringPage.route("**/api/tts-bridge-status", (route) => route.fulfill({ json: { usable: true, message: "Browser fixture" } }));
+    await ringPage.route("**/api/tts-snapshots*", (route) => route.fulfill({ json: {} }));
+    await ringPage.route("**/api/tts-snapshots/**", (route) => route.fulfill({ json: {} }));
+    await ringPage.route("**/api/roll-chronicle", (route) => route.fulfill({ json: { entries: [], permanent: {} } }));
+    await ringPage.route("**/api/tts/events", (route) => route.fulfill({ contentType: "text/event-stream", body: ": browser fixture\n\n" }));
+    await ringPage.route("**/api/scene-deck", (route) => route.fulfill({ json: { deck: [], previews: [], notes: {}, roster, seeded: true } }));
+    await ringPage.route("**/api/scene-library", (route) => route.fulfill({ json: { scenes: [preloadScene, greenScene], seeded: true } }));
+    await ringPage.route("**/api/npc-stats", (route) => route.fulfill({ json: statsFile }));
+    await ringPage.route("**/api/tts/execute-lua", async (route) => {
+      const { script } = route.request().postDataJSON();
+      ringCommands.push(script);
+      const value = script.includes("GlobalDashboardWorldSnapshot")
+        ? ringWorld
+        : script.includes("GlobalDashboardPcSheetSnapshot")
+          ? { ok: true, seats: [{ color: "Pink", charKey: pc.characterKey, charName: "Aishe", connected: true }] }
+          : { ok: true };
+      await route.fulfill({ json: { prints: [], returnValue: JSON.stringify(value) } });
+    });
+    await ringPage.goto(`${process.env.DASHBOARD_URL ?? "http://127.0.0.1:8788"}/`, { waitUntil: "domcontentloaded" });
+    const playSeat = ringPage.locator('.lab-seat-slot[data-seat-key="Pink"]');
+    await playSeat.waitFor();
+    await playSeat.click();
+    const npcTrackers = ringPage.getByRole("dialog", { name: /trackers$/ });
+    await npcTrackers.waitFor();
+    await npcTrackers.locator(".lab-track").filter({ has: ringPage.locator(".lab-track-icon.health") }).click();
+    const superficial = ringPage.getByRole("menuitem", { name: "Superficial", exact: true });
+    await superficial.waitFor();
+    const ringBox = await superficial.boundingBox();
+    assert(ringBox && ringBox.width > 20 && ringBox.height > 20, "Play-as-NPC Health ring did not appear on the canvas");
+    assert.equal(await superficial.isVisible(), true);
+    assert.equal(await ringPage.locator(".lab-canvas .lab-trait-ring-host .pc-ring-layer").count(), 1);
+    assert.equal(await ringPage.locator(".lab-seat-stack .pc-ring-layer").count(), 0);
+    const assigned = ringPage.waitForRequest((request) =>
+      request.url().endsWith("/api/tts/execute-lua")
+      && request.postDataJSON().script.includes('"op":"npcTracker"')
+      && request.postDataJSON().script.includes('"which":"health"')
+      && request.postDataJSON().script.includes('"mode":"addSuper"'));
+    await ringPage.getByRole("menuitem", { name: "Superficial", exact: true }).click();
+    await assigned;
+    await ringPage.screenshot({ path: path.join(output, "play-as-npc-health-ring.png") });
+    assert.deepEqual(ringErrors, []);
+    await ringPage.close();
+    console.log("PASS Play-as-NPC Health click opens the damage ring on the Scenes canvas");
+  }
+
   const greenChip = page.locator(`[data-tr-dnd-deck="${greenScene.key}"][data-tr-dnd-deck-status="ongoing"]`);
   await greenChip.hover();
   await page.mouse.down();
