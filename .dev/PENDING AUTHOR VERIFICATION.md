@@ -43,9 +43,9 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet power, ritual, and ceremony names open a scrollable rules box.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 3.
 
-> **Agent-assessment note:** The fill engine and click path are in the repo tests. After Save & Play you still need to click a name on the table and read the box.
+> **Agent-assessment note:** The fill engine and click path are in the repo tests. After Save & Play you still need to click a name on the table and read the box. Restart the Storyteller Dashboard as well, because the fill that paints the sheet is loaded when that server starts.
 
-**How to verify:** Save & Play. Play as an NPC who has Discipline powers, and if you can, one who also has Rituals or Ceremonies, plus an Ancilla power. Click a power name. A black box with a gold border should appear at the bottom right of the NPC sheet, under Roleplay Notes. It should show the power name in gold, the rouse number in red, the italic description, then System and Duration. Rituals and Ceremonies should also show Ingredients and Process. The box should scroll if the rules are long. An Ancilla power should put that NPC's own rules text in System.
+**How to verify:** Save & Play, then restart the Storyteller Dashboard. Play as an NPC who has Discipline powers, and if you can, one who also has Rituals or Ceremonies, plus an Ancilla power. Click a power name. A black box with a gold border should appear at the bottom right of the NPC sheet, under Roleplay Notes, sitting a little higher than the sheet’s bottom edge. It should show the power name in gold, the rouse number in red, the italic description, then System and Duration. Rituals and Ceremonies should also show Ingredients and Process. An Ancilla power should put that NPC's own rules text in System. The box itself should not act like a button. Hovering Exceptional Pools, Advantages, or other sheet labels should not show a power name or open the rules box. Only the power, ritual, and ceremony names should do that.
 
 #### 🟡 TOR-95 — Debug panel can force-repaint a seat's character sheet
 

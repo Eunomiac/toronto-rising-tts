@@ -198,7 +198,7 @@ function setEl(elements, id, patch) {
 }
 
 function hide(elements, id) {
-  setEl(elements, id, { active: false, text: "", image: undefined, onClick: "" });
+  setEl(elements, id, { active: false, text: "", image: undefined });
 }
 
 function showText(elements, id, text, extra = {}) {
@@ -479,7 +479,10 @@ function fillNpcSheet(row, opts = {}) {
       hide(elements, `npc_power_row_${r}_label`);
       hideRatingDots(elements, `npc_power_row_${r}`, POWER_DOT_SLOTS);
       hide(elements, `db_npc_power_row_${r}_names_right`);
-      for (let p = 1; p <= POWER_NAME_SLOTS; p++) hide(elements, `npc_power_row_${r}_p${p}`);
+      for (let p = 1; p <= POWER_NAME_SLOTS; p++) {
+        hide(elements, `npc_power_row_${r}_p${p}`);
+        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "" });
+      }
       continue;
     }
     setEl(elements, `npc_power_row_${r}`, { active: true });
@@ -492,6 +495,7 @@ function fillNpcSheet(row, opts = {}) {
       const name = g.names[p - 1];
       if (!name) {
         hide(elements, `npc_power_row_${r}_p${p}`);
+        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "" });
         continue;
       }
       const tip = ancilla.has(name) ? ancilla.get(name) : discTip(g.discipline, name);

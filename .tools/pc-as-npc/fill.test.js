@@ -56,6 +56,10 @@ test("power names get a click listener for the rules box", () => {
   assert.equal(elements.npc_power_row_1_p1.onClick, "onNpcAbilityClick");
   assert.equal(elements.npc_power_row_1_p1.text, "Silence of Death");
   assert.equal(elements.npc_ability_box.active, false);
+  assert.equal(elements.npc_ability_box.onClick, undefined);
+  assert.equal(elements.npc_ability_name.onClick, undefined);
+  assert.equal(elements.npc_exceptional_pool_1.onClick, undefined);
+  assert.equal(elements.npc_power_row_1_p5.onClick, "");
 });
 
 test("ritual and ceremony names also get a click listener", () => {
@@ -301,6 +305,10 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="npc_ability_box"/);
   assert.match(xml, /VerticalScrollView id="npc_ability_scroll"/);
   assert.match(xml, /onClick="onNpcAbilityClick"/);
+  assert.match(xml, /class="npc_ability_box"[^>]*position="772 -670 0"/);
+  assert.match(xml, /class="npc_ability_box"[^>]*raycastTarget="false"/);
+  assert.match(xml, /class="npc_ability_name"[^>]*preferredHeight="36"/);
+  assert.match(xml, /<Text color="#FFFFFF"[^>]*raycastTarget="false"/);
   assert.match(xml, /id="npc_power_row_7_p8"/);
   const xmlIds = listXmlIds(xml);
   const { elements } = fillNpcSheet(ren);
