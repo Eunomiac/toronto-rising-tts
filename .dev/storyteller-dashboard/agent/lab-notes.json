@@ -1,3 +1,74 @@
 {
-  "notes": []
+  "notes": [
+    {
+      "id": 1,
+      "sketch": "scenes",
+      "x": 1273,
+      "y": 564,
+      "text": "Upon broadcasting a Project that had \"The Beast Insatiable\" Complication effect, the Condition that was applied included a strange character at the beginning, reading \"â -1 Hunger slaked ...\" instead of \"−1 Hunger slaked ...\" (I'm not sure if it replaced the minus sign with a hyphen, but I assumed that this strange character is the result of using a minus sign in the spreadsheet data).  Please see if this makes sense, and correct the code to display a minus sign without a strange preceding character. If that's not possible, let me know so I can change the google sheet to use hyphens instead of minus signs",
+      "status": "open",
+      "createdAt": "2026-12-20T16:44:12.167Z",
+      "updatedAt": "2026-12-20T16:44:12.167Z"
+    },
+    {
+      "id": 2,
+      "sketch": "scenes",
+      "x": 1667,
+      "y": 503,
+      "text": "Upon hovering over the three-letter initial ofthe NPC event owner, the full name of the NPC should pop up as a tooltip.",
+      "status": "open",
+      "createdAt": "2026-12-20T17:36:17.031Z",
+      "updatedAt": "2026-12-20T17:36:17.031Z"
+    },
+    {
+      "id": 3,
+      "sketch": "scenes",
+      "x": 1425,
+      "y": 347,
+      "text": "There is STILL something interrupting the fading in/out of the project broadcast messages -- and I see in the console a large block of text, likely meant for the Dashboard.  Please ensure that ALL work waits until ALL animations have completed!",
+      "status": "open",
+      "createdAt": "2026-12-20T17:37:32.170Z",
+      "updatedAt": "2026-12-20T17:37:32.170Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 1725,
+      "y": 526,
+      "text": "Several NPC events are not sorting properly according to date; I can't tell what they're sorting by, but all NPC events _and_ PC Project Completion Dates should be sorted by event date, or PC project end date, all in the same sorting group together.",
+      "status": "open",
+      "createdAt": "2026-12-20T18:09:01.972Z",
+      "updatedAt": "2026-12-20T18:09:01.972Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 1684,
+      "y": 342,
+      "text": "First, update the Spreadsheet Export Contract to import a new data range, `EXPORT_AREAS_OF_FOCUS`, which contains two headers: \"Area of Focus\" and \"Area of Focus Key\".\n\nThen, replace the \"Project Launch, Rush and completion broadcasts\" notice above the project broadcasts with a dropdown selector (styled as we style all dropdown selectors in our app) containing the \"Area of Focus\" values from the newly imported data, as well as the string \"ALL\" as the top option, and the default selection.\n\nWhen an Area of Focus is specified by this selector, the list of NPC events in the list below should be filtered to include only those events that have the selected Area of Focus Key in their Areas of Focus.\n\nWhen \"ALL\" is selected, all NPC events should be shown as usual.",
+      "status": "open",
+      "createdAt": "2026-12-20T18:12:56.495Z",
+      "updatedAt": "2026-12-20T18:16:40.111Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 1870,
+      "y": 20,
+      "text": "What does \"Live from Tabletop Simulator - 1 queued\" mean? It's a notification at the top right of the screen, and doesn't offer any interaction. If it's an obsolete relic from how we used to transfer Projects to TTS, it should be removed. If it still has a function, it should provide more detail .",
+      "status": "open",
+      "createdAt": "2026-12-20T18:13:57.053Z",
+      "updatedAt": "2026-12-20T18:13:57.053Z"
+    },
+    {
+      "id": 7,
+      "sketch": "scenes",
+      "x": 1405,
+      "y": 476,
+      "text": "Re: Project Completion Broadcast Message\n\n1. Remove the player's name from before \"A Project Completes!\" (that should be the only header)\n2. The \"Project Rewards:\" header appears below the actual project rewards. If reusing the elements I specifed is unfeasable for whatever reason, please create a new Text element specifically for displaying project rewards in this instance.",
+      "status": "open",
+      "createdAt": "2026-12-20T18:23:06.998Z",
+      "updatedAt": "2026-12-20T18:23:06.998Z"
+    }
+  ]
 }

@@ -1,4 +1,26 @@
 {
-  "nextId": 46,
-  "notes": []
+  "nextId": 47,
+  "notes": [
+    {
+      "id": 46,
+      "anchor": {
+        "kind": "interface",
+        "surface": "project-dashboard",
+        "x": 0.925,
+        "y": 0.9539906103286385
+      },
+      "text": "Remove the \"Load Debug Projects\" button from the production version of the app.",
+      "context": {
+        "url": "/projects?user=storyteller&char=storyteller&role=storyteller&token=e2263434717fac7aa049516feffbe413",
+        "viewport": {
+          "width": 1920,
+          "height": 1065
+        },
+        "selectedDistrict": null
+      },
+      "status": "open",
+      "createdAt": "2026-12-20T18:26:02.158Z",
+      "updatedAt": "2026-12-20T18:26:02.158Z"
+    }
+  ]
 }

@@ -516,42 +516,121 @@ $phase-held: #ff8a5c;
   }
 
   .npc-event {
+    --event-1-color: #777777;
+    --event-2-color: #aaaaaa;
+    --event-3-color: #ffffff;
+    --event-4-color: #c4a46a;
     padding: 0;
+    border: 1px solid var(--event-4-color);
     border-left-color: #c4a46a;
+    border-left-width: 12px;
     background: rgba(196, 164, 106, 0.08);
 
     button {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 6px;
       width: 100%;
       min-width: 0;
-      padding: 3px 6px;
       border: 0;
       background: transparent;
-      color: inherit;
-      font: inherit;
-      text-align: left;
       cursor: pointer;
+      position: relative;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+
+      &.event-1 {
+        --bottom-fg-color: #000000;
+        --bottom-bg-color: var(--event-1-color);
+        --icon-char: "1️⃣";
+      }
+      &.event-2 {
+          --bottom-fg-color: #000000;
+          --bottom-bg-color: var(--event-2-color);
+          --icon-char: "2️⃣";
+      }
+      &.event-3 {
+          --bottom-fg-color: #000000;
+          --bottom-bg-color: var(--event-3-color);
+          --icon-char: "3️⃣";
+      }
+      &.event-4 {
+          --bottom-fg-color: #000000;
+          --bottom-bg-color: var(--event-4-color);
+          --icon-char: "4️⃣";
+      }
 
       .owner {
-        grid-row: 1 / span 2;
-        align-self: center;
-        min-width: 1.6em;
-        color: #c4a46a;
         font-weight: 700;
-        letter-spacing: 0.04em;
+        position: absolute;
+        color: #000000;
+        top: 50%;
+        left: -5px;
+        transform: translate(-50%, -50%) rotate(-90deg);
+        font-size: 11px;
+        font-weight: bold;
       }
 
       .top,
       .bottom {
+        display: flex;
+        gap: 5px;
         min-width: 0;
+        flex: 1;
       }
 
+      .top {
+          justify-content: space-between;
+          padding: 1px 3px;
+
+        .goal {
+          font-family: "Bebas Neue";
+          font-weight: normal;
+          font-size: 14px;
+          letter-spacing: 1px;
+          max-height: 14px;
+        }
+      }
+      
       .bottom {
-        display: flex;
-        gap: 6px;
-        justify-content: space-between;
+          justify-content: flex-start;
+          align-items: center;
+          background: var(--bottom-bg-color);
+          padding-left: 4px;
+          min-height: 16px;
+          .when {
+            position: relative;
+              color: var(--bottom-fg-color);
+            font-weight: normal;
+            // padding-top: 2px;
+            line-height: 10px;
+              flex-shrink: 0;
+            font-family: "Bebas Neue";
+            min-height: 16px;
+            padding-top: 4px;
+            padding-left: 21px;
+            
+            &::before {
+              content: var(--icon-char);
+              display: block;
+              font-size: 16px;
+              position: absolute;
+              top: 5px;
+              left: -4px;
+          }
+          }
+          .name {
+            color: var(--bottom-fg-color);
+            font-weight: bold;
+            // text-transform: uppercase;
+            position: relative;
+            font-size: 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            hyphens: auto;
+            font-variant: small-caps;
+        }
       }
     }
   }
