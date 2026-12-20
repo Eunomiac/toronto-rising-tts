@@ -93,8 +93,9 @@ export function rollProjectDie(poolSize: number, random: () => number = Math.ran
   };
 }
 
-export function rushPoolSize(launchPoolSize: number, modifier: number): number {
-  return Math.max(0, Math.floor(launchPoolSize) + Math.floor(modifier || 0));
+/** A guest permission changes who rolls, never how many dice were used at Launch. */
+export function rushPoolSize(launchPoolSize: number): number {
+  return Math.max(0, Math.floor(launchPoolSize));
 }
 
 export function rushDieBonus(draft: Pick<ProjectDraft, "rushDieBonus"> | null | undefined): number {

@@ -29,10 +29,9 @@ describe("Rush contest math", () => {
     expect(rolled.pairedCrit.every(Boolean)).toBe(true);
   });
 
-  it("adds a Crisis Management modifier to the Launch pool", () => {
-    expect(rushPoolSize(5, 0)).toBe(5);
-    expect(rushPoolSize(5, 2)).toBe(7);
-    expect(rushPoolSize(1, -4)).toBe(0);
+  it("uses the Launch pool unchanged", () => {
+    expect(rushPoolSize(9)).toBe(9);
+    expect(rushPoolSize(0)).toBe(0);
   });
 
   it("classifies tie, failure, advance, and completion", () => {

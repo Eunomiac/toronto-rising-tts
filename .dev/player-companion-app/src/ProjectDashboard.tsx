@@ -60,7 +60,7 @@ import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { RushRollOverlay } from "./RushRollOverlay";
-import { canRushProject, rushAttemptIsOpen, rushButtonLabel, rushDieBonus, rushPoolSize, rushUnlockFor, type RushAttempt, type RushDieRoll } from "./rushRoll";
+import { canRushProject, rushAttemptIsOpen, rushButtonLabel, rushDieBonus, rushPoolSize, type RushAttempt, type RushDieRoll } from "./rushRoll";
 import { remainingProjectDie } from "./sessions";
 import { HoldButton } from "./HoldButton";
 import {
@@ -2692,8 +2692,7 @@ function ProjectRushRoll({
       advantageDots: rebuilt.advDots,
       launchModifier: rebuilt.launchModifier,
     });
-  const modifier = rusher && rusher !== row.charKey ? (rushUnlockFor(draft, rusher)?.modifier ?? 0) : 0;
-  const goalPoolSize = rushPoolSize(launchPool, modifier);
+  const goalPoolSize = rushPoolSize(launchPool);
   const diePoolSize = remainingProjectDie(draft, snapshot?.presentDay);
   const storedAttempt = (draft.rushAttempt ?? null) as RushAttempt | null;
   const attempt = rushAttemptIsOpen(storedAttempt) ? storedAttempt : null;

@@ -1,7 +1,8 @@
 /**
  * @vitest-environment node
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import companion, { SessionRegistryV2 } from "./companion";
 import { emptyProjectDraft, normalizeSession, pendingLaunchBroadcastSessions, publicSessions, type SessionRecord } from "./sessions";
 import {
   confirmRush,
@@ -11,6 +12,8 @@ import {
   resolveRushPresentDay,
 } from "./rushResolution";
 import { rollGoalDice, rollProjectDie } from "../src/rushRoll";
+
+vi.mock("partyserver", () => ({ Server: class {}, routePartykitRequest: vi.fn() }));
 
 function ongoing(overrides: Partial<SessionRecord> = {}): SessionRecord {
   return {
@@ -198,6 +201,43 @@ describe("Rush resolution", () => {
     expect(finished.draft).toMatchObject({ projectDie: 4, projectDieModifier: -4, endDateOverride: today });
     expect(pendingProjectBroadcastEvents([finished], today).map((e) => e.kind)).toEqual(["rushAdvance", "rushCompleted"]);
     expect(recordRushDie(finished, rollProjectDie(2), today)).toBe(finished);
+  });
+
+  it("persists a guest collapse through the Companion API and lists its report exactly once", async () => {
+    const project = ongoing();
+    project.draft!.startDate = { year: 2026, month: 9, day: 22 };
+    project.draft!.stakeRows = [{ source: "aishe", name: "Resources", focus: "", qty: 1 }];
+    project.draft!.rushUnlocks = [{ player: "rashid", source: "Crisis Management", modifier: 0 }];
+    let stored = [project];
+    const registry = new SessionRegistryV2({
+      storage: {
+        get: async () => stored,
+        put: async (_: string, value: SessionRecord[]) => { stored = value; },
+      },
+    } as unknown as ConstructorParameters<typeof SessionRegistryV2>[0], { DECK_HELPERS: "true" });
+    const env = {
+      DECK_HELPERS: "true", HOST_SECRET: "test",
+      SessionRegistry: { idFromName: () => "registry", get: () => ({
+        fetch: (req: string | Request) => registry.fetch(new Request(req)),
+      }) },
+    } as unknown as Parameters<typeof companion.fetch>[1];
+    const rush = (action: string, fields: object) => companion.fetch(new Request(
+      `https://companion/api/projects/proj-1/rush-${action}`,
+      { method: "POST", headers: { "x-project-token": "o" }, body: JSON.stringify({ rusherKey: "rashid", ...fields }) },
+    ), env);
+    expect((await rush("record-goal", { goal: rollGoalDice(5, () => 0) })).ok).toBe(true);
+    const loss = { die: rollProjectDie(4, () => 0.6) };
+    expect((await rush("record-die", loss)).ok).toBe(true);
+    expect(stored[0]).toMatchObject({ status: "abandoned", stage: "abandoned", draft: { stakeRows: [] } });
+    expect((await rush("confirm", {})).ok).toBe(true);
+    expect(stored[0]?.storytellerNotices).toHaveLength(1);
+    const pending = await companion.fetch(new Request("https://companion/api/projects/pending-broadcast", {
+      headers: { "x-host-secret": "test" },
+    }), env);
+    expect(await pending.json()).toMatchObject({ events: [{
+      kind: "rushFailure", charKey: "aishe", rusherLabel: "Rashid", delta: -4,
+      stakeLines: expect.arrayContaining(["  - Resources ○", "Project Collapsed!"]),
+    }] });
   });
 
   it("lists a clock completion card unless the Project was already Rushed to completion", () => {

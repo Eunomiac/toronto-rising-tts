@@ -111,15 +111,13 @@ export function recordRushGoal(
 ): SessionRecord {
   const draft = session.draft;
   if (!draft) return session;
-  const unlock = rushUnlockFor(draft, actor);
-  const modifier = actor === session.charKey ? 0 : (unlock?.modifier ?? 0);
   return {
     ...session,
     draft: {
       ...draft,
       rushAttempt: {
         rusherKey: actor,
-        modifier,
+        modifier: 0,
         confirmed: false,
         goal,
         die: null,

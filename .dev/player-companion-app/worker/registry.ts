@@ -1,11 +1,10 @@
-import { replaceProjectSessions } from "./projectDebugFixtures";
+import { DEBUG_PRESENT_DAY, replaceProjectSessions } from "./projectDebugFixtures";
 import { patchProjectStake, withAutomaticLaunchStake } from "./projectStake";
 import { createStorytellerNotice, type NoticeDraft } from "./storytellerNotices";
 import type { QueuedEffect } from "../src/deck/engine/types";
 import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { resolveBroadcastSession } from "../src/deck/engine/broadcastText";
 import { changeProjectDetails, projectTimingBroadcast } from "./projectEffectTiming";
-import { DEBUG_PRESENT_DAY } from "./projectDebugFixtures";
 import { pendingProjectBroadcastEvents, resolveRushPresentDay } from "./rushResolution";
 import { readChronicle } from "./chronicleStore.js";
 import {
