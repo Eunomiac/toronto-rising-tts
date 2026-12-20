@@ -85,6 +85,7 @@ local function projectRow(p)
     increment = p.increment,
     incrementNum = Projects.normalizeIncrementNum(p),
     projectDieMod = math.floor(tonumber(p.projectDieMod) or 0),
+    endDateOverride = clockDate(p.endDateOverride),
     launchRollSkill = p.launchRollSkill or "",
     launchRollAdvantage = p.launchRollAdvantage or "",
     launchRollDifficulty = tonumber(p.launchRollDifficulty),
@@ -253,6 +254,21 @@ local function applyFields(project, fields)
   end
   if fields.projectDieMod ~= nil then
     project.projectDieMod = math.floor(tonumber(fields.projectDieMod) or 0)
+  end
+  if fields.endDateOverride ~= nil then
+    if fields.endDateOverride == "" then
+      project.endDateOverride = nil
+    else
+      local d = fields.endDateOverride
+      local month = type(d) == "table" and MONTH_ABBR[math.floor(tonumber(d.month) or 0)] or nil
+      local parsed = month and Projects.parseStartDateString(
+        string.format("%s %d %d", month, math.floor(tonumber(d.day) or 0), math.floor(tonumber(d.year) or 0))
+      ) or nil
+      if parsed == nil then
+        return "End date override is not a real calendar date"
+      end
+      project.endDateOverride = parsed
+    end
   end
   if fields.launchRollResult ~= nil or fields.launchRollMargin ~= nil then
     if locked then

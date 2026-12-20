@@ -59,6 +59,9 @@ import {
 import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
+import { RushRollOverlay } from "./RushRollOverlay";
+import { canRushProject, rushPoolSize, rushUnlockFor, type RushAttempt, type RushDieRoll } from "./rushRoll";
+import { remainingProjectDie } from "./sessions";
 import { HoldButton } from "./HoldButton";
 import {
   buildLaunchPoolSize, effectiveLaunchModifier, parseAdvantageOptionValue,
@@ -199,6 +202,7 @@ function resolveStakeAdvantageFree(
   librarySessions: readonly LibrarySession[],
   excludeSessionId: string,
   stakerKey: string,
+  presentDay?: { year: number; month: number; day: number } | null,
 ): number | null {
   const pool = stakeIsCoterie(row) ? coterieAdvantages : pcAdvantages;
   const focus = row.focus.trim();
@@ -212,6 +216,7 @@ function resolveStakeAdvantageFree(
     coterie: stakeIsCoterie(row),
     stakerKey,
     excludeSessionId,
+    presentDay,
   });
   return effectiveAdvantageFree(entry.free, reserved);
 }
@@ -783,6 +788,7 @@ type ModalMode =
   | "submitted"
   | "ready"
   | "launch-roll"
+  | "rush-roll"
   | "stake"
   | "review"
   | "complications-failed"
@@ -1054,6 +1060,10 @@ export function ProjectDashboard({
 
   const openProject = (row: LibrarySession) => {
     setActive(row);
+    if (isCharacterKey(user) && row.draft?.rushAttempt?.rusherKey === user) {
+      setModal("rush-roll");
+      return;
+    }
     setModal(projectModalMode(row, storyteller));
   };
   const reviewRow = modal === "review" ? (rows?.find((row) => row.id === active?.id) ?? active) : null;
@@ -1612,6 +1622,7 @@ export function ProjectDashboard({
       {active &&
         modal &&
         modal !== "launch-roll" &&
+        modal !== "rush-roll" &&
         modal !== "stake" &&
         modal !== "review" &&
         modal !== "complications-failed" &&
@@ -1682,6 +1693,7 @@ export function ProjectDashboard({
               user={viewer}
               storyteller={false}
               showRush={false}
+              onRush={() => undefined}
               onClose={onClosePreview}
             />
           )}
@@ -1773,11 +1785,43 @@ export function ProjectDashboard({
           row={reviewRow}
           user={user}
           storyteller={storyteller}
-          showRush={user === reviewRow.charKey && reviewRow.status === "open" &&
-            reviewRow.stage === "ongoing" && !isCompletedProject(reviewRow, presentDay)}
+          showRush={isCharacterKey(user) && canRushProject(reviewRow.draft, reviewRow.charKey, user) &&
+            reviewRow.status === "open" && reviewRow.stage === "ongoing" &&
+            !isCompletedProject(reviewRow, presentDay)}
+          onRush={() => setModal("rush-roll")}
           onClose={() => {
             setModal(null);
             setActive(null);
+          }}
+        />
+      )}
+
+      {active && modal === "rush-roll" && (
+        <ProjectRushRoll
+          key={active.id}
+          row={active}
+          snapshot={snapshot}
+          librarySessions={rows ?? []}
+          user={user}
+          join={joinFor(active)}
+          busy={busy}
+          onBusy={setBusy}
+          onError={setError}
+          onClose={() => setModal("review")}
+          onDismiss={() => {
+            setModal(null);
+            setActive(null);
+          }}
+          onRefresh={async () => {
+            const list = await reload();
+            onMutated();
+            const next = list.find((entry) => entry.id === active.id);
+            if (next) setActive(next);
+            else {
+              setModal(null);
+              setActive(null);
+            }
+            return next ?? null;
           }}
         />
       )}
@@ -1865,14 +1909,14 @@ function ReadOnlyStake({ stake, ownerRow = false }: { stake: ProjectStakeRow; ow
   );
 }
 
-function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
+function ProjectReviewModal({ row, user, storyteller, showRush, onRush, onClose }: {
   row: LibrarySession;
   user: CompanionUser;
   storyteller: boolean;
   showRush: boolean;
+  onRush: () => void;
   onClose: () => void;
 }) {
-  const rushDialog = useRef<HTMLDialogElement>(null);
   const owner = isCharacterKey(row.charKey) ? row.charKey : undefined;
   const draft = draftForRow(row);
   const launch = draft.reviewLaunchOutcome ?? draft.launchOutcome;
@@ -2001,27 +2045,12 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onClose }: {
         </div>
         {showRush && (
           <footer className="project-modal__actions">
-            <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={() => rushDialog.current?.showModal()}>
+            <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onRush}>
               Rush
             </button>
           </footer>
         )}
       </div>
-      {showRush && (
-        <dialog
-          ref={rushDialog}
-          className="project-modal project-modal--compact project-rush-dialog"
-          aria-labelledby="project-rush-message"
-          onClick={(event) => {
-            const dialog = event.currentTarget;
-            if (event.target !== dialog) return;
-            const { left, right, top, bottom } = dialog.getBoundingClientRect();
-            if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
-          }}
-        >
-          <p id="project-rush-message">Coming soon</p>
-        </dialog>
-      )}
     </div>
   );
 }
@@ -2186,7 +2215,7 @@ function ProjectStakeModal({
         {viewerRows.map(({ rowItem, index }) => {
           const free = viewerKey
             ? resolveStakeAdvantageFree(
-              rowItem, pcAdvantages, coterieAdvantages, librarySessions, row.id, viewerKey,
+              rowItem, pcAdvantages, coterieAdvantages, librarySessions, row.id, viewerKey, snapshot?.presentDay,
             )
             : null;
           const limit = extra ? Math.max(rowItem.qty, rowItem.qty + extraRemaining) : Number.POSITIVE_INFINITY;
@@ -2227,6 +2256,7 @@ function ProjectStakeModal({
                   coterie,
                   stakerKey: viewerKey,
                   excludeSessionId: row.id,
+                  presentDay: snapshot?.presentDay,
                 }),
               );
             }}
@@ -2494,6 +2524,7 @@ function ProjectLaunchRoll({
   const pool = projectLaunchPool(draft, row.charKey, snapshot, {
     sessions: librarySessions,
     excludeSessionId: row.id,
+    presentDay: snapshot?.presentDay,
   });
   const draftDifficulty = draft.difficulty ?? 0;
   const retryDifficultyBonus = draft.retryDifficultyBonus ?? 0;
@@ -2584,6 +2615,7 @@ function ProjectLaunchRoll({
   return (
     <LaunchRollOverlay
       title={draft.title || projectLabel(row)}
+
       ownerSubheader={
         isStoryteller(user) || user !== row.charKey
           ? `(Project Owner: ${projectOwnerFullName(row.charKey)})`
@@ -2610,6 +2642,122 @@ function ProjectLaunchRoll({
       onClose={isStoryteller(user) ? onDismiss : onClose}
       onStReset={storytellerControls ? () => stResetRoll() : undefined}
       onStSetOutcome={storytellerControls ? (payload) => stSetOutcome(payload) : undefined}
+    />
+  );
+}
+
+function ProjectRushRoll({
+  row,
+  snapshot,
+  librarySessions,
+  user,
+  join,
+  busy,
+  onBusy,
+  onError,
+  onClose,
+  onDismiss,
+  onRefresh,
+}: {
+  row: LibrarySession;
+  snapshot: ChronicleSnapshot | null;
+  librarySessions: readonly LibrarySession[];
+  user: CompanionUser;
+  join: { role: string; token: string };
+  busy: boolean;
+  onBusy: (value: boolean) => void;
+  onError: (message: string | null) => void;
+  onClose: () => void;
+  onDismiss: () => void;
+  onRefresh: () => Promise<LibrarySession | null>;
+}) {
+  const draft = row.draft ?? draftForRow(row);
+  const rusher = isCharacterKey(user) ? user : null;
+  const allowPlayerActions = Boolean(rusher && canRushProject(draft, row.charKey, rusher));
+  const recordedPool = draft.reviewLaunchOutcome?.poolSize ?? draft.launchOutcome?.poolSize;
+  const rebuilt = projectLaunchPool(draft, row.charKey, snapshot, {
+    sessions: librarySessions,
+    excludeSessionId: row.id,
+    presentDay: snapshot?.presentDay,
+  });
+  const launchPool = typeof recordedPool === "number"
+    ? recordedPool
+    : buildLaunchPoolSize({
+      skillDots: rebuilt.skillDots,
+      specialty: rebuilt.specialty,
+      advantageDots: rebuilt.advDots,
+      launchModifier: rebuilt.launchModifier,
+    });
+  const modifier = rusher && rusher !== row.charKey ? (rushUnlockFor(draft, rusher)?.modifier ?? 0) : (draft.rushAttempt?.modifier ?? 0);
+  const goalPoolSize = rushPoolSize(launchPool, modifier);
+  const diePoolSize = remainingProjectDie(draft, snapshot?.presentDay);
+  const attempt = (draft.rushAttempt ?? null) as RushAttempt | null;
+
+  const recordGoal = async (goal: RushDieRoll) => {
+    if (!rusher) return;
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "rush-record-goal", { rusherKey: rusher, goal });
+      await onRefresh();
+    } catch (reason: unknown) {
+      const message = reason instanceof Error ? reason.message : "Could not save the Goal roll.";
+      onError(message);
+      throw reason instanceof Error ? reason : new Error(message);
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  const recordDie = async (die: RushDieRoll) => {
+    if (!rusher) return null;
+    onBusy(true);
+    onError(null);
+    try {
+      const updated = await projectAction(row.id, join.role, join.token, "rush-record-die", { rusherKey: rusher, die });
+      const next = await onRefresh();
+      return (next?.draft?.rushAttempt ?? updated?.draft?.rushAttempt ?? null) as RushAttempt | null;
+    } catch (reason: unknown) {
+      const message = reason instanceof Error ? reason.message : "Could not save the Project Die roll.";
+      onError(message);
+      throw reason instanceof Error ? reason : new Error(message);
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  const confirm = async () => {
+    if (!rusher || busy) return;
+    onBusy(true);
+    onError(null);
+    try {
+      await projectAction(row.id, join.role, join.token, "rush-confirm", { rusherKey: rusher });
+      await onRefresh();
+      onDismiss();
+    } catch (reason: unknown) {
+      onError(reason instanceof Error ? reason.message : "Could not confirm the Rush.");
+    } finally {
+      onBusy(false);
+    }
+  };
+
+  return (
+    <RushRollOverlay
+      title={draft.title || projectLabel(row)}
+      ownerSubheader={
+        rusher && rusher !== row.charKey
+          ? `(Project Owner: ${projectOwnerFullName(row.charKey)})`
+          : null
+      }
+      goalPoolSize={goalPoolSize}
+      diePoolSize={diePoolSize}
+      busy={busy}
+      allowPlayerActions={allowPlayerActions}
+      initialAttempt={attempt}
+      onRecordGoal={allowPlayerActions ? recordGoal : undefined}
+      onRecordDie={allowPlayerActions ? recordDie : undefined}
+      onConfirm={() => void confirm()}
+      onClose={onClose}
     />
   );
 }
@@ -2788,12 +2936,14 @@ function ProjectModal({
     stakerKey: row.charKey,
     coterie: false,
     excludeSessionId: row.id,
+    presentDay: snapshot?.presentDay,
   });
   const coterieAdvantages = mapAdvantagesWithLibraryFree(snapshot?.advantages?.coterie ?? [], {
     librarySessions,
     stakerKey: row.charKey,
     coterie: true,
     excludeSessionId: row.id,
+    presentDay: snapshot?.presentDay,
   });
   const hasChronicleLists = Boolean(snapshot && (pcSkills || advantages.length > 0 || snapshot.presentDay));
   const end = endDateFrom(draft);

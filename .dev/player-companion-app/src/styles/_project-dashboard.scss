@@ -3705,6 +3705,11 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   }
 }
 
+.launch-roll__tray--fading {
+  opacity: 0.15;
+  transition: opacity 0.4s ease;
+}
+
 @keyframes launch-die-glyph-neon {
   0% {
     filter:

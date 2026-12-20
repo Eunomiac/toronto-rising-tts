@@ -49,8 +49,11 @@ it("reserves Advantage dots already committed on other open projects", () => {
       kind: "project-launch" as const,
       status: "open" as const,
       charKey: "aishe",
+      stage: "ongoing" as const,
       draft: {
         ...emptyProjectDraft("One", "aishe"),
+        startDate: { year: 2026, month: 1, day: 1 },
+        incrementUnit: "months" as const,
         stakeRows: [{ source: "aishe", name: "Resources", focus: "", qty: 2 }],
       },
     },
@@ -76,6 +79,14 @@ it("reserves Advantage dots already committed on other open projects", () => {
     coterie: false,
     stakerKey: "rashid",
     excludeSessionId: "b",
+  })).toBe(0);
+  expect(sumCommittedAdvantageDots(sessions, {
+    name: "Resources",
+    focus: "",
+    coterie: false,
+    stakerKey: "aishe",
+    excludeSessionId: "b",
+    presentDay: { year: 2026, month: 12, day: 1 },
   })).toBe(0);
 });
 
@@ -572,6 +583,17 @@ describe("session registry", () => {
     })).toEqual({ year: 2026, month: 11, day: 15 });
   });
 
+  it("uses endDateOverride instead of the calculated end date", () => {
+    expect(endDateFrom({
+      startDate: { year: 2026, month: 1, day: 15 },
+      incrementUnit: "months",
+      incrementNum: 1,
+      projectDie: 10,
+      projectDieModifier: 0,
+      endDateOverride: { year: 2026, month: 3, day: 2 },
+    })).toEqual({ year: 2026, month: 3, day: 2 });
+  });
+
   it("names each character dashboard", () => {
     expect(projectDashboardTitle("blackCaesar")).toBe("Caesar's Conspiracies");
   });
@@ -921,6 +943,30 @@ describe("pending Launch broadcast", () => {
   });
 });
 
+describe("Rush unlock board membership", () => {
+  it("shows an unlocked ongoing Project to the Crisis Management rusher", () => {
+    const session: SessionRecord = {
+      id: "rush-1",
+      charKey: "aishe",
+      kind: "project-launch",
+      stage: "ongoing",
+      subject: {
+        rollId: "rush-1", color: "Pink", rollType: "project-launch",
+        playerLabel: "Aishe", margin: 2, result: "Win",
+      },
+      draft: {
+        ...emptyProjectDraft("Haven", "aishe"),
+        rushUnlocks: [{ player: "rashid", modifier: 0, source: "Crisis Management" }],
+      },
+      playerToken: "p", observerToken: "o", stToken: "s",
+      status: "open", finalTotal: 2, createdAt: 1,
+    };
+    const visible = publicSessions([session], "rashid");
+    expect(visible.map((row) => row.id)).toEqual(["rush-1"]);
+    expect(visible[0]?.join.token).toBe("o");
+  });
+});
+
 describe("Dashboard sheet-sync payload", () => {
   it("shapes an ongoing project for TTS upsert with stake rows", () => {
     const session: SessionRecord = {
@@ -993,7 +1039,7 @@ describe("Dashboard sheet-sync payload", () => {
     expect(payload?.stakeRows).toEqual([{ source: "aishe", name: "Resources", focus: "", qty: 2 }]);
     expect(payload?.warnings.some((row) => row.includes("npc-ally"))).toBe(true);
     expect(typeof payload?.revision).toBe("string");
-    expect(JSON.parse(payload?.revision ?? "{}")).toMatchObject({ mirror: 2, fields: { incrementNum: 2 } });
+    expect(JSON.parse(payload?.revision ?? "{}")).toMatchObject({ mirror: 3, fields: { incrementNum: 2 } });
     // Sheet sync waits for Broadcast (deckBroadcastAcked).
     expect(pendingCollectSessions([session])).toHaveLength(0);
     expect(pendingCollectSessions([{ ...session, deckBroadcastAcked: true }])).toHaveLength(1);

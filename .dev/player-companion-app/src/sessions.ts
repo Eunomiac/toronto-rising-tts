@@ -10,6 +10,7 @@ import {
   isProjectDue,
   normalizeSession,
   ongoingProgressFilled,
+  remainingProjectDie,
   projectDashboardTitle,
   projectLabel,
   projectSection,
@@ -278,7 +279,10 @@ export type ProjectActionName =
   | "st-reset-roll"
   | "st-set-outcome"
   | "step-back"
-  | "replace";
+  | "replace"
+  | "rush-record-goal"
+  | "rush-record-die"
+  | "rush-confirm";
 
 export async function projectAction(
   sessionId: string,
@@ -380,6 +384,7 @@ export {
   isCompletedProject,
   isProjectDue,
   ongoingProgressFilled,
+  remainingProjectDie,
   projectDashboardTitle,
   projectLabel,
   projectSection,

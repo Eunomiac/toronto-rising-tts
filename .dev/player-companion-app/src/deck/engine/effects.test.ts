@@ -395,7 +395,7 @@ describe("revised queued effects", () => {
       notice: expect.stringContaining("'second'"),
     });
     toggleEnhance(g, source.id);
-    expect(g.play.queue[0]?.postGame?.project).toBeUndefined();
+    expect(g.play.queue[0]?.postGame?.project).toMatchObject({ id: "second", op: "unlockRush" });
     expect(g.play.queue[0]?.postGame?.notice).toContain("'second'");
     toggleNegate(g, source.id);
     expect(g.play.queue).toHaveLength(0);

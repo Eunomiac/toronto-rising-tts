@@ -139,6 +139,11 @@ export type ProjectDraft = {
   startDate: ProjectDate | null;
   readonly projectDie: number;
   projectDieModifier: number;
+  /**
+   * When set, this date replaces the calculated end date everywhere the end date
+   * is shown, compared, or used to decide that the Project is complete.
+   */
+  endDateOverride: ProjectDate | null;
   scope: number | null;
   difficulty: number | null;
   launchSkill: string;
@@ -163,6 +168,34 @@ export type ProjectDraft = {
   launchOutcome: ProjectLaunchOutcome | null;
   /** Original roll used by the review after the pending decision is cleared. */
   reviewLaunchOutcome?: ProjectLaunchOutcome;
+  /** Players allowed to Rush this Project besides the owner (Crisis Management). */
+  rushUnlocks?: { player: CharacterKey; modifier: number; source: string }[];
+  /** In-progress or unsettled Rush contest, kept so a reload can resume. */
+  rushAttempt?: {
+    rusherKey: CharacterKey;
+    modifier: number;
+    goal: {
+      dice: { value: number; face: ProjectLaunchDieFace }[];
+      pairedCrit: boolean[];
+      poolSize: number;
+      successes: number;
+      tens: number;
+    } | null;
+    die: {
+      dice: { value: number; face: ProjectLaunchDieFace }[];
+      pairedCrit: boolean[];
+      poolSize: number;
+      successes: number;
+      tens: number;
+    } | null;
+    delta: number | null;
+    kind: "tie" | "failCritical" | "failWin" | "advance" | "complete" | null;
+    originalEndDate: ProjectDate | null;
+    newEndDate: ProjectDate | null;
+    originalDie: number | null;
+    newDie: number | null;
+    completedOn: ProjectDate | null;
+  } | null;
 };
 
 export type SessionStage =
@@ -229,6 +262,34 @@ export type SessionRecord = {
    * this flag only releases Companion→TTS sheet-sync (Page 5 / stake dots) afterward.
    */
   deckBroadcastAcked?: boolean;
+  /** Rush / completion Broadcast events waiting for the Dashboard Rolls strip. */
+  pendingBroadcasts?: ProjectBroadcastEvent[];
+};
+
+export type ProjectBroadcastKind =
+  | "completed"
+  | "rushFailure"
+  | "rushAdvance"
+  | "rushCompleted";
+
+export type ProjectBroadcastEvent = {
+  id: string;
+  kind: ProjectBroadcastKind;
+  sessionId: string;
+  ownerKey: string;
+  rusherKey?: string;
+  rusherLabel?: string;
+  ownerLabel: string;
+  title: string;
+  rewards: string;
+  completedOnLabel?: string | null;
+  delta?: number;
+  originalDie?: number;
+  newDie?: number;
+  originalEndDateLabel?: string | null;
+  newEndDateLabel?: string | null;
+  stakeLines?: string[];
+  createdAt: number;
 };
 
 export type StorytellerNotice = {
@@ -342,6 +403,7 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey | null): Proj
     startDate: null,
     projectDie: 10,
     projectDieModifier: 0,
+    endDateOverride: null,
     scope: null,
     difficulty: null,
     launchSkill: "",
@@ -361,6 +423,8 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey | null): Proj
     retryDifficultyBonus: 0,
     stakeRows: [],
     launchOutcome: null,
+    rushUnlocks: [],
+    rushAttempt: null,
   };
 }
 
@@ -479,11 +543,14 @@ export function advantagePoolKey(name: string, focus: string, coterie: boolean):
   return JSON.stringify([coterie ? "coterie" : "pc", name.trim().toLowerCase(), focus.trim().toLowerCase()]);
 }
 
-export type OpenProjectStakeSession = Pick<SessionRecord, "id" | "kind" | "status" | "charKey" | "draft">;
+export type OpenProjectStakeSession = Pick<SessionRecord, "id" | "kind" | "status" | "charKey" | "draft"> & {
+  stage?: SessionRecord["stage"];
+};
 
 /**
  * Dots already committed to this Advantage on other open companion projects.
  * Personal stakes only reserve for the staker's PC pool; coterie stakes reserve the shared pool.
+ * Completed / due Projects no longer hold Stake.
  */
 export function sumCommittedAdvantageDots(
   sessions: readonly OpenProjectStakeSession[],
@@ -494,6 +561,7 @@ export function sumCommittedAdvantageDots(
     /** Whose personal Advantage pool is being spent (ignored for coterie). */
     readonly stakerKey: string;
     readonly excludeSessionId?: string;
+    readonly presentDay?: ProjectDate | null;
   },
 ): number {
   const want = advantagePoolKey(opts.name, opts.focus, opts.coterie);
@@ -501,6 +569,11 @@ export function sumCommittedAdvantageDots(
   for (const session of sessions) {
     if (session.kind !== "project-launch" || session.status !== "open") continue;
     if (opts.excludeSessionId && session.id === opts.excludeSessionId) continue;
+    if (opts.presentDay && session.stage && isCompletedProject({
+      status: session.status,
+      stage: session.stage,
+      draft: session.draft,
+    }, opts.presentDay)) continue;
     const owner = isCharacterKey(session.charKey) ? session.charKey : "";
     for (const row of session.draft?.stakeRows ?? []) {
       if (!rowCommitsStake(row) || !row.name.trim()) continue;
@@ -726,6 +799,8 @@ export type TtsSheetSyncFields = {
   launchRollDifficulty: number | "";
   numContributors: number;
   projectDieMod: number;
+  /** When set, TTS uses this date instead of the calculated end date. */
+  endDateOverride: ProjectDate | "";
   launchRollResult: string;
   launchRollMargin: number | "";
 };
@@ -834,7 +909,7 @@ function displaySourcesForSheet(session: SessionRecord, stakeRows: readonly TtsC
  * Bump when TTS starts persisting a sheet field that older writes dropped.
  * Version 2 rewrites mirrors that were acked while Lua still ignored incrementNum.
  */
-export const SHEET_MIRROR_VERSION = 2;
+export const SHEET_MIRROR_VERSION = 3;
 
 function sheetSyncRevision(parts: {
   sessionId: string;
@@ -912,6 +987,7 @@ export function buildTtsCollectPayload(
       : "",
     numContributors: Math.max(1, contributorCount(draft)),
     projectDieMod: Math.floor(draft.projectDieModifier || 0),
+    endDateOverride: parseDate(draft.endDateOverride) ?? "",
     launchRollResult,
     launchRollMargin: Number.isFinite(margin) ? margin : "",
   };
@@ -1343,7 +1419,14 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
     ...(visibilityByPc ? { visibilityByPc } : {}),
     ...(partialPresentation ? { partialPresentation } : { partialPresentation: undefined }),
     ...(ownerKind === "npc" ? { charKey: NPC_PROJECT_CHAR_KEY } : {}),
+    pendingBroadcasts: coercePendingBroadcasts(session.pendingBroadcasts),
   };
+}
+
+function coercePendingBroadcasts(raw: SessionRecord["pendingBroadcasts"]): ProjectBroadcastEvent[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((row): row is ProjectBroadcastEvent =>
+    Boolean(row && typeof row === "object" && typeof row.id === "string" && typeof row.kind === "string"));
 }
 
 function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey | null): ProjectDraft {
@@ -1371,6 +1454,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey | null):
     startDate: raw.startDate ?? null,
     projectDie: Number.isFinite(raw.projectDie) ? raw.projectDie : 10,
     projectDieModifier: Number.isFinite(raw.projectDieModifier) ? raw.projectDieModifier : 0,
+    endDateOverride: parseDate(raw.endDateOverride),
     scope: raw.scope ?? null,
     difficulty: raw.difficulty ?? null,
     launchSkill: typeof raw.launchSkill === "string" ? raw.launchSkill : "",
@@ -1401,7 +1485,26 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey | null):
     stakeRows: coerceStakeRows(raw.stakeRows),
     launchOutcome: coerceLaunchOutcome(raw.launchOutcome),
     reviewLaunchOutcome: coerceLaunchOutcome(raw.reviewLaunchOutcome) ?? undefined,
+    rushUnlocks: coerceRushUnlocks(raw.rushUnlocks),
+    rushAttempt: coerceRushAttempt(raw.rushAttempt),
   };
+}
+
+function coerceRushUnlocks(raw: ProjectDraft["rushUnlocks"]): NonNullable<ProjectDraft["rushUnlocks"]> {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((row) => {
+    if (!row || typeof row !== "object" || !isCharacterKey(row.player)) return [];
+    return [{
+      player: row.player,
+      modifier: Number.isFinite(row.modifier) ? Math.floor(row.modifier) : 0,
+      source: typeof row.source === "string" ? row.source : "",
+    }];
+  });
+}
+
+function coerceRushAttempt(raw: ProjectDraft["rushAttempt"]): ProjectDraft["rushAttempt"] {
+  if (!raw || typeof raw !== "object" || !isCharacterKey(raw.rusherKey)) return null;
+  return raw;
 }
 
 export function projectLabel(session: Pick<SessionRecord, "draft" | "subject" | "kind">): string {
@@ -1482,13 +1585,16 @@ export function countElapsedIncrements(
   return elapsed;
 }
 
-type ProjectTiming = Pick<ProjectDraft, "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier">;
+type ProjectTiming = Pick<ProjectDraft, "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"> & {
+  endDateOverride?: ProjectDate | null;
+};
 
 export function effectiveProjectDie(draft: Pick<ProjectTiming, "projectDie" | "projectDieModifier">): number {
   return draft.projectDie + (draft.projectDieModifier ?? 0);
 }
 
 export function remainingProjectDie(draft: ProjectTiming, present?: ProjectDate | null): number {
+  if (present && isProjectDue(draft, present)) return 0;
   return Math.max(0, effectiveProjectDie(draft) - (present ? countElapsedIncrements(draft, present) : 0));
 }
 
@@ -1503,10 +1609,10 @@ export function ongoingProgressFilled(
 
 /** True when the derived end date is on or before the present-day clock. */
 export function isProjectDue(
-  draft: Pick<
+  draft: (Pick<
     ProjectDraft,
     "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
-  > | undefined,
+  > & { endDateOverride?: ProjectDate | null }) | undefined,
   present: ProjectDate | null | undefined,
 ): boolean {
   if (!draft || !present) return false;
@@ -1534,7 +1640,9 @@ export function isCompletedProject(
 export function endDateFrom(draft: Pick<
   ProjectDraft,
   "startDate" | "incrementUnit" | "incrementNum" | "projectDie" | "projectDieModifier"
->): ProjectDate | null {
+> & { endDateOverride?: ProjectDate | null }): ProjectDate | null {
+  const override = parseDate(draft.endDateOverride);
+  if (override) return override;
   if (!draft.startDate || !draft.incrementUnit) return null;
   const blocks = effectiveProjectDie(draft);
   if (!Number.isFinite(blocks)) return null;
@@ -1616,7 +1724,8 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
       if (session.status === "abandoned") return [];
       if (session.status !== "open" && session.status !== "finished") return [];
       const visibility = session.visibilityByPc?.[asKey] ?? "HIDDEN";
-      if (visibility === "HIDDEN") return [];
+      const rushUnlocked = Boolean(session.draft?.rushUnlocks?.some((row) => row.player === asKey));
+      if (visibility === "HIDDEN" && !rushUnlocked) return [];
       const pub = toPublic(session, "observer", session.observerToken);
       if (visibility === "PARTIAL" && pub.draft) {
         return [redactPublicSessionPartial(pub, asKey, session.partialPresentation)];
@@ -1633,7 +1742,7 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
       if (
         (stage === "stake" || stage === "ongoing") &&
         draft &&
-        isProjectContributor(draft, asKey)
+        (isProjectContributor(draft, asKey) || Boolean(draft.rushUnlocks?.some((row) => row.player === asKey)))
       ) {
         return [toPublic(session, "observer", session.observerToken)];
       }
@@ -1675,6 +1784,7 @@ export function redactDraftForPartial(draft: ProjectDraft, viewer: CharacterKey)
     ...draft,
     startDate: null,
     projectDieModifier: 0,
+    endDateOverride: null,
     launchOutcome: null,
     reviewLaunchOutcome: undefined,
     stakeRows: shown,
@@ -1787,7 +1897,7 @@ export function sortLibraryForPlayer(
     (row) =>
       row.kind === "project-launch" &&
       row.charKey !== asKey &&
-      isProjectContributor(row.draft, asKey),
+      (isProjectContributor(row.draft, asKey) || Boolean(row.draft?.rushUnlocks?.some((unlock) => unlock.player === asKey))),
   );
   const ownDecks = list.filter((row) => row.charKey === asKey && row.kind === "table-roll");
   const watching = list.filter(
@@ -1864,6 +1974,8 @@ export function mergeProjectDraft(
   if (typeof patch.projectDieModifier === "number" && Number.isFinite(patch.projectDieModifier)) {
     next.projectDieModifier = Math.floor(patch.projectDieModifier);
   }
+  if (patch.endDateOverride === null) next.endDateOverride = null;
+  else if (patch.endDateOverride !== undefined) next.endDateOverride = parseDate(patch.endDateOverride);
   if (patch.scope === null) next.scope = null;
   else if (typeof patch.scope === "number" && Number.isFinite(patch.scope)) {
     next.scope = patch.scope;

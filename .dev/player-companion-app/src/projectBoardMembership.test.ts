@@ -64,6 +64,16 @@ describe("projectBelongsOnCharacterBoard", () => {
     expect(projectBelongsOnCharacterBoard(stake, "aishe")).toBe(true);
     expect(projectBelongsOnCharacterBoard(stake, "rashid")).toBe(false);
 
+    const unlocked = baseRow({
+      charKey: "blackCaesar",
+      stage: "ongoing",
+      draft: {
+        ...emptyProjectDraft("Crisis Target", "blackCaesar"),
+        rushUnlocks: [{ player: "rashid", modifier: 0, source: "Crisis Management" }],
+      },
+    });
+    expect(projectBelongsOnCharacterBoard(unlocked, "rashid")).toBe(true);
+
     const draftOther = baseRow({
       charKey: "blackCaesar",
       stage: "draft",

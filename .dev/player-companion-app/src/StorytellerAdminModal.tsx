@@ -125,6 +125,7 @@ export function StorytellerAdminModal({
       stakerKey: pcOwner,
       coterie: false,
       excludeSessionId: session?.id,
+      presentDay: chronicle?.presentDay,
     })
     : [];
   const coterieAdvantages = pcOwner
@@ -133,6 +134,7 @@ export function StorytellerAdminModal({
       stakerKey: pcOwner,
       coterie: true,
       excludeSessionId: session?.id,
+      presentDay: chronicle?.presentDay,
     })
     : [];
   const [draft, setDraft] = useState<ProjectDraft>(() =>
@@ -784,6 +786,30 @@ export function StorytellerAdminModal({
                   <span>End Date</span>
                   <strong>{formatDate(end)}</strong>
                 </p>
+                <label className="project-admin__end-override">
+                  <span>End Date Override</span>
+                  <input
+                    type="date"
+                    disabled={busy}
+                    value={draft.endDateOverride
+                      ? `${draft.endDateOverride.year}-${String(draft.endDateOverride.month).padStart(2, "0")}-${String(draft.endDateOverride.day).padStart(2, "0")}`
+                      : ""}
+                    onChange={(event) => {
+                      const [year, month, day] = event.target.value.split("-").map(Number);
+                      update("endDateOverride", year && month && day ? { year, month, day } : null);
+                    }}
+                  />
+                </label>
+                {draft.endDateOverride ? (
+                  <button
+                    type="button"
+                    className="project-modal__btn"
+                    disabled={busy}
+                    onClick={() => update("endDateOverride", null)}
+                  >
+                    Clear override
+                  </button>
+                ) : null}
                 <p className="project-admin__die">
                   <span>Die: {draft.projectDie}</span>
                   <label>

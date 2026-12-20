@@ -112,6 +112,7 @@ export function projectLaunchPool(
   opts?: {
     readonly sessions?: readonly OpenProjectStakeSession[];
     readonly excludeSessionId?: string;
+    readonly presentDay?: { year: number; month: number; day: number } | null;
   },
 ): ProjectLaunchPool {
   const selected = parseAdvantageOptionValue(draft.launchAdvantage);
@@ -127,6 +128,7 @@ export function projectLaunchPool(
       coterie,
       stakerKey: owner,
       excludeSessionId: opts.excludeSessionId,
+      presentDay: opts.presentDay,
     })
     : 0;
   return {

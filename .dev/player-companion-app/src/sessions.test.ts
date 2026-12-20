@@ -113,6 +113,7 @@ describe("approve and endDate", () => {
       incrementNum: 1,
       projectDie: 10,
       projectDieModifier: 0,
+      endDateOverride: null,
     };
     expect(ongoingProgressFilled(draft, { year: 2026, month: 1, day: 15 })).toBe(0);
     expect(ongoingProgressFilled(draft, { year: 2026, month: 9, day: 22 })).toBe(8);
@@ -128,6 +129,7 @@ describe("approve and endDate", () => {
       incrementNum: 1,
       projectDie: 10,
       projectDieModifier: 0,
+      endDateOverride: null,
     };
     expect(isProjectDue(futureEnd, { year: 2026, month: 9, day: 22 })).toBe(false);
   });

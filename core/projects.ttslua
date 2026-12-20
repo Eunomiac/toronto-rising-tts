@@ -573,7 +573,8 @@ function M.stakeQtyForAdvantage(sourceKey, name, focus, excludeProjectId)
   local total = 0
   local projects = M.ensureProjectsTable()
   for id, project in pairs(projects) do
-    if type(project) == "table" and id ~= excludeProjectId and M.phaseHoldsStakes(project.phase) then
+    if type(project) == "table" and id ~= excludeProjectId and M.phaseHoldsStakes(project.phase)
+      and not (project.phase == M.PHASE.IN_PROGRESS and M.isDueComplete(project)) then
       local rows = project.stakeRows
       if type(rows) == "table" then
         for i = 1, #rows do
@@ -842,6 +843,21 @@ function M.deriveDieAndEnd(project)
   local incrementNum = M.normalizeIncrementNum(project)
   local duration = math.max(0, 10 + math.floor(tonumber(project.projectDieMod) or 0))
   local endDate = M.advanceIncrements(project.startDate, project.increment, duration, incrementNum)
+  if type(project.endDateOverride) == "table" and U.narrativeClockHasDatetime({
+    year = project.endDateOverride.year,
+    month = project.endDateOverride.month,
+    day = project.endDateOverride.day,
+    hour = 0,
+    minute = 0,
+  }) then
+    endDate = {
+      year = math.floor(tonumber(project.endDateOverride.year) or 0),
+      month = math.floor(tonumber(project.endDateOverride.month) or 0),
+      day = math.floor(tonumber(project.endDateOverride.day) or 0),
+      hour = 0,
+      minute = 0,
+    }
+  end
   local present = PresentDayClock.getPresentDay()
   if present == nil then
     local live = S.getStateVal("sessionScene", "clock")
@@ -859,6 +875,9 @@ function M.deriveDieAndEnd(project)
   end
   if die > duration then
     die = duration
+  end
+  if present ~= nil and type(endDate) == "table" and U.compareNarrativeClock(present, endDate) >= 0 then
+    die = 0
   end
   return die, endDate
 end

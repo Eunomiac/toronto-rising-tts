@@ -43,6 +43,13 @@ import {
   stepBackStage,
 } from "./projectAdmin";
 import { authorizeStorytellerMutation } from "./storytellerAuth";
+import {
+  canActorRush,
+  confirmRush,
+  recordRushDie,
+  recordRushGoal,
+} from "./rushResolution";
+import type { RushDieRoll } from "../src/rushRoll";
 import { effectiveLaunchModifier } from "../src/launchRoll";
 import { coerceNpcPartialPresentation } from "./npcPartialPresentation";
 
@@ -205,7 +212,7 @@ export default {
     }
 
     const projectMatch = url.pathname.match(
-      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch|record-roll|st-reset-roll|st-set-outcome|step-back|replace))?$/,
+      /^\/api\/projects\/([^/]+)(?:\/(submit|approve|return|withdraw|abandon|delete|confirm|retry|complicate|launch|record-roll|st-reset-roll|st-set-outcome|step-back|replace|rush-record-goal|rush-record-die|rush-confirm))?$/,
     );
     if (projectMatch) {
       const sessionId = decodeURIComponent(projectMatch[1] ?? "");
@@ -1211,6 +1218,61 @@ async function projectAction(
     });
   }
 
+  if (action === "rush-record-goal" || action === "rush-record-die" || action === "rush-confirm") {
+    let body: { rusherKey?: unknown; goal?: unknown; die?: unknown } = {};
+    try {
+      body = (await request.json()) as { rusherKey?: unknown; goal?: unknown; die?: unknown };
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const rusherKey = typeof body.rusherKey === "string" ? body.rusherKey : "";
+    if (!isCharacterKey(rusherKey)) return json({ error: "Rush needs the rolling player." }, 400);
+    const ownerRush = rusherKey === session.charKey;
+    if (auth === "player" && !ownerRush) return json({ error: "Unauthorized" }, 401);
+    if (auth === "contributor" && ownerRush) return json({ error: "Unauthorized" }, 401);
+    if (auth !== "player" && auth !== "contributor" && auth !== "host") {
+      return json({ error: "Unauthorized" }, 401);
+    }
+    if (!canActorRush(session, rusherKey) && !(action === "rush-confirm" && draft.rushAttempt?.rusherKey === rusherKey)) {
+      return json({ error: "This player cannot Rush that Project." }, 400);
+    }
+    if (action === "rush-record-goal") {
+      if (session.stage !== "ongoing" || session.status !== "open") {
+        return json({ error: "Rush only from an ongoing Project." }, 400);
+      }
+      if (draft.rushAttempt?.die) return json({ error: "This Rush is already settled." }, 400);
+      const goal = coerceRushDieRoll(body.goal);
+      if (!goal) return json({ error: "Invalid Goal roll." }, 400);
+      const next = recordRushGoal(session, rusherKey, goal);
+      return respond({ draft: next.draft });
+    }
+    if (action === "rush-record-die") {
+      if (!draft.rushAttempt?.goal) return json({ error: "Record the Goal roll first." }, 400);
+      if (draft.rushAttempt.rusherKey !== rusherKey) return json({ error: "Unauthorized" }, 401);
+      if (draft.rushAttempt.die) {
+        return json({
+          session: publicAuthSession(session, auth),
+          ...projectUrls(publicOrigin, session),
+        });
+      }
+      const die = coerceRushDieRoll(body.die);
+      if (!die) return json({ error: "Invalid Project Die roll." }, 400);
+      const chronicle = await readChronicle(env, DEFAULT_SESSION_CODE).catch(() => null) as ChronicleSnapshot | null;
+      const presentDay = chronicle?.presentDay;
+      if (!presentDay) return json({ error: "The chronicle present day is required to settle a Rush." }, 400);
+      const next = recordRushDie(session, die, presentDay);
+      return respond({
+        draft: next.draft,
+        storytellerNotices: next.storytellerNotices,
+        pendingBroadcasts: next.pendingBroadcasts,
+      });
+    }
+    if (!draft.rushAttempt?.kind) return json({ error: "Settle the Rush before Confirm." }, 400);
+    if (draft.rushAttempt.rusherKey !== rusherKey) return json({ error: "Unauthorized" }, 401);
+    const next = confirmRush(session);
+    return respond({ draft: next.draft });
+  }
+
   if (action === "delete") {
     const stDelete = auth === "storyteller" || auth === "host";
     if (!stDelete && auth !== "player") return json({ error: "Unauthorized" }, 401);
@@ -1388,4 +1450,31 @@ async function removeProjectQueueEffect(
     session: publicAuthSession(normalizeSession(fresh ?? result.session), auth),
     ...projectUrls(env.PUBLIC_ORIGIN || origin, fresh ?? result.session),
   });
+}
+
+function coerceRushDieRoll(raw: unknown): RushDieRoll | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  if (!Array.isArray(row.dice) || !Array.isArray(row.pairedCrit)) return null;
+  const dice: RushDieRoll["dice"] = [];
+  for (const die of row.dice) {
+    if (!die || typeof die !== "object") return null;
+    const value = (die as { value?: unknown }).value;
+    const face = (die as { face?: unknown }).face;
+    if (typeof value !== "number" || (face !== "blank" && face !== "success" && face !== "crit")) return null;
+    dice.push({ value, face });
+  }
+  if (dice.length !== row.dice.length) return null;
+  const pairedCrit = row.pairedCrit.map((flag) => flag === true);
+  if (pairedCrit.length !== dice.length) return null;
+  if (typeof row.poolSize !== "number" || typeof row.successes !== "number" || typeof row.tens !== "number") {
+    return null;
+  }
+  return {
+    dice,
+    pairedCrit,
+    poolSize: Math.max(0, Math.floor(row.poolSize)),
+    successes: Math.max(0, Math.floor(row.successes)),
+    tens: Math.max(0, Math.floor(row.tens)),
+  };
 }

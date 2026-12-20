@@ -98,6 +98,7 @@ export function mapAdvantagesWithLibraryFree<T extends ChronicleAdvantage>(
     readonly stakerKey: string;
     readonly coterie: boolean;
     readonly excludeSessionId?: string;
+    readonly presentDay?: { year: number; month: number; day: number } | null;
   },
 ): T[] {
   return entries.map((entry) => ({
@@ -110,6 +111,7 @@ export function mapAdvantagesWithLibraryFree<T extends ChronicleAdvantage>(
         coterie: opts.coterie,
         stakerKey: opts.stakerKey,
         excludeSessionId: opts.excludeSessionId,
+        presentDay: opts.presentDay,
       }),
     ),
   }));

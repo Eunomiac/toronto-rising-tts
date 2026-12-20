@@ -5,6 +5,7 @@ import type { QueuedEffect } from "../src/deck/engine/types";
 import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { resolveBroadcastSession } from "../src/deck/engine/broadcastText";
 import { changeProjectDetails, projectTimingBroadcast } from "./projectEffectTiming";
+import { pendingProjectBroadcastEvents } from "./rushResolution";
 import { readChronicle } from "./chronicleStore.js";
 import {
   addSession,
@@ -48,6 +49,7 @@ function applyQueuedProjectEffects(
   sourceId: string,
   presentDay?: ProjectDate | null,
   sessionNum?: number,
+  actorKey?: string,
 ) {
   const changed = new Map<string, SessionRecord>();
   const finalQueue = queue.map((entry) => {
@@ -67,7 +69,15 @@ function applyQueuedProjectEffects(
     const session = changed.get(effect.id) ?? sessions.find((row) => row.id === effect.id);
     if (!session?.draft || session.status !== "open") return { ...finalized, broadcastMsg: undefined };
     if (effect.op !== "addStake") {
-      const draft = changeProjectDetails(session.draft, effect, presentDay);
+      let draft = changeProjectDetails(session.draft, effect, presentDay);
+      if ((effect.followUp === "rush" || effect.op === "unlockRush") && actorKey && isCharacterKey(actorKey)) {
+        const unlocks = [...(draft.rushUnlocks ?? []).filter((row) => row.player !== actorKey), {
+          player: actorKey,
+          modifier: 0,
+          source: "Crisis Management",
+        }];
+        draft = { ...draft, rushUnlocks: unlocks };
+      }
       if (draft !== session.draft) {
         changed.set(session.id, { ...session, draft });
       } else if (effect.op === "stepUnit" && draft.incrementUnit === "days") {
@@ -148,8 +158,11 @@ export class SessionRegistryV2 implements DurableObject {
       const chronicle = this.env.SESSION_PINS
         ? await readChronicle(this.env, DEFAULT_SESSION_CODE).catch(() => null) as { presentDay?: ProjectDate } | null
         : null;
+      const presentDay = chronicle?.presentDay ?? null;
+      const list = await this.read();
       return Response.json({
-        sessions: pendingLaunchBroadcastSessions(await this.read(), chronicle?.presentDay ?? null),
+        sessions: pendingLaunchBroadcastSessions(list, presentDay),
+        events: pendingProjectBroadcastEvents(list, presentDay),
       });
     }
 
@@ -257,7 +270,7 @@ export class SessionRegistryV2 implements DurableObject {
         }
         const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
           sessionOwnerLabel(existing), body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
-          body.sessionNum ?? chronicle?.sessionNum);
+          body.sessionNum ?? chronicle?.sessionNum, existing.charKey);
         const current = updated.find((session) => session.id === existing.id) ?? existing;
         const resolved = applyComplicationsFinish(current, {
           complicationsTotal: body.finalTotal ?? null,
@@ -304,7 +317,7 @@ export class SessionRegistryV2 implements DurableObject {
       if (already) return Response.json({ ok: true });
       const { sessions: updated, queue } = applyQueuedProjectEffects(before, body.queue ?? [],
         sessionOwnerLabel(existing), body.roomId ?? existing.id, chronicle?.presentDay ?? body.presentDay,
-        body.sessionNum ?? chronicle?.sessionNum);
+        body.sessionNum ?? chronicle?.sessionNum, existing.charKey);
       const list = updateSession(finishSession(updated, body.sessionId, body.finalTotal ?? null), body.sessionId, {
         finalizedDeckQueue: { roomId: body.roomId, queue },
         deckBroadcastAcked: false,

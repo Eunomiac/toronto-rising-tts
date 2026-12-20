@@ -15,7 +15,7 @@ export type QueueChoice =
   | "conviction" | "tenet" | "knownProject" | "power" | "discipline" | "domainBenefit" | "stakeTwo";
 
 type ProjectChange = {
-  op: "addDie" | "halveDie" | "stepUnit" | "multiplyIncrement" | "reduceScope" | "halveScope";
+  op: "addDie" | "halveDie" | "stepUnit" | "multiplyIncrement" | "reduceScope" | "halveScope" | "unlockRush";
   amount?: number;
   followUp?: "rush";
 };
@@ -206,6 +206,7 @@ const faces: Readonly<Partial<Record<string, Record<"base" | "enhanced", QueueFa
       broadcast: "<PC> prepares to Rush <CHOSEN_PROJECT.owner.fullName>'s '<CHOSEN_PROJECT.title>' Project.",
       choice: "project",
       notice: "Prepare a Rush attempt by <PC.fullName> against <CHOSEN_PROJECT.owner.fullName>'s '<CHOSEN_PROJECT.title>' Project.",
+      project: { op: "unlockRush", target: "chosen", followUp: "rush" },
     },
   },
   "Ennui": {

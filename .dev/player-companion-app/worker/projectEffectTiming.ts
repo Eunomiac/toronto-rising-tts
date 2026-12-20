@@ -26,6 +26,8 @@ export function changeProjectDetails(draft: ProjectDraft, effect: ProjectChange,
       const next = effect.op === "reduceScope" ? draft.scope - 1 : Math.floor(draft.scope / 2);
       return next >= 1 ? { ...draft, scope: next } : draft;
     }
+    case "unlockRush":
+      return draft;
   }
 }
 

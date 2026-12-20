@@ -19,7 +19,8 @@ export function projectBelongsOnCharacterBoard(
     if (row.status === "abandoned") return false;
     if (row.status !== "open" && row.status !== "finished") return false;
     const visibility = row.visibilityByPc?.[boardChar] ?? "HIDDEN";
-    return visibility === "PARTIAL" || visibility === "VISIBLE";
+    return visibility === "PARTIAL" || visibility === "VISIBLE"
+      || Boolean(row.draft?.rushUnlocks?.some((unlock) => unlock.player === boardChar));
   }
 
   // Other PCs' projects: stake / ongoing only when this character is a contributor.
@@ -28,5 +29,6 @@ export function projectBelongsOnCharacterBoard(
   if (stage !== "stake" && stage !== "ongoing" && stage !== "storyteller-finish") {
     return false;
   }
-  return isProjectContributor(row.draft, boardChar);
+  return isProjectContributor(row.draft, boardChar)
+    || Boolean(row.draft?.rushUnlocks?.some((unlock) => unlock.player === boardChar));
 }
