@@ -6,6 +6,7 @@ import {
   groupNpcProjects,
   mergeDueList,
   parseChronicleDate,
+  ownerInitials,
   parseNpcProjectEvents,
   projectDie,
   type NpcProjectEvent
@@ -122,6 +123,14 @@ describe("parseNpcProjectEvents", () => {
     expect(parsed[0]?.potentialEncounter).toBe("A night clerk.");
     expect(project?.rewardsForLooting).toBe("The shop ledgers.");
     expect(project?.meansOfHijacking).toBe("A forged delivery.");
+  });
+});
+
+describe("ownerInitials", () => {
+  it("uses the named-character Initials value and falls back to the owner key", () => {
+    const initials = new Map([["bee", "BEE"]]);
+    expect(ownerInitials("bee", initials)).toBe("BEE");
+    expect(ownerInitials("missing", initials)).toBe("missing");
   });
 });
 

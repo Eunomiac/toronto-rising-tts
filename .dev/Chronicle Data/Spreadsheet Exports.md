@@ -52,7 +52,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 
 | Named package | Rows verified | Fields | Authoring source |
 | --- | ---: | ---: | --- |
-| EXPORT_CHARACTERS_NAMED | 195 | 53 | CHARACTERS with variant values resolved in the sheet (includes RP Notes for Play-as-NPC) |
+| EXPORT_CHARACTERS_NAMED | 195 | 53 | CHARACTERS with variant values resolved in the sheet (includes Initials and RP Notes for Play-as-NPC) |
 | EXPORT_CHARACTERS_GENERIC | 2,070 | 33 | GENERICS joined to STAT PROFILES in the sheet (includes RP Notes) |
 | EXPORT_LOCATIONS_DISTRICTS | 36 | 22 | Districts & Sites → DISTRICTS projection |
 | EXPORT_LOCATIONS_SITES | 186 | 31 | Districts & Sites → SITES and its authored audio/ducking lookups |
@@ -143,7 +143,7 @@ The Dashboard reads its generated private compulsions.jsonc cache for names/clan
 
 ### NPC project events
 
-The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. Rewards for Looting, Means of Hijacking, and After Completion are project-level and must agree across those four rows. Potential Encounter is event-level. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
+The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. Rewards for Looting, Means of Hijacking, and After Completion are project-level and must agree across those four rows. Potential Encounter is event-level. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. Each due card shows the owner's Initials from EXPORT_CHARACTERS_NAMED, the project goal, the project end date, and the project key. If Initials is blank, the card shows the owner API key. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
 
 Headers must match the named range exactly, including `Increment Unit`.
 

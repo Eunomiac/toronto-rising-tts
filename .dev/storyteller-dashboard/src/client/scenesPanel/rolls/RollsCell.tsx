@@ -15,12 +15,11 @@ import { useSceneCatalogs } from "../roster";
 import { DueOverflowLine } from "./DueOverflowLine";
 import { NpcProjectModal } from "./NpcProjectModal";
 import {
-  eventNumMark,
   eventsInPresentWindow,
   fetchNpcProjectEvents,
   groupNpcProjects,
   mergeDueList,
-  ownerDisplayName,
+  ownerInitials,
   presentDayFromClock,
   type NpcProjectEvent
 } from "./npcProjectEvents";
@@ -1276,6 +1275,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   const [projects, setProjects] = useState<ProjectsSnapshot | null>(null);
   const [npcEvents, setNpcEvents] = useState<readonly NpcProjectEvent[]>([]);
   const [exportOwnerNames, setExportOwnerNames] = useState<ReadonlyMap<string, string>>(new Map());
+  const [exportOwnerInitials, setExportOwnerInitials] = useState<ReadonlyMap<string, string>>(new Map());
   const [openNpcProjectKey, setOpenNpcProjectKey] = useState<string | null>(null);
   const { catalogs } = useSceneCatalogs();
   const clock = useWorldState().clock;
@@ -1312,6 +1312,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
         if (!cancelled) {
           setNpcEvents(payload.events);
           setExportOwnerNames(new Map(payload.owners.map((owner) => [owner.key, owner.fullName])));
+          setExportOwnerInitials(new Map(payload.owners.map((owner) => [owner.key, owner.initials])));
         }
       })
       .catch(() => {
@@ -1533,12 +1534,22 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
                 </li>
               );
             }
-            const owner = ownerDisplayName(row.event.ownerKey, ownerNames);
+            const initials = ownerInitials(row.event.ownerKey, exportOwnerInitials);
             return (
               <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className="npc-event">
-                <button type="button" onClick={() => setOpenNpcProjectKey(row.event.projectKey)}>
-                  <DueOverflowLine className="goal" text={`${owner} — ${row.event.eventSummary}`} />
-                  <DueOverflowLine className="when" text={`${row.event.eventDateText} (${eventNumMark(row.event.eventNum)} ${row.event.projectKey})`} />
+                <button
+                  type="button"
+                  className={`event-${row.event.eventNum}`}
+                  onClick={() => setOpenNpcProjectKey(row.event.projectKey)}
+                >
+                  <span className="owner">{initials}</span>
+                  <span className="top">
+                    <DueOverflowLine className="goal" text={row.event.projectGoal} />
+                  </span>
+                  <span className="bottom">
+                    <DueOverflowLine className="when" text={row.event.endDateText} />
+                    <DueOverflowLine className="name" text={row.event.projectKey} />
+                  </span>
                 </button>
               </li>
             );

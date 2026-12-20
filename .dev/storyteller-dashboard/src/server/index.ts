@@ -490,7 +490,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       npcProjectEvents: exportRecords("NPC_PROJECT_EVENTS"),
       npcProjectOwners: exportRecords("CHARACTERS_NAMED").map((row) => ({
         key: row["API Key"],
-        fullName: row.Name || row["API Key"]
+        fullName: row.Name || row["API Key"],
+        initials: row.Initials || row["API Key"]
       }))
     });
     return;

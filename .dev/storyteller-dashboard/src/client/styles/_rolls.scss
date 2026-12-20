@@ -501,7 +501,8 @@ $phase-held: #ff8a5c;
   }
 
   .goal,
-  .when {
+  .when,
+  .name {
     display: block;
     max-width: 100%;
     overflow: hidden;
@@ -509,7 +510,8 @@ $phase-held: #ff8a5c;
     white-space: nowrap;
   }
 
-  .when {
+  .when,
+  .name {
     color: #b7b0a2;
   }
 
@@ -519,7 +521,9 @@ $phase-held: #ff8a5c;
     background: rgba(196, 164, 106, 0.08);
 
     button {
-      display: block;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 6px;
       width: 100%;
       min-width: 0;
       padding: 3px 6px;
@@ -529,6 +533,26 @@ $phase-held: #ff8a5c;
       font: inherit;
       text-align: left;
       cursor: pointer;
+
+      .owner {
+        grid-row: 1 / span 2;
+        align-self: center;
+        min-width: 1.6em;
+        color: #c4a46a;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .top,
+      .bottom {
+        min-width: 0;
+      }
+
+      .bottom {
+        display: flex;
+        gap: 6px;
+        justify-content: space-between;
+      }
     }
   }
 }

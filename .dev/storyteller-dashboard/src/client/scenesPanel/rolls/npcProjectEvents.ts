@@ -222,6 +222,11 @@ export const ownerDisplayName = (
   names: ReadonlyMap<string, string>
 ): string => names.get(ownerKey) ?? ownerKey;
 
+export const ownerInitials = (
+  ownerKey: string,
+  initials: ReadonlyMap<string, string>
+): string => initials.get(ownerKey) || ownerKey;
+
 export const eventNumMark = (eventNum: 1 | 2 | 3 | 4): string => EVENT_NUM_MARKS[eventNum];
 
 export const mergeDueList = (
@@ -271,7 +276,7 @@ export const presentDayFromClock = (
 
 let npcEventsRequest: Promise<NpcProjectEventsPayload> | null = null;
 
-export type NpcProjectOwner = { readonly key: string; readonly fullName: string };
+export type NpcProjectOwner = { readonly key: string; readonly fullName: string; readonly initials: string };
 
 export type NpcProjectEventsPayload = {
   readonly events: readonly NpcProjectEvent[];

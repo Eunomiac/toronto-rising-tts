@@ -10,11 +10,12 @@
   "exports": [
     {
       "name": "EXPORT_CHARACTERS_NAMED",
-      "rangeAtVerification": "C3:BB3000",
+      "rangeAtVerification": "C3:BC3000",
       "headers": [
         "API Key",
         "Type",
         "Name",
+        "Initials",
         "Variant Of",
         "Years Active",
         "Locations Active",
