@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { subscribeTtsEvents } from "../ttsEvents.js";
+import type { ProjectCollectQueueEntry } from "../../shared/projectCollect";
+import {
+  collectQueueDetail,
+  liveBadgeText,
+  offlineQueueDetail
+} from "./badgeCopy.js";
 import { flushOfflineQueueLive } from "./flushLive.js";
 import { refreshBridgeAndQueue, refreshOfflineQueue, useOfflineMode } from "./store.js";
 
@@ -7,23 +13,30 @@ type CollectFlushBody = {
   readonly applied?: number;
   readonly remaining?: number;
   readonly errors?: readonly string[];
-  readonly queue?: { readonly entries?: readonly unknown[] };
+  readonly queue?: { readonly entries?: readonly ProjectCollectQueueEntry[] };
   readonly error?: string;
 };
 
-const flushCollectedProjects = async (): Promise<{ remaining: number; error?: string }> => {
+const flushCollectedProjects = async (): Promise<{
+  remaining: number;
+  entries?: readonly ProjectCollectQueueEntry[];
+  error?: string;
+}> => {
   const response = await fetch("/api/project-collect/flush", { method: "POST" });
   const body = (await response.json()) as CollectFlushBody;
   if (!response.ok) {
-    return { remaining: 0, error: body.error || "Could not write collected projects." };
+    return { remaining: -1, error: body.error || "Could not write collected projects." };
   }
+  const entries = body.queue?.entries;
+  const remaining = body.remaining ?? entries?.length ?? 0;
   if (body.errors?.length) {
     return {
-      remaining: body.remaining ?? body.queue?.entries?.length ?? 0,
+      remaining,
+      entries,
       error: body.errors.join("\n"),
     };
   }
-  return { remaining: body.remaining ?? body.queue?.entries?.length ?? 0 };
+  return { remaining, entries };
 };
 
 /**
@@ -34,15 +47,17 @@ export const OfflineChrome = (): ReactElement | null => {
   const mode = useOfflineMode();
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const [collectCount, setCollectCount] = useState(0);
+  const [collectEntries, setCollectEntries] = useState<readonly ProjectCollectQueueEntry[]>([]);
   const [deferred, setDeferred] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const collectCount = collectEntries.length;
 
   useEffect(() => {
     const loadCollect = () => {
       void fetch("/api/project-collect")
         .then(async (response) => {
-          const body = (await response.json()) as { entries?: unknown[] };
-          if (response.ok) setCollectCount(body.entries?.length ?? 0);
+          const body = (await response.json()) as { entries?: readonly ProjectCollectQueueEntry[] };
+          if (response.ok) setCollectEntries(body.entries ?? []);
         })
         .catch(() => undefined);
     };
@@ -84,7 +99,7 @@ export const OfflineChrome = (): ReactElement | null => {
       }
     }
     const collect = await flushCollectedProjects();
-    setCollectCount(collect.remaining);
+    if (collect.entries) setCollectEntries(collect.entries);
     if (collect.error) {
       setSending(false);
       setSendError(collect.error);
@@ -98,7 +113,7 @@ export const OfflineChrome = (): ReactElement | null => {
   useEffect(() => {
     if (!mode.bridgeConnected || collectCount === 0 || sending) return;
     void flushCollectedProjects().then((collect) => {
-      setCollectCount(collect.remaining);
+      if (collect.entries) setCollectEntries(collect.entries);
       if (collect.error) setSendError(collect.error);
     });
   }, [mode.bridgeConnected, collectCount, sending]);
@@ -114,11 +129,43 @@ export const OfflineChrome = (): ReactElement | null => {
   return (
     <>
       {showBadge && (
-        <div className="tts-offline-badge" role="status">
-          {mode.usingSnapshot
-            ? `Using snapshot${mode.snapshotMeta?.capturedAt ? ` from ${new Date(mode.snapshotMeta.capturedAt).toLocaleString()}` : ""}`
-            : (mode.bridgeConnected ? "Live from Tabletop Simulator" : "Tabletop Simulator offline")}
-          {pendingCount + collectCount > 0 ? ` · ${pendingCount + collectCount} queued` : ""}
+        <div
+          className={`tts-offline-badge${pendingCount + collectCount > 0 ? " queued" : ""}`}
+          role="status"
+        >
+          {pendingCount + collectCount > 0 ? (
+            <button
+              type="button"
+              className="tts-offline-badge-toggle"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              {mode.usingSnapshot
+                ? `Using snapshot${mode.snapshotMeta?.capturedAt ? ` from ${new Date(mode.snapshotMeta.capturedAt).toLocaleString()}` : ""} · ${liveBadgeText(mode.bridgeConnected, collectCount, pendingCount).replace(/^.*? · /, "")}`
+                : liveBadgeText(mode.bridgeConnected, collectCount, pendingCount)}
+            </button>
+          ) : (
+            mode.usingSnapshot
+              ? `Using snapshot${mode.snapshotMeta?.capturedAt ? ` from ${new Date(mode.snapshotMeta.capturedAt).toLocaleString()}` : ""}`
+              : liveBadgeText(mode.bridgeConnected, collectCount, pendingCount)
+          )}
+          {detailsOpen && pendingCount + collectCount > 0 && (
+            <div className="tts-offline-badge-detail">
+              <p>
+                Companion Projects wait here until the Dashboard can write them onto the table.
+                Dashboard edits wait here until you Send them.
+              </p>
+              <ul>
+                {collectEntries.map((entry) => (
+                  <li key={entry.sessionId}>{collectQueueDetail(entry)}</li>
+                ))}
+                {mode.queue.ops.map((op) => (
+                  <li key={op.id}>{offlineQueueDetail(op)}</li>
+                ))}
+              </ul>
+              {sendError && <p className="status error">{sendError}</p>}
+            </div>
+          )}
         </div>
       )}
       {showSend && (

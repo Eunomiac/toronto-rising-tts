@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 6,
-      "sketch": "scenes",
-      "x": 1870,
-      "y": 20,
-      "text": "What does \"Live from Tabletop Simulator - 1 queued\" mean? It's a notification at the top right of the screen, and doesn't offer any interaction. If it's an obsolete relic from how we used to transfer Projects to TTS, it should be removed. If it still has a function, it should provide more detail .",
-      "status": "open",
-      "createdAt": "2026-12-20T18:13:57.053Z",
-      "updatedAt": "2026-12-20T18:13:57.053Z"
-    },
-    {
       "id": 7,
       "sketch": "scenes",
       "x": 1405,

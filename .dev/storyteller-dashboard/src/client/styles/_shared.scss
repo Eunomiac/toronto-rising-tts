@@ -284,6 +284,38 @@ select {
   color: #f0e6c8;
   font-size: 0.85rem;
   pointer-events: none;
+
+  &.queued {
+    pointer-events: auto;
+  }
+
+  &-toggle {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &-detail {
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--line);
+
+    p {
+      margin: 0 0 0.4rem;
+      color: #d5d5dc;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+  }
 }
 
 .tts-offline-send-panel {
