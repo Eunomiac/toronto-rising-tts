@@ -1,47 +1,5 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T14:38:26.254Z",
-  "entries": [
-    {
-      "action": "upsert",
-      "sessionId": "859812b601fe",
-      "charKey": "lordLucien",
-      "label": "Gain the Respect of my Clan",
-      "revision": "{\"mirror\":2,\"id\":\"859812b601fe\",\"fields\":{\"owner\":\"lordLucien\",\"goal\":\"Gain the Respect of my Clan\",\"scope\":1,\"increment\":\"weekly\",\"incrementNum\":1,\"startDate\":{\"year\":2026,\"month\":10,\"day\":2},\"launchRollSkill\":\"leadership\",\"launchRollAdvantage\":\"Status|Camarilla\",\"launchRollDifficulty\":3,\"numContributors\":1,\"projectDieMod\":0,\"launchRollResult\":\"win\",\"launchRollMargin\":0},\"stakeRows\":[{\"source\":\"lordLucien\",\"name\":\"Status\",\"focus\":\"Camarilla\",\"qty\":2}],\"displaySources\":[\"lordLucien\"]}",
-      "displaySources": [
-        "lordLucien"
-      ],
-      "fields": {
-        "owner": "lordLucien",
-        "goal": "Gain the Respect of my Clan",
-        "scope": 1,
-        "increment": "weekly",
-        "incrementNum": 1,
-        "startDate": {
-          "year": 2026,
-          "month": 10,
-          "day": 2
-        },
-        "launchRollSkill": "leadership",
-        "launchRollAdvantage": "Status|Camarilla",
-        "launchRollDifficulty": 3,
-        "numContributors": 1,
-        "projectDieMod": 0,
-        "launchRollResult": "win",
-        "launchRollMargin": 0
-      },
-      "stakeRows": [
-        {
-          "source": "lordLucien",
-          "name": "Status",
-          "focus": "Camarilla",
-          "qty": 2
-        }
-      ],
-      "warnings": [],
-      "id": "859812b601fe",
-      "collectedAt": "2026-12-19T14:38:26.241Z",
-      "companionAcked": false
-    }
-  ]
+  "updatedAt": "2026-12-19T19:43:57.150Z",
+  "entries": []
 }
