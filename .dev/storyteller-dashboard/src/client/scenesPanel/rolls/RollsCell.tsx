@@ -9,7 +9,7 @@ import { ROLL_DRAG_TYPE } from "../dnd/mime";
 import { NPC_DRAG_TYPE, NPC_ROLL_DROP_ATTR, NPC_ROLL_DROP_EVENT } from "../stage";
 import { SEAT_ACCENT } from "../../pcSheet/layout";
 import { projectsDueNearPresent, type ProjectsSnapshot } from "../../pcSheet/projects";
-import { fetchProjectsSnapshot } from "../../pcSheet/projectsBridge";
+import { fetchProjectsSnapshot, readProjectsSnapshotFromPush } from "../../pcSheet/projectsBridge";
 import { subscribeTtsEvents } from "../../ttsEvents";
 import { useSceneCatalogs } from "../roster";
 import { DueOverflowLine } from "./DueOverflowLine";
@@ -1090,8 +1090,7 @@ function PendingProjectLaunchBroadcasts({
     // reload clears the server save cache; projectLaunchBroadcasts fills it again — must refetch both.
     const unsubscribe = subscribeTtsEvents((event) => {
       if (
-        event.topic === "projects"
-        || event.topic === "reload"
+        event.topic === "reload"
         || event.topic === "projectLaunchBroadcasts"
       ) {
         load();
@@ -1158,9 +1157,6 @@ function PendingProjectLaunchBroadcasts({
         }
         if (body.warning) window.alert(body.warning);
         if (row.kind && row.kind !== "launch") return;
-        window.setTimeout(() => {
-          void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
-        }, 2500);
       })
       .catch((reason: unknown) => {
         setRowPhase(id, previous);
@@ -1168,7 +1164,9 @@ function PendingProjectLaunchBroadcasts({
       });
   };
 
-  const dismissBroadcast = (sessionId: string) => {
+  const dismissBroadcast = (row: PendingLaunchBroadcast) => {
+    const sessionId = cardKey(row);
+    const kind = row.kind;
     setRowPhase(sessionId, "dismissed");
     setAwaitingClear((current) => {
       const next = new Set(current);
@@ -1179,7 +1177,7 @@ function PendingProjectLaunchBroadcasts({
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, cardId: sessionId }),
+      body: JSON.stringify({ sessionId: row.sessionId, cardId: sessionId, kind }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);
@@ -1193,6 +1191,9 @@ function PendingProjectLaunchBroadcasts({
           );
         }
         if (body.warning) window.alert(body.warning);
+        if (!kind || kind === "launch") {
+          void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
+        }
       })
       .catch((reason: unknown) => {
         setRowPhase(sessionId, "broadcasting");
@@ -1274,7 +1275,7 @@ function PendingProjectLaunchBroadcasts({
             title={`${row.playerLabel || row.charKey}${row.rusherLabel ? ` (Rushed by ${row.rusherLabel})` : ""}: ${title}`}
             onClick={() => {
               if (phase === "ready") showBroadcast(row);
-              else if (phase === "broadcasting") dismissBroadcast(cardKey(row));
+              else if (phase === "broadcasting") dismissBroadcast(row);
               else clearDismissed(cardKey(row));
             }}
             onContextMenu={(event) => {
@@ -1336,9 +1337,22 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
     };
     load();
     const stop = subscribeTtsEvents((event) => {
-      if (event.topic === "projects" || event.topic === "reload") {
+      if (event.topic === "reload") {
         load();
+        return;
       }
+      if (event.topic !== "projects") return;
+      void readProjectsSnapshotFromPush(event.data)
+        .then((next) => {
+          if (!cancelled) {
+            setProjects(next);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setProjects(null);
+          }
+        });
     });
     return () => {
       cancelled = true;

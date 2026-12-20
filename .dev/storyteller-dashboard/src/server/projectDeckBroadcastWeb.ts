@@ -293,18 +293,43 @@ export function rememberPendingBroadcasts(
   lastPendingBySession = new Map(rows.map((row) => [pendingKey(row), row]));
 }
 
+function addShowingIfActive(
+  id: string,
+  row: ProjectLaunchBroadcastSaveRecord | undefined,
+): void {
+  if (!id || !row) return;
+  if (row.effectsApplied === true && row.dismissed !== true) {
+    showingSessionIds.add(id);
+  }
+}
+
+/** Rebuild overlay-showing ids from Launch, completion, and Rush save maps. */
+function rebuildShowingSessionIds(): void {
+  showingSessionIds.clear();
+  for (const [sessionId, row] of Object.entries(saveCache)) {
+    addShowingIfActive(sessionId, row);
+  }
+  for (const [sessionId, row] of Object.entries(completionSaveCache)) {
+    if (row.effectsApplied === true && row.dismissed !== true) {
+      showingSessionIds.add(sessionId);
+      showingSessionIds.add(`${sessionId}:completed`);
+    }
+  }
+  for (const [cardId, row] of Object.entries(rushSaveCache)) {
+    addShowingIfActive(cardId, row);
+  }
+  for (const row of lastPendingBySession.values()) {
+    addShowingIfActive(pendingKey(row), broadcastSaveRecord(pendingKey(row)));
+  }
+  syncBroadcastFadeGate();
+}
+
 export function replaceBroadcastSaveCache(
   map: Readonly<Record<string, ProjectLaunchBroadcastSaveRecord>>,
 ): void {
   saveCache = { ...map };
   saveCacheSynced = true;
-  showingSessionIds.clear();
-  for (const [sessionId, row] of Object.entries(saveCache)) {
-    if (row.effectsApplied === true && row.dismissed !== true) {
-      showingSessionIds.add(sessionId);
-    }
-  }
-  syncBroadcastFadeGate();
+  rebuildShowingSessionIds();
   onSaveCacheChanged?.();
 }
 
@@ -493,17 +518,27 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
     if (phase === "ready") sessions.push(row);
   }
 
+  rebuildShowingSessionIds();
   const activeOverlays: ProjectLaunchBroadcastOverlay[] = [];
   for (const [sessionId, saved] of Object.entries(saveCache)) {
     if (saved.effectsApplied !== true || saved.dismissed === true) continue;
-    showingSessionIds.add(sessionId);
-    syncBroadcastFadeGate();
     const fromCompanion = bySession.get(sessionId);
     activeOverlays.push({
       sessionId,
       charKey: fromCompanion?.charKey ?? "",
       label: fromCompanion?.label ?? "Project Launch",
       playerLabel: fromCompanion?.playerLabel ?? "",
+    });
+  }
+  for (const row of all) {
+    if ((row.kind ?? "launch") === "launch") continue;
+    const saved = broadcastSaveRecord(pendingKey(row));
+    if (saved?.effectsApplied !== true || saved.dismissed === true) continue;
+    activeOverlays.push({
+      sessionId: pendingKey(row),
+      charKey: row.charKey,
+      label: row.label,
+      playerLabel: row.playerLabel,
     });
   }
 

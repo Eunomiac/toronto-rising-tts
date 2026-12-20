@@ -19,7 +19,7 @@ import {
   type ProjectsSnapshot,
   type StakeClass
 } from "./projects.js";
-import { fetchProjectsSnapshot } from "./projectsBridge.js";
+import { fetchProjectsSnapshot, readProjectsSnapshotFromPush } from "./projectsBridge.js";
 import { subscribeTtsEvents } from "../ttsEvents.js";
 
 const STAKE_DOT: Record<StakeClass, DotFill> = {
@@ -130,9 +130,19 @@ export const PageFive = ({ ctx }: { readonly ctx: PageContext }): ReactElement =
   }, [load, ctx.seat.color]);
 
   useEffect(() => subscribeTtsEvents((event) => {
-    if (event.topic === "projects" || event.topic === "reload") {
+    if (event.topic === "reload") {
       void load();
+      return;
     }
+    if (event.topic !== "projects") return;
+    void readProjectsSnapshotFromPush(event.data)
+      .then((next) => {
+        setSnapshot(next);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err));
+      });
   }), [load]);
 
   const viewerKey = coterie ? COTERIE : ctx.seat.charKey;

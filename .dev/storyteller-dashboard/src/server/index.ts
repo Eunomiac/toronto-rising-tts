@@ -72,6 +72,7 @@ import {
   noteBroadcastApplied,
   noteBroadcastDismissed,
   pendingBroadcastForApply,
+  cachedPendingBroadcast,
   releaseCompanionSheetMirror,
   restoreBroadcastSaveRecord,
 } from "./projectDeckBroadcastWeb.js";
@@ -904,21 +905,35 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       || pathname === "/api/project-launch-broadcast/dismiss")
   ) {
     try {
-      const body = (await readRequestJson(request)) as { sessionId?: string; cardId?: string } | null;
-      const sessionId = typeof body?.cardId === "string" && body.cardId
+      const body = (await readRequestJson(request)) as {
+        sessionId?: string;
+        cardId?: string;
+        kind?: string;
+      } | null;
+      const cardId = typeof body?.cardId === "string" && body.cardId
         ? body.cardId
         : (typeof body?.sessionId === "string" ? body.sessionId : "");
-      if (!sessionId) {
+      if (!cardId) {
         sendJson(response, 400, { error: "sessionId is required." });
         return;
       }
-      const pending = await pendingBroadcastForApply(sessionId);
-      const prior = broadcastSaveRecord(sessionId);
+      const kindFromBody = body?.kind === "completed"
+        || body?.kind === "rushFailure"
+        || body?.kind === "rushAdvance"
+        || body?.kind === "rushCompleted"
+        || body?.kind === "launch"
+        ? body.kind
+        : undefined;
+      const cached = cachedPendingBroadcast(cardId);
+      const pending = cached
+        ?? (kindFromBody ? undefined : await pendingBroadcastForApply(cardId));
+      const prior = broadcastSaveRecord(cardId);
       const payloadJson = JSON.stringify({
         dismiss: true,
-        sessionId: pending?.sessionId ?? sessionId,
-        cardId: pending?.cardId || sessionId,
-        kind: pending?.kind,
+        sessionId: pending?.sessionId
+          ?? (typeof body?.sessionId === "string" && body.sessionId ? body.sessionId : cardId),
+        cardId: pending?.cardId || cardId,
+        kind: pending?.kind ?? (kindFromBody === "launch" ? undefined : kindFromBody),
       });
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
@@ -926,7 +941,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
       const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
       if (!(result.error || result.timedOut)) {
-        noteBroadcastDismissed(sessionId, { notify: false });
+        noteBroadcastDismissed(cardId, { notify: false });
       }
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
@@ -940,7 +955,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       }
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
-        restoreBroadcastSaveRecord(sessionId, prior);
+        restoreBroadcastSaveRecord(cardId, prior);
       }
       sendJson(response, 200, {
         ...result,

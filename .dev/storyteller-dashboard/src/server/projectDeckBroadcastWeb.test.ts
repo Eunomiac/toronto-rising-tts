@@ -504,4 +504,40 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     ttsEventHub._emit({ topic: "projectLaunchBroadcasts", data: { broadcasts: {} } });
     expect((await mod.fetchPendingProjectDeckBroadcasts()).sessions).toHaveLength(3);
   });
+
+  it("keeps the fade hold when a completion or Rush overlay is still showing", async () => {
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
+    const { broadcastHoldBlocksOtherLua } = await import("./broadcastFadeGate.js");
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    mod.bindProjectLaunchBroadcastPassive();
+    ttsEventHub._emit({
+      topic: "projectLaunchBroadcasts",
+      data: {
+        broadcasts: {},
+        completionBroadcasts: {
+          "done-1": { effectsApplied: true, dismissed: false },
+        },
+        rushBroadcasts: {
+          "rush-1": { effectsApplied: true, dismissed: false },
+        },
+      },
+    });
+    expect(broadcastHoldBlocksOtherLua()).toBe(true);
+
+    ttsEventHub._emit({
+      topic: "projectLaunchBroadcasts",
+      data: {
+        broadcasts: {},
+        completionBroadcasts: {
+          "done-1": { effectsApplied: true, dismissed: true },
+        },
+        rushBroadcasts: {
+          "rush-1": { effectsApplied: true, dismissed: true },
+        },
+      },
+    });
+    expect(broadcastHoldBlocksOtherLua()).toBe(false);
+  });
 });

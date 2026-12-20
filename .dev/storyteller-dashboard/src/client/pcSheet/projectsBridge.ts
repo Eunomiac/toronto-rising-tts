@@ -32,6 +32,26 @@ export const fetchProjectsSnapshot = async (): Promise<ProjectsSnapshot> => {
   }
 };
 
+/** Use the Projects snapshot already on a `projects` push; fetch only when the push has no payload. */
+export const projectsSnapshotFromPush = (data: unknown): ProjectsSnapshot | null => {
+  if (!data || typeof data !== "object" || (data as { ok?: unknown }).ok !== true) return null;
+  try {
+    const snapshot = parseProjectsSnapshot(data);
+    return snapshot.ok ? snapshot : null;
+  } catch {
+    return null;
+  }
+};
+
+export const readProjectsSnapshotFromPush = async (data: unknown): Promise<ProjectsSnapshot> => {
+  const pushed = projectsSnapshotFromPush(data);
+  if (pushed) {
+    void persistProjectsSnapshot(pushed).catch(() => undefined);
+    return pushed;
+  }
+  return fetchProjectsSnapshot();
+};
+
 /** Resolves with the fresh snapshot; throws the host error so the editor can show it. */
 export const applyProjectCommand = async (command: ProjectCommand): Promise<ProjectsSnapshot> => {
   const kind = projectsOpKind(command.op);

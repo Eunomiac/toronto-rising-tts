@@ -7,6 +7,8 @@ describe("parseDashboardPrint", () => {
       .toEqual({ topic: "pcSeat", color: "Red", data: { hunger: 2 } });
     expect(parseDashboardPrint('{"type":"dashboard","v":1,"topic":"projects"}'))
       .toEqual({ topic: "projects" });
+    expect(parseDashboardPrint('{"type":"dashboard","v":1,"topic":"projects","data":{"ok":true,"projects":[]}}'))
+      .toEqual({ topic: "projects", data: { ok: true, projects: [] } });
   });
 
   it("accepts the tagged print used when the dashboard owns the editor port directly", () => {

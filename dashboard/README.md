@@ -13,7 +13,7 @@ Execute-lua modules used by the Storyteller Dashboard (`.dev/storyteller-dashboa
 | `world_snapshot.ttslua` | `dashboard.world_snapshot` | `GlobalDashboardWorldSnapshot` — phase, scene, clock anchor (plus tonight's dusk/dawn and scheduled temperature), soundscape and seats slices; the same builders feed the world push topics |
 | `scenes.ttslua` | `dashboard.scenes` | `GlobalDashboardScenesApply` — Scenes tab commands (phase, spotlight, clock, soundscape, seat presence, play/end scene); replies `{ ok, error? }` and the push channel carries the result |
 | `scene_library.ttslua` | `dashboard.scene_library` | `GlobalDashboardSceneLibrarySnapshot` (read; `e2e_*` test rows left out) and the `upsertScene` / `setSceneStatus` / `deleteScene` ops of `GlobalDashboardScenesApply` — the dashboard's master scene library writes the rows TTS plays; `upsertScene` refuses rows TTS could not play (`SceneLibrary.validateRow`). Contract: `.dev/Storyteller Dashboard Docs/Scene Import Guide.md` |
-| `push.ttslua` | `dashboard.push` | none — live push (`DashPush.seat`, `DashPush.projects`, `DashPush.markWorldDirty`); see `.dev/Storyteller Dashboard Docs/Live Push Channel.md` |
+| `push.ttslua` | `dashboard.push` | none — live push (`DashPush.seat`, `DashPush.projects` with the Projects snapshot, `DashPush.markWorldDirty`); see `.dev/Storyteller Dashboard Docs/Live Push Channel.md` |
 
 ## Load guard
 

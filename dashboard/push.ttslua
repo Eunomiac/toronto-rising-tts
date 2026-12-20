@@ -3,7 +3,7 @@
 
   Tagged console messages to the dashboard server through the TTS Tools gateway (port 39998):
     { type = "dashboard", v = 1, topic = "pcSeat", color, data }  — slim seat snapshot
-    { type = "dashboard", v = 1, topic = "projects" }              — project list changed; refetch
+    { type = "dashboard", v = 1, topic = "projects", data }        — Projects snapshot (same JSON as GlobalDashboardProjectsSnapshot)
     { type = "dashboard", v = 1, topic = "projectLaunchBroadcasts", data = { broadcasts = … } }
                                                                   — Launch Broadcast completion map (save-backed)
     { type = "dashboard", v = 1, topic = <world slice>, data }     — phase / scene / clock / soundscape / seats
@@ -85,9 +85,12 @@ function DashPush.seat(color)
   end
 end
 
---- Tell the dashboard the project list changed (it refetches projects on demand).
+--- Push the current Projects snapshot so the Dashboard does not executeLua a refetch.
 function DashPush.projects()
-  emit({ topic = "projects" })
+  emit({
+    topic = "projects",
+    json = require("dashboard.projects").snapshot(),
+  })
 end
 
 --- Push the save-backed Project Launch Broadcast completion map (passive; no Dashboard executeLua).

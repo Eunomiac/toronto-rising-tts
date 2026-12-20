@@ -621,6 +621,8 @@ _Blocked: author must define data binding approach before substantial implementa
 
 Standalone second-monitor web app (`.dev/storyteller-dashboard/`). Not the in-table Storyteller HUD.
 
+- [x] **Project Broadcast smoothing:** The `projects` push now carries the Projects snapshot, so Page 5 and the Rolls list do not executeLua a refetch. Completion and Rush overlays keep the fade hold. Dismiss sends the card kind. Launch collect flush waits until Dismiss. Restart the Dashboard. Pending Save & Play. _(Linear blocked by issue cap)_
+
 - [x] **Tab shell:** Top flush tabs — Stage NPCs (default), Scenes, PCs, Lua, Generate NPC. Existing generator lives under Generate NPC. _(TOR-552)_
 - [x] **PCs tab live sheet:** Dashboard two-page spread + player rail; Lua snapshot/apply Globals. Apply queue batches rapid clicks in one execute-lua. Author confirmed 2026-10-01. _(TOR-595)_
 - [x] **Scene Import Guide (baseline):** Scene library row contract (dashboard bridge ops, `SceneLibrary.validateRow`, chairs / occupancy, field catalog, live mirror / fork / present-day clock) in [Scene Import Guide.md](Storyteller%20Dashboard%20Docs/Scene%20Import%20Guide.md). Living doc — keep in sync when `validateRow` / `FSL.checkOccupancy` / the scene ops change. _(TOR-569)_

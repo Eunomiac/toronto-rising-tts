@@ -47,7 +47,7 @@ Every event reaching a tab has the shape `{ topic, color?, data?, at }`, where `
 | Topic | `data` | Sent when | How often |
 | --- | --- | --- | --- |
 | `pcSeat` (with `color`) | Slim seat snapshot: identity, Desire/Ambition, attributes, skills, specialties, trackers, Hunger, Blood Potency and derived values, badges, conditions, connection flags, plus sheet-extension fields (disciplines, advantages, XP, relationships). Same shape as one seat of `GlobalDashboardPcSheetSnapshot`, minus `playerData` | End of every `Sync.player(color)` (any per-seat change), and once at the end of a CSHEET Desire edit | Once per changed seat; unchanged seats are skipped |
-| `projects` | none | Any project mutation; present-day clock change | Per mutation. Refetch with `GlobalDashboardProjectsSnapshot` if the view is showing projects |
+| `projects` | Projects snapshot (same shape as `GlobalDashboardProjectsSnapshot`) | Any project mutation; present-day clock change | Per mutation. Page 5 and the Rolls project list use this payload. Refetch with `GlobalDashboardProjectsSnapshot` only when the payload is missing |
 | `projectLaunchBroadcasts` | `{ broadcasts }` — save-backed map keyed by Companion session id (`effectsApplied`, `dismissed`, optional `roomId`) | Full UI refresh / load (`UpdateUIDisplays` refreshAll), after Broadcast show or dismiss; if the Dashboard still has no map when the Rolls strip lists pending Broadcasts (or on bridge connect), one `statusOnly` Global read republishes this topic | Rare. Server mirrors into the Broadcast save cache; Rolls strip refetches `/api/project-launch-broadcast` — do not timer-poll |
 | `reload` | none | TTS starts loading a game (server-generated) | Per load. Drop everything and refetch once |
 | `notice` | `{ text }` | TTS refused or failed something the Storyteller started: scene Play refused before the blindfold (`refuseSceneApply` in `core/storyteller_scenes_panel.ttslua`), any table or scene change blocked by dice on the table (`RSL.alertAndBlockIfDiceOnTable`), a blindfold transition whose work failed (`reportTransitionFailure` in `core/hud_blindfold.ttslua`) | Per refusal. The Scenes tab shows it as a red notice with OK until dismissed; a replayed notice older than a minute is ignored |
@@ -80,7 +80,8 @@ World topics (`phase` … `rolls`) are built by `dashboard/world_snapshot.ttslua
 | The current narrative time | `clockNow(world.clock, now)` on your own animation or minute timer — browser-side only, never a TTS call |
 | Seat data | Follow `PcSheetTab.tsx`: fetch the full snapshot once, then merge `pcSeat` pushes with `mergeSeatPush` |
 | Any other topic | `subscribeTtsEvents(listener)` in a `useEffect`; return its unsubscribe |
-| A notice-only topic (`projects`, `projectLaunchBroadcasts`) | Refetch that domain's snapshot or list, and only while the view is mounted |
+| `projects` | Use the pushed snapshot when it is present; refetch only if the payload is missing |
+| `projectLaunchBroadcasts` | Refetch the pending Broadcast list, and only while the view is mounted |
 | `reload` | Clear local copies and refetch once (the world store clears itself) |
 
 All subscribers share one `EventSource`; the browser reconnects it on its own and the server replays its cache, so a reconnect needs no special handling.

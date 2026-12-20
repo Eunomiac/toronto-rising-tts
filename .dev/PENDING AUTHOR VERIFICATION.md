@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Project Broadcast smoothing: snapshot push, fade hold, Dismiss
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Project Broadcast lag: push Projects snapshot and keep fade hold.”
+
+> **Agent-assessment note:** Unit tests cover the snapshot payload, the fade hold for completion and Rush overlays, and Dismiss without a Companion lookup. After Save & Play you still need to watch a real Broadcast fade in TTS.
+
+**How to verify:** Restart the Storyteller Dashboard, then Save & Play. Open the Scenes tab. Broadcast a Project result, wait for the overlay to finish fading in, then Dismiss. The overlay should appear and leave without a long stall from the Dashboard asking Tabletop Simulator for the project list again. After a project change, Page 5 on the PCs tab should still show the current list. Do not Broadcast a real pending completion card just to test this if you would rather save those for the table.
+
 #### 🟡 Condition sheet text keeps a leading minus without a stray character
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Condition sheet text shows a stray character before a leading minus.” Related to TOR-785 (Complications pins: enhance re-prompt, leading minus, discard/negate clears conditions). From Storyteller Dashboard pin 1.
