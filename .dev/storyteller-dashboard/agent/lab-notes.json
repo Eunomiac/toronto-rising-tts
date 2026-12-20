@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 6,
-      "sketch": "scenes",
-      "x": 1556,
-      "y": 520,
-      "text": "Upon broadcasting a Project result that applied a Condition, the Condition was not applied to the character's sheet, nor was it logged onto the character data in hte dashboard.",
-      "status": "open",
-      "createdAt": "2026-12-20T09:50:42.716Z",
-      "updatedAt": "2026-12-20T09:51:02.194Z"
-    }
-  ]
+  "notes": []
 }
