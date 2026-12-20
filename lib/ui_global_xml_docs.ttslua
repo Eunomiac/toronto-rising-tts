@@ -12304,6 +12304,21 @@ UI.setAttributes("gridStrip_rollDashBrown_difficulty", {width = "130"})
   />
 
 
+  <Text class="player_overlay_project_broadcast_rewards_header"
+    active="false"
+    fontSize="22"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleCenter"
+  />
+
+  <Text class="player_overlay_project_broadcast_rewards_body"
+    active="false"
+    fontSize="18"
+    color="#aaaaaa"
+    alignment="MiddleCenter"
+  />
+
   <VerticalLayout class="player_overlay_post_launch_section"
     active="false"
     preferredHeight="120"
@@ -12541,6 +12556,10 @@ UISet("player_overlay_project_broadcast_initial_result_text", {
       <Text id="player_overlay_project_broadcast_initial_result_text" /> <!-- Lua sets `…_initial_result_text_<win|critical-win|failure|total-failure>` -->
       <Text id="player_overlay_project_broadcast_initial_result_margin" /> <!-- Lua sets `…_margin_positive` or `…_margin_negative` -->
     </HorizontalLayout>
+
+    <!-- Completion / Rush report. Header stays above the body; do not reuse Deck of Complications slots. -->
+    <Text id="player_overlay_project_broadcast_rewards_header" class="player_overlay_project_broadcast_rewards_header" active="false" />
+    <Text id="player_overlay_project_broadcast_rewards_body" class="player_overlay_project_broadcast_rewards_body" active="false" />
 
     <!-- Post-Launch Section -->
     <!-- Include only if the player invoked the Deck of Complications to adjust the results of their Launch roll. -->

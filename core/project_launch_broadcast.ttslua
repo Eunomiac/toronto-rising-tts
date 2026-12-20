@@ -160,7 +160,8 @@ local function applyFigure(payload)
     end
 end
 
-local BODY_ID = "player_overlay_project_broadcast_doc_item_1"
+local REWARDS_HEADER_ID = "player_overlay_project_broadcast_rewards_header"
+local REWARDS_BODY_ID = "player_overlay_project_broadcast_rewards_body"
 local function clearOverlay()
     -- A Launch can immediately follow a Rush. Restore the XML layout as well as its text.
     setActive("player_overlay_project_broadcast_player_name", true)
@@ -171,10 +172,14 @@ local function clearOverlay()
     setActive("player_overlay_project_broadcast_doc_effects_header", true)
     setActive("player_overlay_project_broadcast_project_status_header", true)
     UI.setAttribute("player_overlay_post_launch_section", "preferredHeight", "120")
-    UI.setAttributes(BODY_ID, {
+    UI.setAttributes(REWARDS_BODY_ID, {
         preferredHeight = "-1", resizeTextForBestFit = "false",
         horizontalOverflow = "Overflow", verticalOverflow = "Truncate",
     })
+    setText(REWARDS_HEADER_ID, "")
+    setText(REWARDS_BODY_ID, "")
+    setActive(REWARDS_HEADER_ID, false)
+    setActive(REWARDS_BODY_ID, false)
     UI.setAttribute(FIGURE_ID, "image", "")
     setActive(FIGURE_ID, true)
     setText("player_overlay_project_broadcast_player_name", "")
@@ -274,15 +279,16 @@ end
 
 -- Use one multiline Text so blank lines survive and the twelve Deck slots never cap a report.
 local function showReport(text, damage)
-    setActive("player_overlay_post_launch_section", true)
-    UI.setAttribute("player_overlay_post_launch_section", "preferredHeight", "40")
-    setActive("player_overlay_post_launch_intro_text", false)
-    setActive("db_player_overlay_post_launch_doc_results", false)
-    setActive("db_player_overlay_post_launch_doc_adjusted_outcome", false)
-    setActive("player_overlay_project_broadcast_doc_effects_header", false)
-    setText("player_overlay_post_launch_intro_name",
+    -- Dedicated report slots sit under the result line. Deck intro/queue stay for Launch.
+    setActive("player_overlay_post_launch_section", false)
+    setActive(EFFECTS_QUEUE_ID, false)
+    setText(REWARDS_HEADER_ID,
         damage and (tostring(damage) .. " Damage Done to Project Stake") or "Project Rewards:")
-    if text == "" then return end
+    setActive(REWARDS_HEADER_ID, true)
+    if text == "" then
+        setActive(REWARDS_BODY_ID, false)
+        return
+    end
 
     local lines = 0
     for line in (text .. "\n"):gmatch("(.-)\n") do
@@ -293,15 +299,12 @@ local function showReport(text, damage)
         -- UI.setValue receives Unity rich text. Only the lost dots change colour.
         text = text:gsub("○", "<color=#ff5555>•</color>")
     end
-    setClass(BODY_ID, "player_overlay_project_broadcast_doc_item")
-    UI.setAttributes(BODY_ID, {
+    UI.setAttributes(REWARDS_BODY_ID, {
         preferredHeight = tostring(height), horizontalOverflow = "Wrap", verticalOverflow = "Overflow",
         resizeTextForBestFit = "true", resizeTextMinSize = "10", resizeTextMaxSize = "18",
     })
-    setText(BODY_ID, text)
-    setActive(BODY_ID, true)
-    UI.setAttribute(EFFECTS_QUEUE_ID, "preferredHeight", tostring(EFFECTS_QUEUE_PADDING + height))
-    setActive(EFFECTS_QUEUE_ID, true)
+    setText(REWARDS_BODY_ID, text)
+    setActive(REWARDS_BODY_ID, true)
 end
 
 local function writeBroadcastRecord(mapName, key)

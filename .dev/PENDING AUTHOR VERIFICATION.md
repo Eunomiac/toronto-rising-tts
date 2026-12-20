@@ -1753,6 +1753,14 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play. Open a character sheet to page 5 and look at a Project whose increment is more than one unit, such as every 2 days. The start date, end date, and increment label should all fit on one line. Then open the coterie sheet in the global HUD and check the same date line there.
 
+#### 🟡 Project completion Broadcast heading and rewards order
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Project completion Broadcast header and rewards order.” From Storyteller Dashboard pin 7.
+
+> **Agent-assessment note:** A debug completion overlay already hid the player name in the live save. The rewards title and body now use their own overlay lines. After Save & Play you still need to read the table overlay.
+
+**How to verify:** Save & Play. On the Storyteller Dashboard Rolls strip, Broadcast a completed Project. The table overlay heading should read **A Project Completes!** with no player name in front of it. **Project Rewards:** should sit above the reward lines. Then Broadcast a Launch and confirm the usual Complications fields still appear.
+
 ## Cleared
 
 _Remove confirmed entries from Outstanding. In Linear, set **Fully Complete** by default; use **Complete (KEEP)** sparingly when the issue contains lasting information that should remain._

@@ -135,6 +135,21 @@
   />
 
 
+  <Text class="player_overlay_project_broadcast_rewards_header"
+    active="false"
+    fontSize="22"
+    color="#b39542"
+    fontStyle="BoldAndItalic"
+    alignment="MiddleCenter"
+  />
+
+  <Text class="player_overlay_project_broadcast_rewards_body"
+    active="false"
+    fontSize="18"
+    color="#aaaaaa"
+    alignment="MiddleCenter"
+  />
+
   <VerticalLayout class="player_overlay_post_launch_section"
     active="false"
     preferredHeight="120"

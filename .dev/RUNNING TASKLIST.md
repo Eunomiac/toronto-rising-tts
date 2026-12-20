@@ -671,6 +671,7 @@ Standalone second-monitor web app (`.dev/storyteller-dashboard/`). Not the in-ta
 - [ ] **Stage NPCs saved tags + Lua Execute Code:** Persistent A–Z tag rail; Lua tab uses External Editor 39998/39999 (conflicts with TTS Tools extension — one at a time). Pending dashboard/TTS check. _(TOR-555)_
 - [ ] **Launch Broadcast / Dismiss feel immediate:** Dashboard restyles on click and reuses the listed Companion row; TTS shows the overlay first, then applies Deck effects and the sheet mirror after FadeIn. Refresh rediscovers new Launches. Pending Dashboard restart + Save & Play. Linear could not open a new issue (workspace issue cap).
 - [ ] **Launch Broadcast overlay FadeIn / FadeOut:** Overlay `UI.show` / `UI.hide` first. Deck, sheet mirror, and Dashboard sheet-sync wait until FadeIn ends. Dismiss hides first and pushes after FadeOut. Pending Dashboard restart + Save & Play. Linear could not open a new issue (workspace issue cap).
+- [ ] **Project completion Broadcast heading and rewards:** Completion overlays show **A Project Completes!** with no player name. **Project Rewards:** sits above the reward lines on dedicated overlay text. Pending Save & Play. Linear could not open a new issue (workspace issue cap).
 
 ## Table Objects
 

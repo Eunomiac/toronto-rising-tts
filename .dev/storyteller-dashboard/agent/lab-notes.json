@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 7,
-      "sketch": "scenes",
-      "x": 1405,
-      "y": 476,
-      "text": "Re: Project Completion Broadcast Message\n\n1. Remove the player's name from before \"A Project Completes!\" (that should be the only header)\n2. The \"Project Rewards:\" header appears below the actual project rewards. If reusing the elements I specifed is unfeasable for whatever reason, please create a new Text element specifically for displaying project rewards in this instance.",
-      "status": "open",
-      "createdAt": "2026-12-20T18:23:06.998Z",
-      "updatedAt": "2026-12-20T18:23:06.998Z"
-    }
-  ]
+  "notes": []
 }

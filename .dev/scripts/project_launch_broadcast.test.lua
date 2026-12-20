@@ -32,8 +32,8 @@ local result = node("player_overlay_project_broadcast_initial_result_text")
 local margin = node("player_overlay_project_broadcast_initial_result_margin")
 local name = node("player_overlay_project_broadcast_player_name")
 local heading = node("player_overlay_project_broadcast_roll_to_launch_text")
-local intro = node("player_overlay_post_launch_intro_name")
-local body = node("player_overlay_project_broadcast_doc_item_1")
+local intro = node("player_overlay_project_broadcast_rewards_header")
+local body = node("player_overlay_project_broadcast_rewards_body")
 local status = node("player_overlay_project_broadcast_project_status_header")
 local rewards = "A contact.\n\n" .. string.rep("One line.\n", 14) .. "Last reward."
 for _, kind in ipairs({"rushFailure", "rushAdvance", "rushCompleted", "completed"}) do
@@ -72,10 +72,9 @@ for _, kind in ipairs({"rushFailure", "rushAdvance", "rushCompleted", "completed
         assert(node(prefix .. "separator").text == " → ")
     end
     if kind ~= "rushAdvance" then
-        assert(node("player_overlay_post_launch_section").active == "true" and body.active == "true")
-        assert(node("db_player_overlay_post_launch_doc_results").active == "false")
-        assert(node("db_player_overlay_post_launch_doc_adjusted_outcome").active == "false")
-        assert(node("player_overlay_project_broadcast_doc_effects_header").active == "false")
+        assert(intro.active == "true" and body.active == "true")
+        assert(node("player_overlay_post_launch_section").active == "false")
+        assert(node("player_overlay_project_broadcast_doc_effects_queue").active == "false")
     end
     assert(not broadcast.statusMap()[id])
     assert((broadcast.completionStatusMap()[id] ~= nil) == complete)
@@ -90,6 +89,7 @@ assert(broadcast.applyFromParams({sessionId = "launch", charKey = "aishe", color
 assert(name.active == "true" and name.text == "Aishe" and heading.text == "rolled to Launch:")
 assert(node("db_player_overlay_post_launch_doc_results").active == "true")
 assert(node("player_overlay_post_launch_intro_text").active == "true")
-assert(status.active == "true" and margin.active == "true" and body.resizeTextForBestFit == "false")
+assert(status.active == "true" and margin.active == "true" and body.active == "false")
+assert(intro.active == "false")
 assert(broadcast.statusMap().launch.effectsApplied)
 print("PASS Project Broadcast overlay and save records")
