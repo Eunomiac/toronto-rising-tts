@@ -403,4 +403,89 @@ describe("projectDeckBroadcastWeb passive cache", () => {
       mirrorRevision: mirrorRevisionKey("rev-listed"),
     });
   });
+
+  it("lists completion and Rush events beside Launch cards and hides them from the save maps", async () => {
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    mod.bindProjectLaunchBroadcastPassive();
+    ttsEventHub._emit({
+      topic: "projectLaunchBroadcasts",
+      data: {
+        broadcasts: {},
+        completionBroadcasts: {
+          "done-1": { effectsApplied: true, dismissed: true },
+        },
+        rushBroadcasts: {
+          "rush-1": { effectsApplied: true, dismissed: false },
+        },
+      },
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          sessions: [],
+          events: [
+            {
+              sessionId: "done-1",
+              cardId: "done-1:completed",
+              kind: "completed",
+              color: "Pink",
+              roomId: "done-1:completed",
+              rollId: "done-1:completed",
+              label: "Finished Haven",
+              playerLabel: "Aishe",
+              rewards: "A safer haven.\n\nA grateful contact.",
+              completedOnLabel: "Dec 20",
+            },
+            {
+              sessionId: "rush-1",
+              cardId: "rush-1",
+              kind: "rushAdvance",
+              color: "Red",
+              roomId: "rush-1",
+              rollId: "rush-1",
+              label: "Rushed Project",
+              playerLabel: "Rashid",
+              originalDie: 4,
+              newDie: 1,
+            },
+            {
+              sessionId: "fail-1",
+              cardId: "fail-1",
+              kind: "rushFailure",
+              color: "White",
+              roomId: "fail-1",
+              rollId: "fail-1",
+              label: "Failed Rush",
+              playerLabel: "Fomórach",
+              delta: -2,
+              stakeLines: ["Resources (2 dots)", " ", "Coterie: Haven (1 dot)"],
+            },
+          ],
+        }),
+      })),
+    );
+    process.env.COMPLICATIONS_API_URL = "http://companion.test";
+    process.env.COMPLICATIONS_HOST_SECRET = "secret";
+
+    const pending = await mod.fetchPendingProjectDeckBroadcasts();
+    expect(pending.sessions.map((row) => row.kind)).toEqual(["rushFailure"]);
+    expect(pending.cards.map((row) => [row.kind, row.phase])).toEqual([
+      ["completed", "dismissed"],
+      ["rushAdvance", "broadcasting"],
+      ["rushFailure", "ready"],
+    ]);
+
+    const fail = pending.all.find((row) => row.kind === "rushFailure");
+    expect(mod.buildProjectLaunchBroadcastLuaPayload(fail!).queue).toEqual([
+      { listDisplay: "Resources (2 dots)" },
+      { listDisplay: " " },
+      { listDisplay: "Coterie: Haven (1 dot)" },
+    ]);
+  });
 });

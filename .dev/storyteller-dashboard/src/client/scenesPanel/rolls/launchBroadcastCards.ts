@@ -38,6 +38,27 @@ export const launchBroadcastProjectResult = (row: {
   return "LAUNCHED";
 };
 
+export const lifecycleBroadcastOutcome = (row: {
+  readonly kind?: string;
+  readonly completedOnLabel?: string | null;
+  readonly delta?: number;
+  readonly originalDie?: number;
+  readonly newDie?: number;
+}): string => {
+  if (row.kind === "rushFailure") return `FAILURE ${row.delta ?? ""}`.trim();
+  if (row.kind === "rushAdvance") return `PROJECT DIE ${row.originalDie ?? 0} → ${row.newDie ?? 0}`;
+  if (row.kind === "rushCompleted" || row.kind === "completed") return row.completedOnLabel || "COMPLETED";
+  return "";
+};
+
+export const lifecycleBroadcastResult = (row: { readonly kind?: string }): string => {
+  if (row.kind === "rushFailure") return "RUSH FAILED";
+  if (row.kind === "rushAdvance") return "ADVANCED";
+  if (row.kind === "rushCompleted") return "RUSHED";
+  if (row.kind === "completed") return "COMPLETED";
+  return "LAUNCHED";
+};
+
 export const launchBroadcastEffectsLabel = (count: number): string | null => {
   if (count <= 0) return null;
   return count === 1 ? "1 effect" : `${count} effects`;

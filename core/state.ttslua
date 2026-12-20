@@ -300,6 +300,10 @@ function S.GetDefaultGameState()
         --- Project Launch Broadcast records keyed by Companion session id (persists in the TTS JSON save).
         --- `[sessionId] = { roomId, effectsApplied, dismissed }`. Dashboard strip trusts this over Companion ack when TTS is live.
         projectLaunchBroadcasts = {},
+        --- Project completion Broadcast records keyed by Companion session id (save-backed).
+        projectCompletionBroadcasts = {},
+        --- Rush Broadcast records keyed by Companion event id (save-backed).
+        projectRushBroadcasts = {},
         --- Finished web-deck queue apply progress (`core.complications_queue_apply`), keyed by room id.
         webComplicationResults = {},
         --- Objects packed into HIDDEN_STORAGE for the session-start save. `[guid] = { position, rotation, locked, interactable, wasHidden, releaseHidden }`.
@@ -844,6 +848,12 @@ function S.validateState()
     end
     if type(gameState.projectLaunchBroadcasts) ~= "table" then
         gameState.projectLaunchBroadcasts = {}
+    end
+    if type(gameState.projectCompletionBroadcasts) ~= "table" then
+        gameState.projectCompletionBroadcasts = {}
+    end
+    if type(gameState.projectRushBroadcasts) ~= "table" then
+        gameState.projectRushBroadcasts = {}
     end
     if type(gameState.webComplicationResults) ~= "table" then
         gameState.webComplicationResults = {}

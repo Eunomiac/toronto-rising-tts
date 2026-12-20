@@ -5,6 +5,8 @@ import {
   launchBroadcastProjectResult,
   launchBroadcastResultClass,
   launchBroadcastSeatLetter,
+  lifecycleBroadcastOutcome,
+  lifecycleBroadcastResult,
   stableLaunchBroadcastOrder
 } from "./launchBroadcastCards.js";
 
@@ -49,5 +51,18 @@ describe("launch Broadcast card labels", () => {
     expect(launchBroadcastSeatLetter("aishe", "Aishe")).toBe("A");
     expect(launchBroadcastSeatLetter("fomorach", "Fomórach")).toBe("F");
     expect(launchBroadcastSeatLetter("blackCaesar", "Black Caesar")).toBe("C");
+  });
+});
+
+describe("lifecycle Broadcast card labels", () => {
+  it("names completion and Rush results for the Rolls strip", () => {
+    expect(lifecycleBroadcastResult({ kind: "completed" })).toBe("COMPLETED");
+    expect(lifecycleBroadcastResult({ kind: "rushFailure" })).toBe("RUSH FAILED");
+    expect(lifecycleBroadcastResult({ kind: "rushAdvance" })).toBe("ADVANCED");
+    expect(lifecycleBroadcastResult({ kind: "rushCompleted" })).toBe("RUSHED");
+    expect(lifecycleBroadcastOutcome({ kind: "completed", completedOnLabel: "Dec 20" })).toBe("Dec 20");
+    expect(lifecycleBroadcastOutcome({ kind: "rushFailure", delta: -2 })).toBe("FAILURE -2");
+    expect(lifecycleBroadcastOutcome({ kind: "rushAdvance", originalDie: 4, newDie: 1 })).toBe("PROJECT DIE 4 → 1");
+    expect(lifecycleBroadcastOutcome({ kind: "rushCompleted", completedOnLabel: "Dec 20" })).toBe("Dec 20");
   });
 });

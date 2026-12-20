@@ -829,8 +829,10 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       || pathname === "/api/project-launch-broadcast/apply")
   ) {
     try {
-      const body = (await readRequestJson(request)) as { sessionId?: string } | null;
-      const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
+      const body = (await readRequestJson(request)) as { sessionId?: string; cardId?: string } | null;
+      const sessionId = typeof body?.cardId === "string" && body.cardId
+        ? body.cardId
+        : (typeof body?.sessionId === "string" ? body.sessionId : "");
       if (!sessionId) {
         sendJson(response, 400, { error: "sessionId is required." });
         return;
@@ -867,10 +869,10 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(sessionId, prior);
-      } else {
+      } else if (!pending.kind || pending.kind === "launch") {
         // Lua writes the first sheet mirror after FadeIn. Release Companion sheet-sync after that.
         setTimeout(() => {
-          void releaseCompanionSheetMirror(sessionId).catch((error: unknown) => {
+          void releaseCompanionSheetMirror(pending.sessionId).catch((error: unknown) => {
             console.warn(
               "[dashboard] Companion sheet-sync release after Broadcast failed:",
               error instanceof Error ? error.message : String(error),
@@ -898,14 +900,22 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       || pathname === "/api/project-launch-broadcast/dismiss")
   ) {
     try {
-      const body = (await readRequestJson(request)) as { sessionId?: string } | null;
-      const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
+      const body = (await readRequestJson(request)) as { sessionId?: string; cardId?: string } | null;
+      const sessionId = typeof body?.cardId === "string" && body.cardId
+        ? body.cardId
+        : (typeof body?.sessionId === "string" ? body.sessionId : "");
       if (!sessionId) {
         sendJson(response, 400, { error: "sessionId is required." });
         return;
       }
+      const pending = await pendingBroadcastForApply(sessionId);
       const prior = broadcastSaveRecord(sessionId);
-      const payloadJson = JSON.stringify({ dismiss: true, sessionId });
+      const payloadJson = JSON.stringify({
+        dismiss: true,
+        sessionId: pending?.sessionId ?? sessionId,
+        cardId: pending?.cardId || sessionId,
+        kind: pending?.kind,
+      });
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;

@@ -37,6 +37,8 @@ import {
   launchBroadcastProjectResult,
   launchBroadcastResultClass,
   launchBroadcastSeatLetter,
+  lifecycleBroadcastOutcome,
+  lifecycleBroadcastResult,
   readAwaitingClearLaunchBroadcasts,
   stableLaunchBroadcastOrder,
   writeAwaitingClearLaunchBroadcasts
@@ -963,6 +965,8 @@ type LaunchBroadcastPhase = "ready" | "broadcasting" | "dismissed";
 
 type PendingLaunchBroadcast = {
   readonly sessionId: string;
+  readonly cardId?: string;
+  readonly kind?: "launch" | "completed" | "rushFailure" | "rushAdvance" | "rushCompleted";
   readonly charKey: string;
   readonly label: string;
   readonly roomId: string;
@@ -975,6 +979,11 @@ type PendingLaunchBroadcast = {
   readonly adjustedOutcome?: string | null;
   readonly queue: readonly unknown[];
   readonly phase?: LaunchBroadcastPhase;
+  readonly rusherLabel?: string;
+  readonly completedOnLabel?: string | null;
+  readonly delta?: number;
+  readonly originalDie?: number;
+  readonly newDie?: number;
 };
 
 type OpenProjectLaunch = {
@@ -1056,7 +1065,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
         if (!response.ok) throw new Error(body.error || "Could not list Launch broadcasts.");
         const next = body.cards ?? body.sessions ?? [];
         setRows(next);
-        setOrder((previous) => stableLaunchBroadcastOrder(previous, next.map((row) => row.sessionId)));
+        setOrder((previous) => stableLaunchBroadcastOrder(previous, next.map((row) => row.cardId || row.sessionId)));
         setError(null);
       })
       .catch((reason: unknown) => {
@@ -1101,26 +1110,29 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
     return { body, applied };
   };
 
+  const cardKey = (row: PendingLaunchBroadcast) => row.cardId || row.sessionId;
+
   const setRowPhase = (sessionId: string, phase: LaunchBroadcastPhase) => {
     setRows((current) => current.map((row) => (
-      row.sessionId === sessionId ? { ...row, phase } : row
+      cardKey(row) === sessionId ? { ...row, phase } : row
     )));
   };
 
   const showBroadcast = (row: PendingLaunchBroadcast) => {
     const previous = row.phase ?? "ready";
-    setRowPhase(row.sessionId, "broadcasting");
+    const id = cardKey(row);
+    setRowPhase(id, "broadcasting");
     setAwaitingClear((current) => {
-      if (!current.has(row.sessionId)) return current;
+      if (!current.has(id)) return current;
       const next = new Set(current);
-      next.delete(row.sessionId);
+      next.delete(id);
       writeAwaitingClearLaunchBroadcasts(next);
       return next;
     });
     void fetch("/api/project-launch-broadcast/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: row.sessionId }),
+      body: JSON.stringify({ sessionId: id, cardId: id }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);
@@ -1155,7 +1167,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId }),
+      body: JSON.stringify({ sessionId, cardId: sessionId }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);
@@ -1184,10 +1196,10 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
   };
 
   const visible = order.flatMap((sessionId) => {
-    const row = rows.find((item) => item.sessionId === sessionId);
+    const row = rows.find((item) => cardKey(item) === sessionId);
     if (!row) return [];
     const phase = row.phase ?? "ready";
-    if (phase === "dismissed" && !awaitingClear.has(row.sessionId)) return [];
+    if (phase === "dismissed" && !awaitingClear.has(cardKey(row))) return [];
     return [row];
   });
 
@@ -1204,7 +1216,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
   return (
     <div className="roll-project-launch-broadcast">
       <div className="roll-launch-broadcast-header">
-        <p className="lab-note">Project Launch broadcasts</p>
+        <p className="lab-note">Project Launch, Rush, and completion broadcasts</p>
         <button
           type="button"
           className="lab-btn"
@@ -1217,9 +1229,13 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
       {error && <p className="lab-note">{error}</p>}
       {visible.map((row) => {
         const phase = row.phase ?? "ready";
-        const outcome = launchBroadcastOutcome(row);
+        const outcome = row.kind && row.kind !== "launch"
+          ? lifecycleBroadcastOutcome(row)
+          : launchBroadcastOutcome(row);
         const resultClass = launchBroadcastResultClass(outcome);
-        const projectResult = launchBroadcastProjectResult(row);
+        const projectResult = row.kind && row.kind !== "launch"
+          ? lifecycleBroadcastResult(row)
+          : launchBroadcastProjectResult(row);
         const effects = launchBroadcastEffectsLabel(row.queue.length);
         const muted = broadcasting && phase !== "broadcasting";
         const title = phase === "ready"
@@ -1229,15 +1245,15 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
             : "Click to remove this card. Right-click to broadcast it again.";
         return (
           <button
-            key={row.sessionId}
+            key={cardKey(row)}
             type="button"
-            className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}`}
+            className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}${row.kind && row.kind !== "launch" ? ` ${row.kind}` : ""}`}
             style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
             title={`${row.playerLabel || row.charKey}: ${title}`}
             onClick={() => {
               if (phase === "ready") showBroadcast(row);
-              else if (phase === "broadcasting") dismissBroadcast(row.sessionId);
-              else clearDismissed(row.sessionId);
+              else if (phase === "broadcasting") dismissBroadcast(cardKey(row));
+              else clearDismissed(cardKey(row));
             }}
             onContextMenu={(event) => {
               event.preventDefault();

@@ -43,6 +43,17 @@ export type ProjectLaunchBroadcastPending = {
   readonly sheetSync: Record<string, unknown> | null;
   readonly queue: readonly Record<string, unknown>[];
   readonly showing: boolean;
+  readonly cardId?: string;
+  readonly kind?: "launch" | "completed" | "rushFailure" | "rushAdvance" | "rushCompleted";
+  readonly rusherLabel?: string;
+  readonly rewards?: string;
+  readonly completedOnLabel?: string | null;
+  readonly delta?: number;
+  readonly originalDie?: number;
+  readonly newDie?: number;
+  readonly originalEndDateLabel?: string | null;
+  readonly newEndDateLabel?: string | null;
+  readonly stakeLines?: readonly string[];
 };
 
 /** @deprecated Prefer ProjectLaunchBroadcastPending. */
@@ -100,6 +111,8 @@ let onSaveCacheChanged: (() => void) | null = null;
 
 /** Last Companion pending-broadcast list. Click uses this; Refresh / mount / push refill it. */
 let lastPendingBySession = new Map<string, ProjectLaunchBroadcastPending>();
+let completionSaveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
+let rushSaveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -119,9 +132,13 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
   if (!row || typeof row !== "object") return null;
   const value = row as Record<string, unknown>;
   if (typeof value.sessionId !== "string" || !value.sessionId) return null;
-  if (typeof value.roomId !== "string" || !value.roomId) return null;
-  if (typeof value.color !== "string" || !value.color) return null;
-  if (typeof value.rollId !== "string" || !value.rollId) return null;
+  const lifecycle = value.kind === "completed" || value.kind === "rushFailure"
+    || value.kind === "rushAdvance" || value.kind === "rushCompleted";
+  const cardId = typeof value.cardId === "string" && value.cardId ? value.cardId : value.sessionId;
+  const roomId = typeof value.roomId === "string" && value.roomId ? value.roomId : (lifecycle ? cardId : "");
+  const color = typeof value.color === "string" && value.color ? value.color : (lifecycle ? "Black" : "");
+  const rollId = typeof value.rollId === "string" && value.rollId ? value.rollId : (lifecycle ? cardId : "");
+  if (!roomId || !color || !rollId) return null;
   const settlement = value.settlement === "collapsed" ? "collapsed" : "launched";
   const queue = Array.isArray(value.queue) ? (value.queue as readonly Record<string, unknown>[]) : [];
   const initialMargin = typeof value.initialMargin === "number" && Number.isFinite(value.initialMargin)
@@ -131,9 +148,9 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
     sessionId: value.sessionId,
     charKey: typeof value.charKey === "string" ? value.charKey : "",
     label: typeof value.label === "string" ? value.label : "Project",
-    roomId: value.roomId,
-    color: value.color,
-    rollId: value.rollId,
+    roomId,
+    color,
+    rollId,
     rollType: typeof value.rollType === "string" && value.rollType ? value.rollType : "project-launch",
     playerLabel: typeof value.playerLabel === "string" ? value.playerLabel : "",
     initialMargin,
@@ -155,8 +172,34 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
       ? (value.sheetSync as Record<string, unknown>)
       : null,
     queue,
-    showing: showingSessionIds.has(value.sessionId),
+    showing: showingSessionIds.has(typeof value.cardId === "string" && value.cardId ? value.cardId : value.sessionId),
+    ...(typeof value.cardId === "string" && value.cardId ? { cardId: value.cardId } : {}),
+    ...(value.kind === "completed" || value.kind === "rushFailure" || value.kind === "rushAdvance" || value.kind === "rushCompleted"
+      ? { kind: value.kind }
+      : {}),
+    ...(typeof value.rusherLabel === "string" ? { rusherLabel: value.rusherLabel } : {}),
+    ...(typeof value.rewards === "string" ? { rewards: value.rewards } : {}),
+    ...(typeof value.completedOnLabel === "string" ? { completedOnLabel: value.completedOnLabel } : {}),
+    ...(typeof value.delta === "number" ? { delta: value.delta } : {}),
+    ...(typeof value.originalDie === "number" ? { originalDie: value.originalDie } : {}),
+    ...(typeof value.newDie === "number" ? { newDie: value.newDie } : {}),
+    ...(typeof value.originalEndDateLabel === "string" ? { originalEndDateLabel: value.originalEndDateLabel } : {}),
+    ...(typeof value.newEndDateLabel === "string" ? { newEndDateLabel: value.newEndDateLabel } : {}),
+    ...(Array.isArray(value.stakeLines) ? { stakeLines: value.stakeLines.filter((line): line is string => typeof line === "string") } : {}),
   };
+}
+
+function pendingKey(row: ProjectLaunchBroadcastPending): string {
+  return row.cardId || row.sessionId;
+}
+
+function saveRecordFor(row: ProjectLaunchBroadcastPending): ProjectLaunchBroadcastSaveRecord | undefined {
+  const local = saveCache[pendingKey(row)];
+  if (row.kind === "completed") return completionSaveCache[row.sessionId] ?? local;
+  if (row.kind === "rushFailure" || row.kind === "rushAdvance" || row.kind === "rushCompleted") {
+    return rushSaveCache[pendingKey(row)] ?? local;
+  }
+  return saveCache[row.sessionId];
 }
 
 export function markProjectLaunchBroadcastShowing(sessionId: string): void {
@@ -242,7 +285,7 @@ export function cachedPendingBroadcast(
 export function rememberPendingBroadcasts(
   rows: readonly ProjectLaunchBroadcastPending[],
 ): void {
-  lastPendingBySession = new Map(rows.map((row) => [row.sessionId, row]));
+  lastPendingBySession = new Map(rows.map((row) => [pendingKey(row), row]));
 }
 
 export function replaceBroadcastSaveCache(
@@ -261,8 +304,25 @@ export function replaceBroadcastSaveCache(
 
 export function clearBroadcastSaveCache(): void {
   saveCache = {};
+  completionSaveCache = {};
+  rushSaveCache = {};
   saveCacheSynced = false;
   showingSessionIds.clear();
+}
+
+function parseSaveMap(raw: unknown): Record<string, ProjectLaunchBroadcastSaveRecord> {
+  const next: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
+  if (!raw || typeof raw !== "object") return next;
+  for (const [id, row] of Object.entries(raw as Record<string, unknown>)) {
+    if (!id || !row || typeof row !== "object") continue;
+    const record = row as Record<string, unknown>;
+    next[id] = {
+      ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
+      effectsApplied: record.effectsApplied === true,
+      dismissed: record.dismissed === true,
+    };
+  }
+  return next;
 }
 
 /** Session ids whose TTS save record already has Broadcast effects applied (including dismissed). */
@@ -284,19 +344,16 @@ function onPassivePush(event: TtsPushEvent): void {
   }
   if (event.topic !== "projectLaunchBroadcasts") return;
   if (!event.data || typeof event.data !== "object") return;
-  const broadcasts = (event.data as { broadcasts?: unknown }).broadcasts;
+  const data = event.data as {
+    broadcasts?: unknown;
+    completionBroadcasts?: unknown;
+    rushBroadcasts?: unknown;
+  };
+  const broadcasts = data.broadcasts;
   if (!broadcasts || typeof broadcasts !== "object") return;
-  const next: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
-  for (const [sessionId, row] of Object.entries(broadcasts as Record<string, unknown>)) {
-    if (!sessionId || !row || typeof row !== "object") continue;
-    const record = row as Record<string, unknown>;
-    next[sessionId] = {
-      ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
-      effectsApplied: record.effectsApplied === true,
-      dismissed: record.dismissed === true,
-    };
-  }
-  replaceBroadcastSaveCache(next);
+  completionSaveCache = parseSaveMap(data.completionBroadcasts);
+  rushSaveCache = parseSaveMap(data.rushBroadcasts);
+  replaceBroadcastSaveCache(parseSaveMap(broadcasts));
 }
 
 /** Wire passive TTS console pushes. Safe to call once at Dashboard server boot. */
@@ -320,20 +377,17 @@ function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, Pr
     }
   }
   if (!parsed || typeof parsed !== "object") return null;
-  const row = parsed as { ok?: boolean; broadcasts?: unknown };
+  const row = parsed as {
+    ok?: boolean;
+    broadcasts?: unknown;
+    completionBroadcasts?: unknown;
+    rushBroadcasts?: unknown;
+  };
   if (row.ok === false) return null;
   if (!row.broadcasts || typeof row.broadcasts !== "object") return null;
-  const next: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
-  for (const [sessionId, value] of Object.entries(row.broadcasts as Record<string, unknown>)) {
-    if (!sessionId || !value || typeof value !== "object") continue;
-    const record = value as Record<string, unknown>;
-    next[sessionId] = {
-      ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
-      effectsApplied: record.effectsApplied === true,
-      dismissed: record.dismissed === true,
-    };
-  }
-  return next;
+  completionSaveCache = parseSaveMap(row.completionBroadcasts);
+  rushSaveCache = parseSaveMap(row.rushBroadcasts);
+  return parseSaveMap(row.broadcasts);
 }
 
 /**
@@ -360,7 +414,11 @@ export async function requestProjectLaunchBroadcastResync(): Promise<void> {
   // Same path as a tagged console push: fill saveCache + SSE so Rolls reloads.
   ttsEventHub.publish({
     topic: "projectLaunchBroadcasts",
-    data: { broadcasts },
+    data: {
+      broadcasts,
+      completionBroadcasts: completionSaveCache,
+      rushBroadcasts: rushSaveCache,
+    },
   });
 }
 
@@ -402,21 +460,26 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   const response = await fetch(`${apiBase}/api/projects/pending-broadcast`, {
     headers: { "x-host-secret": hostSecret },
   });
-  const body = (await response.json()) as { sessions?: unknown[]; error?: string };
+  const body = (await response.json()) as { sessions?: unknown[]; events?: unknown[]; error?: string };
   if (!response.ok) {
     throw new Error(body.error || `Could not list pending Launch broadcasts (${response.status})`);
   }
-  const all = (body.sessions ?? []).flatMap((row) => {
+  const launchRows = (body.sessions ?? []).flatMap((row) => {
     const pending = normalizePending(row);
     return pending ? [pending] : [];
   });
+  const eventRows = (body.events ?? []).flatMap((row) => {
+    const pending = normalizePending(row);
+    return pending ? [pending] : [];
+  });
+  const all = [...launchRows, ...eventRows];
   rememberPendingBroadcasts(all);
 
-  const bySession = new Map(all.map((row) => [row.sessionId, row]));
+  const bySession = new Map(launchRows.map((row) => [row.sessionId, row]));
   const sessions: ProjectLaunchBroadcastPending[] = [];
   const cards: ProjectLaunchBroadcastCard[] = [];
   for (const row of all) {
-    const saved = saveCache[row.sessionId];
+    const saved = saveRecordFor(row);
     const phase = launchBroadcastPhase(saved);
     cards.push({ ...row, phase });
     // TTS save only — Companion deckBroadcastAcked must not hide Broadcast after File→Load of an older save.
@@ -456,9 +519,45 @@ export async function releaseCompanionSheetMirror(sessionId: string): Promise<vo
   }
 }
 
+function overlayEffectLines(lines: readonly string[]): { listDisplay: string }[] {
+  const mapped = lines.map((line) => ({ listDisplay: line.trim() ? line : " " }));
+  if (mapped.length <= 12) return mapped;
+  const head = mapped.slice(0, 11);
+  const rest = mapped.slice(11).map((row) => row.listDisplay).join("\n");
+  return [...head, { listDisplay: rest }];
+}
+
 export function buildProjectLaunchBroadcastLuaPayload(
   pending: ProjectLaunchBroadcastPending,
 ): Record<string, unknown> {
+  if (pending.kind && pending.kind !== "launch") {
+    const rewardLines = (pending.rewards ?? "").split(/\r?\n/);
+    const stakeLines = pending.stakeLines ?? [];
+    const queue = pending.kind === "rushFailure"
+      ? overlayEffectLines(stakeLines)
+      : (pending.kind === "completed" || pending.kind === "rushCompleted")
+        ? overlayEffectLines(rewardLines)
+        : [];
+    return {
+      kind: pending.kind,
+      cardId: pending.cardId || pending.sessionId,
+      sessionId: pending.sessionId,
+      color: pending.color,
+      charKey: pending.charKey,
+      roomId: pending.roomId,
+      playerLabel: pending.playerLabel,
+      label: pending.label,
+      rusherLabel: pending.rusherLabel,
+      completedOnLabel: pending.completedOnLabel,
+      delta: pending.delta,
+      originalDie: pending.originalDie,
+      newDie: pending.newDie,
+      originalEndDateLabel: pending.originalEndDateLabel,
+      newEndDateLabel: pending.newEndDateLabel,
+      rewards: pending.rewards,
+      queue,
+    };
+  }
   return {
     sessionId: pending.sessionId,
     color: pending.color,
@@ -497,5 +596,5 @@ export async function pendingBroadcastForApply(
   const cached = cachedPendingBroadcast(sessionId);
   if (cached) return cached;
   const fetched = await fetchPendingProjectDeckBroadcasts();
-  return fetched.all.find((row) => row.sessionId === sessionId);
+  return fetched.all.find((row) => (row.cardId || row.sessionId) === sessionId);
 }

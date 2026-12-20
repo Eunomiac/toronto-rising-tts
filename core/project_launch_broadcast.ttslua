@@ -165,7 +165,10 @@ local function clearOverlay()
     UI.setAttribute(FIGURE_ID, "image", "")
     setActive(FIGURE_ID, true)
     setText("player_overlay_project_broadcast_player_name", "")
+    setText("player_overlay_project_broadcast_roll_to_launch_text", "rolled to Launch:")
     setText("player_overlay_project_broadcast_project_title", "")
+    setText("player_overlay_project_broadcast_doc_effects_header", "Complications:")
+    setText("player_overlay_project_broadcast_project_status_timeframe_separator", " — ")
     setText("player_overlay_project_broadcast_initial_result_text", "")
     setText("player_overlay_project_broadcast_initial_result_margin", "")
     setClass(
@@ -177,6 +180,9 @@ local function clearOverlay()
         "player_overlay_project_broadcast_initial_result_margin"
     )
     setText("player_overlay_post_launch_intro_name", "")
+    setText("player_overlay_post_launch_intro_text", "invoked the Deck of Complications:")
+    setText("player_overlay_post_launch_doc_results_label", "Final Score:")
+    setText("player_overlay_post_launch_doc_adjusted_outcome_label", "Adjusted Outcome:")
     setText("player_overlay_post_launch_doc_results_score", "")
     setText("player_overlay_post_launch_doc_adjusted_outcome_text", "")
     setText("player_overlay_post_launch_doc_adjusted_outcome_value", "")
@@ -256,9 +262,149 @@ end
 --- Show the overlay. Deck helpers and the sheet mirror run after FadeIn.
 --- @param payload table
 --- @return string|nil error
+local function signedDelta(value)
+    local n = math.floor(tonumber(value) or 0)
+    if n > 0 then
+        return "+" .. tostring(n)
+    end
+    if n < 0 then
+        return "−" .. tostring(math.abs(n))
+    end
+    return "0"
+end
+
+local function writeBroadcastRecord(mapName, key)
+    if type(key) ~= "string" or key == "" then
+        return
+    end
+    S.setStateVal({
+        effectsApplied = true,
+        dismissed = false,
+    }, mapName, key)
+end
+
+local function showLifecycle(payload)
+    local kind = payload.kind
+    local color = payload.color
+    if type(color) ~= "string" or color == "" then
+        return "Project Broadcast needs a seat color."
+    end
+    clearOverlay()
+    applyFigure(payload)
+    UI.setAttribute(PANEL_ID, "class", "player_overlay_project_broadcast " .. tostring(kind))
+    local ownerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
+    local rusherLabel = type(payload.rusherLabel) == "string" and payload.rusherLabel or ownerLabel
+    local title = type(payload.label) == "string" and payload.label or "Project"
+    setText("player_overlay_project_broadcast_project_title", title)
+    setActive("player_overlay_post_launch_section", false)
+    setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
+
+    if kind == "completed" then
+        setText("player_overlay_project_broadcast_player_name", ownerLabel)
+        setText("player_overlay_project_broadcast_roll_to_launch_text", "A Project Completes!")
+        local completedOn = type(payload.completedOnLabel) == "string" and payload.completedOnLabel or ""
+        setText("player_overlay_project_broadcast_initial_result_text", completedOn ~= "" and completedOn or "COMPLETED")
+        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "win")
+        setText("player_overlay_project_broadcast_initial_result_margin", "")
+        setText("player_overlay_project_broadcast_project_status_header", "Project Rewards:")
+        setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
+        setText("player_overlay_project_broadcast_doc_effects_header", "")
+    elseif kind == "rushFailure" then
+        setText("player_overlay_project_broadcast_player_name", ownerLabel)
+        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Attempted to Rush a Project:")
+        setText("player_overlay_project_broadcast_initial_result_text", "FAILURE")
+        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "failure")
+        setText("player_overlay_project_broadcast_initial_result_margin", signedDelta(payload.delta))
+        setClass("player_overlay_project_broadcast_initial_result_margin", "player_overlay_project_broadcast_initial_result_margin", "negative")
+        local damage = math.abs(math.floor(tonumber(payload.delta) or 0))
+        setActive("player_overlay_post_launch_section", true)
+        setText("player_overlay_post_launch_intro_name", "")
+        setText("player_overlay_post_launch_intro_text", tostring(damage) .. " Damage Done to Project Stake")
+        setText("player_overlay_post_launch_doc_results_label", "")
+        setText("player_overlay_post_launch_doc_results_score", "")
+        setText("player_overlay_post_launch_doc_adjusted_outcome_label", "")
+        setText("player_overlay_post_launch_doc_adjusted_outcome_text", "")
+        setText("player_overlay_post_launch_doc_adjusted_outcome_value", "")
+        setText("player_overlay_project_broadcast_doc_effects_header", "Threatened Stake:")
+        setText("player_overlay_project_broadcast_project_status_header", "")
+    elseif kind == "rushAdvance" then
+        setText("player_overlay_project_broadcast_player_name", ownerLabel)
+        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Attempted to Rush a Project:")
+        local dieLine = "PROJECT DIE " .. tostring(math.floor(tonumber(payload.originalDie) or 0))
+            .. " → " .. tostring(math.floor(tonumber(payload.newDie) or 0))
+        setText("player_overlay_project_broadcast_initial_result_text", dieLine)
+        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "win")
+        setText("player_overlay_project_broadcast_initial_result_margin", "")
+        setText("player_overlay_project_broadcast_project_status_header", "Project Advanced!")
+        setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
+        setText("player_overlay_project_broadcast_project_status_timeframe_start_date",
+            type(payload.originalEndDateLabel) == "string" and payload.originalEndDateLabel or "")
+        setText("player_overlay_project_broadcast_project_status_timeframe_separator", " → ")
+        setText("player_overlay_project_broadcast_project_status_timeframe_end_date",
+            type(payload.newEndDateLabel) == "string" and payload.newEndDateLabel or "")
+        setActive("db_player_overlay_project_broadcast_project_status_timeframe", true)
+        setActive(EFFECTS_QUEUE_ID, false)
+    elseif kind == "rushCompleted" then
+        setText("player_overlay_project_broadcast_player_name", ownerLabel)
+        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Rushes a Project to Completion!")
+        local completedOn = type(payload.completedOnLabel) == "string" and payload.completedOnLabel or ""
+        setText("player_overlay_project_broadcast_initial_result_text", completedOn ~= "" and completedOn or "COMPLETED")
+        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "critical-win")
+        setText("player_overlay_project_broadcast_initial_result_margin", "")
+        setText("player_overlay_project_broadcast_project_status_header", "Project Rewards:")
+        setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
+        setText("player_overlay_project_broadcast_doc_effects_header", "")
+    else
+        return "Unknown Project Broadcast kind."
+    end
+
+    local showRewardsOrStake = kind == "completed" or kind == "rushCompleted" or kind == "rushFailure"
+    local effectCount = 0
+    if showRewardsOrStake then
+        effectCount = fillEffects(payload.queue)
+        if effectCount > 0 then
+            UI.setAttribute(
+                EFFECTS_QUEUE_ID,
+                "preferredHeight",
+                tostring(EFFECTS_QUEUE_PADDING + EFFECTS_HEADER_HEIGHT + effectCount * EFFECT_ROW_STEP)
+            )
+        end
+        setActive(EFFECTS_QUEUE_ID, effectCount > 0 or kind == "rushFailure")
+    end
+
+    local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
+    local cardId = type(payload.cardId) == "string" and payload.cardId or sessionId
+    if kind == "completed" or kind == "rushCompleted" then
+        writeBroadcastRecord("projectCompletionBroadcasts", sessionId)
+    end
+    if kind == "rushFailure" or kind == "rushAdvance" or kind == "rushCompleted" then
+        writeBroadcastRecord("projectRushBroadcasts", cardId)
+    end
+
+    UI.show(PANEL_ID)
+    followupGeneration = followupGeneration + 1
+    local generation = followupGeneration
+    U.chain({
+        function()
+            return FADE_IN_SECONDS
+        end,
+        function()
+            if generation ~= followupGeneration then
+                return
+            end
+            require("dashboard.push").projectLaunchBroadcasts()
+        end,
+    })
+    return nil
+end
+
 function PLB.show(payload)
     if type(payload) ~= "table" then
         return "Project Launch Broadcast needs a payload table."
+    end
+    if payload.kind == "completed" or payload.kind == "rushFailure"
+        or payload.kind == "rushAdvance" or payload.kind == "rushCompleted" then
+        return showLifecycle(payload)
     end
     local color = payload.color
     local roomId = payload.roomId
@@ -274,6 +420,7 @@ function PLB.show(payload)
     -- Save write finishes before UI.show. Dashboard push, Deck helpers, and the sheet mirror wait until FadeIn ends.
     clearOverlay()
     applyFigure(payload)
+    UI.setAttribute(PANEL_ID, "class", "player_overlay_project_broadcast launch")
 
     local playerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
     local title = type(payload.label) == "string" and payload.label or "Project"
@@ -412,11 +559,14 @@ end
 --- Hide the overlay with hideAnimation. Inner elements stay as they were until the next show.
 --- Does not re-apply queue effects.
 --- @param sessionId string|nil Companion session id to mark dismissed in gameState
-function PLB.dismiss(sessionId)
+function PLB.dismiss(sessionId, kind, cardId)
     -- Cancel a follow-up that has not started yet, so Deck / sheet work cannot land during FadeOut.
     followupGeneration = followupGeneration + 1
-    if type(sessionId) == "string" and sessionId ~= "" then
-        local prior = S.getStateVal("projectLaunchBroadcasts", sessionId)
+    local function markDismissed(mapName, key)
+        if type(key) ~= "string" or key == "" then
+            return
+        end
+        local prior = S.getStateVal(mapName, key)
         if type(prior) ~= "table" then
             prior = {}
         end
@@ -424,7 +574,17 @@ function PLB.dismiss(sessionId)
             roomId = prior.roomId,
             effectsApplied = prior.effectsApplied == true,
             dismissed = true,
-        }, "projectLaunchBroadcasts", sessionId)
+        }, mapName, key)
+    end
+    if kind == "completed" then
+        markDismissed("projectCompletionBroadcasts", sessionId)
+    elseif kind == "rushFailure" or kind == "rushAdvance" or kind == "rushCompleted" then
+        markDismissed("projectRushBroadcasts", cardId or sessionId)
+        if kind == "rushCompleted" then
+            markDismissed("projectCompletionBroadcasts", sessionId)
+        end
+    elseif type(sessionId) == "string" and sessionId ~= "" then
+        markDismissed("projectLaunchBroadcasts", sessionId)
     end
     UI.hide(PANEL_ID)
     U.chain({
@@ -439,8 +599,8 @@ function PLB.dismiss(sessionId)
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
-function PLB.statusMap()
-    local raw = S.getStateVal("projectLaunchBroadcasts")
+local function statusMapFor(mapName)
+    local raw = S.getStateVal(mapName)
     if type(raw) ~= "table" then
         return {}
     end
@@ -457,17 +617,35 @@ function PLB.statusMap()
     return out
 end
 
+function PLB.statusMap()
+    return statusMapFor("projectLaunchBroadcasts")
+end
+
+function PLB.completionStatusMap()
+    return statusMapFor("projectCompletionBroadcasts")
+end
+
+function PLB.rushStatusMap()
+    return statusMapFor("projectRushBroadcasts")
+end
+
 function PLB.applyFromParams(params)
     local payload = decodeParams(params)
     if type(payload) ~= "table" then
         return { ok = false, error = "Project Launch Broadcast needs a JSON payload." }
     end
     if payload.statusOnly == true then
-        return { ok = true, broadcasts = PLB.statusMap() }
+        return {
+            ok = true,
+            broadcasts = PLB.statusMap(),
+            completionBroadcasts = PLB.completionStatusMap(),
+            rushBroadcasts = PLB.rushStatusMap(),
+        }
     end
     if payload.dismiss == true then
         local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
-        PLB.dismiss(sessionId)
+        local cardId = type(payload.cardId) == "string" and payload.cardId or sessionId
+        PLB.dismiss(sessionId, payload.kind, cardId)
         return { ok = true, dismissed = true }
     end
     local err = PLB.show(payload)
