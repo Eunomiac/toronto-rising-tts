@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 2,
-      "sketch": "scenes",
-      "x": 1667,
-      "y": 503,
-      "text": "Upon hovering over the three-letter initial ofthe NPC event owner, the full name of the NPC should pop up as a tooltip.",
-      "status": "open",
-      "createdAt": "2026-12-20T17:36:17.031Z",
-      "updatedAt": "2026-12-20T17:36:17.031Z"
-    },
-    {
       "id": 3,
       "sketch": "scenes",
       "x": 1425,
