@@ -5,6 +5,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chronicleHealthInfo } from "./chronicleContext.js";
+import {
+  CHROME_DEVTOOLS_WORKSPACE_PATH,
+  chromeDevtoolsWorkspaceCachePath,
+  chromeDevtoolsWorkspacePayload,
+  isLocalDashboardHost,
+  readOrCreateWorkspaceUuid
+} from "./chromeDevtoolsWorkspace.js";
 import { getConfig } from "./config.js";
 import { loadEnvFile } from "./loadEnv.js";
 import { generateNpcImage, generateNpcs, rerollNpcField } from "./npcService.js";
@@ -1102,6 +1109,17 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
 const tryHandleDedicatedRoutes = async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "127.0.0.1"}`);
   const pathname = url.pathname;
+
+  if (isDev && request.method === "GET" && pathname === CHROME_DEVTOOLS_WORKSPACE_PATH) {
+    if (!isLocalDashboardHost(request.headers.host)) {
+      response.writeHead(403);
+      response.end();
+      return true;
+    }
+    const uuid = readOrCreateWorkspaceUuid(chromeDevtoolsWorkspaceCachePath(dashboardRoot));
+    sendJson(response, 200, chromeDevtoolsWorkspacePayload(dashboardRoot, uuid));
+    return true;
+  }
 
   if (pathname === "/api/term-images" || pathname === "/api/term-images/text") {
     await handleTermImages(request, response, url);

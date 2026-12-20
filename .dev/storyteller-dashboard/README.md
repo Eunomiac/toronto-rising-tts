@@ -33,7 +33,7 @@ FULL and Dashboard startup now read the eleven named EXPORT_ packages through th
 
 - **Vite + React** render the tab shell, Scenes, PCs and the dev-only note pins. The Lua and Generate NPC tab bodies still boot as plain DOM through `initLuaTab` and `initGenerateNpc`. Do **not** wrap the app in React StrictMode while those inits run (it would bind listeners twice).
 - **Node** on **8788** keeps secrets, the TTS Lua bridge, and image/catalog files. In `--dev`, Vite middleware provides HMR on that same port. Production serves `dist/public`.
-- **SCSS** (nested) is the stylesheet source. Policy: [toronto-rising-dashboard-scss.mdc](../../.cursor/rules/toronto-rising-dashboard-scss.mdc).
+- **SCSS** (nested) is the stylesheet source. Policy: [toronto-rising-dashboard-scss.mdc](../../.cursor/rules/toronto-rising-dashboard-scss.mdc). In `--dev`, Vite emits CSS source maps and the server advertises this folder to Chrome DevTools Workspaces so Sources can save SCSS edits back to disk.
 - **Tests:** [TESTING.md](TESTING.md). Vitest covers logic and the React shell, but every Dashboard implementation also requires a running-server Playwright pass at 1920×1080 plus the applicable browser smoke. Prefer Playwright MCP for the visual board; use the local headless Playwright runner when MCP is unavailable. Do not steal OS focus from the existing Chrome window. Full recipe: [PLAYWRIGHT.md](PLAYWRIGHT.md).
 
 `gameState` stays in TTS. The dashboard holds drafts and sends small host commands.
@@ -146,6 +146,17 @@ npm run dev
 ```
 
 Open <http://127.0.0.1:8788> in a browser. `npm run dev` first frees port **8788** if an old Dashboard is still holding it, refreshes Scenes catalogs from Lua and the live **STAGE_BOARD** object in your TTS save (`tts-assets.config.json`), then compiles the Node server and serves the Vite client with hot reload (`--dev`). After you resize or move STAGE_BOARD in-game, save the game and restart this server (or run `npm run scene-catalogs` here / `npm run dashboard:scene-catalogs` from the repo root). `npm run start` is the production build (no HMR). `npm run dev:open` also launches the Cursor Chrome profile with the local dashboard and a Storyteller companion tab; `npm run dev:open:debug` adds the five PC companion tabs. Do not use either open script while the Playwright window is already running.
+
+### Edit SCSS from Chrome DevTools
+
+This works only while the dashboard is running in `--dev`. Inspector Styles-pane property tweaks stay a live preview. To lock a change in:
+
+1. Open the dashboard, then Chrome DevTools.
+2. In **Sources → Workspace**, connect the folder Chrome offers, or add `.dev/storyteller-dashboard` by hand, and allow Chrome to edit files.
+3. In **Elements → Styles**, click the source-mapped filename beside a rule (for example `_lab.scss`). That opens the original SCSS in Sources.
+4. Edit the SCSS text and save with **Ctrl+S**. Vite recompiles and hot-reloads the dashboard.
+
+The first connect asks Chrome for permission to write that folder. After that, Sources saves go to the real `.scss` files.
 
 ## Offline mode (no TTS)
 
