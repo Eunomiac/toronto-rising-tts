@@ -39,6 +39,7 @@ export type RushUnlock = {
 export type RushAttempt = {
   rusherKey: CharacterKey;
   modifier: number;
+  confirmed?: boolean;
   goal: RushDieRoll | null;
   die: RushDieRoll | null;
   delta: number | null;
@@ -93,6 +94,25 @@ export function rollProjectDie(poolSize: number, random: () => number = Math.ran
 
 export function rushPoolSize(launchPoolSize: number, modifier: number): number {
   return Math.max(0, Math.floor(launchPoolSize) + Math.floor(modifier || 0));
+}
+
+export function rushDieBonus(draft: Pick<ProjectDraft, "rushDieBonus"> | null | undefined): number {
+  return Math.max(0, Math.floor(draft?.rushDieBonus ?? 0));
+}
+
+export function applyRushDieBonus(die: RushDieRoll, bonus: number): RushDieRoll {
+  const extra = Math.max(0, Math.floor(bonus || 0));
+  if (extra === 0) return die;
+  return { ...die, successes: die.successes + extra };
+}
+
+export function rushButtonLabel(bonus: number): string {
+  const extra = Math.max(0, Math.floor(bonus || 0));
+  return extra > 0 ? `Rush +${extra}` : "Rush";
+}
+
+export function rushAttemptIsOpen(attempt: { confirmed?: boolean } | null | undefined): boolean {
+  return Boolean(attempt) && attempt?.confirmed !== true;
 }
 
 export function launchWasCriticalWin(draft: Pick<ProjectDraft, "reviewLaunchOutcome" | "launchOutcome">, resultLabel?: string): boolean {

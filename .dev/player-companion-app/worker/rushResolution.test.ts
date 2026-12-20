@@ -77,7 +77,23 @@ describe("Rush resolution", () => {
     expect(settled.draft?.endDateOverride).toEqual(presentDay);
     expect(settled.pendingBroadcasts?.[0]?.kind).toBe("rushCompleted");
     const confirmed = confirmRush(settled);
-    expect(confirmed.draft?.rushAttempt).toBeNull();
+    expect(confirmed.draft?.rushAttempt?.kind).toBe("complete");
+    expect(confirmed.draft?.rushAttempt?.confirmed).toBe(true);
+    expect(confirmed.draft?.rushDieBonus).toBe(1);
+  });
+
+  it("adds the stored Rush bonus to the Project Die and raises it after Confirm", () => {
+    const goal = { ...rollGoalDice(1, () => 0.6), successes: 2, tens: 0 };
+    const die = { ...rollProjectDie(1, () => 0.6), successes: 1, tens: 0 };
+    const started = ongoing({
+      draft: { ...ongoing().draft!, rushDieBonus: 1 },
+    });
+    const settled = recordRushDie(recordRushGoal(started, "aishe", goal), die, presentDay);
+    expect(settled.draft?.rushAttempt?.die?.successes).toBe(2);
+    expect(settled.draft?.rushAttempt?.kind).toBe("tie");
+    const confirmed = confirmRush(settled);
+    expect(confirmed.draft?.rushDieBonus).toBe(2);
+    expect(confirmed.draft?.rushAttempt?.confirmed).toBe(true);
   });
 
   it("lists a clock completion card unless the Project was already Rushed to completion", () => {

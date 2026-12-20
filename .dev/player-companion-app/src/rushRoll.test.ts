@@ -7,6 +7,9 @@ import {
   resolveRushKind,
   rollGoalDice,
   rollProjectDie,
+  applyRushDieBonus,
+  rushButtonLabel,
+  rushDieBonus,
   rushPoolSize,
 } from "./rushRoll";
 
@@ -67,6 +70,14 @@ describe("Rush contest math", () => {
       ...draft,
       rushUnlocks: [{ player: "rashid", modifier: 0, source: "Crisis Management" }],
     }, "aishe", "rashid")).toBe(true);
+  });
+
+  it("adds stored automatic successes to the Project Die and labels the Rush button", () => {
+    const rolled = rollProjectDie(1, () => 0.1);
+    expect(applyRushDieBonus(rolled, 2).successes).toBe(rolled.successes + 2);
+    expect(rushDieBonus({ rushDieBonus: 3 })).toBe(3);
+    expect(rushButtonLabel(0)).toBe("Rush");
+    expect(rushButtonLabel(2)).toBe("Rush +2");
   });
 
   it("rolls a Goal pool without marking paired criticals", () => {

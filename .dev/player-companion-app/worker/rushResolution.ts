@@ -1,7 +1,9 @@
 import {
+  applyRushDieBonus,
   applyRushSuccess,
   launchWasCriticalWin,
   resolveRushKind,
+  rushDieBonus,
   rushUnlockFor,
   type RushAttempt,
   type RushDieRoll,
@@ -139,6 +141,7 @@ export function recordRushGoal(
       rushAttempt: {
         rusherKey: actor,
         modifier,
+        confirmed: false,
         goal,
         die: null,
         delta: null,
@@ -169,7 +172,8 @@ export function recordRushDie(
   const draft = session.draft;
   const attempt = draft?.rushAttempt;
   if (!draft || !attempt?.goal) return session;
-  const delta = attempt.goal.successes - die.successes;
+  const scoredDie = applyRushDieBonus(die, rushDieBonus(draft));
+  const delta = attempt.goal.successes - scoredDie.successes;
   const critical = launchWasCriticalWin(draft, session.subject.result);
   let nextDraft = draft;
   let originalDie = remainingProjectDie(draft, presentDay);
@@ -189,7 +193,7 @@ export function recordRushDie(
   const kind = resolveRushKind(delta, critical, newDie);
   const settled: RushAttempt = {
     ...attempt,
-    die,
+    die: scoredDie,
     delta,
     kind,
     originalEndDate,
@@ -224,13 +228,15 @@ export function confirmRush(session: SessionRecord): SessionRecord {
   const draft = session.draft;
   const attempt = draft?.rushAttempt;
   if (!draft || !attempt) return session;
+  if (attempt.confirmed) return session;
   const unlocks = (draft.rushUnlocks ?? []).filter((row) => row.player !== attempt.rusherKey);
   return {
     ...session,
     draft: {
       ...draft,
       rushUnlocks: unlocks,
-      rushAttempt: null,
+      rushDieBonus: rushDieBonus(draft) + 1,
+      rushAttempt: { ...attempt, confirmed: true },
     },
   };
 }

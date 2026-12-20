@@ -140,7 +140,13 @@ async function mockRushProject(page: Page, dieMode: "ok" | "fail" = "ok") {
         },
       };
     } else if (path.endsWith("/rush-confirm") && route.request().method() === "POST") {
-      store.draft = { ...store.draft, rushAttempt: null };
+      store.draft = {
+        ...store.draft,
+        rushDieBonus: (store.draft.rushDieBonus ?? 0) + 1,
+        rushAttempt: store.draft.rushAttempt
+          ? { ...store.draft.rushAttempt, confirmed: true }
+          : null,
+      };
     }
     await route.fulfill({
       status: 200,
@@ -163,6 +169,8 @@ test("owner Rush opens the Goal and Project Die overlay", async ({ page }) => {
   await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 20_000 });
   await rush.getByRole("button", { name: "Confirm" }).click();
   await expect(rush).toHaveCount(0);
+  await page.getByRole("button", { name: /Haven Watch/ }).click();
+  await expect(page.getByRole("button", { name: "Rush +1" })).toBeVisible();
 });
 
 test.describe("animated Rush overlay", () => {

@@ -170,10 +170,13 @@ export type ProjectDraft = {
   reviewLaunchOutcome?: ProjectLaunchOutcome;
   /** Players allowed to Rush this Project besides the owner (Crisis Management). */
   rushUnlocks?: { player: CharacterKey; modifier: number; source: string }[];
-  /** In-progress or unsettled Rush contest, kept so a reload can resume. */
+  /** Automatic Project Die successes for the next Rush, +1 after each confirmed attempt. */
+  rushDieBonus?: number;
+  /** Current or last Rush contest. Confirmed attempts stay so Project Data keeps the result. */
   rushAttempt?: {
     rusherKey: CharacterKey;
     modifier: number;
+    confirmed?: boolean;
     goal: {
       dice: { value: number; face: ProjectLaunchDieFace }[];
       pairedCrit: boolean[];
@@ -424,6 +427,7 @@ export function emptyProjectDraft(title = "", owner?: CharacterKey | null): Proj
     stakeRows: [],
     launchOutcome: null,
     rushUnlocks: [],
+    rushDieBonus: 0,
     rushAttempt: null,
   };
 }
@@ -1486,6 +1490,7 @@ function coerceDraft(raw: ProjectDraft | undefined, owner: CharacterKey | null):
     launchOutcome: coerceLaunchOutcome(raw.launchOutcome),
     reviewLaunchOutcome: coerceLaunchOutcome(raw.reviewLaunchOutcome) ?? undefined,
     rushUnlocks: coerceRushUnlocks(raw.rushUnlocks),
+    rushDieBonus: Number.isFinite(raw.rushDieBonus) ? Math.max(0, Math.floor(raw.rushDieBonus ?? 0)) : 0,
     rushAttempt: coerceRushAttempt(raw.rushAttempt),
   };
 }
@@ -1504,7 +1509,7 @@ function coerceRushUnlocks(raw: ProjectDraft["rushUnlocks"]): NonNullable<Projec
 
 function coerceRushAttempt(raw: ProjectDraft["rushAttempt"]): ProjectDraft["rushAttempt"] {
   if (!raw || typeof raw !== "object" || !isCharacterKey(raw.rusherKey)) return null;
-  return raw;
+  return { ...raw, confirmed: Boolean(raw.confirmed) };
 }
 
 export function projectLabel(session: Pick<SessionRecord, "draft" | "subject" | "kind">): string {
@@ -2015,6 +2020,9 @@ export function mergeProjectDraft(
   if (typeof patch.isFinalDecision === "boolean") next.isFinalDecision = patch.isFinalDecision;
   if (typeof patch.retryDifficultyBonus === "number" && Number.isFinite(patch.retryDifficultyBonus)) {
     next.retryDifficultyBonus = Math.max(0, Math.floor(patch.retryDifficultyBonus));
+  }
+  if (typeof patch.rushDieBonus === "number" && Number.isFinite(patch.rushDieBonus)) {
+    next.rushDieBonus = Math.max(0, Math.floor(patch.rushDieBonus));
   }
   if (patch.stakeRows !== undefined) {
     next.stakeRows = coerceStakeRows(patch.stakeRows);

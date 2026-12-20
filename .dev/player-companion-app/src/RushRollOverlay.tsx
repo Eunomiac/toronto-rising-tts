@@ -21,6 +21,7 @@ export type RushRollOverlayProps = {
   ownerSubheader?: string | null;
   goalPoolSize: number;
   diePoolSize: number;
+  dieBonus?: number;
   busy?: boolean;
   allowPlayerActions?: boolean;
   initialAttempt?: RushAttempt | null;
@@ -48,6 +49,7 @@ export function RushRollOverlay({
   ownerSubheader = null,
   goalPoolSize,
   diePoolSize,
+  dieBonus = 0,
   busy = false,
   allowPlayerActions = true,
   initialAttempt = null,
@@ -227,8 +229,8 @@ export function RushRollOverlay({
     if (settleError || attempt?.kind != null || !onRecordDie) setPhase("die-done");
   }, [phase, dieReadDone, recording, settleError, attempt?.kind, onRecordDie]);
 
-  const headline = rushHeadline(phase, goal, die, attempt, settleError);
-  const detail = rushDetail(phase, attempt, settleError);
+  const headline = rushHeadline(phase, goal, die, attempt, settleError, dieBonus);
+  const detail = rushDetail(phase, attempt, settleError, dieBonus);
   const tone = phase === "die-done" ? (settleError ? "fail" : rushTone(attempt?.kind)) : "idle";
   const poolLine = showingDie || phase === "fading"
     ? `Project Die · ${shownDiePool} ${shownDiePool === 1 ? "die" : "dice"}`
@@ -372,6 +374,7 @@ function rushHeadline(
   die: RushDieRoll | null,
   attempt: RushAttempt | null,
   settleError: string | null,
+  dieBonus: number,
 ): string {
   if (phase === "goal-idle") return "Roll to Rush";
   if (phase === "goal-rolling" || phase === "goal-done" || phase === "fading") {
@@ -380,7 +383,7 @@ function rushHeadline(
   }
   if (phase === "die-rolling") return "Rolling the Project Die";
   if (phase === "die-scored") {
-    const successes = die?.successes ?? 0;
+    const successes = attempt?.die?.successes ?? ((die?.successes ?? 0) + Math.max(0, dieBonus));
     return `${successes} ${successes === 1 ? "success" : "successes"}`;
   }
   if (settleError) return "Could not settle this Rush";
@@ -405,7 +408,11 @@ function rushDetail(
   phase: RushPhase,
   attempt: RushAttempt | null,
   settleError: string | null,
+  dieBonus: number,
 ): string | null {
+  if (phase === "die-scored" && dieBonus > 0) {
+    return `Includes +${dieBonus} automatic ${dieBonus === 1 ? "success" : "successes"}.`;
+  }
   if (phase !== "die-done") return null;
   if (settleError) return settleError;
   if (!attempt) return null;

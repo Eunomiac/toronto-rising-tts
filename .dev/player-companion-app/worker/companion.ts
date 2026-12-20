@@ -1242,7 +1242,9 @@ async function projectAction(
       if (session.stage !== "ongoing" || session.status !== "open") {
         return json({ error: "Rush only from an ongoing Project." }, 400);
       }
-      if (draft.rushAttempt?.die) return json({ error: "This Rush is already settled." }, 400);
+      if (draft.rushAttempt?.die && draft.rushAttempt.confirmed !== true) {
+        return json({ error: "This Rush is already settled." }, 400);
+      }
       const goal = coerceRushDieRoll(body.goal);
       if (!goal) return json({ error: "Invalid Goal roll." }, 400);
       const next = recordRushGoal(session, rusherKey, goal);
@@ -1274,6 +1276,7 @@ async function projectAction(
     }
     if (!draft.rushAttempt?.kind) return json({ error: "Settle the Rush before Confirm." }, 400);
     if (draft.rushAttempt.rusherKey !== rusherKey) return json({ error: "Unauthorized" }, 401);
+    if (draft.rushAttempt.confirmed) return json({ error: "This Rush is already confirmed." }, 400);
     const next = confirmRush(session);
     return respond({ draft: next.draft });
   }

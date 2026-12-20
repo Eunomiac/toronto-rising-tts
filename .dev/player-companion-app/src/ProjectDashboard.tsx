@@ -60,7 +60,7 @@ import { DebugNotesSlot } from "#debug-notes";
 import { ComplicationsFailedModal } from "./ComplicationsFailedModal";
 import { LaunchRollOverlay } from "./LaunchRollOverlay";
 import { RushRollOverlay } from "./RushRollOverlay";
-import { canRushProject, rushPoolSize, rushUnlockFor, type RushAttempt, type RushDieRoll } from "./rushRoll";
+import { canRushProject, rushAttemptIsOpen, rushButtonLabel, rushDieBonus, rushPoolSize, rushUnlockFor, type RushAttempt, type RushDieRoll } from "./rushRoll";
 import { remainingProjectDie } from "./sessions";
 import { HoldButton } from "./HoldButton";
 import {
@@ -1060,7 +1060,11 @@ export function ProjectDashboard({
 
   const openProject = (row: LibrarySession) => {
     setActive(row);
-    if (isCharacterKey(user) && row.draft?.rushAttempt?.rusherKey === user) {
+    if (
+      isCharacterKey(user)
+      && row.draft?.rushAttempt?.rusherKey === user
+      && rushAttemptIsOpen(row.draft.rushAttempt)
+    ) {
       setModal("rush-roll");
       return;
     }
@@ -2046,7 +2050,7 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onRush, onClose 
         {showRush && (
           <footer className="project-modal__actions">
             <button type="button" className="project-modal__btn project-modal__btn--gold" onClick={onRush}>
-              Rush
+              {rushButtonLabel(rushDieBonus(draft))}
             </button>
           </footer>
         )}
@@ -2691,7 +2695,9 @@ function ProjectRushRoll({
   const modifier = rusher && rusher !== row.charKey ? (rushUnlockFor(draft, rusher)?.modifier ?? 0) : (draft.rushAttempt?.modifier ?? 0);
   const goalPoolSize = rushPoolSize(launchPool, modifier);
   const diePoolSize = remainingProjectDie(draft, snapshot?.presentDay);
-  const attempt = (draft.rushAttempt ?? null) as RushAttempt | null;
+  const storedAttempt = (draft.rushAttempt ?? null) as RushAttempt | null;
+  const attempt = rushAttemptIsOpen(storedAttempt) ? storedAttempt : null;
+  const dieBonus = rushDieBonus(draft);
 
   const recordGoal = async (goal: RushDieRoll) => {
     if (!rusher) return;
@@ -2751,6 +2757,7 @@ function ProjectRushRoll({
       }
       goalPoolSize={goalPoolSize}
       diePoolSize={diePoolSize}
+      dieBonus={dieBonus}
       busy={busy}
       allowPlayerActions={allowPlayerActions}
       initialAttempt={attempt}
