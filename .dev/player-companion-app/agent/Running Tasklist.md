@@ -131,6 +131,7 @@ and data ownership during implementation.
 - [x] NPC Projects create/edit with Owner catalog (`npm run npc-owners` → `public/data/npc-owners.json`), Result+Margin, and per-PC HIDDEN/PARTIAL/VISIBLE redaction.
 - [x] Deck of Complications effects queue undo from Admin (remove entry + inverse project effect).
 - [x] Vitest + Playwright coverage; Projects.md Master Control section.
+- [x] Pin 46. **Load debug projects** stays on the local Storyteller Project Dashboard and is gone from the production build. The live Worker also refuses the debug-seed replace unless local deck helpers are on.
 
 ## Projects — companion ↔ Dashboard ↔ TTS (Dashboard pin 3, 2026-12-11)
 

@@ -591,6 +591,9 @@ async function authorizeDebugSeed(request: Request, env: Env): Promise<boolean> 
 }
 
 async function seedDebugProjects(request: Request, env: Env, origin: string): Promise<Response> {
+  if (env.DECK_HELPERS !== "true") {
+    return json({ error: "Debug project fixtures are available on the local companion only." }, 404);
+  }
   if (!(await authorizeDebugSeed(request, env))) {
     return json({ error: "Unauthorized" }, 401);
   }

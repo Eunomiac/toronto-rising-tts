@@ -1601,7 +1601,7 @@ export function ProjectDashboard({
         </section>
       )}
 
-      {storyteller ? (
+      {storyteller && import.meta.env.DEV ? (
         <button
           type="button"
           className="project-dashboard__debug-seed"
