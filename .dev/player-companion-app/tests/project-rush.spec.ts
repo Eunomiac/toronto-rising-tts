@@ -160,7 +160,7 @@ test("owner Rush opens the Goal and Project Die overlay", async ({ page }) => {
   await expect(rush.getByText("Roll to Rush")).toBeVisible();
   await rush.locator(".launch-roll__tray").click();
   await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
-  await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 12_000 });
+  await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 20_000 });
   await rush.getByRole("button", { name: "Confirm" }).click();
   await expect(rush).toHaveCount(0);
 });
@@ -176,6 +176,10 @@ test.describe("animated Rush overlay", () => {
     const rush = page.locator('[data-note-surface="project-modal-rush-roll"]');
     await rush.locator(".launch-roll__tray").click();
     await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
+    await expect(rush.getByText("Rolling the Project Die")).toBeVisible({ timeout: 12_000 });
+    await expect(rush.getByRole("button", { name: "Confirm" })).toHaveCount(0);
+    await expect(rush.getByText(/success/)).toBeVisible({ timeout: 8_000 });
+    await expect(rush.getByRole("button", { name: "Confirm" })).toHaveCount(0);
     await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 12_000 });
     await expect(rush.locator(".launch-roll__die")).not.toHaveCount(0);
   });
@@ -190,7 +194,8 @@ test("a failed Project Die save keeps the dice and shows the error", async ({ pa
   const rush = page.locator('[data-note-surface="project-modal-rush-roll"]');
   await rush.locator(".launch-roll__tray").click();
   await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
-  await expect(rush.getByText("Could not settle this Rush")).toBeVisible({ timeout: 12_000 });
+  await expect(rush.getByText("Rolling the Project Die")).toBeVisible({ timeout: 12_000 });
+  await expect(rush.getByText("Could not settle this Rush")).toBeVisible({ timeout: 20_000 });
   await expect(rush.getByText("The chronicle present day is required to settle a Rush.")).toBeVisible();
   await expect(rush.locator(".launch-roll__die")).not.toHaveCount(0);
   await expect(rush.getByText("No dice in the pool.")).toHaveCount(0);

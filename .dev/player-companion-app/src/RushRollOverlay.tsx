@@ -36,7 +36,12 @@ type RushPhase =
   | "goal-done"
   | "fading"
   | "die-rolling"
+  | "die-scored"
   | "die-done";
+
+/** Hold each result line long enough to read before the next line replaces it. */
+const RESULT_READ_MS = 3000;
+const DIE_FADE_MS = 450;
 
 export function RushRollOverlay({
   title,
@@ -73,11 +78,14 @@ export function RushRollOverlay({
   );
   const fadeTimer = useRef<number | null>(null);
   const dieDelay = useRef<number | null>(null);
+  const dieReadTimer = useRef<number | null>(null);
   const dieStarted = useRef(recoveredDie);
   const startDieRollRef = useRef<() => Promise<void>>(async () => {});
+  const [dieReadDone, setDieReadDone] = useState(recoveredDie);
 
-  const activeRoll = phase === "die-rolling" || phase === "die-done" ? die : goal;
-  const trayLit = phase === "goal-done" || phase === "die-done";
+  const showingDie = phase === "die-rolling" || phase === "die-scored" || phase === "die-done";
+  const activeRoll = showingDie ? die : goal;
+  const trayLit = phase === "goal-done" || phase === "die-scored" || phase === "die-done";
   const trayInteractive = allowPlayerActions && phase === "goal-idle" && !busy && !recording;
   const showTrayRoll = allowPlayerActions && (phase === "goal-idle" || phase === "goal-rolling");
   const closeVisible = phase === "goal-idle" || Boolean(settleError);
@@ -87,6 +95,7 @@ export function RushRollOverlay({
   useEffect(() => () => {
     if (fadeTimer.current != null) window.clearTimeout(fadeTimer.current);
     if (dieDelay.current != null) window.clearTimeout(dieDelay.current);
+    if (dieReadTimer.current != null) window.clearTimeout(dieReadTimer.current);
   }, []);
 
   const startGoalRoll = async () => {
@@ -133,8 +142,8 @@ export function RushRollOverlay({
       setPhase("fading");
       dieDelay.current = window.setTimeout(() => {
         void startDieRollRef.current();
-      }, 450);
-    }, 3000);
+      }, DIE_FADE_MS);
+    }, RESULT_READ_MS);
     return () => {
       if (fadeTimer.current != null) window.clearTimeout(fadeTimer.current);
     };
@@ -162,11 +171,14 @@ export function RushRollOverlay({
         if (summaryInner) gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
         setPhase((current) => {
           if (current !== "goal-rolling" && current !== "die-rolling") return current;
-          return current === "goal-rolling" ? "goal-done" : "die-done";
+          return current === "goal-rolling" ? "goal-done" : "die-scored";
         });
         return;
       }
-      if (summaryInner) gsap.set(summaryInner, { autoAlpha: 0, y: 12 });
+      if (summaryInner) {
+        if (phase === "die-rolling") gsap.set(summaryInner, { autoAlpha: 1, y: 0 });
+        else gsap.set(summaryInner, { autoAlpha: 0, y: 12 });
+      }
       if (trayVeil) gsap.set(trayVeil, { autoAlpha: 1 });
       if (trayRoll) gsap.set(trayRoll, { autoAlpha: 1 });
       gsap.set(dice, { autoAlpha: 0, y: -80, rotation: () => gsap.utils.random(-40, 40), scale: 0.55 });
@@ -175,7 +187,7 @@ export function RushRollOverlay({
         onComplete: () => {
           setPhase((current) => {
             if (current !== "goal-rolling" && current !== "die-rolling") return current;
-            return current === "goal-rolling" ? "goal-done" : "die-done";
+            return current === "goal-rolling" ? "goal-done" : "die-scored";
           });
         },
       });
@@ -190,17 +202,35 @@ export function RushRollOverlay({
       if (blanks.length > 0) {
         tl.to(blanks, { filter: `brightness(0) ${dieShadow}`, duration: 0.55 }, "-=0.05");
       }
-      if (summaryInner) tl.to(summaryInner, { autoAlpha: 1, y: 0, duration: 0.35 }, "-=0.2");
+      if (summaryInner && phase !== "die-rolling") {
+        tl.to(summaryInner, { autoAlpha: 1, y: 0, duration: 0.35 }, "-=0.2");
+      }
       if (summary) tl.to(summary, { borderColor: "#ffffff", duration: 0.35 }, "<");
       return () => { tl.kill(); };
     },
     { dependencies: [phase, goal, die], scope: rootRef },
   );
 
-  const headline = rushHeadline(phase, goal, attempt, settleError);
+  useEffect(() => {
+    if (phase !== "die-scored" || !die) return;
+    setDieReadDone(false);
+    dieReadTimer.current = window.setTimeout(() => {
+      setDieReadDone(true);
+    }, RESULT_READ_MS);
+    return () => {
+      if (dieReadTimer.current != null) window.clearTimeout(dieReadTimer.current);
+    };
+  }, [phase, die]);
+
+  useEffect(() => {
+    if (phase !== "die-scored" || !dieReadDone || recording) return;
+    if (settleError || attempt?.kind != null || !onRecordDie) setPhase("die-done");
+  }, [phase, dieReadDone, recording, settleError, attempt?.kind, onRecordDie]);
+
+  const headline = rushHeadline(phase, goal, die, attempt, settleError);
   const detail = rushDetail(phase, attempt, settleError);
   const tone = phase === "die-done" ? (settleError ? "fail" : rushTone(attempt?.kind)) : "idle";
-  const poolLine = phase === "die-rolling" || phase === "die-done" || phase === "fading"
+  const poolLine = showingDie || phase === "fading"
     ? `Project Die · ${shownDiePool} ${shownDiePool === 1 ? "die" : "dice"}`
     : `Goal roll · ${goalPoolSize} ${goalPoolSize === 1 ? "die" : "dice"}`;
 
@@ -208,7 +238,7 @@ export function RushRollOverlay({
     <div className="launch-roll-backdrop" role="presentation">
       <div
         ref={rootRef}
-        className={`launch-roll launch-roll--${phase === "goal-idle" ? "idle" : phase === "die-done" ? "done" : "rolling"}`}
+        className={`launch-roll launch-roll--${phase === "goal-idle" ? "idle" : phase === "die-done" || phase === "die-scored" ? "done" : "rolling"}`}
         data-note-surface="project-modal-rush-roll"
         role="dialog"
         aria-modal="true"
@@ -259,7 +289,7 @@ export function RushRollOverlay({
                 face={dieResult.face}
                 value={dieResult.value}
                 paired={Boolean(activeRoll.pairedCrit[index])}
-                dimBlank={phase === "goal-done" || phase === "die-done"}
+                dimBlank={phase === "goal-done" || phase === "die-scored" || phase === "die-done"}
               />
             )) : (phase !== "goal-idle" ? <p className="launch-roll__empty">No dice in the pool.</p> : null)}
           </div>
@@ -332,6 +362,7 @@ function RushDieToken({
 function rushHeadline(
   phase: RushPhase,
   goal: RushDieRoll | null,
+  die: RushDieRoll | null,
   attempt: RushAttempt | null,
   settleError: string | null,
 ): string {
@@ -341,6 +372,10 @@ function rushHeadline(
     return `${successes} ${successes === 1 ? "success" : "successes"}`;
   }
   if (phase === "die-rolling") return "Rolling the Project Die";
+  if (phase === "die-scored") {
+    const successes = die?.successes ?? 0;
+    return `${successes} ${successes === 1 ? "success" : "successes"}`;
+  }
   if (settleError) return "Could not settle this Rush";
   if (!attempt?.kind) return "Saving the Rush";
   switch (attempt?.kind) {
