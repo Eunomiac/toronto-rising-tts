@@ -66,13 +66,12 @@
 
   <!-- Ability rules sit over the bottom of the right pane, under Roleplay Notes. -->
   <Panel class="npc_ability_box" ignoreLayout="true" width="1280" height="460" position="772 -670 0" color="#000000" outline="#cb995c" outlineSize="3 -3" active="false" raycastTarget="false" />
-  <VerticalScrollView class="npc_ability_scroll" width="100%" height="100%" movementType="Clamped" vertical="true" horizontal="false" scrollSensitivity="20" color="#000000" raycastTarget="false" />
-  <VerticalLayout class="npc_ability_body" padding="16 16 12 12" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" raycastTarget="false" />
+  <VerticalLayout class="npc_ability_body" width="100%" height="100%" padding="16 16 12 12" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" raycastTarget="false" />
   <HorizontalLayout class="npc_ability_header" preferredHeight="36" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" raycastTarget="false" />
-  <Text class="npc_ability_name" color="#cb995c" fontSize="26" resizeTextMaxSize="26" alignment="MiddleLeft" preferredHeight="36" raycastTarget="false" />
-  <Text class="npc_ability_rouse" color="#CC3333" fontSize="26" resizeTextMaxSize="26" alignment="MiddleRight" preferredWidth="80" preferredHeight="36" raycastTarget="false" />
-  <Text class="npc_ability_copy" color="#FFFFFF" fontSize="24" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="140" raycastTarget="false" />
-  <Text class="npc_ability_desc" color="#FFFFFF" fontSize="24" fontStyle="Italic" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="120" raycastTarget="false" />
+  <Text class="npc_ability_name" color="#cb995c" fontSize="26" resizeTextForBestFit="false" resizeTextMaxSize="26" alignment="MiddleLeft" preferredHeight="36" raycastTarget="false" />
+  <Text class="npc_ability_rouse" color="#CC3333" fontSize="26" resizeTextForBestFit="false" resizeTextMaxSize="26" alignment="MiddleRight" preferredWidth="80" preferredHeight="36" raycastTarget="false" />
+  <Text class="npc_ability_copy" color="#FFFFFF" fontSize="24" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="168" raycastTarget="false" />
+  <Text class="npc_ability_desc" color="#FFFFFF" fontSize="24" fontStyle="Italic" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" preferredHeight="96" raycastTarget="false" />
 </Defaults>
 
 <Panel id="npc_sheet_root" class="npc_sheet_root">
@@ -875,18 +874,16 @@
   </HorizontalLayout>
 
   <Panel id="npc_ability_box" class="npc_ability_box" active="false">
-    <VerticalScrollView id="npc_ability_scroll" class="npc_ability_scroll">
-      <VerticalLayout id="npc_ability_body" class="npc_ability_body">
-        <HorizontalLayout id="npc_ability_header" class="npc_ability_header">
-          <Text id="npc_ability_name" class="npc_ability_name"></Text>
-          <Text id="npc_ability_rouse" class="npc_ability_rouse"></Text>
-        </HorizontalLayout>
-        <Text id="npc_ability_description" class="npc_ability_desc"></Text>
-        <Text id="npc_ability_ingredients" class="npc_ability_copy" active="false"></Text>
-        <Text id="npc_ability_process" class="npc_ability_copy" active="false"></Text>
-        <Text id="npc_ability_system" class="npc_ability_copy"></Text>
-        <Text id="npc_ability_duration" class="npc_ability_copy"></Text>
-      </VerticalLayout>
-    </VerticalScrollView>
+    <VerticalLayout id="npc_ability_body" class="npc_ability_body">
+      <HorizontalLayout id="npc_ability_header" class="npc_ability_header">
+        <Text id="npc_ability_name" class="npc_ability_name"></Text>
+        <Text id="npc_ability_rouse" class="npc_ability_rouse"></Text>
+      </HorizontalLayout>
+      <Text id="npc_ability_description" class="npc_ability_desc"></Text>
+      <Text id="npc_ability_ingredients" class="npc_ability_copy" active="false"></Text>
+      <Text id="npc_ability_process" class="npc_ability_copy" active="false"></Text>
+      <Text id="npc_ability_system" class="npc_ability_copy"></Text>
+      <Text id="npc_ability_duration" class="npc_ability_copy"></Text>
+    </VerticalLayout>
   </Panel>
 </Panel>
