@@ -55,6 +55,7 @@ A separate control on the PC tracker popup (near the top right corner; visibly d
     - `debilitation` = `bg_condition_debilitation`
     - all others = `bg_condition_general`
   - The `...title`, `...sub_title` and  `...description` text elements should be set to their corresponding input values.
+  - Description text that starts with a minus keeps that minus. Unicode minus signs from the catalog are shown as a hyphen. The sheet paints the description as the Text element's own text, so a leading `-1` is not treated as a number and no hidden prefix character is added.
 
 ### Prompting the Storyteller for Removal
 When a `removalTrigger` fires, the Condition should not automatically be stripped from the sheet. Instead, the Storyteller should be presented with a confirmation box in the Storyteller Dashboard detailing the condition and the removal trigger having been met. This box  should allow a quick confirm (in which case the condition is removed and the corresponding XML  container is deactivated), as well as an edit button to allow the Storyteller to update the removal trigger. Finally, it should have a "Skip" button, the behavior of which depends on the `removalTrigger`:

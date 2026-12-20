@@ -12,6 +12,6 @@
   <Image id="condition_container_@@SLOT@@_background" class="condition_container_background" image="@@IMAGE@@" />
   <Text id="condition_container_@@SLOT@@_title" class="condition_container_title text_@@TEXTCOLOR@@" text="@@TITLE@@" />
   <Text id="condition_container_@@SLOT@@_sub_title" class="condition_container_sub_title text_@@TEXTCOLOR@@" text="@@SUBTITLE@@" />
-  <Text id="condition_container_@@SLOT@@_description" class="condition_container_description" text="@@DESCRIPTION@@" />
+  <Text id="condition_container_@@SLOT@@_description" class="condition_container_description">@@DESCRIPTION@@</Text>
   <Text id="condition_container_@@SLOT@@_duration" class="condition_container_duration" text="@@DURATION@@" />
 </Panel>

@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Condition sheet text keeps a leading minus without a stray character
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Condition sheet text shows a stray character before a leading minus.” Related to TOR-785 (Complications pins: enhance re-prompt, leading minus, discard/negate clears conditions). From Storyteller Dashboard pin 1.
+
+> **Agent-assessment note:** Unit tests confirm the sheet text no longer adds a hidden prefix. After Save & Play you still need to read the Condition on the character sheet.
+
+**How to verify:** Save & Play. Broadcast a Project whose Complication applied **The Beast Insatiable**, or otherwise put that Condition on a seated player. Open that player's character sheet, page 2. The description should start with **-1 Hunger slaked**, with no extra character in front of the minus. You do not need to change the Google Sheet.
+
 #### 🟡 Project Rush, completion Broadcasts, and end-date override
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / Scenes: “Project Rush lifecycle, completion Broadcasts, and end-date override.”

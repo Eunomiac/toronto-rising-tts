@@ -80,20 +80,15 @@ function PC.normalizeTextColor(value)
   return "white"
 end
 
---- Sheet/XmlUI-safe free text. Catalog copy often uses U+2212 (minus), which some fonts omit;
---- ASCII hyphen can also be coerced away by TTS when a `text` attribute looks numeric.
+--- Sheet-safe free text. Catalog copy often uses U+2212 (minus), which some fonts omit.
+--- Paint this string as the Text element's value, not as a `text` attribute: XmlUI can
+--- treat a leading hyphen-plus-digit attribute as a signed number and drop the minus.
 --- @param value string|nil
 --- @return string
 function PC.sheetAttrText(value)
   local s = tostring(value or "")
   -- U+2212 MINUS SIGN (UTF-8 E2 88 92) → ASCII hyphen-minus for reliable glyphs.
-  s = s:gsub("\226\136\146", "-")
-  local b1, b2 = s:byte(1, 2)
-  if b1 == 45 and b2 and b2 >= 48 and b2 <= 57 then
-    -- Leading U+200B keeps XmlUI from treating the attribute as a signed number.
-    return "\226\128\139" .. s
-  end
-  return s
+  return (s:gsub("\226\136\146", "-"))
 end
 
 --- What one filled page 2 slot shows. Empty slots are not built.

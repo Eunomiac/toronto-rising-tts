@@ -18,6 +18,11 @@ local function card(fields)
   return row
 end
 
+assert(PC.sheetAttrText("-1 Hunger slaked from humans, bagged blood and animals.") == "-1 Hunger slaked from humans, bagged blood and animals.", "leading hyphen stays and no prefix is added")
+assert(PC.sheetAttrText("\226\136\1461 Hunger slaked from humans, bagged blood and animals.") == "-1 Hunger slaked from humans, bagged blood and animals.", "unicode minus becomes a hyphen")
+assert(PC.sheetAttrText("-1 Hunger slaked"):byte(1) == 45, "sheet text starts with the hyphen, not a hidden prefix")
+assert(PC.slotPresentation({ displayType = "theBeast", textColor = "red", title = "THE BEAST INSATIABLE", description = "-1 Hunger slaked from humans, bagged blood and animals." }).description == "-1 Hunger slaked from humans, bagged blood and animals.", "slot text keeps the leading minus")
+
 assert(PC.resonanceImage("fleetingly", "Choleric") == "resonance_fleetinglyCholeric", "resonance image")
 assert(PC.backgroundImage("theBeast") == "bg_condition_theBeast", "beast background")
 assert(PC.durationForTrigger("EndOfScene") == "The end of the current scene.", "scene duration")

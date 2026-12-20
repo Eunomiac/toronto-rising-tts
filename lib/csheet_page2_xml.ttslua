@@ -322,9 +322,9 @@ function M.buildPage2DocumentXml(stats, _seatColorRaw, _pd)
       TEXTCOLOR = shown.textColor,
       TITLE = shown.title,
       SUBTITLE = shown.subtitle,
-      DESCRIPTION = shown.description,
+      DESCRIPTION = TPL.xmlEscapeAttr(shown.description):gsub("&quot;", '"'),
       DURATION = shown.duration,
-    })
+    }, { rawKeys = { DESCRIPTION = true } })
   end
   local pageParams = {
     DISC_ROW_1 = table.concat({ cells[1], cells[2], cells[3] }, "\n"),

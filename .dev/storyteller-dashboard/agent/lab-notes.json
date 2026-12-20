@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 1,
-      "sketch": "scenes",
-      "x": 1273,
-      "y": 564,
-      "text": "Upon broadcasting a Project that had \"The Beast Insatiable\" Complication effect, the Condition that was applied included a strange character at the beginning, reading \"â -1 Hunger slaked ...\" instead of \"−1 Hunger slaked ...\" (I'm not sure if it replaced the minus sign with a hyphen, but I assumed that this strange character is the result of using a minus sign in the spreadsheet data).  Please see if this makes sense, and correct the code to display a minus sign without a strange preceding character. If that's not possible, let me know so I can change the google sheet to use hyphens instead of minus signs",
-      "status": "open",
-      "createdAt": "2026-12-20T16:44:12.167Z",
-      "updatedAt": "2026-12-20T16:44:12.167Z"
-    },
-    {
       "id": 2,
       "sketch": "scenes",
       "x": 1667,

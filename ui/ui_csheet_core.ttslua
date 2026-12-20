@@ -694,6 +694,9 @@ local function applyUiUpdates(updates)
           self.UI.setAttribute(id, attrName, tostring(attrVal))
         end
       end
+      if attrs.text ~= nil and self.UI.setValue ~= nil and (id == "dyscrasia_description" or id:find("_description", 1, true)) then
+        self.UI.setValue(id, attrs.text)
+      end
     end
   end
   lastUiUpdatesFingerprint = fp
