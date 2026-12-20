@@ -192,12 +192,12 @@ export function RushRollOverlay({
         },
       });
       if (trayRoll) tl.to(trayRoll, { autoAlpha: 0, duration: 0.28 });
-      if (trayVeil) tl.to(trayVeil, { autoAlpha: 0, duration: 0.65 }, 0);
+      if (trayVeil) tl.to(trayVeil, { autoAlpha: 0, duration: 0.65, ease: "power1.inOut" });
       if (dice.length > 0) {
         tl.to(dice, {
           autoAlpha: 1, y: 0, rotation: 0, scale: 1, duration: 0.55,
           stagger: { each: 0.06, from: "random" }, ease: "back.out(1.4)",
-        }, 0);
+        });
       }
       if (blanks.length > 0) {
         tl.to(blanks, { filter: `brightness(0) ${dieShadow}`, duration: 0.55 }, "-=0.05");
@@ -281,6 +281,13 @@ export function RushRollOverlay({
               }
             }}
           >
+            <img
+              className="launch-roll__tray-particles"
+              src="/assets/red-particle-loop.webp"
+              alt=""
+              aria-hidden
+              draggable={false}
+            />
             <div ref={trayVeilRef} className="launch-roll__tray-veil" />
             {showTrayRoll ? <span ref={trayRollRef} className="launch-roll__tray-roll">Roll</span> : null}
             {activeRoll?.dice.length ? activeRoll.dice.map((dieResult, index) => (

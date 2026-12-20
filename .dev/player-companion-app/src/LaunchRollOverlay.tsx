@@ -336,8 +336,6 @@ export function LaunchRollOverlay({
         });
       }
 
-      const diceStart = exitChrome.length > 0 ? "-=0.12" : 0;
-
       if (trayVeil) {
         tl.to(
           trayVeil,
@@ -346,7 +344,6 @@ export function LaunchRollOverlay({
             duration: 0.65,
             ease: "power1.inOut",
           },
-          diceStart,
         );
       }
 
@@ -356,7 +353,7 @@ export function LaunchRollOverlay({
           borderColor: trayBorderLit,
           duration: 0.55,
         },
-        diceStart,
+        "<",
       );
 
       if (dice.length > 0) {
@@ -372,7 +369,6 @@ export function LaunchRollOverlay({
             stagger: { each: 0.06, from: "random" },
             ease: "back.out(1.4)",
           },
-          diceStart,
         );
       }
 

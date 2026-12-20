@@ -174,6 +174,7 @@ test.describe("animated Rush overlay", () => {
     await expect(page.getByRole("button", { name: "Rush" })).toBeVisible();
     await page.getByRole("button", { name: "Rush" }).click();
     const rush = page.locator('[data-note-surface="project-modal-rush-roll"]');
+    await expect(rush.locator(".launch-roll__tray-particles")).toHaveAttribute("src", "/assets/red-particle-loop.webp");
     await rush.locator(".launch-roll__tray").click();
     await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
     await expect(rush.getByText("Rolling the Project Die")).toBeVisible({ timeout: 12_000 });
