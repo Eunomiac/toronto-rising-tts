@@ -1566,7 +1566,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
                     <DueOverflowLine className="goal" text={row.event.projectGoal} />
                   </span>
                   <span className="bottom">
-                    <DueOverflowLine className="when" text={row.event.endDateText} />
+                    <DueOverflowLine className="when" text={row.event.eventDateText} />
                     <DueOverflowLine className="name" text={row.event.projectKey} />
                   </span>
                 </button>

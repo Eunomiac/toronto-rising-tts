@@ -33,6 +33,7 @@
 - ✔️ Pin 4. Launch Broadcast cards stay in a stable order, use the player’s seat color, and take Broadcast / Dismiss / Resend / Remove from clicks on the card. The Broadcast and Dismiss buttons are gone.
 - ✔️ Pin 5. Launch Broadcast FadeIn is no longer cut off by the sheet mirror write. The Dashboard waits for the 1s overlay fade before refreshing Page 5.
 - ✔️ Pin 3. Project Broadcast FadeIn and FadeOut are no longer interrupted by the Dashboard’s project-snapshot Lua. While the overlay is up, and for about a second after Dismiss, other TTS commands wait so the fade can finish. Restart the Dashboard after this change.
+- ✔️ Pin 4. The Rolls due list shows each NPC event’s event date, and those dates sit on one timeline with PC project end dates.
 - [ ] Launch Broadcast / Dismiss restyle the Dashboard immediately and reuse the listed Companion row. TTS shows the overlay first. Deck effects, the sheet mirror, and Dashboard sheet-sync wait until FadeIn ends. Dismiss hides first; Dashboard sheet catch-up waits until FadeOut ends. Refresh rediscovers new Launches. Pending Dashboard restart + Save & Play.
 - ✔️ Pin 6. Clicking a PC who is playing an NPC opens Broadcast above that NPC's tracker box, instead of hiding Broadcast behind the floating tracker.
 - ✔️ Launch Broadcast cards on the Rolls strip use the new name / title / result layout, with ready, broadcasting, muted, and dismissed looks.

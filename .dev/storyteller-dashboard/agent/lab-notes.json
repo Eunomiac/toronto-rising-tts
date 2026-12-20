@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 1725,
-      "y": 526,
-      "text": "Several NPC events are not sorting properly according to date; I can't tell what they're sorting by, but all NPC events _and_ PC Project Completion Dates should be sorted by event date, or PC project end date, all in the same sorting group together.",
-      "status": "open",
-      "createdAt": "2026-12-20T18:09:01.972Z",
-      "updatedAt": "2026-12-20T18:09:01.972Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 1684,
