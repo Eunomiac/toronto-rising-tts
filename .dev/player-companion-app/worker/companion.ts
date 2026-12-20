@@ -1242,8 +1242,8 @@ async function projectAction(
       if (session.stage !== "ongoing" || session.status !== "open") {
         return json({ error: "Rush only from an ongoing Project." }, 400);
       }
-      if (draft.rushAttempt?.die && draft.rushAttempt.confirmed !== true) {
-        return json({ error: "This Rush is already settled." }, 400);
+      if (draft.rushAttempt && draft.rushAttempt.confirmed !== true) {
+        return json({ error: "A Rush is already in progress." }, 400);
       }
       const goal = coerceRushDieRoll(body.goal);
       if (!goal) return json({ error: "Invalid Goal roll." }, 400);
@@ -1270,6 +1270,8 @@ async function projectAction(
       const next = recordRushDie(session, die, presentDay);
       return respond({
         draft: next.draft,
+        stage: next.stage,
+        status: next.status,
         storytellerNotices: next.storytellerNotices,
         pendingBroadcasts: next.pendingBroadcasts,
       });

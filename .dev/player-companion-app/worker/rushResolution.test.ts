@@ -2,7 +2,7 @@
  * @vitest-environment node
  */
 import { describe, expect, it } from "vitest";
-import { emptyProjectDraft, type SessionRecord } from "./sessions";
+import { emptyProjectDraft, normalizeSession, pendingLaunchBroadcastSessions, publicSessions, type SessionRecord } from "./sessions";
 import {
   confirmRush,
   pendingProjectBroadcastEvents,
@@ -58,6 +58,8 @@ describe("Rush resolution", () => {
     expect(settled.draft?.rushAttempt?.kind).toBe("tie");
     expect(settled.draft?.projectDieModifier).toBe(0);
     expect(settled.pendingBroadcasts ?? []).toEqual([]);
+    expect(settled.storytellerNotices ?? []).toEqual([]);
+    expect(confirmRush(settled).draft?.rushDieBonus).toBe(1);
   });
 
   it("a failed Rush after a standard Win queues a rushFailure Broadcast", () => {
@@ -94,6 +96,108 @@ describe("Rush resolution", () => {
     const confirmed = confirmRush(settled);
     expect(confirmed.draft?.rushDieBonus).toBe(2);
     expect(confirmed.draft?.rushAttempt?.confirmed).toBe(true);
+  });
+
+  it("splits seven damage between four people and keeps a snapshot of losses and choices", () => {
+    const project = ongoing({ charKey: "fomorach" });
+    const draft = project.draft!;
+    draft.projectDie = 6;
+    draft.pcContributors = ["fomorach", "rashid", "lordLucien"];
+    draft.rushUnlocks = [{ player: "aishe", source: "Crisis Management", modifier: 0 }];
+    draft.stakeRows = [
+      { source: "fomorach", name: "Allies", focus: "Legbreakers", qty: 3 },
+      { source: "fomorach", coterie: true, name: "Resources", focus: "", qty: 2 },
+      { source: "rashid", name: "Influence", focus: "Legal", qty: 1 },
+      { source: "rashid", name: "Resources", focus: "", qty: 1 },
+      { source: "lordLucien", name: "Status", focus: "Camarilla", qty: 3 },
+    ];
+    const goal = { ...rollGoalDice(9), successes: 2 };
+    const die = { ...rollProjectDie(6), successes: 9 };
+    const settled = normalizeSession(recordRushDie(recordRushGoal(project, "aishe", goal), die, presentDay, () => 0));
+    expect(settled.status).toBe("open");
+    expect(settled.draft?.pcContributors).toEqual(["fomorach", "lordLucien"]);
+    expect(settled.draft?.stakeRows.map((row) => row.qty)).toEqual([3, 2, 2]);
+    expect(draft.stakeRows.map((row) => row.qty)).toEqual([3, 2, 1, 1, 3]);
+    expect(settled.storytellerNotices?.[0]?.notice).toContain("Aishe must absorb 2 damage.");
+    const confirmed = confirmRush(settled);
+    expect(confirmed.draft?.rushDieBonus).toBe(1);
+    expect(confirmed.draft?.rushUnlocks).toEqual([]);
+    expect(pendingProjectBroadcastEvents([confirmed], presentDay)[0]).toMatchObject({
+      kind: "rushFailure", delta: -7, charKey: "fomorach", rusherLabel: "Aishe",
+      stakeLines: [
+        "Fomórach must absorb 2 damage, starting with:",
+        "  - Allies (Legbreakers) •••", "  - Coterie Resources ••",
+        "Aishe must absorb 2 damage.",
+        "Rashid absorbed 2 damage:", "  - Influence (Legal) ○", "  - Resources ○",
+        "Lord Lucien absorbed 1 damage:", "  - Status (Camarilla) ••○",
+      ],
+    });
+  });
+
+  it("abandons immediately, reports overflow, and lets a guest confirm without increasing the bonus", () => {
+    const project = ongoing();
+    project.draft!.rushUnlocks = [{ player: "rashid", source: "Crisis Management", modifier: 0 }];
+    project.draft!.stakeRows = [{ source: "coterie", name: "Haven", focus: "", qty: 1 }];
+    const goal = recordRushGoal(project, "rashid", rollGoalDice(1, () => 0));
+    const settled = recordRushDie(goal, rollProjectDie(2, () => 0.99), presentDay);
+    expect(settled).toMatchObject({ status: "abandoned", stage: "abandoned",
+      draft: { pcContributors: ["aishe"], stakeRows: [], rushAttempt: { collapsed: true } } });
+    expect(settled.pendingBroadcasts?.[0]?.stakeLines).toContain("Aishe must absorb 1 more damage to other Backgrounds.");
+    expect(settled.pendingBroadcasts?.[0]?.stakeLines).toContain("  - Coterie Haven ○");
+    expect(pendingLaunchBroadcastSessions([settled])[0]?.settlement).toBe("launched");
+    expect(publicSessions([settled], "rashid")).toHaveLength(1);
+    expect(publicSessions([settled], "lordLucien")).toHaveLength(0);
+    const confirmed = confirmRush(settled);
+    expect(confirmed.draft?.rushDieBonus).toBe(0);
+    expect(publicSessions([confirmed], "rashid")).toHaveLength(0);
+    expect(pendingProjectBroadcastEvents([confirmed], presentDay).map((e) => e.kind)).toEqual(["rushFailure"]);
+  });
+
+  it("protects a Critical Win from collapse while sharing Background damage with unstaked contributors", () => {
+    const project = ongoing();
+    project.subject.result = "Critical Win";
+    project.draft!.pcContributors.push("lordLucien");
+    const goal = recordRushGoal(project, "rashid", rollGoalDice(1, () => 0));
+    const settled = recordRushDie(goal, rollProjectDie(2, () => 0.99), presentDay);
+    expect(settled.status).toBe("open");
+    expect(settled.draft?.pcContributors).toEqual(["aishe", "lordLucien"]);
+    expect(settled.pendingBroadcasts?.[0]).toMatchObject({ kind: "rushFailure", stakeLines: [
+      "Aishe must absorb 1 damage.", "Rashid must absorb 2 damage.", "Lord Lucien must absorb 1 damage.",
+    ] });
+    expect(settled.storytellerNotices?.[0]?.notice).toContain("Critical Win");
+    expect(confirmRush(settled).draft?.rushDieBonus).toBe(1);
+  });
+
+  it("counts an owner-rusher once and randomly assigns the next extra dot without replacement", () => {
+    const project = ongoing();
+    project.draft!.pcContributors.push("rashid");
+    project.draft!.lateContributors.otherContributors.push("Judge");
+    project.draft!.stakeRows = ["aishe", "rashid", "Judge"].map((source) =>
+      ({ source, name: "Resources", focus: "", qty: 1 }));
+    const goal = recordRushGoal(project, "aishe", rollGoalDice(1, () => 0));
+    const settled = recordRushDie(goal, rollProjectDie(2, () => 0.6), presentDay, () => 0.99);
+    expect(settled.draft?.stakeRows.map((row) => row.source)).toEqual(["rashid"]);
+    expect(settled.draft?.lateContributors.otherContributors).toEqual([]);
+    expect(settled.draft?.pcContributors).toEqual(["aishe", "rashid"]);
+    expect(settled.pendingBroadcasts?.[0]?.stakeLines).toContain("Rashid takes no damage.");
+  });
+
+  it("clears a manual date on advance, then cancels the entire base die even after elapsed time", () => {
+    const project = ongoing();
+    project.draft!.endDateOverride = { ...presentDay, month: 12 };
+    const today = { ...presentDay, day: 8 };
+    const goal = recordRushGoal(project, "aishe", rollGoalDice(1, () => 0.6));
+    const advanced = recordRushDie(goal, rollProjectDie(3, () => 0), today);
+    expect(advanced.draft).toMatchObject({ projectDie: 4, projectDieModifier: -1, endDateOverride: null });
+    expect(advanced.draft?.rushAttempt?.newEndDate).toEqual({ ...today, day: 22 });
+    expect(advanced.pendingBroadcasts?.[0]).toMatchObject({ kind: "rushAdvance", originalDie: 3, newDie: 2 });
+    expect(advanced.storytellerNotices).toHaveLength(2);
+    expect(advanced.storytellerNotices?.[1]?.notice).toContain("cleared the manual end date");
+    const retry = recordRushGoal(confirmRush(advanced), "aishe", rollGoalDice(4, () => 0.6));
+    const finished = recordRushDie(retry, rollProjectDie(2, () => 0), today);
+    expect(finished.draft).toMatchObject({ projectDie: 4, projectDieModifier: -4, endDateOverride: today });
+    expect(pendingProjectBroadcastEvents([finished], today).map((e) => e.kind)).toEqual(["rushAdvance", "rushCompleted"]);
+    expect(recordRushDie(finished, rollProjectDie(2), today)).toBe(finished);
   });
 
   it("lists a clock completion card unless the Project was already Rushed to completion", () => {

@@ -8,6 +8,7 @@ import {
   type RushAttempt,
   type RushDieRoll,
 } from "../src/rushRoll";
+import { applyRushDamage } from "./rushDamage";
 import { createStorytellerNotice } from "./storytellerNotices";
 import {
   CHARACTER_LABEL,
@@ -18,12 +19,9 @@ import {
   isCompletedProject,
   remainingProjectDie,
   sessionOwnerLabel,
-  stakeCreditedTo,
-  stakeIsCoterie,
   type CharacterKey,
   type ProjectBroadcastEvent,
   type ProjectDate,
-  type ProjectDraft,
   type SessionRecord,
 } from "./sessions";
 
@@ -31,38 +29,18 @@ function rusherLabel(key: CharacterKey): string {
   return CHARACTER_LABEL[key] ?? key;
 }
 
-function stakeBroadcastLines(draft: ProjectDraft, ownerKey: string): string[] {
-  const rows = (draft.stakeRows ?? []).filter((row) => row.qty >= 1 && row.name.trim());
-  const ownerLines: string[] = [];
-  const otherLines: string[] = [];
-  for (const row of rows) {
-    const credited = stakeCreditedTo(row, ownerKey);
-    const focus = row.focus.trim();
-    const name = focus ? `${row.name}: ${focus}` : row.name;
-    const qty = `${row.qty} ${row.qty === 1 ? "dot" : "dots"}`;
-    if (credited === ownerKey) {
-      ownerLines.push(`${name} (${qty})`);
-      continue;
-    }
-    const prefix = stakeIsCoterie(row) || credited === "coterie"
-      ? "Coterie: "
-      : `${isCharacterKey(credited) ? CHARACTER_LABEL[credited] : credited}: `;
-    otherLines.push(`${prefix}${name} (${qty})`);
-  }
-  if (ownerLines.length && otherLines.length) return [...ownerLines, " ", ...otherLines];
-  return [...ownerLines, ...otherLines];
-}
-
-function noticeText(session: SessionRecord, attempt: RushAttempt): string | null {
+function noticeText(session: SessionRecord, attempt: RushAttempt, stakeLines: string[]): string | null {
   const rusher = rusherLabel(attempt.rusherKey);
   const title = session.draft?.title || session.draft?.goal || "Project";
   const owner = sessionOwnerLabel(session);
-  if (attempt.kind === "failCritical") {
-    return `${rusher} tried to Rush ${owner}'s '${title}' Project and failed. The Launch was a Critical Win, so the Stake is not threatened.`;
-  }
-  if (attempt.kind === "failWin") {
-    const damage = Math.abs(attempt.delta ?? 0);
-    return `${rusher} tried to Rush ${owner}'s '${title}' Project, failed, and has done ${damage} damage to the Project Stake.`;
+  if (attempt.kind === "failWin" || attempt.kind === "failCritical") {
+    const outcome = attempt.collapsed ? " The Project collapsed and is now Abandoned."
+      : attempt.kind === "failCritical" ? " The Critical Win protects the Project from collapse." : "";
+    return [
+      `${rusher} failed to Rush ${owner}'s '${title}' Project for ${Math.abs(attempt.delta ?? 0)} damage.${outcome}`,
+      ...stakeLines,
+      "○ marks lost Stake. Apply Background losses on the character sheets.",
+    ].join("\n");
   }
   if (attempt.kind === "advance") {
     return `${rusher} Rushed ${owner}'s '${title}' Project. Project Resolution Advanced from ${formatProjectShortDate(attempt.originalEndDate)} to ${formatProjectShortDate(attempt.newEndDate)}.`;
@@ -76,9 +54,10 @@ function noticeText(session: SessionRecord, attempt: RushAttempt): string | null
 function broadcastFor(
   session: SessionRecord,
   attempt: RushAttempt,
+  stakeLines: string[],
 ): ProjectBroadcastEvent | null {
   const draft = session.draft;
-  if (!draft || !attempt.kind || attempt.kind === "tie" || attempt.kind === "failCritical") return null;
+  if (!draft || !attempt.kind || attempt.kind === "tie") return null;
   const title = draft.title.trim() || draft.goal.trim() || "Project";
   const ownerLabel = sessionOwnerLabel(session);
   const base = {
@@ -92,12 +71,12 @@ function broadcastFor(
     rewards: draft.rewards,
     createdAt: Date.now(),
   };
-  if (attempt.kind === "failWin") {
+  if (attempt.kind === "failWin" || attempt.kind === "failCritical") {
     return {
       ...base,
       kind: "rushFailure",
       delta: attempt.delta ?? 0,
-      stakeLines: stakeBroadcastLines(draft, isCharacterKey(session.charKey) ? session.charKey : ""),
+      stakeLines,
     };
   }
   if (attempt.kind === "advance") {
@@ -168,10 +147,11 @@ export function recordRushDie(
   session: SessionRecord,
   die: RushDieRoll,
   presentDay: ProjectDate,
+  random: () => number = Math.random,
 ): SessionRecord {
   const draft = session.draft;
   const attempt = draft?.rushAttempt;
-  if (!draft || !attempt?.goal) return session;
+  if (!draft || !attempt?.goal || attempt.die) return session;
   const scoredDie = applyRushDieBonus(die, rushDieBonus(draft));
   const delta = attempt.goal.successes - scoredDie.successes;
   const critical = launchWasCriticalWin(draft, session.subject.result);
@@ -181,7 +161,16 @@ export function recordRushDie(
   let originalEndDate = endDateFrom(draft);
   let newEndDate = originalEndDate;
   let completedOn: ProjectDate | null = null;
-  if (delta > 0) {
+  let stakeLines: string[] = [];
+  let collapsed = false;
+  if (delta < 0) {
+    const owner = isCharacterKey(session.charKey) ? session.charKey : sessionOwnerLabel(session);
+    const damage = applyRushDamage(draft, owner, attempt.rusherKey, -delta, random);
+    nextDraft = damage.draft;
+    stakeLines = damage.lines;
+    collapsed = !critical && nextDraft.stakeRows.length === 0;
+    if (collapsed) stakeLines.push("Project Collapsed!");
+  } else if (delta > 0) {
     const applied = applyRushSuccess(draft, delta, presentDay);
     nextDraft = applied.draft;
     originalDie = applied.originalDie;
@@ -196,6 +185,7 @@ export function recordRushDie(
     die: scoredDie,
     delta,
     kind,
+    ...(collapsed ? { collapsed: true } : {}),
     originalEndDate,
     newEndDate,
     originalDie,
@@ -204,20 +194,23 @@ export function recordRushDie(
   };
   const nextSession: SessionRecord = {
     ...session,
+    ...(collapsed ? { stage: "abandoned", status: "abandoned" } : {}),
     draft: { ...nextDraft, rushAttempt: settled },
   };
-  const notice = noticeText(nextSession, settled);
-  if (notice) {
-    const created = createStorytellerNotice(nextSession, {
-      id: `${session.id}:rush:${Date.now()}`,
-      literal: true,
-      text: notice,
-    }, [nextSession]);
-    if (created) {
-      nextSession.storytellerNotices = [...(session.storytellerNotices ?? []), created];
-    }
+  const notices = [noticeText(nextSession, settled, stakeLines)];
+  if (kind === "advance" && draft.endDateOverride) {
+    notices.push(`The Rush cleared the manual end date of ${formatProjectShortDate(draft.endDateOverride)} for '${draft.title || draft.goal}'. The new calculated end date is ${formatProjectShortDate(newEndDate)}.`);
   }
-  const event = broadcastFor(nextSession, settled);
+  const event = broadcastFor(nextSession, settled, stakeLines);
+  for (const [index, text] of notices.entries()) {
+    if (!text) continue;
+    const created = createStorytellerNotice(nextSession, {
+      id: `${event?.id}:notice:${index}`,
+      literal: true,
+      text,
+    }, [nextSession]);
+    if (created) nextSession.storytellerNotices = [...(nextSession.storytellerNotices ?? []), created];
+  }
   if (event) {
     nextSession.pendingBroadcasts = [...(session.pendingBroadcasts ?? []), event];
   }
@@ -227,7 +220,7 @@ export function recordRushDie(
 export function confirmRush(session: SessionRecord): SessionRecord {
   const draft = session.draft;
   const attempt = draft?.rushAttempt;
-  if (!draft || !attempt) return session;
+  if (!draft || !attempt?.kind) return session;
   if (attempt.confirmed) return session;
   const unlocks = (draft.rushUnlocks ?? []).filter((row) => row.player !== attempt.rusherKey);
   return {
@@ -235,7 +228,7 @@ export function confirmRush(session: SessionRecord): SessionRecord {
     draft: {
       ...draft,
       rushUnlocks: unlocks,
-      rushDieBonus: rushDieBonus(draft) + 1,
+      rushDieBonus: rushDieBonus(draft) + (attempt.collapsed ? 0 : 1),
       rushAttempt: { ...attempt, confirmed: true },
     },
   };

@@ -14,6 +14,8 @@ export function projectBelongsOnCharacterBoard(
   if (row.kind !== "project-launch") return false;
 
   if (row.charKey === boardChar) return true;
+  const attempt = row.draft?.rushAttempt;
+  if (attempt?.collapsed && !attempt.confirmed && attempt.rusherKey === boardChar) return true;
 
   if (isNpcLibrarySession(row) || row.charKey === "npc") {
     if (row.status === "abandoned") return false;

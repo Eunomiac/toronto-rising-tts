@@ -40,6 +40,7 @@ export type RushAttempt = {
   rusherKey: CharacterKey;
   modifier: number;
   confirmed?: boolean;
+  collapsed?: boolean;
   goal: RushDieRoll | null;
   die: RushDieRoll | null;
   delta: number | null;
@@ -116,6 +117,7 @@ export function rushAttemptIsOpen(attempt: { confirmed?: boolean } | null | unde
 }
 
 export function launchWasCriticalWin(draft: Pick<ProjectDraft, "reviewLaunchOutcome" | "launchOutcome">, resultLabel?: string): boolean {
+  if (resultLabel?.toLowerCase() === "critical win") return true;
   const label = (
     draft.reviewLaunchOutcome?.label
     || draft.launchOutcome?.label
@@ -153,11 +155,12 @@ export function applyRushSuccess(
   const next: ProjectDraft = {
     ...draft,
     projectDieModifier: (draft.projectDieModifier ?? 0) - applied,
+    endDateOverride: null,
   };
   const newDie = remainingProjectDie(next, presentDay);
   const completed = newDie <= 0;
   const withOverride = completed
-    ? { ...next, endDateOverride: { ...presentDay } }
+    ? { ...next, projectDieModifier: -draft.projectDie, endDateOverride: { ...presentDay } }
     : next;
   return {
     draft: withOverride,
@@ -182,6 +185,7 @@ export function canRushProject(
   player: string,
 ): boolean {
   if (!draft) return false;
+  if (rushAttemptIsOpen(draft.rushAttempt) && draft.rushAttempt?.rusherKey !== player) return false;
   if (player === ownerKey) return true;
   return Boolean(rushUnlockFor(draft, player));
 }

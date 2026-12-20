@@ -2692,7 +2692,7 @@ function ProjectRushRoll({
       advantageDots: rebuilt.advDots,
       launchModifier: rebuilt.launchModifier,
     });
-  const modifier = rusher && rusher !== row.charKey ? (rushUnlockFor(draft, rusher)?.modifier ?? 0) : (draft.rushAttempt?.modifier ?? 0);
+  const modifier = rusher && rusher !== row.charKey ? (rushUnlockFor(draft, rusher)?.modifier ?? 0) : 0;
   const goalPoolSize = rushPoolSize(launchPool, modifier);
   const diePoolSize = remainingProjectDie(draft, snapshot?.presentDay);
   const storedAttempt = (draft.rushAttempt ?? null) as RushAttempt | null;

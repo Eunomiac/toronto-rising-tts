@@ -177,6 +177,7 @@ export type ProjectDraft = {
     rusherKey: CharacterKey;
     modifier: number;
     confirmed?: boolean;
+    collapsed?: boolean;
     goal: {
       dice: { value: number; face: ProjectLaunchDieFace }[];
       pairedCrit: boolean[];
@@ -1186,7 +1187,8 @@ export function pendingLaunchBroadcastSessions(
 
     const draft = session.draft;
     const stage = normalizeProjectStage(session.stage);
-    const collapsed = stage === "abandoned" || session.status === "abandoned";
+    // A later failed Rush must not rewrite the result of an earlier successful Launch.
+    const collapsed = !draft?.rushAttempt?.collapsed && (stage === "abandoned" || session.status === "abandoned");
     const finalized = session.finalizedDeckQueue;
     const deckPlayed = Boolean(finalized);
     // After a Deck, `subject` / `finalTotal` hold the adjusted result, so the initial roll
@@ -1724,6 +1726,11 @@ export function publicSessions(list: readonly SessionRecord[], asKey: LibraryVie
     return normalized.map((session) => toPublic(session, "storyteller", session.stToken));
   }
   return normalized.flatMap((session) => {
+    // Let a guest rusher read and confirm the result even when it just collapsed.
+    const attempt = session.draft?.rushAttempt;
+    if (attempt?.collapsed && !attempt.confirmed && attempt.rusherKey === asKey && isCharacterKey(session.charKey) && session.charKey !== asKey) {
+      return [toPublic(session, "observer", session.observerToken)];
+    }
     const npcOwned = session.ownerKind === "npc" || session.charKey === NPC_PROJECT_CHAR_KEY;
     if (npcOwned) {
       if (session.status === "abandoned") return [];
@@ -1908,7 +1915,7 @@ export function sortLibraryForPlayer(
   const watching = list.filter(
     (row) =>
       row.charKey !== asKey &&
-      !(row.kind === "project-launch" && isProjectContributor(row.draft, asKey)),
+      !contribProjects.includes(row),
   );
   return [...ownProjects, ...contribProjects, ...ownDecks, ...watching];
 }

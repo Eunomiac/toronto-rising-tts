@@ -392,9 +392,8 @@ function rushHeadline(
     case "tie":
       return "Tied — the Project is unchanged";
     case "failCritical":
-      return "Project Launched with Critical Win: No Threat to Stake";
     case "failWin":
-      return `Failure! Damage to Stake: ${Math.abs(attempt.delta ?? 0)}`;
+      return `Failure! ${Math.abs(attempt.delta ?? 0)} damage`;
     case "advance":
       return "Success! Project Advance";
     case "complete":
@@ -416,6 +415,9 @@ function rushDetail(
   if (phase !== "die-done") return null;
   if (settleError) return settleError;
   if (!attempt) return null;
+  if (attempt.collapsed) return "Project Collapsed!";
+  if (attempt.kind === "failCritical") return "Critical Launch. The Project survives.";
+  if (attempt.kind === "failWin") return "Apply damage to Stake first.";
   if (attempt.kind === "advance") {
     return `${formatRushDate(attempt.originalEndDate)} → ${formatRushDate(attempt.newEndDate)}`;
   }

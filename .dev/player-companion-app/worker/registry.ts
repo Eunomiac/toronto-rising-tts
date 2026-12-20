@@ -5,7 +5,8 @@ import type { QueuedEffect } from "../src/deck/engine/types";
 import type { ChronicleSnapshot } from "../src/chronicleSnapshot";
 import { resolveBroadcastSession } from "../src/deck/engine/broadcastText";
 import { changeProjectDetails, projectTimingBroadcast } from "./projectEffectTiming";
-import { pendingProjectBroadcastEvents } from "./rushResolution";
+import { DEBUG_PRESENT_DAY } from "./projectDebugFixtures";
+import { pendingProjectBroadcastEvents, resolveRushPresentDay } from "./rushResolution";
 import { readChronicle } from "./chronicleStore.js";
 import {
   addSession,
@@ -122,7 +123,7 @@ function applyQueuedProjectEffects(
  * warm by the dashboard host socket under an older class body.
  */
 export class SessionRegistryV2 implements DurableObject {
-  constructor(private readonly ctx: DurableObjectState, private readonly env: { SESSION_PINS?: KVNamespace } = {}) {}
+  constructor(private readonly ctx: DurableObjectState, private readonly env: { SESSION_PINS?: KVNamespace; DECK_HELPERS?: string } = {}) {}
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -155,10 +156,10 @@ export class SessionRegistryV2 implements DurableObject {
     }
 
     if (request.method === "GET" && url.pathname === "/pending-broadcast") {
-      const chronicle = this.env.SESSION_PINS
-        ? await readChronicle(this.env, DEFAULT_SESSION_CODE).catch(() => null) as { presentDay?: ProjectDate } | null
-        : null;
-      const presentDay = chronicle?.presentDay ?? null;
+      const presentDay = resolveRushPresentDay(
+        await this.chroniclePresentDay(),
+        this.env.DECK_HELPERS === "true" ? DEBUG_PRESENT_DAY : null,
+      );
       const list = await this.read();
       return Response.json({
         sessions: pendingLaunchBroadcastSessions(list, presentDay),
