@@ -76,6 +76,16 @@ local function hungerOverlayIdForSeat(seatColor)
   return "overlay_hunger_" .. seatColor
 end
 
+--- PC trait overlays belong to the character, not the NPC they are portraying.
+--- @param seatColor string
+--- @return boolean
+local function seatIsPlayingNpc(seatColor)
+  if type(seatColor) ~= "string" or seatColor == "" then
+    return false
+  end
+  return require("core.player_connection").isSeatPlayingNpc(seatColor) == true
+end
+
 --- @param seatColor string
 --- @return string[]
 local function allManagedOverlayIdsForSeat(seatColor)
@@ -116,6 +126,10 @@ end
 --- @return table<string, boolean> ids that should be visible
 local function computeDesiredVisibility(playerID, seatColor)
   local want = {}
+  -- Portraying an NPC: hide the PC's Hunger, impaired, stain, and frenzy overlays.
+  if seatIsPlayingNpc(seatColor) then
+    return want
+  end
   if type(playerID) == "string" and playerID ~= "" and playerID ~= C.StorytellerID then
     local Mechanics = require("core.mechanics")
     local resolved = Mechanics.resolveForPlayer(playerID)
@@ -151,7 +165,8 @@ local function overlayInputFingerprintForSeat(seatColor)
     end
   end
   table.sort(keys)
-  return seatColor .. ":" .. table.concat(keys, ",") .. ":h" .. tostring(resolveHungerLevel(playerID, seatColor))
+  local npcFlag = seatIsPlayingNpc(seatColor) and ":npc" or ""
+  return seatColor .. ":" .. table.concat(keys, ",") .. ":h" .. tostring(resolveHungerLevel(playerID, seatColor)) .. npcFlag
 end
 
 --- Stable fingerprint of overlay visibility inputs for all player seat rows.
@@ -204,6 +219,21 @@ local function applyHungerOverlay(seatColor, level)
     UI.setAttribute(eid, "image", imageRef)
     lastHungerImageBySeat[seatColor] = imageRef
   end
+end
+
+--- Hide the Hunger overlay while this seat is portraying an NPC.
+--- @param seatColor string
+local function hideHungerOverlay(seatColor)
+  if type(seatColor) ~= "string" then
+    return
+  end
+  local eid = hungerOverlayIdForSeat(seatColor)
+  if lastVisible[eid] == false then
+    return
+  end
+  UI.hide(eid)
+  lastVisible[eid] = false
+  lastHungerImageBySeat[seatColor] = nil
 end
 
 --- @param playerID string|nil
@@ -443,6 +473,11 @@ local function syncHungerSmokeForSeat(seatColor, hungerLevel)
   if require("core.player_connection").isSeatUnoccupied(seatColor) then
     return
   end
+  -- Play as NPC parks PC hunger smoke; do not turn it back on from the PC's Hunger.
+  if seatIsPlayingNpc(seatColor) then
+    O.SetHungerSmokeState(seatColor, "off", 0)
+    return
+  end
   local hg = tonumber(hungerLevel) or 0
   if hg < 0 then
     hg = 0
@@ -526,8 +561,13 @@ function HO.reconcileForSeat(seatColor, opts)
 
   -- Fingerprint skip must not leave world smoke stale after layout repositions it (BUG 8);
   -- the hunger image skips its own UI writes when nothing changed.
+  local playingNpc = seatIsPlayingNpc(seatColor)
   if fpSkip then
-    applyHungerOverlay(seatColor, hungerLevel)
+    if playingNpc then
+      hideHungerOverlay(seatColor)
+    else
+      applyHungerOverlay(seatColor, hungerLevel)
+    end
     syncHungerSmokeForSeat(seatColor, hungerLevel)
     return
   end
@@ -548,7 +588,11 @@ function HO.reconcileForSeat(seatColor, opts)
       end
     end
   end
-  applyHungerOverlay(seatColor, hungerLevel)
+  if playingNpc then
+    hideHungerOverlay(seatColor)
+  else
+    applyHungerOverlay(seatColor, hungerLevel)
+  end
   syncHungerSmokeForSeat(seatColor, hungerLevel)
   lastDesiredVisibilityFpBySeat[seatColor] = fp
 end

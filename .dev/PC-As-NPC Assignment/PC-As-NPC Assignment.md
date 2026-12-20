@@ -98,7 +98,7 @@ New selective path — do **not** reuse unoccupied-pile park wholesale (that par
 - Dice tray
 - Anchor objects
 - Spotlights
-- **Hand zone** (discipline cards in hand still go to storage with `HeldCard`)
+- **Hand zone** (discipline cards in hand still go to storage with `HeldCard`, and they stay there until Unassign — later seat-layout hand moves must not deal them back)
 
 ### Hide
 
@@ -116,6 +116,8 @@ Frozen role lists for tests: `.tools/pc-as-npc/selective-hide.json`.
 Live apply is `core/pc_as_npc.ttslua` (`O.hideObject` / `O.restoreObject` only). The dashboard runs `.tools/pc-as-npc/fill.js` and sends the element map with the assign, and again when a scene that already has the assignment is played. The real PC `characterKey` is not changed.
 
 **Sheet fill after bag extract:** the five `CSHEET_NPC_*` tiles stay in hidden storage until the first Play as NPC reveal, so they do not load unused. Assign takes the tile out, waits until it is in the world and no longer in the bag, then paints. `getObjectFromGUID` can see the sheet while `O.showGuid` is still taking it out, but painting then throws a Unity null-reference. Parked PC pages still supply the seat X/Z, so a disconnected seat whose sheets are already hidden can still place the NPC tile. The NPC sheet is not held in the bag just because that PC's client is disconnected. After the first reveal, Unassign parks the NPC sheet with the usual hide; it does not go back into the bag. XmlUI may still ignore the first ready paint, so retries continue until `npc_name_title` matches (or a short give-up). The fill map is kept for that seat until Unassign so a later reconcile can repaint. The live Dashboard assign refuses to send when fill returns no elements. PC character sheets are hidden and restored with `O.hideObject` / `O.restoreObject`; they are not put back into hidden storage.
+
+While assigned, that seat’s PC trait HUD overlays stay off: Hunger, impaired Health, impaired Humanity, stains, and frenzy. Overlay reconcile reads `isPlayingNPC` and hides them; Unassign turns them back on from the PC’s own Hunger and Conditions.
 
 **Unassign / Themselves:** Do not `O.restoreObject` every role that Play-as-NPC hid. Character-sheet pages and hunger smoke are feature-owned (pages 1–2 on the table, later pages parked; smoke follows hunger ≥ 4). Unassign restores the figurine and other selective hides, then runs `RSL.ensureMinVisibleCsheetPagesForSeat` and `Sync.player({ forceOverlays = true })`.
 

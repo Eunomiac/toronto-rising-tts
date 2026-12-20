@@ -6,6 +6,7 @@
 - ✔️ NPC project popup fields: Rewards for Looting, Means of Hijacking, and After Completion sit in a three-column footer. Each event shows Potential Encounter between The Lead and Areas of Focus. Restart the Dashboard after this change so it fetches the wider `EXPORT_NPC_PROJECT_EVENTS` range.
 
 - ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
+- ✔️ Pin 1. Play as NPC parks that player's Discipline cards in storage and hides their Hunger, impaired, stain, and frenzy overlays until they are themselves again. Pending Save & Play.
 
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
 

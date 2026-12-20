@@ -680,6 +680,8 @@ function PcAsNpc.reconcileFromState()
             assignColor(color, key, elements, index)
         else
             ensureHidden(color, index)
+            -- Layout / hand moves can deal HeldCards back; keep them in storage while assigned.
+            U.stashSeatHandForNpcRole(color)
             local guid = npcSheetGuid(color)
             local live = guid ~= nil and getObjectFromGUID(guid) or nil
             local contained = guid ~= nil and require("core.staged_objects").isContained(guid)

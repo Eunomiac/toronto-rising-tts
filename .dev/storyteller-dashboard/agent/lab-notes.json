@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 1,
-      "sketch": "scenes",
-      "x": 924,
-      "y": 652,
-      "text": "When a player is assigned an NPC to play, their Discipline cards should be parked in their storage container until they are restored to playing themselves.\n\n\nAlso: Check to make sure the various trait-based overlays are disabled -- high Hunger, impaired trackers, stains, etc. -- when a player has been assigned an NPC.",
-      "status": "open",
-      "createdAt": "2026-12-19T19:46:29.437Z",
-      "updatedAt": "2026-12-19T19:46:29.437Z"
-    },
-    {
       "id": 2,
       "sketch": "scenes",
       "x": 659,

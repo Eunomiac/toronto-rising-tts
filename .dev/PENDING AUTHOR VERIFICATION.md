@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Play as NPC parks Discipline cards and hides PC trait overlays
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC keeps Discipline cards in storage and hides the PC’s Hunger, impaired, stain, and frenzy overlays.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 1.
+
+> **Agent-assessment note:** Assign already stashed cards once, but a later seat-layout hand move dealt them back into the hand, and overlay reconcile never looked at Play as NPC. After Save & Play you still need to watch the cards and the player’s screen overlays.
+
+**How to verify:** Save & Play. Seat a player whose Hunger is above zero, or who has impaired Health, stains, or frenzy, so their Hunger overlay (and hunger smoke if Hunger is 4 or 5) is showing and their Discipline cards are in hand. On the Storyteller Dashboard, Play as NPC for that seat. That player’s Discipline cards should go into their storage container and stay there, including after you change the table or otherwise refresh the seats. Their Hunger overlay, hunger smoke, and any impaired / stain / frenzy overlay should turn off. Then Unassign or choose Themselves. The cards should return to the hand, and the PC overlays should come back from that character’s own Hunger and Conditions.
+
 #### 🟡 TOR-95 — Play as NPC takes the sheet out of storage, then paints it
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC leaves the sheet in storage until first reveal, then paints after it is in the world.” Related to TOR-95 (Play as NPC).

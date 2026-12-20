@@ -3096,7 +3096,8 @@ function U.reconcileDisciplineCardsForColor(color, opts)
 	local handPos = hz ~= nil and hz.getPosition and hz.getPosition() or nil
 	local handParked = handPos ~= nil and isParkedHandY(handPos.y)
 	local unoccupied = PC.isSeatUnoccupied(color) == true
-	if forceStorage or unoccupied or handParked then
+	local playingNpc = PC.isSeatPlayingNpc(color) == true
+	if forceStorage or unoccupied or handParked or playingNpc then
 		local guids = U.stashOwnedDisciplineCards(color)
 		return #guids
 	end
@@ -3177,7 +3178,8 @@ function U.resetDisciplineHands(opts)
 				)
 			end
 			for _, color in ipairs(C.PlayerColors or {}) do
-				if PC.isSeatConnected(color) then
+				-- Play as NPC keeps Discipline cards in storage until the player is themselves again.
+				if PC.isSeatConnected(color) and PC.isSeatPlayingNpc(color) ~= true then
 					local hz = U.getHandZone(color)
 					if hz ~= nil then
 						local pos = Vector(hz.getPosition())
@@ -3281,6 +3283,10 @@ function U.movePlayerHand(playerRef, position, rotation)
 
 	local function finishTableHeightAfterEmpty()
 		poseEmptyHandZone()
+		-- Play as NPC: the hand stays on the table, but Discipline cards stay in storage.
+		if require("core.player_connection").isSeatPlayingNpc(color) then
+			return
+		end
 		dealStashedHandCards(color, targetPos, targetRot, { snapFacing = true })
 	end
 
