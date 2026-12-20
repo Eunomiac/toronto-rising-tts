@@ -58,7 +58,7 @@ function publicRow(store: Store) {
   };
 }
 
-async function mockRushProject(page: Page) {
+async function mockRushProject(page: Page, dieMode: "ok" | "fail" = "ok") {
   const store: Store = {
     stage: "ongoing",
     status: "open",
@@ -110,6 +110,15 @@ async function mockRushProject(page: Page) {
         },
       };
     } else if (path.endsWith("/rush-record-die") && route.request().method() === "POST") {
+      if (dieMode === "fail") {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "The chronicle present day is required to settle a Rush." }),
+        });
+        return;
+      }
       const body = route.request().postDataJSON() as { die?: NonNullable<ProjectDraft["rushAttempt"]>["die"] };
       const goal = store.draft.rushAttempt?.goal;
       const die = body.die ?? null;
@@ -154,4 +163,40 @@ test("owner Rush opens the Goal and Project Die overlay", async ({ page }) => {
   await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 12_000 });
   await rush.getByRole("button", { name: "Confirm" }).click();
   await expect(rush).toHaveCount(0);
+});
+
+test.describe("animated Rush overlay", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("owner Rush still reaches Confirm with motion enabled", async ({ page }) => {
+    await mockRushProject(page);
+    await page.goto("/projects?user=aishe&session=tts-tr&focus=proj-1");
+    await expect(page.getByRole("button", { name: "Rush" })).toBeVisible();
+    await page.getByRole("button", { name: "Rush" }).click();
+    const rush = page.locator('[data-note-surface="project-modal-rush-roll"]');
+    await rush.locator(".launch-roll__tray").click();
+    await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
+    await expect(rush.getByRole("button", { name: "Confirm" })).toBeVisible({ timeout: 12_000 });
+    await expect(rush.locator(".launch-roll__die")).not.toHaveCount(0);
+  });
+});
+
+test("a failed Project Die save keeps the dice and shows the error", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await mockRushProject(page, "fail");
+  await page.goto("/projects?user=aishe&session=tts-tr&focus=proj-1");
+  await expect(page.getByRole("button", { name: "Rush" })).toBeVisible();
+  await page.getByRole("button", { name: "Rush" }).click();
+  const rush = page.locator('[data-note-surface="project-modal-rush-roll"]');
+  await rush.locator(".launch-roll__tray").click();
+  await expect(rush.getByText(/success/)).toBeVisible({ timeout: 10_000 });
+  await expect(rush.getByText("Could not settle this Rush")).toBeVisible({ timeout: 12_000 });
+  await expect(rush.getByText("The chronicle present day is required to settle a Rush.")).toBeVisible();
+  await expect(rush.locator(".launch-roll__die")).not.toHaveCount(0);
+  await expect(rush.getByText("No dice in the pool.")).toHaveCount(0);
+  await expect(rush.getByText("Rush settled")).toHaveCount(0);
+  await expect(rush.getByRole("button", { name: "Confirm" })).toHaveCount(0);
+  await page.waitForTimeout(3500);
+  await expect(rush.getByText("Could not settle this Rush")).toBeVisible();
+  await expect(rush.locator(".launch-roll__die")).not.toHaveCount(0);
 });

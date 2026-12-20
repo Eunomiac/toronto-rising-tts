@@ -3044,6 +3044,13 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
     min-height: 100%;
   }
 
+  &__error {
+    margin: 0.35rem 0 0;
+    font-family: 'Caudex', $serif;
+    font-size: 0.9rem;
+    color: #f0a0a0;
+  }
+
   &__successes {
     margin: 0 0 0.35rem;
     font-family: 'Caudex', $serif;

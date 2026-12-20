@@ -153,6 +153,14 @@ export function recordRushGoal(
   };
 }
 
+/** Live chronicle day wins. Local debug may fall back to the offline fixture day. */
+export function resolveRushPresentDay(
+  chronicleDay: ProjectDate | null | undefined,
+  localFallback: ProjectDate | null | undefined,
+): ProjectDate | null {
+  return chronicleDay ?? localFallback ?? null;
+}
+
 export function recordRushDie(
   session: SessionRecord,
   die: RushDieRoll,

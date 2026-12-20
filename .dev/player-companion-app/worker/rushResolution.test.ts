@@ -8,6 +8,7 @@ import {
   pendingProjectBroadcastEvents,
   recordRushDie,
   recordRushGoal,
+  resolveRushPresentDay,
 } from "./rushResolution";
 import { rollGoalDice, rollProjectDie } from "../src/rushRoll";
 
@@ -41,6 +42,13 @@ function ongoing(overrides: Partial<SessionRecord> = {}): SessionRecord {
 
 describe("Rush resolution", () => {
   const presentDay = { year: 2026, month: 11, day: 1 };
+
+  it("uses the local debug day only when the chronicle has no present day", () => {
+    const debugDay = { year: 2026, month: 9, day: 22 };
+    expect(resolveRushPresentDay(presentDay, debugDay)).toEqual(presentDay);
+    expect(resolveRushPresentDay(null, debugDay)).toEqual(debugDay);
+    expect(resolveRushPresentDay(null, null)).toBeNull();
+  });
 
   it("ties leave the Project unchanged and queue no Broadcast", () => {
     const goal = { ...rollGoalDice(1, () => 0.6), successes: 1, tens: 0 };

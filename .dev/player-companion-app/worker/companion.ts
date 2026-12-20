@@ -7,6 +7,7 @@ import { SessionRegistryV2 } from "./registry";
 import {
   buildDebugProjectFixtures,
   DEBUG_COMPLICATIONS_TITLE,
+  DEBUG_PRESENT_DAY,
 } from "./projectDebugFixtures";
 import { projectSnap } from "./deckProjects";
 import { withAutomaticLaunchStake } from "./projectStake";
@@ -48,6 +49,7 @@ import {
   confirmRush,
   recordRushDie,
   recordRushGoal,
+  resolveRushPresentDay,
 } from "./rushResolution";
 import type { RushDieRoll } from "../src/rushRoll";
 import { effectiveLaunchModifier } from "../src/launchRoll";
@@ -1258,7 +1260,10 @@ async function projectAction(
       const die = coerceRushDieRoll(body.die);
       if (!die) return json({ error: "Invalid Project Die roll." }, 400);
       const chronicle = await readChronicle(env, DEFAULT_SESSION_CODE).catch(() => null) as ChronicleSnapshot | null;
-      const presentDay = chronicle?.presentDay;
+      const presentDay = resolveRushPresentDay(
+        chronicle?.presentDay,
+        env.DECK_HELPERS === "true" ? DEBUG_PRESENT_DAY : null,
+      );
       if (!presentDay) return json({ error: "The chronicle present day is required to settle a Rush." }, 400);
       const next = recordRushDie(session, die, presentDay);
       return respond({
