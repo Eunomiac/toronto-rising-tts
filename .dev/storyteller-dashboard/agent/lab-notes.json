@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 2,
-      "sketch": "scenes",
-      "x": 659,
-      "y": 469,
-      "text": "Add a row of five buttons, one for each player color, to the Storyteller Debug panel -- exactly like the five buttons beneath \"Assume Connected\". Clicking any button refreshes the XML UI of that player's currently-active character sheet pages, or their NPC sheet if they have been assigned an NPC to play, as a way to recover a sheet whose XML failed to paint for whatever reason.",
-      "status": "open",
-      "createdAt": "2026-12-20T09:23:33.272Z",
-      "updatedAt": "2026-12-20T09:23:33.272Z"
-    },
-    {
       "id": 3,
       "sketch": "scenes",
       "x": 845,

@@ -96,6 +96,44 @@ function CharacterSheets.refreshCharacterSheetsForColor(seatColor, opts)
   HUDP.reconcilePrincesCourtTrackersForPanelSeat(seatColor)
 end
 
+--- Force-repaint this seat's character-sheet pages that are currently on the table.
+--- Parked later pages stay parked; this is a recovery paint, not a page-layout change.
+--- @param seatColor string
+function CharacterSheets.refreshActiveCharacterSheetsForColor(seatColor)
+  if type(seatColor) ~= "string" then
+    return
+  end
+  local tag = CI.seatColorObjectTag(seatColor)
+  if tag == nil then
+    return
+  end
+  CharacterSheets.invalidateCharacterSheetCache(seatColor)
+  local tagged = getObjectsWithTag(tag)
+  if type(tagged) ~= "table" then
+    return
+  end
+  local O = require("core.objects")
+  for _, obj in ipairs(tagged) do
+    if obj ~= nil then
+      local pageNum, pageColor = CI.readPageRoleFromObject(obj)
+      if type(pageColor) == "string" and type(pageNum) == "number"
+          and CI.seatColorMatchesPageRole(seatColor, pageColor)
+          and not O.isHiddenObject(obj) then
+        local pos = obj.getPosition and obj.getPosition() or nil
+        local y = nil
+        if type(pos) == "table" or type(pos) == "userdata" then
+          y = tonumber(pos.y)
+        end
+        if y == nil or y > -100 then
+          obj.call("refreshFromGameState", { forceRebuild = true, repaint = true })
+        end
+      end
+    end
+  end
+  lastSheetSliceFp[seatColor] = CSL.compute(seatColor)
+  HUDP.reconcilePrincesCourtTrackersForPanelSeat(seatColor)
+end
+
 --- Refresh every seat's CSHEET objects (after scene/location reconcile with skipPresentation).
 --- @param opts table|nil passed to `refreshCharacterSheetsForColor`
 function CharacterSheets.refreshAllCharacterSheets(opts)

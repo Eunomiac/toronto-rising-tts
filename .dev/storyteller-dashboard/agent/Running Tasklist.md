@@ -7,6 +7,7 @@
 
 - ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
 - ✔️ Pin 1. Play as NPC parks that player's Discipline cards in storage and hides their Hunger, impaired, stain, and frenzy overlays until they are themselves again. Pending Save & Play.
+- ✔️ Pin 2. The Storyteller Debug panel has five seat buttons that force-repaint that player's on-table character sheets, or the NPC sheet while they are playing an NPC. Pending Save & Play.
 
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
 

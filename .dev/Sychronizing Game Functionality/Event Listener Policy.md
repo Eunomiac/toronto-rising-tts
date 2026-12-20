@@ -140,6 +140,7 @@ Full handler list: `grep '^function HUD_' core/global_script.ttslua`.
 | --- | --- | --- | --- |
 | `HUD_selectStorytellerPanel` | A | — | panel visibility; repaints the panel on open only (closing click skips refresh). Toolbar hotkey repaints the selected panel when it shows the toolbar body (TOR-678) |
 | `HUD_debugToggleSimulatedConnection` | B+C | Yes | Debug column, Assume Connected mode only: per-seat simulated connect (seats PC immediately) / disconnect (darken only) via `PlayerConnection.simulateSeatConnection` |
+| `HUD_debugRefreshSeatSheet` | C | Yes | Debug column: five seat buttons force-repaint that seat's on-table PC sheet pages, or the NPC sheet while that seat is playing an NPC |
 | `HUD_toggleConnectionMode` | B+C | Yes | Debug panel: persisted `debug.assumeConnected`; seats newly connected PCs once, then one relayout (`PlayerConnection.switchAssumeConnectedMode`); marks the dashboard seats slice dirty so the scene board updates without a server restart |
 | `HUD_toggleSyncTrace` | A | Yes | Debug panel: persisted `debug.syncTraceEnabled`; grey off / yellow on; on installs timing wrappers on sync targets, off removes them and prints the summary; host `[SyncTrace]` prints only (TOR-634, TOR-657) |
 | `HUD_toggleVerboseLogging` | A | Yes | Debug panel master diagnostic switch: persists `debug.verboseLoggingEnabled`, enables the bounded dice-bag/Tarot/companion event log, and follows it with Sync Trace so one switch captures both interaction and reconciliation evidence. |

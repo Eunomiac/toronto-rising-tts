@@ -612,6 +612,7 @@ _Blocked: author must define data binding approach before substantial implementa
 - [x] **NPC sheet trackers follow the Dashboard:** Assigning Play as NPC no longer paints Hunger as 1 when tonight’s record is different. Dashboard Hunger, Health, and Willpower clicks, and roll damage, repaint that NPC sheet from `gameState.npcTrackers`. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
 - [x] **NPC sheet shows long Discipline, Ritual, and Ceremony lists:** Each power cell can show ten names in two columns of five, so a Discipline can list at least seven powers and Ceremonies can list Bind the Spirit and Ex Nihilo. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
 - [x] **Play as NPC parks Discipline cards and hides PC trait overlays:** Cards stay in storage for the assignment, including after a later seat-layout hand move. Hunger, impaired, stain, and frenzy overlays stay off until the player is themselves again. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
+- [x] **Debug panel seat buttons force-repaint sheets:** Five color buttons under Assume Connected redraw that seat's on-table character-sheet pages, or the NPC sheet while that player is portraying an NPC. Linear could not open a new issue (workspace issue cap); noted on **TOR-95** (Play as NPC). **Pending Save & Play.**
 
 ## Storyteller Dashboard
 

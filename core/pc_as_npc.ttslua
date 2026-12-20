@@ -625,6 +625,33 @@ function PcAsNpc.rememberPlayingColors()
     remembered = wantedAssignments()
 end
 
+--- Force-repaint this seat's NPC sheet from the fill kept since assign.
+--- After Save & Play the fill is gone until the Dashboard sends it again.
+--- @param color string
+--- @return boolean painted
+--- @return string|nil err
+function PcAsNpc.repaintAssignedSheet(color)
+    if type(color) ~= "string" or color == "" then
+        return false, "Seat color required."
+    end
+    local want = wantedAssignments()
+    if want[color] == nil then
+        return false, "That seat is not playing an NPC."
+    end
+    local fill = retainedSheets[color]
+    if type(fill) ~= "table" then
+        return false, "NPC sheet fill is missing. Re-assign Play as NPC from the Dashboard, or play the scene again."
+    end
+    local sheet = npcSheetReadyToPaint(color)
+    if sheet == nil then
+        showAndPaintNpcSheet(color, fill, SRI.buildRoleIdentityIndex())
+        return true
+    end
+    applyNpcSheetUiVisibility(sheet, color)
+    schedulePaint(color, fill)
+    return true
+end
+
 --- Repaint Health / Willpower / Hunger on every seat that is playing an NPC.
 function PcAsNpc.refreshPlayingTrackers()
     local want = wantedAssignments()

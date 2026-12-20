@@ -5102,6 +5102,26 @@ function HUD_debugToggleSimulatedConnection(player, button, id)
     syncDebugConnectionControls()
 end
 
+--- Debug column: force-repaint one seat's on-table character sheets, or its NPC sheet
+--- while that player is portraying an NPC.
+function HUD_debugRefreshSeatSheet(player, button, id)
+    if not requireStorytellerForMutation(player, "HUD_debugRefreshSeatSheet") then
+        return
+    end
+    local color = type(id) == "string" and id:match("^debugRefreshSheet_(%a+)$") or nil
+    if color == nil or not U.isIn(color, C.PlayerColors) then
+        return
+    end
+    if require("core.player_connection").isSeatPlayingNpc(color) then
+        local ok, err = require("core.pc_as_npc").repaintAssignedSheet(color)
+        if not ok then
+            U.AlertGM(err or ("Could not refresh the NPC sheet for " .. color .. "."))
+        end
+        return
+    end
+    require("core.character_sheets").refreshActiveCharacterSheetsForColor(color)
+end
+
 --- Reset game state
 -- Called when the "Reset Game" button is clicked
 -- @param player Player The player who clicked the button

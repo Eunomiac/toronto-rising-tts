@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Debug panel can force-repaint a seat's character sheet
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Debug panel seat buttons force-repaint the active PC sheets or the NPC sheet.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 2.
+
+> **Agent-assessment note:** The Debug panel now has a five-button row under Assume Connected. After Save & Play you still need to click a seat and confirm the sheet redraws.
+
+**How to verify:** Save & Play. Open the Storyteller Debug panel. Under the Assume Connected seat buttons there should be a second row of the same five colors. Click one seated player's button. That player's character-sheet pages that are on the table should redraw. Then Play as NPC for that seat and click the same button. The NPC sheet should redraw. If that NPC sheet was never filled this session (for example after a fresh load), the game should say the fill is missing instead of painting a blank sheet.
+
 #### 🟡 TOR-95 — Play as NPC parks Discipline cards and hides PC trait overlays
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC keeps Discipline cards in storage and hides the PC’s Hunger, impaired, stain, and frenzy overlays.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 1.
