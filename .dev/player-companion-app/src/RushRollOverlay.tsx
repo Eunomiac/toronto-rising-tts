@@ -396,7 +396,7 @@ function rushHeadline(
     case "failWin":
       return `Failure! Damage to Stake: ${Math.abs(attempt.delta ?? 0)}`;
     case "advance":
-      return "Success! Project Accelerated";
+      return "Success! Project Advance";
     case "complete":
       return "Success! Project Rushed to Completion!";
     default:
@@ -422,7 +422,6 @@ function rushDetail(
   if (attempt.kind === "complete") {
     return `Project Completed on ${formatRushDate(attempt.completedOn)}`;
   }
-  if (attempt.kind === "tie") return "Confirm closes this window.";
   return null;
 }
 
