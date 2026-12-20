@@ -51,6 +51,25 @@ test("identity joins and Title ◆ Name", () => {
   assert.equal(elements.npc_kind_subkind_coterie.text, "Vampire");
 });
 
+test("power names get a click listener for the rules box", () => {
+  const { elements } = fillNpcSheet(ren);
+  assert.equal(elements.npc_power_row_1_p1.onClick, "onNpcAbilityClick");
+  assert.equal(elements.npc_power_row_1_p1.text, "Silence of Death");
+  assert.equal(elements.npc_ability_box.active, false);
+});
+
+test("ritual and ceremony names also get a click listener", () => {
+  const { elements } = fillNpcSheet({
+    ...ren,
+    Powers:
+      "Rituals 3 (Wake with Evening's Freshness,Calix Secretus)|Ceremonies 2 (Traveler's Call,Maw of Ahriman)",
+  });
+  assert.equal(elements.npc_power_row_1_p1.onClick, "onNpcAbilityClick");
+  assert.equal(elements.npc_power_row_1_p1.text, "Wake with Evening's Freshness");
+  assert.equal(elements.npc_power_row_2_p1.onClick, "onNpcAbilityClick");
+  assert.equal(elements.npc_power_row_2_p1.text, "Traveler's Call");
+});
+
 test("empty identity fields hide", () => {
   const { elements } = fillNpcSheet({ Name: "~", Title: "" });
   assert.equal(elements.npc_name_title.active, false);
@@ -279,6 +298,9 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="db_npc_power_row_1_names_right"/);
   assert.match(xml, /id="npc_power_row_1_p7"/);
   assert.match(xml, /id="npc_power_row_1_p10"/);
+  assert.match(xml, /id="npc_ability_box"/);
+  assert.match(xml, /VerticalScrollView id="npc_ability_scroll"/);
+  assert.match(xml, /onClick="onNpcAbilityClick"/);
   assert.match(xml, /id="npc_power_row_7_p8"/);
   const xmlIds = listXmlIds(xml);
   const { elements } = fillNpcSheet(ren);

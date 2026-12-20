@@ -55,7 +55,7 @@
   <Text class="npc_power_category" color="#F0E2C4" preferredHeight="40" />
   <HorizontalLayout class="npc_power_names" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" />
   <VerticalLayout class="npc_power_names_col" preferredWidth="0" flexibleWidth="1" spacing="2" childForceExpandWidth="true" childForceExpandHeight="false" />
-  <Text class="npc_power_name" color="#AAAAAA" preferredHeight="32" resizeTextMaxSize="28" />
+  <Text class="npc_power_name" color="#AAAAAA" preferredHeight="32" resizeTextMaxSize="28" onClick="onNpcAbilityClick" raycastTarget="true" />
   <VerticalLayout class="npc_note_list" spacing="6" childForceExpandWidth="true" childForceExpandHeight="false" />
   <Text class="npc_note_power" preferredHeight="38" resizeTextMaxSize="30" />
 
@@ -63,6 +63,16 @@
   <VerticalLayout class="npc_advantage_column" spacing="15" />
   <Text class="npc_advantage" preferredHeight="70" resizeTextMaxSize="30" />
   <Text class="npc_roleplay_notes" preferredHeight="0" flexibleHeight="1" resizeTextMaxSize="38" alignment="UpperLeft" color="#DDDDDD" />
+
+  <!-- Ability rules sit over the bottom of the right pane, under Roleplay Notes. -->
+  <Panel class="npc_ability_box" ignoreLayout="true" width="1280" height="460" position="772 -770 0" color="#000000" outline="#cb995c" outlineSize="3 -3" active="false" />
+  <VerticalScrollView class="npc_ability_scroll" width="100%" height="100%" movementType="Clamped" vertical="true" horizontal="false" scrollSensitivity="20" />
+  <VerticalLayout class="npc_ability_body" padding="16 16 12 12" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperLeft" />
+  <HorizontalLayout class="npc_ability_header" preferredHeight="36" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false" />
+  <Text class="npc_ability_name" color="#cb995c" fontSize="26" resizeTextMaxSize="26" alignment="MiddleLeft" />
+  <Text class="npc_ability_rouse" color="#CC3333" fontSize="26" resizeTextMaxSize="26" alignment="MiddleRight" preferredWidth="80" />
+  <Text class="npc_ability_copy" color="#FFFFFF" fontSize="24" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" />
+  <Text class="npc_ability_desc" color="#FFFFFF" fontSize="24" fontStyle="Italic" resizeTextForBestFit="false" resizeTextMaxSize="24" alignment="UpperLeft" horizontalOverflow="Wrap" verticalOverflow="Overflow" />
 </Defaults>
 
 <Panel id="npc_sheet_root" class="npc_sheet_root">
@@ -545,18 +555,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_1_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_1_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_1_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_1_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_1_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_1_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_1_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_1_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_1_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -573,18 +583,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_2_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_2_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_2_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_2_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_2_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_2_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_2_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_2_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_2_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -601,18 +611,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_3_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_3_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_3_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_3_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_3_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_3_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_3_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_3_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_3_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -631,18 +641,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_4_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_4_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_4_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_4_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_4_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_4_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_4_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_4_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_4_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -659,18 +669,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_5_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_5_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_5_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_5_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_5_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_5_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_5_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_5_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_5_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -687,18 +697,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_6_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_6_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_6_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_6_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_6_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_6_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_6_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_6_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_6_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -717,18 +727,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_7_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_7_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_7_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_7_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_7_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_7_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_7_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_7_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_7_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -745,18 +755,18 @@
             </HorizontalLayout>
             <HorizontalLayout id="db_npc_power_row_8_names" class="npc_power_names">
               <VerticalLayout id="db_npc_power_row_8_names_left" class="npc_power_names_col">
-                <Text id="npc_power_row_8_p1" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p2" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p3" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p4" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p5" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_8_p1" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p2" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p3" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p4" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p5" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
               <VerticalLayout id="db_npc_power_row_8_names_right" class="npc_power_names_col">
-                <Text id="npc_power_row_8_p6" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p7" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p8" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p9" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
-                <Text id="npc_power_row_8_p10" class="npc_power_name" tooltip="" tooltipPosition="Above">Power</Text>
+                <Text id="npc_power_row_8_p6" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p7" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p8" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p9" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
+                <Text id="npc_power_row_8_p10" class="npc_power_name" tooltip="" tooltipPosition="Above" onClick="onNpcAbilityClick">Power</Text>
               </VerticalLayout>
             </HorizontalLayout>
           </VerticalLayout>
@@ -832,7 +842,7 @@
     </VerticalLayout>
 
     <!-- Right half: Advantages + Roleplay Notes -->
-    <VerticalLayout id="npc_page_right" class="npc_page_pane">
+    <VerticalLayout id="npc_page_right" class="npc_page_pane" padding="90 90 70 500">
       <Text id="npc_advantages_label" class="npc_section_label">Advantages</Text>
       <HorizontalLayout id="db_advantageColumns" class="npc_columns">
         <VerticalLayout id="db_advantageColumn_1" class="npc_column npc_advantage_column">
@@ -863,4 +873,20 @@
     </VerticalLayout>
 
   </HorizontalLayout>
+
+  <Panel id="npc_ability_box" class="npc_ability_box" active="false">
+    <VerticalScrollView id="npc_ability_scroll" class="npc_ability_scroll">
+      <VerticalLayout id="npc_ability_body" class="npc_ability_body">
+        <HorizontalLayout id="npc_ability_header" class="npc_ability_header">
+          <Text id="npc_ability_name" class="npc_ability_name"></Text>
+          <Text id="npc_ability_rouse" class="npc_ability_rouse"></Text>
+        </HorizontalLayout>
+        <Text id="npc_ability_description" class="npc_ability_desc"></Text>
+        <Text id="npc_ability_ingredients" class="npc_ability_copy" active="false"></Text>
+        <Text id="npc_ability_process" class="npc_ability_copy" active="false"></Text>
+        <Text id="npc_ability_system" class="npc_ability_copy"></Text>
+        <Text id="npc_ability_duration" class="npc_ability_copy"></Text>
+      </VerticalLayout>
+    </VerticalScrollView>
+  </Panel>
 </Panel>

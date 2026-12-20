@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 845,
-      "y": 512,
-      "text": "For NPC Sheets, I want players to be able to click on the name of a Discipline Power, Ritual, or Ceremony, and have the full rules for that ability appear in a display box located at the bottom right of the NPC sheet.\n\n## Click Listeners\nEach Discipline Power (including the Ancilla Power, if there is one), Ritual and Ceremony should get a click listener. When clicked, the display box should be populated with data for the clicked ability, drawn from the `EXPORT_DISCIPLINES` data set.\n\n## Display Box\nThe display box should be positioned at the bottom right of the NPC sheet, center-aligned to the Roleplaying Notes and positioned below it, against the bottom edge of the sheet. It should have a black fill and a gold border, and it should be scrollable (using the specific TTS UI element for that purpose -- check the API docs). This parent element should be ignoreLayout=true, with a fixed height, width, and position.\n\nThe scrollable parent element should contain a single VerticalLayout child element, which contains the following elements that should be populated with the data of any ability clicked by the player, with unused/blank elements hidden via active=false:\n\n1. A HorizontalLayout header element, containing two Text elements: (A) a gold, left-aligned element containing the name of the Power/Ritual/Ceremony, and (B) a red, right-aligned element containing the number of rouse checks as an integer (`EXPORT_DISCIPLINES.Rouse Checks`)\n2. A white, left-aligned text element with fontStyle=Italic containing `EXPORT_DISCIPLINES.Description`.\n3. A white, left-aligned text element containing `EXPORT_DISCIPLINES.Ingredients`, prefixed with \"Ingredients: \". This element should only be shown for Rituals and Ceremonies, and hidden for Powers.\n4. A white, left-aligned text element containing `EXPORT_DISCIPLINES.Process`, prefixed with \"Process: \". This element should only be shown for Rituals and Ceremonies, and hidden for Powers.\n5. A white, left-aligned text element containing `EXPORT_DISCIPLINES.System`, prefixed with \"System: \".\n6. A white, left-aligned text element containing `EXPORT_DISCIPLINES.Duration`, prefixed with \"Duration: \".\n\nNote that line breaks in the import data must be preserved. Font size should be somewhat smaller than the font size used for the Roleplaying Notes.\n\nFor Ancilla powers, the text of the power should populate the \"System\" text element, while the name and rouse checks should be populated from the data on the NPC.",
-      "status": "open",
-      "createdAt": "2026-12-20T09:41:39.235Z",
-      "updatedAt": "2026-12-20T09:45:48.649Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 773,
@@ -29,6 +19,16 @@
       "status": "open",
       "createdAt": "2026-12-20T09:44:30.050Z",
       "updatedAt": "2026-12-20T09:44:30.050Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 1556,
+      "y": 520,
+      "text": "Upon broadcasting a Project result that applied a Condition, the Condition was not applied to the character's sheet, nor was it logged onto the character data in hte dashboard.",
+      "status": "open",
+      "createdAt": "2026-12-20T09:50:42.716Z",
+      "updatedAt": "2026-12-20T09:51:02.194Z"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 /**
  * Pure PC-as-NPC sheet fill engine (no TTS).
- * Returns { elements: { [id]: { text?, active?, image?, tooltip?, warn? } }, warnings: string[] }
+ * Returns { elements: { [id]: { text?, active?, image?, tooltip?, onClick?, warn? } }, warnings: string[] }
  */
 
 const { loadTemplate, defaultTrackerImages } = require("./load-template.js");
@@ -198,7 +198,7 @@ function setEl(elements, id, patch) {
 }
 
 function hide(elements, id) {
-  setEl(elements, id, { active: false, text: "", image: undefined });
+  setEl(elements, id, { active: false, text: "", image: undefined, onClick: "" });
 }
 
 function showText(elements, id, text, extra = {}) {
@@ -495,7 +495,10 @@ function fillNpcSheet(row, opts = {}) {
         continue;
       }
       const tip = ancilla.has(name) ? ancilla.get(name) : discTip(g.discipline, name);
-      showText(elements, `npc_power_row_${r}_p${p}`, name, { tooltip: tip || "" });
+      showText(elements, `npc_power_row_${r}_p${p}`, name, {
+        tooltip: tip || "",
+        onClick: "onNpcAbilityClick",
+      });
     }
     setEl(elements, `db_npc_power_row_${r}_names_right`, { active: g.names.length > 5 });
   }
@@ -556,6 +559,16 @@ function fillNpcSheet(row, opts = {}) {
   }
 
   // Ancilla never has its own sheet section — overlay only (no npc_ancilla_* ids).
+
+  // Rules box stays empty until a power / ritual / ceremony name is clicked.
+  hide(elements, "npc_ability_box");
+  hide(elements, "npc_ability_name");
+  hide(elements, "npc_ability_rouse");
+  hide(elements, "npc_ability_description");
+  hide(elements, "npc_ability_ingredients");
+  hide(elements, "npc_ability_process");
+  hide(elements, "npc_ability_system");
+  hide(elements, "npc_ability_duration");
 
   return { elements, warnings, trackerImages: images, hideY: HIDE_Y };
 }

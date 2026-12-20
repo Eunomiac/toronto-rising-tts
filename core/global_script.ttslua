@@ -1683,6 +1683,12 @@ function GlobalHideObject(params)
     return O.hideObject(obj, params)
 end
 
+--- NPC sheet power / ritual / ceremony click: fill the rules box on that tile.
+--- @param params table `{ guid: string, elementId: string }`
+function GlobalNpcSheetShowAbility(params)
+    return require("core.npc_sheet_ability").showFromClick(params)
+end
+
 --- Reveal object via `O.restoreObject` (object scripts: pass `guid` + optional restore opts).
 --- @param params table `{ obj?, guid?, position?, rotation?, locked?, interactable? }`
 --- @return boolean

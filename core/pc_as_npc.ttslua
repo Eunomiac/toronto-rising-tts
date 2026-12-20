@@ -256,6 +256,9 @@ local function applySheetAttributes(sheet, elements)
             if spec.image ~= nil then
                 attrs.image = tostring(spec.image)
             end
+            if spec.onClick ~= nil then
+                attrs.onClick = tostring(spec.onClick)
+            end
             -- Object XmlUI is reliable with string active values (same as Global HUD paint).
             if spec.active == true then
                 attrs.active = "true"

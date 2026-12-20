@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet power names open a rules box
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet power, ritual, and ceremony names open a scrollable rules box.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 3.
+
+> **Agent-assessment note:** The fill engine and click path are in the repo tests. After Save & Play you still need to click a name on the table and read the box.
+
+**How to verify:** Save & Play. Play as an NPC who has Discipline powers, and if you can, one who also has Rituals or Ceremonies, plus an Ancilla power. Click a power name. A black box with a gold border should appear at the bottom right of the NPC sheet, under Roleplay Notes. It should show the power name in gold, the rouse number in red, the italic description, then System and Duration. Rituals and Ceremonies should also show Ingredients and Process. The box should scroll if the rules are long. An Ancilla power should put that NPC's own rules text in System.
+
 #### 🟡 TOR-95 — Debug panel can force-repaint a seat's character sheet
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Debug panel seat buttons force-repaint the active PC sheets or the NPC sheet.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 2.

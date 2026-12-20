@@ -69,3 +69,14 @@ end
 function clearPlayAsNpcDecals()
   clearInheritedDecals()
 end
+
+--- Power / Ritual / Ceremony name click. Global looks up EXPORT_DISCIPLINES and paints the rules box.
+function onNpcAbilityClick(player, value, id)
+  if type(id) ~= "string" or id == "" then
+    return
+  end
+  Global.call("GlobalNpcSheetShowAbility", {
+    guid = self.getGUID(),
+    elementId = id,
+  })
+end

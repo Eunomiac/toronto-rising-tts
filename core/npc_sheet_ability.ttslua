@@ -1,0 +1,126 @@
+--[[
+    NPC sheet ability rules box (Play as NPC).
+    Object XmlUI clicks arrive through GlobalNpcSheetShowAbility.
+    Lookup is EXPORT_DISCIPLINES via lib.npc_discipline_rules.
+]]
+
+local Ability = {}
+
+local Rules = require("lib.npc_discipline_rules")
+
+local function blank(value)
+    local text = tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    return text == ""
+end
+
+local function prefixed(label, value)
+    if blank(value) then
+        return ""
+    end
+    return label .. tostring(value)
+end
+
+local function rowIdFromPowerElement(elementId)
+    if type(elementId) ~= "string" then
+        return nil
+    end
+    local row = string.match(elementId, "^(npc_power_row_%d+)_p%d+$")
+    return row
+end
+
+local function setActiveText(sheet, id, text, active)
+    sheet.UI.setAttributes(id, {
+        text = text or "",
+        active = active and "true" or "false",
+    })
+end
+
+--- Paint the rules box on one NPC sheet.
+--- @param sheet Object
+--- @param payload table `{ name, rouse, description, ingredients, process, system, duration, kind }`
+function Ability.paint(sheet, payload)
+    if sheet == nil or sheet.UI == nil or type(payload) ~= "table" then
+        return
+    end
+    local kind = payload.kind or "power"
+    local ritualLike = kind == "ritual" or kind == "ceremony"
+    sheet.UI.setAttribute("npc_ability_box", "active", "true")
+    setActiveText(sheet, "npc_ability_name", payload.name or "", true)
+    local rouse = tostring(payload.rouse or "")
+    setActiveText(sheet, "npc_ability_rouse", rouse, not blank(rouse))
+    setActiveText(sheet, "npc_ability_description", payload.description or "", not blank(payload.description))
+    setActiveText(sheet, "npc_ability_ingredients", prefixed("Ingredients: ", payload.ingredients), ritualLike and not blank(payload.ingredients))
+    setActiveText(sheet, "npc_ability_process", prefixed("Process: ", payload.process), ritualLike and not blank(payload.process))
+    setActiveText(sheet, "npc_ability_system", prefixed("System: ", payload.system), not blank(payload.system))
+    setActiveText(sheet, "npc_ability_duration", prefixed("Duration: ", payload.duration), not blank(payload.duration))
+end
+
+--- Resolve a click on a power / ritual / ceremony name and paint the box.
+--- @param params table `{ guid, elementId }`
+--- @return boolean
+function Ability.showFromClick(params)
+    if type(params) ~= "table" or type(params.guid) ~= "string" or type(params.elementId) ~= "string" then
+        return false
+    end
+    local sheet = getObjectFromGUID(params.guid)
+    if sheet == nil or sheet.UI == nil then
+        return false
+    end
+    local name = sheet.UI.getAttribute(params.elementId, "text")
+    if blank(name) then
+        return false
+    end
+    local rowId = rowIdFromPowerElement(params.elementId)
+    local discipline = rowId ~= nil and sheet.UI.getAttribute(rowId .. "_label", "text") or ""
+    local tooltip = sheet.UI.getAttribute(params.elementId, "tooltip") or ""
+    local row = Rules.lookup(name, discipline)
+    local payload = {
+        name = name,
+        kind = "power",
+        rouse = "",
+        description = "",
+        ingredients = "",
+        process = "",
+        system = "",
+        duration = "",
+    }
+    if row ~= nil then
+        payload.kind = row.kind or "power"
+        payload.rouse = row.rouseChecks or ""
+        payload.description = row.description or ""
+        payload.ingredients = row.ingredients or ""
+        payload.process = row.process or ""
+        payload.system = row.system or ""
+        payload.duration = row.duration or ""
+    end
+    -- Ancilla powers keep their NPC rules text on the name tooltip.
+    -- Ordinary hover text is Description / System / Duration from the catalog, so it
+    -- must not replace System when it matches that catalog copy.
+    if not blank(tooltip) then
+        local catalogTip = ""
+        if row ~= nil then
+            local parts = {}
+            if not blank(row.description) then
+                parts[#parts + 1] = row.description
+            end
+            if not blank(row.system) then
+                parts[#parts + 1] = row.system
+            end
+            if not blank(row.duration) then
+                parts[#parts + 1] = row.duration
+            end
+            catalogTip = table.concat(parts, "\n\n")
+        end
+        if row == nil or (tooltip ~= catalogTip and tooltip ~= (row.description or "")) then
+            payload.system = tooltip
+            if row == nil then
+                payload.kind = "power"
+                payload.description = ""
+            end
+        end
+    end
+    Ability.paint(sheet, payload)
+    return true
+end
+
+return Ability
