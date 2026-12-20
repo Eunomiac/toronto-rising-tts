@@ -3,6 +3,10 @@ import {
   type GatewaySession,
   type GatewayStatus
 } from "@tts-tools/gateway-client";
+import {
+  broadcastHoldBlocksOtherLua,
+  waitUntilBroadcastLuaAllowed,
+} from "./broadcastFadeGate.js";
 import { reclaimEditorPort } from "./ttsEditorPort.js";
 import { parseDashboardPrint, ttsEventHub } from "./ttsEvents.js";
 
@@ -312,13 +316,26 @@ export class DashboardTtsBridge {
     };
   }
 
-  executeLua(script: string): Promise<ExecuteResult> {
-    const next = this.chain.then(() => this.runExecute(script));
-    this.chain = next.then(
-      () => undefined,
-      () => undefined
-    );
-    return next;
+  executeLua(script: string, opts?: { readonly bypassBroadcastHold?: boolean }): Promise<ExecuteResult> {
+    const enqueue = (): Promise<ExecuteResult> => {
+      const next = this.chain.then(() => this.runExecute(script));
+      this.chain = next.then(
+        () => undefined,
+        () => undefined
+      );
+      return next;
+    };
+    if (opts?.bypassBroadcastHold === true) {
+      return enqueue();
+    }
+    const waitThenEnqueue = async (): Promise<ExecuteResult> => {
+      await waitUntilBroadcastLuaAllowed();
+      if (broadcastHoldBlocksOtherLua()) {
+        return waitThenEnqueue();
+      }
+      return enqueue();
+    };
+    return waitThenEnqueue();
   }
 
   private async runExecute(script: string): Promise<ExecuteResult> {

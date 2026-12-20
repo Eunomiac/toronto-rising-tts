@@ -15,6 +15,10 @@
  * projects / dismiss overlay.
  */
 
+import {
+  noteBroadcastFadeOutStarted,
+  noteBroadcastOverlayShowing,
+} from "./broadcastFadeGate.js";
 import { mirrorRevisionKey } from "./projectMirrorRevision.js";
 import { ttsEventHub, type TtsPushEvent } from "./ttsEvents.js";
 
@@ -95,6 +99,10 @@ export function launchBroadcastPhase(
 }
 
 const showingSessionIds = new Set<string>();
+
+const syncBroadcastFadeGate = (): void => {
+  noteBroadcastOverlayShowing(showingSessionIds.size > 0);
+};
 
 /** Passive mirror of TTS gameState.projectLaunchBroadcasts — never filled by polling. */
 let saveCache: Record<string, ProjectLaunchBroadcastSaveRecord> = {};
@@ -203,10 +211,12 @@ function recordLocation(id: string) {
 
 export function markProjectLaunchBroadcastShowing(sessionId: string): void {
   showingSessionIds.add(sessionId);
+  syncBroadcastFadeGate();
 }
 
 export function clearProjectLaunchBroadcastShowing(sessionId: string): void {
   showingSessionIds.delete(sessionId);
+  syncBroadcastFadeGate();
 }
 
 export function noteBroadcastApplied(
@@ -223,6 +233,7 @@ export function noteBroadcastApplied(
     dismissed: false,
   };
   showingSessionIds.add(sessionId);
+  syncBroadcastFadeGate();
   if (opts?.notify !== false) onSaveCacheChanged?.();
 }
 
@@ -234,6 +245,11 @@ export function noteBroadcastDismissed(
   const { map, key } = recordLocation(sessionId);
   map[key] = { ...map[key], effectsApplied: true, dismissed: true };
   showingSessionIds.delete(sessionId);
+  if (showingSessionIds.size === 0) {
+    noteBroadcastFadeOutStarted();
+  } else {
+    syncBroadcastFadeGate();
+  }
   if (opts?.notify !== false) onSaveCacheChanged?.();
 }
 
@@ -261,6 +277,7 @@ export function restoreBroadcastSaveRecord(
       showingSessionIds.delete(sessionId);
     }
   }
+  syncBroadcastFadeGate();
   onSaveCacheChanged?.();
 }
 
@@ -287,6 +304,7 @@ export function replaceBroadcastSaveCache(
       showingSessionIds.add(sessionId);
     }
   }
+  syncBroadcastFadeGate();
   onSaveCacheChanged?.();
 }
 
@@ -296,6 +314,7 @@ export function clearBroadcastSaveCache(): void {
   rushSaveCache = {};
   saveCacheSynced = false;
   showingSessionIds.clear();
+  syncBroadcastFadeGate();
 }
 
 function parseSaveMap(raw: unknown): Record<string, ProjectLaunchBroadcastSaveRecord> {
@@ -478,6 +497,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   for (const [sessionId, saved] of Object.entries(saveCache)) {
     if (saved.effectsApplied !== true || saved.dismissed === true) continue;
     showingSessionIds.add(sessionId);
+    syncBroadcastFadeGate();
     const fromCompanion = bySession.get(sessionId);
     activeOverlays.push({
       sessionId,

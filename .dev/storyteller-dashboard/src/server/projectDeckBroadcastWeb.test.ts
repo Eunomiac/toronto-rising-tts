@@ -36,6 +36,8 @@ describe("projectDeckBroadcastWeb passive cache", () => {
       ttsEventHub: { _clear: () => void };
     };
     ttsEventHub._clear();
+    const { resetBroadcastFadeGateForTests } = await import("./broadcastFadeGate.js");
+    resetBroadcastFadeGateForTests();
     vi.resetModules();
     vi.unstubAllGlobals();
   });

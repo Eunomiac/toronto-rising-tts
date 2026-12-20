@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 1425,
-      "y": 347,
-      "text": "There is STILL something interrupting the fading in/out of the project broadcast messages -- and I see in the console a large block of text, likely meant for the Dashboard.  Please ensure that ALL work waits until ALL animations have completed!",
-      "status": "open",
-      "createdAt": "2026-12-20T17:37:32.170Z",
-      "updatedAt": "2026-12-20T17:37:32.170Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 1725,

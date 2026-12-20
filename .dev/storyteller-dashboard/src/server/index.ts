@@ -851,7 +851,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
-      const result = await dashboardTtsBridge.executeLua(script);
+      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
       let applied: { ok?: boolean; error?: string | null; showing?: boolean } | undefined;
       if (typeof result.returnValue === "string") {
         try {
@@ -920,7 +920,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
       // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
-      const result = await dashboardTtsBridge.executeLua(script);
+      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
       if (!(result.error || result.timedOut)) {
         noteBroadcastDismissed(sessionId, { notify: false });
       }
