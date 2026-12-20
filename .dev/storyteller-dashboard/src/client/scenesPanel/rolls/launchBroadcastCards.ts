@@ -43,6 +43,22 @@ export const launchBroadcastEffectsLabel = (count: number): string | null => {
   return count === 1 ? "1 effect" : `${count} effects`;
 };
 
+const LAUNCH_BROADCAST_SEAT_LETTERS: Readonly<Record<string, string>> = {
+  lordLucien: "L",
+  rashid: "R",
+  aishe: "A",
+  fomorach: "F",
+  blackCaesar: "C",
+};
+
+/** One upright letter for the Launch Broadcast card's left rail. */
+export const launchBroadcastSeatLetter = (charKey: string, playerLabel?: string): string => {
+  const fromKey = LAUNCH_BROADCAST_SEAT_LETTERS[charKey];
+  if (fromKey) return fromKey;
+  const label = (playerLabel || charKey).trim();
+  return label ? label[0]!.toUpperCase() : "?";
+};
+
 export const LAUNCH_BROADCAST_AWAITING_CLEAR_KEY = "tr.dashboard.launchBroadcastAwaitingClear";
 
 export const readAwaitingClearLaunchBroadcasts = (): Set<string> => {

@@ -1164,48 +1164,62 @@ $phase-held: #ff8a5c;
     }
 
     &-name {
-      padding: 3px 1px;
+      display: flex;
+      flex: 0 0 20px;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      padding: 0;
       overflow: hidden;
       border-right: 1px solid var(--seat);
       background: var(--bg-color-seat);
       font-family: "Bebas Neue", sans-serif;
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1;
       text-align: center;
       text-shadow: var(--text-shadow);
-      writing-mode: sideways-lr;
     }
 
     &-title-container {
       display: flex;
+      flex: 1 1 auto;
       flex-wrap: wrap;
+      min-width: 0;
       padding-left: 5px;
     }
 
     &-title {
       width: calc(100% + 10px);
-      margin: 0 0 15px -6px;
+      margin: 0 0 0 -6px;
       padding-right: 5px;
+      overflow: hidden;
       border-bottom: 1px solid var(--seat);
       background-color: var(--bg-color-seat);
       font-family: "Franklin Gothic Demi Cond", "Arial Narrow", sans-serif;
+      font-size: 12px;
+      line-height: 16px;
       text-align: left;
       text-indent: 5px;
+      text-overflow: ellipsis;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     &-content-container {
       display: flex;
       justify-content: space-between;
       width: 100%;
-      min-height: 30px;
+      min-height: 0;
+      font-size: 11px;
+      line-height: 14px;
+      white-space: nowrap;
     }
 
     &-launch-result,
     &-project-result {
       color: var(--launch-result-color);
       font-weight: bold;
-      line-height: 12px;
+      line-height: 14px;
       text-transform: uppercase;
     }
 

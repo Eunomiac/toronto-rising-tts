@@ -37,6 +37,7 @@ import {
   launchBroadcastOutcome,
   launchBroadcastProjectResult,
   launchBroadcastResultClass,
+  launchBroadcastSeatLetter,
   readAwaitingClearLaunchBroadcasts,
   stableLaunchBroadcastOrder,
   writeAwaitingClearLaunchBroadcasts
@@ -1233,7 +1234,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
             type="button"
             className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}`}
             style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
-            title={title}
+            title={`${row.playerLabel || row.charKey}: ${title}`}
             onClick={() => {
               if (phase === "ready") showBroadcast(row);
               else if (phase === "broadcasting") dismissBroadcast(row.sessionId);
@@ -1244,7 +1245,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
               if (phase === "dismissed") showBroadcast(row);
             }}
           >
-            <span className="roll-launch-broadcast-card-name">{row.playerLabel || row.charKey}</span>
+            <span className="roll-launch-broadcast-card-name">{launchBroadcastSeatLetter(row.charKey, row.playerLabel)}</span>
             <span className="roll-launch-broadcast-card-title-container">
               <span className="roll-launch-broadcast-card-title">{row.label}</span>
               <span className="roll-launch-broadcast-card-content-container">

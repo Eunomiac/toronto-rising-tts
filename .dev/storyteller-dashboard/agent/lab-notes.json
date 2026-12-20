@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 1676,
-      "y": 386,
-      "text": "Project Launch broadcast list elements in the Dashboard should be about half as tall as they are currently, with whitespace in the results box removed and the player name at the left replaced with a single letter, oriented the standard way (i.e. not oriented sideways, as the full names are now):  \"L\" (Lord Lucien), \"R\" (Rashid), \"A\" (Aishe), \"F\" (Fomorach) and \"C\" (Black Caesar).",
-      "status": "open",
-      "createdAt": "2026-12-20T09:44:30.050Z",
-      "updatedAt": "2026-12-20T09:44:30.050Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 1556,

@@ -10,6 +10,7 @@
 - ✔️ Pin 2. The Storyteller Debug panel has five seat buttons that force-repaint that player's on-table character sheets, or the NPC sheet while they are playing an NPC. Pending Save & Play.
 - ✔️ Pin 3. Clicking a Power, Ritual, or Ceremony name on an NPC sheet opens that ability's rules in a scrollable box at the bottom right of the sheet. Pending Save & Play.
 - ✔️ Pin 4. The host onboarding bar has a **Load remaining** button that finishes every leftover onboarding step at once. Pending Save & Play.
+- ✔️ Pin 5. Project Launch broadcast cards on the Rolls strip are shorter, drop the empty space in the results row, and show a single upright seat letter instead of a sideways full name.
 
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
 
