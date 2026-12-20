@@ -245,7 +245,7 @@ local function cueCard(at, ratio, i, card, hasArt)
   -- The grow starts BACKGROUND_GROW_LATE seconds later, but the fade-in keeps
   -- its original moment, so the image appears earlier in the grow.
   at((start + BACKGROUND_IN) * ratio + BACKGROUND_GROW_LATE, function()
-    UI.setAttributes(card.container, { active = "true", color = CLEAR, scale = "5" })
+    UI.setAttributes(card.container, { active = "true", color = CLEAR, scale = "3" })
     showLayer(prefix .. "BgPanel", prefix .. "_bg", {
       duration = BACKGROUND_GROW * ratio,
       delay = math.max(0, (ART_IN - BACKGROUND_IN) * ratio - BACKGROUND_GROW_LATE),

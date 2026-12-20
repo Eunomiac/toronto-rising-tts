@@ -6,6 +6,7 @@ import {
   groupNpcProjects,
   mergeDueList,
   parseChronicleDate,
+  ownerDisplayName,
   ownerInitials,
   parseNpcProjectEvents,
   projectDie,
@@ -131,6 +132,14 @@ describe("ownerInitials", () => {
     const initials = new Map([["bee", "BEE"]]);
     expect(ownerInitials("bee", initials)).toBe("BEE");
     expect(ownerInitials("missing", initials)).toBe("missing");
+  });
+});
+
+describe("ownerDisplayName", () => {
+  it("uses the named-character full name and falls back to the owner key", () => {
+    const names = new Map([["bee", "Beatrix Vega"]]);
+    expect(ownerDisplayName("bee", names)).toBe("Beatrix Vega");
+    expect(ownerDisplayName("missing", names)).toBe("missing");
   });
 });
 

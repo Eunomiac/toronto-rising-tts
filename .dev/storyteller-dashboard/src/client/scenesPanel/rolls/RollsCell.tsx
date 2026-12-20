@@ -19,6 +19,7 @@ import {
   fetchNpcProjectEvents,
   groupNpcProjects,
   mergeDueList,
+  ownerDisplayName,
   ownerInitials,
   presentDayFromClock,
   type NpcProjectEvent
@@ -1552,6 +1553,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
               );
             }
             const initials = ownerInitials(row.event.ownerKey, exportOwnerInitials);
+            const ownerName = ownerDisplayName(row.event.ownerKey, ownerNames);
             return (
               <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className="npc-event">
                 <button
@@ -1559,7 +1561,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
                   className={`event-${row.event.eventNum}`}
                   onClick={() => setOpenNpcProjectKey(row.event.projectKey)}
                 >
-                  <span className="owner">{initials}</span>
+                  <span className="owner" title={ownerName}>{initials}</span>
                   <span className="top">
                     <DueOverflowLine className="goal" text={row.event.projectGoal} />
                   </span>
