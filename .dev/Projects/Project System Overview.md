@@ -170,7 +170,7 @@ Entered by Companion **Launch** (or Critical Win Confirm with no extra stake). L
 
 ### `complete`
 
-Only via Companion **Complete** from ongoing. Releases stakes. Not automatic when die hits 0 (may Complete early or late).
+A Project is complete when present day is on or after its end date. An optional `endDateOverride` replaces the calculated end date. Rushing a Project to completion writes today into that override. Completed Projects no longer reserve Stake Advantage dots. Clock completion and Rush completion each have a Dashboard Broadcast; whether those were shown lives in the TTS save (`projectCompletionBroadcasts` / `projectRushBroadcasts`), not on Companion.
 
 ---
 

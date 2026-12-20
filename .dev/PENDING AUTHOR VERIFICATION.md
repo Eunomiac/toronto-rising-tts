@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Project Rush, completion Broadcasts, and end-date override
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets / Scenes: “Project Rush lifecycle, completion Broadcasts, and end-date override.”
+
+> **Agent-assessment note:** Companion Rush rolls and Dashboard cards can be checked in the apps. The all-player overlay and save-backed Broadcast flags still need Save & Play.
+
+**How to verify:** Save & Play so the table loads the new overlay and save maps. On the Player Companion, open an ongoing Project you own and click **Rush**. Roll the Goal dice, wait for the Project Die, then Confirm. A tie should leave the Project unchanged. A win should move the end date earlier, or complete the Project today. On the Storyteller Dashboard Rolls strip, click **Refresh**. You should see cards for a completed Project and for any Rush result that needs a Broadcast. Click a card to show the overlay to the table, then click again to dismiss it. Load an older save from before that Broadcast and Refresh again: the same completion or Rush card should be available to Broadcast. In Storyteller Admin, set an end-date override and confirm the Project’s listed end date and completion follow that date. After a Project completes, its Stake Advantage dots should be free to use on another Project.
+
 #### 🟡 TOR-808 — Onboarding bar can finish every remaining step at once
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Onboarding bar Load remaining finishes every leftover step.” Related to TOR-808 (Intermission stays put until onboarding is finished). From Storyteller Dashboard pin 4.
