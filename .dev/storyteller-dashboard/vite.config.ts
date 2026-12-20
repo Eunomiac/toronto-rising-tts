@@ -1,8 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { cssSourceMapFileUrls } from "./src/server/cssSourceMapFileUrls";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cssSourceMapFileUrls()],
   publicDir: "public",
   appType: "spa",
   css: {

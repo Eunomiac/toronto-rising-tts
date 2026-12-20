@@ -153,8 +153,10 @@ This works only while the dashboard is running in `--dev`. Inspector Styles-pane
 
 1. Open the dashboard, then Chrome DevTools.
 2. In **Sources → Workspace**, connect the folder Chrome offers, or add `.dev/storyteller-dashboard` by hand, and allow Chrome to edit files.
-3. In **Elements → Styles**, click the source-mapped filename beside a rule (for example `_lab.scss`). That opens the original SCSS in Sources.
+3. In **Elements → Styles**, click the source-mapped filename beside a rule (for example `_lab.scss`). That opens the original SCSS in Sources. A green dot beside the filename means Chrome has mapped it to the file on disk.
 4. Edit the SCSS text and save with **Ctrl+S**. Vite recompiles and hot-reloads the dashboard.
+
+If a file opened from Styles still ignores typing, open the same `.scss` file from **Sources → Workspace** instead of the `D:/Projects/...` tree. That Workspace copy is the writable one.
 
 The first connect asks Chrome for permission to write that folder. After that, Sources saves go to the real `.scss` files.
 
