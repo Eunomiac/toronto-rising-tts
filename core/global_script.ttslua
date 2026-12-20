@@ -1422,6 +1422,7 @@ local function sessionStartJoinBarButtonIds()
     ids[#ids + 1] = "sessionStartJoinStaged"
     ids[#ids + 1] = "sessionStartJoinHud"
     ids[#ids + 1] = "sessionStartJoinFinish"
+    ids[#ids + 1] = "sessionStartJoinLoadRemaining"
     return ids
 end
 
@@ -1438,7 +1439,9 @@ local function syncSessionStartJoinBar(busyLabel, failed)
         status = "Step failed. Check the host console, then retry."
     end
     for _, id in ipairs(sessionStartJoinBarButtonIds()) do
-        U.setAttributes(id, { interactable = not startupCoverHeld and not pendingFullUiRemount and id == nextButton })
+        local ready = not startupCoverHeld and not pendingFullUiRemount
+        local on = ready and (id == nextButton or id == "sessionStartJoinLoadRemaining")
+        U.setAttributes(id, { interactable = on })
     end
     UI.setValue("sessionStartJoinStatus", status)
     applyOnboardingCoverVisibilityForJoin()
@@ -4932,10 +4935,171 @@ function HUD_phaseSessionStartQuick(player, value, id)
     syncStorytellerPhaseButtons()
 end
 
+--- Append one onboarding restore chain onto `steps` / `names`.
+--- @param steps function[]
+--- @param names string[]
+--- @param moreSteps function[]
+--- @param moreNames string[]
+local function appendJoinRestoreSteps(steps, names, moreSteps, moreNames)
+    for i = 1, #moreSteps do
+        steps[#steps + 1] = moreSteps[i]
+        names[#names + 1] = moreNames[i]
+    end
+end
+
+--- @param packId string
+--- @return function[]
+--- @return string[]
+local function sessionStartJoinPackSteps(packId)
+    local JoinColdPools = require("core.join_cold_pools")
+    return {
+        function()
+            return JoinColdPools.beginWarmPack(packId)
+        end,
+        function()
+            if not JoinColdPools.isActive() then
+                O.ApplyLockedAndHiddenAtStartupGate()
+            end
+        end,
+    }, { "warmPack", "applyObjectVisibilityIfDone" }
+end
+
+--- @return function[]
+--- @return string[]
+local function sessionStartJoinPlaceStoredSteps()
+    return {
+        function()
+            return require("core.staged_objects").beginRelease()
+        end,
+        function()
+            S.setStateVal(true, "connectionControls", "sessionStartJoinStagedReady")
+        end,
+    }, { "releaseStored", "markStagedReady" }
+end
+
+--- @return function[]
+--- @return string[]
+local function sessionStartJoinRefreshHudSteps()
+    return {
+        function()
+            applyEmbeddedGlobalXml(resolveGlobalXmlDoc("full"))
+            return waitUiAssetsNotLoading()
+        end,
+        function()
+            return require("core.staged_objects").remountReleasedOnboardingSheets()
+        end,
+        function()
+            S.setStateVal(true, "connectionControls", "sessionStartJoinHudReady")
+            restoreOnboardingCoverVisibilityForJoin()
+        end,
+    }, { "refreshHud", "remountSheets", "markHudReady" }
+end
+
+--- @return function[]
+--- @return string[]
+local function sessionStartJoinSeatPlayersSteps()
+    return {
+        function()
+            local connection = require("core.player_connection")
+            connection.prepareSessionStartSeats()
+            HUDP.clearTemporaryReferenceHolds()
+            -- Cold load already started TR_Loop. Seat Players must not stop and restart it.
+            -- Mid-session Prepare Onboarding stays in Play/Downtime, so this still starts
+            -- the loop if that path never played it.
+            local Soundscape = require("core.soundscape")
+            local themeKey = C.IntermissionThemeFeaturedKey or "TR_Loop"
+            local intermissionThemeStarted = type(Soundscape.isFeaturedMusic) == "function"
+                and Soundscape.isFeaturedMusic(themeKey) == true
+            if S.getStateVal("currentPhase") == C.Phases.INTERMISSION and intermissionThemeStarted ~= true then
+                intermissionThemeStarted = require("core.phases").reconcileIntermissionAmbientOnLoad() == true
+            end
+            Sync.full({ force = true, reason = "finish_session_start_join", skipSoundscape = intermissionThemeStarted })
+            -- Camera presets are rebuilt by Sync.full's seat layout. Snap only afterward;
+            -- doing this before the layout used the prior chair's preset (Brown could inherit
+            -- Orange's opening view on a random-seating table).
+            for _, seated in ipairs(Player.getPlayers()) do
+                if connection.chronicleSeatColorForPlayer(seated) ~= nil then
+                    M.setCamera(seated, "default")
+                end
+            end
+            invalidateGlobalBlindfoldAppliedState()
+            applySessionBlindfoldImagesFromState()
+            applyGlobalBlindfoldFromPhase()
+        end,
+        function()
+            -- Full rewrite of every character sheet. This used to run in the willpower
+            -- refresh immediately after the session intro, which stalled the table.
+            -- Pages are already out (Place Stored) and page 4 has been remounted
+            -- (Refresh HUD), so this is the moment a blank first paint can be replaced.
+            require("core.character_sheets").refreshAllCharacterSheets({ force = true, repaint = true })
+            return true
+        end,
+        function()
+            S.setStateVal(true, "connectionControls", "onboardingComplete")
+            S.setStateVal(nil, "connectionControls", "sessionStartJoinHudReady")
+            S.setStateVal(nil, "connectionControls", "sessionStartJoinStagedReady")
+            S.setStateVal(false, "connectionControls", "sessionStartJoin")
+            syncSessionStartJoinBar()
+            return true
+        end,
+    }, { "finishSeating", "rewriteSheets", "markOnboardingComplete" }
+end
+
+--- Debug shortcut: finish every onboarding step still owed, in the usual order.
+--- @return function[]
+--- @return string[]
+local function sessionStartJoinLoadRemainingSteps()
+    local steps = {}
+    local names = {}
+    local JoinColdPools = require("core.join_cold_pools")
+    if JoinColdPools.isActive() then
+        local packCount = #JoinColdPools.warmPackButtonIds()
+        for _ = 1, packCount do
+            appendJoinRestoreSteps(steps, names, {
+                function()
+                    local packId = JoinColdPools.nextWarmPackStep()
+                    if packId == nil then
+                        return true
+                    end
+                    return JoinColdPools.beginWarmPack(packId)
+                end,
+            }, { "warmRemainingPack" })
+        end
+        appendJoinRestoreSteps(steps, names, {
+            function()
+                if not JoinColdPools.isActive() then
+                    O.ApplyLockedAndHiddenAtStartupGate()
+                end
+                return true
+            end,
+        }, { "applyObjectVisibilityIfDone" })
+    end
+    if S.getStateVal("connectionControls", "sessionStartJoinStagedReady") ~= true then
+        local placeSteps, placeNames = sessionStartJoinPlaceStoredSteps()
+        appendJoinRestoreSteps(steps, names, placeSteps, placeNames)
+    end
+    if S.getStateVal("connectionControls", "sessionStartJoinHudReady") ~= true then
+        local hudSteps, hudNames = sessionStartJoinRefreshHudSteps()
+        appendJoinRestoreSteps(steps, names, hudSteps, hudNames)
+    end
+    local seatSteps, seatNames = sessionStartJoinSeatPlayersSteps()
+    appendJoinRestoreSteps(steps, names, seatSteps, seatNames)
+    return steps, names
+end
+
 --- Host clicks advance one stage at a time. Connect and color-change callbacks remain color-only until the end.
+--- Load remaining is a debug shortcut that runs every step still owed.
 function HUD_sessionStartJoinStep(player, button, id)
     if not U.isPlayer(player) or player.host ~= true or startupCoverHeld or pendingFullUiRemount
-        or S.getStateVal("connectionControls", "sessionStartJoin") ~= true or id ~= nextSessionStartJoinStep() then
+        or S.getStateVal("connectionControls", "sessionStartJoin") ~= true then
+        return
+    end
+    if id == "sessionStartJoinLoadRemaining" then
+        local steps, names = sessionStartJoinLoadRemainingSteps()
+        performJoinRestoreStep("Loading remaining onboarding", steps, names)
+        return
+    end
+    if id ~= nextSessionStartJoinStep() then
         return
     end
     local JoinColdPools = require("core.join_cold_pools")
@@ -4947,85 +5111,17 @@ function HUD_sessionStartJoinStep(player, button, id)
         end
     end
     if isPackStep then
-        performJoinRestoreStep("Loading " .. tostring(id), {
-            function()
-                return JoinColdPools.beginWarmPack(id)
-            end,
-            function()
-                if not JoinColdPools.isActive() then
-                    O.ApplyLockedAndHiddenAtStartupGate()
-                end
-            end,
-        }, { "warmPack", "applyObjectVisibilityIfDone" })
+        local steps, names = sessionStartJoinPackSteps(id)
+        performJoinRestoreStep("Loading " .. tostring(id), steps, names)
     elseif id == "sessionStartJoinStaged" then
-        performJoinRestoreStep("Placing stored objects", {
-            function()
-                return require("core.staged_objects").beginRelease()
-            end,
-            function()
-                S.setStateVal(true, "connectionControls", "sessionStartJoinStagedReady")
-            end,
-        }, { "releaseStored", "markStagedReady" })
+        local steps, names = sessionStartJoinPlaceStoredSteps()
+        performJoinRestoreStep("Placing stored objects", steps, names)
     elseif id == "sessionStartJoinHud" then
-        performJoinRestoreStep("Refreshing HUD", {
-            function()
-                applyEmbeddedGlobalXml(resolveGlobalXmlDoc("full"))
-                return waitUiAssetsNotLoading()
-            end,
-            function()
-                return require("core.staged_objects").remountReleasedOnboardingSheets()
-            end,
-            function()
-                S.setStateVal(true, "connectionControls", "sessionStartJoinHudReady")
-                restoreOnboardingCoverVisibilityForJoin()
-            end,
-        }, { "refreshHud", "remountSheets", "markHudReady" })
+        local steps, names = sessionStartJoinRefreshHudSteps()
+        performJoinRestoreStep("Refreshing HUD", steps, names)
     else
-        performJoinRestoreStep("Seating players", {
-            function()
-                local connection = require("core.player_connection")
-                connection.prepareSessionStartSeats()
-                HUDP.clearTemporaryReferenceHolds()
-                -- Cold load already started TR_Loop. Seat Players must not stop and restart it.
-                -- Mid-session Prepare Onboarding stays in Play/Downtime, so this still starts
-                -- the loop if that path never played it.
-                local Soundscape = require("core.soundscape")
-                local themeKey = C.IntermissionThemeFeaturedKey or "TR_Loop"
-                local intermissionThemeStarted = type(Soundscape.isFeaturedMusic) == "function"
-                    and Soundscape.isFeaturedMusic(themeKey) == true
-                if S.getStateVal("currentPhase") == C.Phases.INTERMISSION and intermissionThemeStarted ~= true then
-                    intermissionThemeStarted = require("core.phases").reconcileIntermissionAmbientOnLoad() == true
-                end
-                Sync.full({ force = true, reason = "finish_session_start_join", skipSoundscape = intermissionThemeStarted })
-                -- Camera presets are rebuilt by Sync.full's seat layout. Snap only afterward;
-                -- doing this before the layout used the prior chair's preset (Brown could inherit
-                -- Orange's opening view on a random-seating table).
-                for _, seated in ipairs(Player.getPlayers()) do
-                    if connection.chronicleSeatColorForPlayer(seated) ~= nil then
-                        M.setCamera(seated, "default")
-                    end
-                end
-                invalidateGlobalBlindfoldAppliedState()
-                applySessionBlindfoldImagesFromState()
-                applyGlobalBlindfoldFromPhase()
-            end,
-            function()
-                -- Full rewrite of every character sheet. This used to run in the willpower
-                -- refresh immediately after the session intro, which stalled the table.
-                -- Pages are already out (Place Stored) and page 4 has been remounted
-                -- (Refresh HUD), so this is the moment a blank first paint can be replaced.
-                require("core.character_sheets").refreshAllCharacterSheets({ force = true, repaint = true })
-                return true
-            end,
-            function()
-                S.setStateVal(true, "connectionControls", "onboardingComplete")
-                S.setStateVal(nil, "connectionControls", "sessionStartJoinHudReady")
-                S.setStateVal(nil, "connectionControls", "sessionStartJoinStagedReady")
-                S.setStateVal(false, "connectionControls", "sessionStartJoin")
-                syncSessionStartJoinBar()
-                return true
-            end,
-        }, { "finishSeating", "rewriteSheets", "markOnboardingComplete" })
+        local steps, names = sessionStartJoinSeatPlayersSteps()
+        performJoinRestoreStep("Seating players", steps, names)
     end
 end
 

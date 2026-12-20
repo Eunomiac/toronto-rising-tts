@@ -33,6 +33,9 @@
       <Button id="sessionStartJoinFinish" onClick="HUD_sessionStartJoinStep" interactable="false"
         minWidth="190" preferredWidth="190" flexibleWidth="0"
         colors="#544466|#6A567E|#796292|#28242F" textColor="#FFFFFF" fontSize="15">9 · Seat Players</Button>
+      <Button id="sessionStartJoinLoadRemaining" onClick="HUD_sessionStartJoinStep" interactable="false"
+        minWidth="190" preferredWidth="190" flexibleWidth="0"
+        colors="#3D5A3A|#4F734A|#5E8A58|#28242F" textColor="#FFFFFF" fontSize="15">Load remaining</Button>
     </HorizontalLayout>
   </VerticalLayout>
 </Panel>

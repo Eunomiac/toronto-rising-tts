@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 773,
-      "y": 374,
-      "text": "Add a button to the end of the sequence of onboarding buttons that loads all remaining assets at once (which I'll use during debugging to quickly get into the game without having to do each onboarding step one at a time.)",
-      "status": "open",
-      "createdAt": "2026-12-20T09:42:38.886Z",
-      "updatedAt": "2026-12-20T09:42:38.886Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 1676,

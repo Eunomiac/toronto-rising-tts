@@ -164,6 +164,7 @@ Full handler list: `grep '^function HUD_' core/global_script.ttslua`.
 | `HUD_phaseDeferSetXml` / `HUD_phaseRefreshXml` / `HUD_phaseArmJoinXml` / `HUD_phaseRestoreJoinAssets` / `HUD_phaseRestoreJoinHud` / `HUD_phaseRestoreJoinEmitters` | A/B + C (remount / spawn) | Yes | TOR-428 defer; TOR-439 Arm + staged restore (assets → HUD → emitters); NPC figurines are no longer pooled (TOR-707) |
 | `HUD_resetDisciplineHands` | B+C | Yes | Storyteller Debug (under Sort Master Decks): `DEBUG.ResetDisciplineHands` / `U.resetDisciplineHands` — stash loose `DisciplineCard`s and Discipline decks with `HeldCard`, wait for absorption, redeal to connected seats only, snap facing hand+180° (TOR-763) |
 | `HUD_prepareOnboarding` | B+C | Yes | Storyteller Debug (above Refresh UI): park live scene as `ongoing`, destroy NPCs/preload, cold emitters, Play/Downtime, re-arm full `sessionStartJoin` bar for mid-session joins |
+| `HUD_sessionStartJoinStep` | B+C | Host | Onboarding bar: one pack / Place Stored / Refresh HUD / Seat Players, or **Load remaining** to run every step still owed |
 | `HUD_resetGame` / `HUD_syncAll` | B+C | Yes | |
 | `HUD_saveState` / `HUD_logState` / `HUD_printState` | A/B | — | encode/log |
 | `HUD_toggleOverlayAlpha` | A | Yes | debug: Full↔Min child-image alpha + panel `raycastTarget` on `overlay_globalBlindfold_panel` |

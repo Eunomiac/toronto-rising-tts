@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-808 — Onboarding bar can finish every remaining step at once
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Onboarding bar Load remaining finishes every leftover step.” Related to TOR-808 (Intermission stays put until onboarding is finished). From Storyteller Dashboard pin 4.
+
+> **Agent-assessment note:** The button is on the host onboarding bar. After Save & Play you still need to click it and watch the table finish loading.
+
+**How to verify:** Save & Play. Load a session-start save so the onboarding bar is in the center of the host screen. Click **Load remaining** at the end of the second row. The remaining soundtrack packs should load, stored objects should come out, the HUD should refresh, and players should be seated, without clicking steps 1 through 9 one at a time. The bar should then disappear. If you already finished some packs, **Load remaining** should only do what is still left.
+
 #### 🟡 TOR-95 — NPC sheet power names open a rules box
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet power, ritual, and ceremony names open a scrollable rules box.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 3.
