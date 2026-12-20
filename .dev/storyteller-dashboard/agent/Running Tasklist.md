@@ -16,7 +16,7 @@
 - ✔️ Pin 3. Clicking a Power, Ritual, or Ceremony name on an NPC sheet opens that ability's rules in a scrollable box at the bottom right of the sheet. Pending Save & Play.
 - ✔️ Pin 4. The host onboarding bar has a **Load remaining** button that finishes every leftover onboarding step at once. Pending Save & Play.
 - ✔️ Pin 5. Project Launch broadcast cards on the Rolls strip are shorter, drop the empty space in the results row, and show a single upright seat letter instead of a sideways full name.
-- ✔️ Rolls strip lists Project completion, Rush failure, Rush advance, and Rush-to-completion cards beside Launch Broadcasts. Already-Broadcast completion and Rush cards stay hidden from the TTS save maps. Restart the Dashboard after this change. Table overlay still needs Save & Play.
+- ✔️ Rolls strip lists Project completion, Rush failure, Rush advance, and Rush-to-completion cards beside Launch Broadcasts. The TTS save tracks each Rush separately and records either kind of completion once. The overlay shows the owner’s portrait, the rusher’s name and the damage shares, changed dates or full Rewards. Pending Save & Play.
 
 - ✔️ Stats and Play as NPC share saved Roleplay Notes. Temporary instructions follow them on the player sheet. FULL checks changes per cell. The bound Apps Script needs version 2 for write-back. See TOR-95 for the table check.
 

@@ -463,8 +463,10 @@ describe("projectDeckBroadcastWeb passive cache", () => {
               rollId: "fail-1",
               label: "Failed Rush",
               playerLabel: "Fomórach",
+              charKey: "fomorach",
+              rusherLabel: "Aishe",
               delta: -2,
-              stakeLines: ["Resources (2 dots)", " ", "Coterie: Haven (1 dot)"],
+              stakeLines: ["Aishe must absorb 1 damage.", "Fomórach absorbed 1 damage:", "  - Resources •○"],
             },
           ],
         }),
@@ -482,10 +484,22 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     ]);
 
     const fail = pending.all.find((row) => row.kind === "rushFailure");
-    expect(mod.buildProjectLaunchBroadcastLuaPayload(fail!).queue).toEqual([
-      { listDisplay: "Resources (2 dots)" },
-      { listDisplay: " " },
-      { listDisplay: "Coterie: Haven (1 dot)" },
-    ]);
+    const payload = mod.buildProjectLaunchBroadcastLuaPayload(fail!);
+    expect(payload).toMatchObject({
+      charKey: "fomorach", rusherLabel: "Aishe", delta: -2, stakeLines: fail!.stakeLines,
+    });
+    expect(payload).not.toHaveProperty("queue");
+    expect(payload).not.toHaveProperty("sheetSync");
+    const done = pending.all.find((row) => row.kind === "completed")!;
+    expect(mod.buildProjectLaunchBroadcastLuaPayload(done).rewards).toBe("A safer haven.\n\nA grateful contact.");
+    mod.noteBroadcastApplied(done.cardId!);
+    mod.noteBroadcastApplied("fail-1");
+    expect(mod.listEffectsAppliedSessionIds()).toEqual([]);
+    expect((await mod.fetchPendingProjectDeckBroadcasts()).cards.map((row) => row.phase))
+      .toEqual(["broadcasting", "broadcasting", "broadcasting"]);
+    mod.noteBroadcastDismissed(done.cardId!);
+    expect(mod.broadcastSaveRecord(done.cardId!)?.dismissed).toBe(true);
+    ttsEventHub._emit({ topic: "projectLaunchBroadcasts", data: { broadcasts: {} } });
+    expect((await mod.fetchPendingProjectDeckBroadcasts()).sessions).toHaveLength(3);
   });
 });

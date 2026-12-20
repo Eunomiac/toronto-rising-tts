@@ -1142,17 +1142,18 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
               || applied?.error
               || (body.timedOut
                 ? "Tabletop Simulator did not answer in time."
-                : "Could not broadcast Launch results."),
+                : "Could not broadcast Project results."),
           );
         }
         if (body.warning) window.alert(body.warning);
+        if (row.kind && row.kind !== "launch") return;
         window.setTimeout(() => {
           void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
         }, 2500);
       })
       .catch((reason: unknown) => {
-        setRowPhase(row.sessionId, previous);
-        window.alert(reason instanceof Error ? reason.message : "Could not broadcast Launch results.");
+        setRowPhase(id, previous);
+        window.alert(reason instanceof Error ? reason.message : "Could not broadcast Project results.");
       });
   };
 
@@ -1220,7 +1221,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
         <button
           type="button"
           className="lab-btn"
-          title="Check the Companion for newly settled Launches"
+          title="Check the Companion for Launches, Rushes and completed Projects"
           onClick={() => load()}
         >
           Refresh
@@ -1232,14 +1233,14 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
         const outcome = row.kind && row.kind !== "launch"
           ? lifecycleBroadcastOutcome(row)
           : launchBroadcastOutcome(row);
-        const resultClass = launchBroadcastResultClass(outcome);
+        const resultClass = row.kind === "rushCompleted" ? "critical" : launchBroadcastResultClass(outcome);
         const projectResult = row.kind && row.kind !== "launch"
           ? lifecycleBroadcastResult(row)
           : launchBroadcastProjectResult(row);
         const effects = launchBroadcastEffectsLabel(row.queue.length);
         const muted = broadcasting && phase !== "broadcasting";
         const title = phase === "ready"
-          ? "Click to broadcast this Launch"
+          ? "Click to broadcast this Project result"
           : phase === "broadcasting"
             ? "Click to dismiss the table broadcast"
             : "Click to remove this card. Right-click to broadcast it again.";
@@ -1249,7 +1250,7 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
             type="button"
             className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}${row.kind && row.kind !== "launch" ? ` ${row.kind}` : ""}`}
             style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
-            title={`${row.playerLabel || row.charKey}: ${title}`}
+            title={`${row.playerLabel || row.charKey}${row.rusherLabel ? ` (Rushed by ${row.rusherLabel})` : ""}: ${title}`}
             onClick={() => {
               if (phase === "ready") showBroadcast(row);
               else if (phase === "broadcasting") dismissBroadcast(cardKey(row));

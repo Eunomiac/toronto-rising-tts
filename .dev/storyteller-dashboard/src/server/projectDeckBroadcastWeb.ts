@@ -193,13 +193,12 @@ function pendingKey(row: ProjectLaunchBroadcastPending): string {
   return row.cardId || row.sessionId;
 }
 
-function saveRecordFor(row: ProjectLaunchBroadcastPending): ProjectLaunchBroadcastSaveRecord | undefined {
-  const local = saveCache[pendingKey(row)];
-  if (row.kind === "completed") return completionSaveCache[row.sessionId] ?? local;
-  if (row.kind === "rushFailure" || row.kind === "rushAdvance" || row.kind === "rushCompleted") {
-    return rushSaveCache[pendingKey(row)] ?? local;
-  }
-  return saveCache[row.sessionId];
+/** Launch records alone release sheet sync. Use the same save map and key before and after a TTS push. */
+function recordLocation(id: string) {
+  const row = lastPendingBySession.get(id);
+  if (row?.kind === "completed") return { map: completionSaveCache, key: row.sessionId };
+  if (row?.kind && row.kind !== "launch") return { map: rushSaveCache, key: id };
+  return { map: saveCache, key: id };
 }
 
 export function markProjectLaunchBroadcastShowing(sessionId: string): void {
@@ -216,16 +215,12 @@ export function noteBroadcastApplied(
   opts?: { notify?: boolean },
 ): void {
   if (!sessionId) return;
-  const resolvedRoomId = typeof roomId === "string" && roomId
-    ? roomId
-    : saveCache[sessionId]?.roomId;
-  saveCache = {
-    ...saveCache,
-    [sessionId]: {
-      ...(typeof resolvedRoomId === "string" ? { roomId: resolvedRoomId } : {}),
-      effectsApplied: true,
-      dismissed: false,
-    },
+  const { map, key } = recordLocation(sessionId);
+  const resolvedRoomId = roomId || map[key]?.roomId;
+  map[key] = {
+    ...(resolvedRoomId ? { roomId: resolvedRoomId } : {}),
+    effectsApplied: true,
+    dismissed: false,
   };
   showingSessionIds.add(sessionId);
   if (opts?.notify !== false) onSaveCacheChanged?.();
@@ -236,15 +231,8 @@ export function noteBroadcastDismissed(
   opts?: { notify?: boolean },
 ): void {
   if (!sessionId) return;
-  const prior = saveCache[sessionId];
-  saveCache = {
-    ...saveCache,
-    [sessionId]: {
-      ...(typeof prior?.roomId === "string" ? { roomId: prior.roomId } : {}),
-      effectsApplied: true,
-      dismissed: true,
-    },
-  };
+  const { map, key } = recordLocation(sessionId);
+  map[key] = { ...map[key], effectsApplied: true, dismissed: true };
   showingSessionIds.delete(sessionId);
   if (opts?.notify !== false) onSaveCacheChanged?.();
 }
@@ -252,7 +240,8 @@ export function noteBroadcastDismissed(
 export function broadcastSaveRecord(
   sessionId: string,
 ): ProjectLaunchBroadcastSaveRecord | undefined {
-  return saveCache[sessionId];
+  const { map, key } = recordLocation(sessionId);
+  return map[key];
 }
 
 export function restoreBroadcastSaveRecord(
@@ -260,13 +249,12 @@ export function restoreBroadcastSaveRecord(
   prior: ProjectLaunchBroadcastSaveRecord | undefined,
 ): void {
   if (!sessionId) return;
+  const { map, key } = recordLocation(sessionId);
   if (!prior) {
-    const next = { ...saveCache };
-    delete next[sessionId];
-    saveCache = next;
+    delete map[key];
     showingSessionIds.delete(sessionId);
   } else {
-    saveCache = { ...saveCache, [sessionId]: prior };
+    map[key] = prior;
     if (prior.effectsApplied === true && prior.dismissed !== true) {
       showingSessionIds.add(sessionId);
     } else {
@@ -479,7 +467,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   const sessions: ProjectLaunchBroadcastPending[] = [];
   const cards: ProjectLaunchBroadcastCard[] = [];
   for (const row of all) {
-    const saved = saveRecordFor(row);
+    const saved = broadcastSaveRecord(pendingKey(row));
     const phase = launchBroadcastPhase(saved);
     cards.push({ ...row, phase });
     // TTS save only — Companion deckBroadcastAcked must not hide Broadcast after File→Load of an older save.
@@ -519,25 +507,10 @@ export async function releaseCompanionSheetMirror(sessionId: string): Promise<vo
   }
 }
 
-function overlayEffectLines(lines: readonly string[]): { listDisplay: string }[] {
-  const mapped = lines.map((line) => ({ listDisplay: line.trim() ? line : " " }));
-  if (mapped.length <= 12) return mapped;
-  const head = mapped.slice(0, 11);
-  const rest = mapped.slice(11).map((row) => row.listDisplay).join("\n");
-  return [...head, { listDisplay: rest }];
-}
-
 export function buildProjectLaunchBroadcastLuaPayload(
   pending: ProjectLaunchBroadcastPending,
 ): Record<string, unknown> {
   if (pending.kind && pending.kind !== "launch") {
-    const rewardLines = (pending.rewards ?? "").split(/\r?\n/);
-    const stakeLines = pending.stakeLines ?? [];
-    const queue = pending.kind === "rushFailure"
-      ? overlayEffectLines(stakeLines)
-      : (pending.kind === "completed" || pending.kind === "rushCompleted")
-        ? overlayEffectLines(rewardLines)
-        : [];
     return {
       kind: pending.kind,
       cardId: pending.cardId || pending.sessionId,
@@ -554,8 +527,8 @@ export function buildProjectLaunchBroadcastLuaPayload(
       newDie: pending.newDie,
       originalEndDateLabel: pending.originalEndDateLabel,
       newEndDateLabel: pending.newEndDateLabel,
-      rewards: pending.rewards,
-      queue,
+      ...(pending.kind === "rushFailure" ? { stakeLines: pending.stakeLines ?? [] } : {}),
+      ...(pending.kind === "completed" || pending.kind === "rushCompleted" ? { rewards: pending.rewards ?? "" } : {}),
     };
   }
   return {

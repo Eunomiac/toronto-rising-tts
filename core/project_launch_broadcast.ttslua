@@ -1,7 +1,6 @@
 -- Project Launch Result Broadcast overlay (all players). Shown from the Dashboard
 -- Rolls strip; stays up until the Storyteller dismisses it (no auto-timeout).
--- Completion (effectsApplied / dismissed) is stored only in
--- gameState.projectLaunchBroadcasts and therefore in the TTS JSON save.
+-- Launch, completion and individual Rush records live in separate TTS save maps.
 
 local PLB = {}
 
@@ -161,7 +160,21 @@ local function applyFigure(payload)
     end
 end
 
+local BODY_ID = "player_overlay_project_broadcast_doc_item_1"
 local function clearOverlay()
+    -- A Launch can immediately follow a Rush. Restore the XML layout as well as its text.
+    setActive("player_overlay_project_broadcast_player_name", true)
+    setActive("player_overlay_project_broadcast_initial_result_margin", true)
+    setActive("player_overlay_post_launch_intro_text", true)
+    setActive("db_player_overlay_post_launch_doc_results", true)
+    setActive("db_player_overlay_post_launch_doc_adjusted_outcome", true)
+    setActive("player_overlay_project_broadcast_doc_effects_header", true)
+    setActive("player_overlay_project_broadcast_project_status_header", true)
+    UI.setAttribute("player_overlay_post_launch_section", "preferredHeight", "120")
+    UI.setAttributes(BODY_ID, {
+        preferredHeight = "-1", resizeTextForBestFit = "false",
+        horizontalOverflow = "Overflow", verticalOverflow = "Truncate",
+    })
     UI.setAttribute(FIGURE_ID, "image", "")
     setActive(FIGURE_ID, true)
     setText("player_overlay_project_broadcast_player_name", "")
@@ -259,18 +272,36 @@ local function applyBroadcastFollowup(payload)
     end
 end
 
---- Show the overlay. Deck helpers and the sheet mirror run after FadeIn.
---- @param payload table
---- @return string|nil error
-local function signedDelta(value)
-    local n = math.floor(tonumber(value) or 0)
-    if n > 0 then
-        return "+" .. tostring(n)
+-- Use one multiline Text so blank lines survive and the twelve Deck slots never cap a report.
+local function showReport(text, damage)
+    setActive("player_overlay_post_launch_section", true)
+    UI.setAttribute("player_overlay_post_launch_section", "preferredHeight", "40")
+    setActive("player_overlay_post_launch_intro_text", false)
+    setActive("db_player_overlay_post_launch_doc_results", false)
+    setActive("db_player_overlay_post_launch_doc_adjusted_outcome", false)
+    setActive("player_overlay_project_broadcast_doc_effects_header", false)
+    setText("player_overlay_post_launch_intro_name",
+        damage and (tostring(damage) .. " Damage Done to Project Stake") or "Project Rewards:")
+    if text == "" then return end
+
+    local lines = 0
+    for line in (text .. "\n"):gmatch("(.-)\n") do
+        lines = lines + math.max(1, math.ceil(#line / 70))
     end
-    if n < 0 then
-        return "−" .. tostring(math.abs(n))
+    local height = math.min(480, lines * EFFECT_ROW_STEP + 8)
+    if damage then
+        -- UI.setValue receives Unity rich text. Only the lost dots change colour.
+        text = text:gsub("○", "<color=#ff5555>•</color>")
     end
-    return "0"
+    setClass(BODY_ID, "player_overlay_project_broadcast_doc_item")
+    UI.setAttributes(BODY_ID, {
+        preferredHeight = tostring(height), horizontalOverflow = "Wrap", verticalOverflow = "Overflow",
+        resizeTextForBestFit = "true", resizeTextMinSize = "10", resizeTextMaxSize = "18",
+    })
+    setText(BODY_ID, text)
+    setActive(BODY_ID, true)
+    UI.setAttribute(EFFECTS_QUEUE_ID, "preferredHeight", tostring(EFFECTS_QUEUE_PADDING + height))
+    setActive(EFFECTS_QUEUE_ID, true)
 end
 
 local function writeBroadcastRecord(mapName, key)
@@ -296,45 +327,35 @@ local function showLifecycle(payload)
     local rusherLabel = type(payload.rusherLabel) == "string" and payload.rusherLabel or ownerLabel
     local title = type(payload.label) == "string" and payload.label or "Project"
     setText("player_overlay_project_broadcast_project_title", title)
-    setActive("player_overlay_post_launch_section", false)
-    setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
+    -- The portrait is always the owner. The gold name belongs to the rusher.
+    setActive("player_overlay_project_broadcast_player_name", kind ~= "completed")
+    setText("player_overlay_project_broadcast_player_name", kind ~= "completed" and rusherLabel or "")
+    setText("player_overlay_project_broadcast_roll_to_launch_text", "Attempted to Rush a Project:")
+    setActive("player_overlay_project_broadcast_initial_result_margin", kind == "rushFailure")
+    setActive("player_overlay_project_broadcast_project_status_header", kind == "rushAdvance")
 
-    if kind == "completed" then
-        setText("player_overlay_project_broadcast_player_name", ownerLabel)
-        setText("player_overlay_project_broadcast_roll_to_launch_text", "A Project Completes!")
+    local result = "player_overlay_project_broadcast_initial_result_text"
+    if kind == "completed" or kind == "rushCompleted" then
+        local rushed = kind == "rushCompleted"
+        setText("player_overlay_project_broadcast_roll_to_launch_text",
+            rushed and "Rushes a Project to Completion!" or "A Project Completes!")
         local completedOn = type(payload.completedOnLabel) == "string" and payload.completedOnLabel or ""
-        setText("player_overlay_project_broadcast_initial_result_text", completedOn ~= "" and completedOn or "COMPLETED")
-        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "win")
-        setText("player_overlay_project_broadcast_initial_result_margin", "")
-        setText("player_overlay_project_broadcast_project_status_header", "Project Rewards:")
-        setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
-        setText("player_overlay_project_broadcast_doc_effects_header", "")
+        setText(result, completedOn ~= "" and completedOn or "COMPLETED")
+        setClass(result, result, rushed and "critical-win" or "win")
+        showReport(type(payload.rewards) == "string" and payload.rewards or "")
     elseif kind == "rushFailure" then
-        setText("player_overlay_project_broadcast_player_name", ownerLabel)
-        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Attempted to Rush a Project:")
-        setText("player_overlay_project_broadcast_initial_result_text", "FAILURE")
-        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "failure")
-        setText("player_overlay_project_broadcast_initial_result_margin", signedDelta(payload.delta))
+        setText(result, "FAILURE")
+        setClass(result, result, "failure")
+        setText("player_overlay_project_broadcast_initial_result_margin", signedMargin(payload.delta))
         setClass("player_overlay_project_broadcast_initial_result_margin", "player_overlay_project_broadcast_initial_result_margin", "negative")
         local damage = math.abs(math.floor(tonumber(payload.delta) or 0))
-        setActive("player_overlay_post_launch_section", true)
-        setText("player_overlay_post_launch_intro_name", "")
-        setText("player_overlay_post_launch_intro_text", tostring(damage) .. " Damage Done to Project Stake")
-        setText("player_overlay_post_launch_doc_results_label", "")
-        setText("player_overlay_post_launch_doc_results_score", "")
-        setText("player_overlay_post_launch_doc_adjusted_outcome_label", "")
-        setText("player_overlay_post_launch_doc_adjusted_outcome_text", "")
-        setText("player_overlay_post_launch_doc_adjusted_outcome_value", "")
-        setText("player_overlay_project_broadcast_doc_effects_header", "Threatened Stake:")
-        setText("player_overlay_project_broadcast_project_status_header", "")
+        local lines = type(payload.stakeLines) == "table" and payload.stakeLines or {}
+        showReport(table.concat(lines, "\n"), damage)
     elseif kind == "rushAdvance" then
-        setText("player_overlay_project_broadcast_player_name", ownerLabel)
-        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Attempted to Rush a Project:")
         local dieLine = "PROJECT DIE " .. tostring(math.floor(tonumber(payload.originalDie) or 0))
             .. " → " .. tostring(math.floor(tonumber(payload.newDie) or 0))
-        setText("player_overlay_project_broadcast_initial_result_text", dieLine)
-        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "win")
-        setText("player_overlay_project_broadcast_initial_result_margin", "")
+        setText(result, dieLine)
+        setClass(result, result, "win")
         setText("player_overlay_project_broadcast_project_status_header", "Project Advanced!")
         setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
         setText("player_overlay_project_broadcast_project_status_timeframe_start_date",
@@ -343,33 +364,8 @@ local function showLifecycle(payload)
         setText("player_overlay_project_broadcast_project_status_timeframe_end_date",
             type(payload.newEndDateLabel) == "string" and payload.newEndDateLabel or "")
         setActive("db_player_overlay_project_broadcast_project_status_timeframe", true)
-        setActive(EFFECTS_QUEUE_ID, false)
-    elseif kind == "rushCompleted" then
-        setText("player_overlay_project_broadcast_player_name", ownerLabel)
-        setText("player_overlay_project_broadcast_roll_to_launch_text", rusherLabel .. " Rushes a Project to Completion!")
-        local completedOn = type(payload.completedOnLabel) == "string" and payload.completedOnLabel or ""
-        setText("player_overlay_project_broadcast_initial_result_text", completedOn ~= "" and completedOn or "COMPLETED")
-        setClass("player_overlay_project_broadcast_initial_result_text", "player_overlay_project_broadcast_initial_result_text", "critical-win")
-        setText("player_overlay_project_broadcast_initial_result_margin", "")
-        setText("player_overlay_project_broadcast_project_status_header", "Project Rewards:")
-        setClass("player_overlay_project_broadcast_project_status_header", "player_overlay_project_broadcast_project_status_header", "launched")
-        setText("player_overlay_project_broadcast_doc_effects_header", "")
     else
         return "Unknown Project Broadcast kind."
-    end
-
-    local showRewardsOrStake = kind == "completed" or kind == "rushCompleted" or kind == "rushFailure"
-    local effectCount = 0
-    if showRewardsOrStake then
-        effectCount = fillEffects(payload.queue)
-        if effectCount > 0 then
-            UI.setAttribute(
-                EFFECTS_QUEUE_ID,
-                "preferredHeight",
-                tostring(EFFECTS_QUEUE_PADDING + EFFECTS_HEADER_HEIGHT + effectCount * EFFECT_ROW_STEP)
-            )
-        end
-        setActive(EFFECTS_QUEUE_ID, effectCount > 0 or kind == "rushFailure")
     end
 
     local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil

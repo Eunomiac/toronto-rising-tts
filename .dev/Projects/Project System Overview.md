@@ -168,6 +168,10 @@ Accidental Critical Win is harmless: result can change back to Win (or clear) un
 
 Entered by Companion **Launch** (or Critical Win Confirm with no extra stake). Locks Result/Margin on the lasting Companion row. Sheet mirrors are written on **Broadcast**. Project die derives from the clock (policy **A**).
 
+### Rush
+
+The Companion settles the contest before Broadcast. See [Projects](../player-companion-app/dev/Projects/Projects.md), `worker/rushResolution.ts` and `worker/rushDamage.ts`. A failed Rush can reduce Stake, remove contributors and immediately abandon the Project. A Critical Win prevents collapse. The Storyteller handles choices and Background ratings. Each Rush report preserves the damage and Stake at that attempt. Launch effects and sheet updates never run from a Rush or completion Broadcast.
+
 ### `complete`
 
 A Project is complete when present day is on or after its end date. An optional `endDateOverride` replaces the calculated end date. Rushing a Project to completion writes today into that override. Completed Projects no longer reserve Stake Advantage dots. Clock completion and Rush completion each have a Dashboard Broadcast; whether those were shown lives in the TTS save (`projectCompletionBroadcasts` / `projectRushBroadcasts`), not on Companion.
