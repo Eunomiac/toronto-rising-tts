@@ -46,6 +46,10 @@ function fixture() {
     "Increment Num": "1",
     "Increment Unit": "Week",
   })));
+  tables.EXPORT_AREAS_OF_FOCUS = table("AREAS_OF_FOCUS", [
+    { "Area of Focus": "The Moon Club", "Area of Focus Key": "moonClub" },
+    { "Area of Focus": "THREAT", "Area of Focus Key": "THREAT" },
+  ]);
   return { version: 1, tables };
 }
 test("named CSV URL includes the export tab gid", () => {
@@ -107,6 +111,13 @@ test("NPC project events keep Project Key identity and require four numbered eve
   const unknownOwner = fixture();
   unknownOwner.tables.EXPORT_NPC_PROJECT_EVENTS[1][1] = "nobody";
   assert.throws(() => validateSnapshot(unknownOwner), /unknown Owner Key/);
+});
+test("Areas of Focus keep unique keys and labels", () => {
+  const snapshot = validateSnapshot(fixture());
+  assert.equal(dataOf(snapshot, "AREAS_OF_FOCUS").length, 2);
+  const duplicate = fixture();
+  duplicate.tables.EXPORT_AREAS_OF_FOCUS.push(["The Moon Club", "moonClub"]);
+  assert.throws(() => validateSnapshot(duplicate), /duplicate key/);
 });
 test("Compulsion numbers control variant identity, with one shared Influence", () => {
   const snapshot = fixture();

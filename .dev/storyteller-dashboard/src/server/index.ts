@@ -492,6 +492,10 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
         key: row["API Key"],
         fullName: row.Name || row["API Key"],
         initials: row.Initials || row["API Key"]
+      })),
+      areasOfFocus: exportRecords("AREAS_OF_FOCUS").map((row) => ({
+        label: row["Area of Focus"],
+        key: row["Area of Focus Key"]
       }))
     });
     return;

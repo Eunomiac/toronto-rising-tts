@@ -1,6 +1,6 @@
 "use strict";
 
-// A build reads all eleven header-first ranges once. Never use gviz here: its
+// A build reads all twelve header-first ranges once. Never use gviz here: its
 // majority-column typing discards mixed numbers, booleans, X, and ~.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -135,7 +135,21 @@ function validateSnapshot(snapshot, { includeComplications = true } = {}) {
   snapshot.warnings = [...new Set([...namedRows(snapshot), ...generic].flatMap(row => memoriamPeriods(row).filter(p => !periods.has(p)).map(p => `${row["API Key"]}: Memoriam period ${p} is not approved/exported; assignment retained`)))];
   compulsions(snapshot);
   npcProjectEvents(snapshot);
+  areasOfFocus(snapshot);
   return snapshot;
+}
+
+function areasOfFocus(snapshot) {
+  const seen = new Set();
+  for (const row of dataOf(snapshot, "AREAS_OF_FOCUS")) {
+    const label = String(row["Area of Focus"] || "").trim();
+    const key = String(row["Area of Focus Key"] || "").trim();
+    if (!label) throw new Error("Areas of Focus: missing Area of Focus label");
+    if (!key) throw new Error(`Areas of Focus: missing key for ${JSON.stringify(label)}`);
+    if (seen.has(key)) throw new Error(`Areas of Focus: duplicate key ${JSON.stringify(key)}`);
+    seen.add(key);
+  }
+  return seen;
 }
 
 const chronicleMonths = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };

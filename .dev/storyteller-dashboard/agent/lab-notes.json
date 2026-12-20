@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 1684,
-      "y": 342,
-      "text": "First, update the Spreadsheet Export Contract to import a new data range, `EXPORT_AREAS_OF_FOCUS`, which contains two headers: \"Area of Focus\" and \"Area of Focus Key\".\n\nThen, replace the \"Project Launch, Rush and completion broadcasts\" notice above the project broadcasts with a dropdown selector (styled as we style all dropdown selectors in our app) containing the \"Area of Focus\" values from the newly imported data, as well as the string \"ALL\" as the top option, and the default selection.\n\nWhen an Area of Focus is specified by this selector, the list of NPC events in the list below should be filtered to include only those events that have the selected Area of Focus Key in their Areas of Focus.\n\nWhen \"ALL\" is selected, all NPC events should be shown as usual.",
-      "status": "open",
-      "createdAt": "2026-12-20T18:12:56.495Z",
-      "updatedAt": "2026-12-20T18:16:40.111Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 1870,

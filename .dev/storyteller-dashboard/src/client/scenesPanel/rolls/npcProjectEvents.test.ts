@@ -7,6 +7,7 @@ import {
   mergeDueList,
   parseChronicleDate,
   ownerDisplayName,
+  eventHasAreaOfFocus,
   ownerInitials,
   parseNpcProjectEvents,
   projectDie,
@@ -140,6 +141,15 @@ describe("ownerDisplayName", () => {
     const names = new Map([["bee", "Beatrix Vega"]]);
     expect(ownerDisplayName("bee", names)).toBe("Beatrix Vega");
     expect(ownerDisplayName("missing", names)).toBe("missing");
+  });
+});
+
+describe("eventHasAreaOfFocus", () => {
+  it("matches one key in the comma-separated Areas of Focus list", () => {
+    const event = events()[0]!;
+    expect(eventHasAreaOfFocus(event, "elysium")).toBe(true);
+    expect(eventHasAreaOfFocus(event, "anarchs")).toBe(true);
+    expect(eventHasAreaOfFocus(event, "moonClub")).toBe(false);
   });
 });
 

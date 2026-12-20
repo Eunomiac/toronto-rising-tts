@@ -18,14 +18,14 @@ Status: the build import contract targets the Named, Generic, and Function Calls
 
 ## Running the aligned imports
 
-- `npm run exports:build`: fetch and validate all eleven packages, then generate character catalogs, weather, locations, skyboxes, Complications metadata, Compulsion text and private NPC stats. Uses the current cloud manifest; no Steam upload or save mutation.
+- `npm run exports:build`: fetch and validate all twelve packages, then generate character catalogs, weather, locations, skyboxes, Complications metadata, Compulsion text and private NPC stats. Uses the current cloud manifest; no Steam upload or save mutation.
 - `npm run exports:build -- --check`: run preflight against the live exports or an explicit snapshot without generating files.
 - `npm run exports:test`: test the export contracts and verify pending edits and kept NPCs in an isolated stats import.
 - `npm run exports:verify-lua`: execute the generated modules through `lib.npcs_data` and check identities, PC exclusion, Garou flags, generic figure counts, art associations, site skyboxes and weather.
 - `npm run build:full`: existing backup/silence wrapper, then pending stat write-back, one validated snapshot (also written to the Dashboard `sheet-exports.json` cache), metadata/stats generation (including NPC stats and the Disciplines tooltip catalog), other tooling, artwork/cloud jobs, URL-dependent skybox/location generation, Player Map validation, save bundling, and session-start generation. Every later importer inherits the same snapshot. New skybox files are joined after cloud sync. Cloudflare publication of the Player Companion is the final step and does not run if anything earlier fails. That site is the map, the pins, and the deck. The old map site and the old deck site are no longer published.
 - Dashboard `npm run dev` starts a fresh server, validates one batch and refreshes its character/Compulsion caches. `/api/chronicle-exports` serves weather/location detail from that batch; browser gviz reads have been removed. Refresh failures stop startup instead of using a stale file. NPC stats still refresh during the build.
 
-For explicit offline replay, set `TR_EXPORT_SNAPSHOT` to the JSON written by `npm run exports:fetch`, or use `TR_EXPORT_CSV_DIR` with eleven files named `EXPORT_<ID>.csv`. These private snapshots are ignored. A normal run fetches current data rather than loading the last cache. After a successful live fetch, `exports:build` / FULL also refreshes the gitignored Dashboard cache at `.dev/storyteller-dashboard/data/sheet-exports.json` (same file `npm run exports:fetch` writes). Offline replay through `TR_EXPORT_SNAPSHOT` leaves that cache alone. In this proxy-managed cloud session, live Node fetches required `NODE_USE_ENV_PROXY=1`.
+For explicit offline replay, set `TR_EXPORT_SNAPSHOT` to the JSON written by `npm run exports:fetch`, or use `TR_EXPORT_CSV_DIR` with twelve files named `EXPORT_<ID>.csv`. These private snapshots are ignored. A normal run fetches current data rather than loading the last cache. After a successful live fetch, `exports:build` / FULL also refreshes the gitignored Dashboard cache at `.dev/storyteller-dashboard/data/sheet-exports.json` (same file `npm run exports:fetch` writes). Offline replay through `TR_EXPORT_SNAPSHOT` leaves that cache alone. In this proxy-managed cloud session, live Node fetches required `NODE_USE_ENV_PROXY=1`.
 
 Set `TR_SKIP_PLAYER_MAP_PUBLISH=1` only for an intentional offline or CI FULL
 diagnostic. It still generates, validates, builds, and browser-tests the Player
@@ -42,7 +42,7 @@ Each horizontal package has its own named range with one header row followed by 
 https://docs.google.com/spreadsheets/d/10Ehs7cMR7016QYYW5TzT0mfmrc8XoGmfDlwz_Zh15Gs/export?format=csv&gid=1673786468&range=EXPORT_CHARACTERS_NAMED
 ```
 
-Substitute the named package, not column letters. Omitting gid returned HTTP 400 for the character ranges. The gid-qualified endpoint succeeded for all eleven packages.
+Substitute the named package, not column letters. Omitting gid returned HTTP 400 for the character ranges. The gid-qualified endpoint succeeded for all twelve packages.
 
 Use the regular CSV export, not gviz's majority-column typing. Parse TRUE/FALSE deliberately, preserve numeric zero, negative numbers, `X`, `~`, Unicode, commas, quotes, and multiline prose. Reject spreadsheet errors before generating outputs. Blank optional fields and `~` must retain their current parser meaning; do not turn them into literal defaults.
 
@@ -63,6 +63,7 @@ The machine-readable contract contains every exact header and snapshot range. Th
 | EXPORT_COMPULSIONS | 36 | 11 | Toronto Rising Decks → COM_DEFINITIONS joined to COM_VARIANTS |
 | EXPORT_DISCIPLINES | 382 | 15 | V5: DISCIPLINES → normalized in the Toronto Rising export |
 | EXPORT_NPC_PROJECT_EVENTS | 108 | 20 | NPC Projects: four dated events per project, with owner, goal, ambition, loot, hijack, encounter, notes, and completion text |
+| EXPORT_AREAS_OF_FOCUS | 7 | 2 | NPC Project Areas of Focus labels and keys for the Rolls due-list filter |
 
 There are no manually maintained image URL fields in these export contracts. The legacy portrait URLs remain in the authoring source for review.
 
@@ -143,7 +144,7 @@ The Dashboard reads its generated private compulsions.jsonc cache for names/clan
 
 ### NPC project events
 
-The Dashboard reads EXPORT_NPC_PROJECT_EVENTS from the same validated snapshot. Each project has four numbered events. Rewards for Looting, Means of Hijacking, and After Completion are project-level and must agree across those four rows. Potential Encounter is event-level. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. Each due card shows the owner's Initials from EXPORT_CHARACTERS_NAMED, the project goal, the project end date, and the project key. If Initials is blank, the card shows the owner API key. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
+The Dashboard reads EXPORT_NPC_PROJECT_EVENTS and EXPORT_AREAS_OF_FOCUS from the same validated snapshot. Each project has four numbered events. Rewards for Looting, Means of Hijacking, and After Completion are project-level and must agree across those four rows. Potential Encounter is event-level. The Rolls column filters those events against the in-game present day and does not trust the sheet's Event Status column. The Area of Focus dropdown above Launch broadcasts defaults to ALL; choosing a catalog label keeps only NPC events whose Areas of Focus list includes that Area of Focus Key. Player due rows stay visible. Each due card shows the owner's Initials from EXPORT_CHARACTERS_NAMED, the project goal, the event date, and the project key. If Initials is blank, the card shows the owner API key. The snapshot stays in the git-ignored Dashboard cache; this prose is not copied into a committed catalog.
 
 Headers must match the named range exactly, including `Increment Unit`.
 

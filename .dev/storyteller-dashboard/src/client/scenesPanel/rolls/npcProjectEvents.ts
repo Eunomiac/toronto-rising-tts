@@ -278,10 +278,16 @@ let npcEventsRequest: Promise<NpcProjectEventsPayload> | null = null;
 
 export type NpcProjectOwner = { readonly key: string; readonly fullName: string; readonly initials: string };
 
+export type AreaOfFocus = { readonly label: string; readonly key: string };
+
 export type NpcProjectEventsPayload = {
   readonly events: readonly NpcProjectEvent[];
   readonly owners: readonly NpcProjectOwner[];
+  readonly areasOfFocus: readonly AreaOfFocus[];
 };
+
+export const eventHasAreaOfFocus = (event: NpcProjectEvent, key: string): boolean =>
+  event.areasOfFocus.split(",").map((part) => part.trim()).includes(key);
 
 export const fetchNpcProjectEvents = (): Promise<NpcProjectEventsPayload> => {
   npcEventsRequest ??= fetch("/api/chronicle-exports").then(async (response) => {
@@ -291,10 +297,12 @@ export const fetchNpcProjectEvents = (): Promise<NpcProjectEventsPayload> => {
     const body = await response.json() as {
       npcProjectEvents?: readonly Readonly<Record<string, string>>[];
       npcProjectOwners?: readonly NpcProjectOwner[];
+      areasOfFocus?: readonly AreaOfFocus[];
     };
     return {
       events: parseNpcProjectEvents(body.npcProjectEvents ?? []),
-      owners: body.npcProjectOwners ?? []
+      owners: body.npcProjectOwners ?? [],
+      areasOfFocus: body.areasOfFocus ?? []
     };
   }).catch((error: unknown) => {
     npcEventsRequest = null;

@@ -19,6 +19,9 @@ assert(Array.isArray(data.exports.npcProjectEvents) && data.exports.npcProjectEv
 assert.equal(data.exports.npcProjectEvents.length % 4, 0);
 assert(Array.isArray(data.exports.npcProjectOwners) && data.exports.npcProjectOwners.length > 0);
 assert(data.exports.npcProjectOwners.some((owner) => owner.initials && owner.initials !== owner.key));
+assert(Array.isArray(data.exports.areasOfFocus) && data.exports.areasOfFocus.length > 0);
+assert(data.exports.areasOfFocus.every((area) => area.label && area.key));
+assert.equal(new Set(data.exports.areasOfFocus.map((area) => area.key)).size, data.exports.areasOfFocus.length);
 assert(data.generics.npcs.length > 0); assert.equal(new Set(data.generics.npcs.map(n=>n.key)).size,data.generics.npcs.length);
 assert(Object.keys(data.compulsions).length > 0); for (const row of Object.values(data.compulsions)) assert.deepEqual(row.variants.map(v => v.card).sort(), [1,2,3,4]);
 const roster=page.locator('.lab-mroster');

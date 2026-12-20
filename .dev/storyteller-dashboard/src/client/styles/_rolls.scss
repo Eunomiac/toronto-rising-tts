@@ -1193,6 +1193,11 @@ $phase-held: #ff8a5c;
     .lab-note {
       margin: 0;
     }
+
+    .lab-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   .roll-launch-broadcast-card {

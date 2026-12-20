@@ -471,6 +471,24 @@
       "runtimeConsumers": [
         ".dev/storyteller-dashboard/src/client/scenesPanel/rolls/RollsCell.tsx"
       ]
+    },
+    {
+      "name": "EXPORT_AREAS_OF_FOCUS",
+      "headers": [
+        "Area of Focus",
+        "Area of Focus Key"
+      ],
+      "source": "NPC Project Areas of Focus labels and keys",
+      "verifiedRows": 7,
+      "currentImporters": [
+        ".dev/storyteller-dashboard/src/server/index.ts"
+      ],
+      "currentDataFiles": [
+        ".dev/storyteller-dashboard/data/sheet-exports.json"
+      ],
+      "runtimeConsumers": [
+        ".dev/storyteller-dashboard/src/client/scenesPanel/rolls/RollsCell.tsx"
+      ]
     }
   ],
   "snapshotLoader": ".dev/scripts/lib/sheet_exports.js",

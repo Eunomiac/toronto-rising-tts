@@ -16,11 +16,13 @@ import { DueOverflowLine } from "./DueOverflowLine";
 import { NpcProjectModal } from "./NpcProjectModal";
 import {
   eventsInPresentWindow,
+  eventHasAreaOfFocus,
   fetchNpcProjectEvents,
   groupNpcProjects,
   mergeDueList,
   ownerDisplayName,
   ownerInitials,
+  type AreaOfFocus,
   presentDayFromClock,
   type NpcProjectEvent
 } from "./npcProjectEvents";
@@ -1049,7 +1051,15 @@ function OpenProjectLaunches(): ReactElement | null {
   );
 }
 
-function PendingProjectLaunchBroadcasts(): ReactElement | null {
+function PendingProjectLaunchBroadcasts({
+  areasOfFocus,
+  areaOfFocusKey,
+  onAreaOfFocusKey
+}: {
+  readonly areasOfFocus: readonly AreaOfFocus[];
+  readonly areaOfFocusKey: string;
+  readonly onAreaOfFocusKey: (key: string) => void;
+}): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
   const [order, setOrder] = useState<string[]>([]);
   const [awaitingClear, setAwaitingClear] = useState<Set<string>>(() => readAwaitingClearLaunchBroadcasts());
@@ -1218,7 +1228,17 @@ function PendingProjectLaunchBroadcasts(): ReactElement | null {
   return (
     <div className="roll-project-launch-broadcast">
       <div className="roll-launch-broadcast-header">
-        <p className="lab-note">Project Launch, Rush, and completion broadcasts</p>
+        <select
+          className="lab-select"
+          aria-label="Area of Focus"
+          value={areaOfFocusKey}
+          onChange={(event) => onAreaOfFocusKey(event.target.value)}
+        >
+          <option value="ALL">ALL</option>
+          {areasOfFocus.map((area) => (
+            <option key={area.key} value={area.key}>{area.label}</option>
+          ))}
+        </select>
         <button
           type="button"
           className="lab-btn"
@@ -1292,6 +1312,8 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   const chronicle = useRollChronicle();
   const [projects, setProjects] = useState<ProjectsSnapshot | null>(null);
   const [npcEvents, setNpcEvents] = useState<readonly NpcProjectEvent[]>([]);
+  const [areasOfFocus, setAreasOfFocus] = useState<readonly AreaOfFocus[]>([]);
+  const [areaOfFocusKey, setAreaOfFocusKey] = useState("ALL");
   const [exportOwnerNames, setExportOwnerNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [exportOwnerInitials, setExportOwnerInitials] = useState<ReadonlyMap<string, string>>(new Map());
   const [openNpcProjectKey, setOpenNpcProjectKey] = useState<string | null>(null);
@@ -1329,6 +1351,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
       .then((payload) => {
         if (!cancelled) {
           setNpcEvents(payload.events);
+          setAreasOfFocus(payload.areasOfFocus);
           setExportOwnerNames(new Map(payload.owners.map((owner) => [owner.key, owner.fullName])));
           setExportOwnerInitials(new Map(payload.owners.map((owner) => [owner.key, owner.initials])));
         }
@@ -1336,6 +1359,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
       .catch(() => {
         if (!cancelled) {
           setNpcEvents([]);
+          setAreasOfFocus([]);
         }
       });
     return () => {
@@ -1345,7 +1369,10 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   const due = projects?.ok ? projectsDueNearPresent(projects) : [];
   const presentDay = presentDayFromClock(clock?.presentDay, projects?.presentDay);
   const nearbyNpcEvents = eventsInPresentWindow(npcEvents, presentDay);
-  const dueRows = mergeDueList(due, nearbyNpcEvents);
+  const focusedNpcEvents = areaOfFocusKey === "ALL"
+    ? nearbyNpcEvents
+    : nearbyNpcEvents.filter((event) => eventHasAreaOfFocus(event, areaOfFocusKey));
+  const dueRows = mergeDueList(due, focusedNpcEvents);
   const npcProjects = groupNpcProjects(npcEvents);
   const ownerNames = new Map([
     ...exportOwnerNames,
@@ -1458,7 +1485,11 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   return (
     <div className="roll-cell">
       <OpenProjectLaunches />
-      <PendingProjectLaunchBroadcasts />
+      <PendingProjectLaunchBroadcasts
+        areasOfFocus={areasOfFocus}
+        areaOfFocusKey={areaOfFocusKey}
+        onAreaOfFocusKey={setAreaOfFocusKey}
+      />
       {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
         <PcRollRow
