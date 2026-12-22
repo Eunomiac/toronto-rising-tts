@@ -526,6 +526,15 @@ $phase-held: #ff8a5c;
     border-left-width: 12px;
     background: rgba(196, 164, 106, 0.08);
 
+    &.is-stale {
+      overflow: hidden;
+      filter: brightness(0.78);
+
+      button .top {
+        display: none;
+      }
+    }
+
     button {
       width: 100%;
       min-width: 0;

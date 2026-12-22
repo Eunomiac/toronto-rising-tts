@@ -201,6 +201,12 @@ export const projectDie = (start: ChronicleDay, end: ChronicleDay, presentDay: C
   return Math.max(0, Math.min(10, 10 - tenths));
 };
 
+/** True when the event date is more than one day before present day. */
+export const eventFiredMoreThanOneDayAgo = (
+  eventDate: ChronicleDay,
+  presentDay: ChronicleDay
+): boolean => dayDelta(presentDay, eventDate) < -1;
+
 export const eventTiming = (
   events: readonly NpcProjectEvent[],
   presentDay: ChronicleDay

@@ -16,6 +16,7 @@ import { DueOverflowLine } from "./DueOverflowLine";
 import { NpcProjectModal } from "./NpcProjectModal";
 import {
   eventsInPresentWindow,
+  eventFiredMoreThanOneDayAgo,
   eventHasAreaOfFocus,
   fetchNpcProjectEvents,
   groupNpcProjects,
@@ -1600,8 +1601,9 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
             }
             const initials = ownerInitials(row.event.ownerKey, exportOwnerInitials);
             const ownerName = ownerDisplayName(row.event.ownerKey, ownerNames);
+            const stale = presentDay !== null && eventFiredMoreThanOneDayAgo(row.event.eventDate, presentDay);
             return (
-              <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className="npc-event">
+              <li key={`npc:${row.event.projectKey}:${row.event.eventNum}`} className={`npc-event${stale ? " is-stale" : ""}`}>
                 <button
                   type="button"
                   className={`event-${row.event.eventNum}`}

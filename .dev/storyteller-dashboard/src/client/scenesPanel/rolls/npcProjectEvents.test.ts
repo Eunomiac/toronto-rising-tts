@@ -7,6 +7,7 @@ import {
   mergeDueList,
   parseChronicleDate,
   ownerDisplayName,
+  eventFiredMoreThanOneDayAgo,
   eventHasAreaOfFocus,
   ownerInitials,
   parseNpcProjectEvents,
@@ -104,6 +105,15 @@ describe("projectDie", () => {
     expect(projectDie(start, end, start)).toBe(10);
     expect(projectDie(start, end, { year: 2026, month: 10, day: 2 })).toBe(9);
     expect(projectDie(start, end, end)).toBe(0);
+  });
+});
+
+describe("eventFiredMoreThanOneDayAgo", () => {
+  it("collapses events older than yesterday, and leaves yesterday and today full height", () => {
+    const present = { year: 2026, month: 12, day: 22 };
+    expect(eventFiredMoreThanOneDayAgo({ year: 2026, month: 12, day: 20 }, present)).toBe(true);
+    expect(eventFiredMoreThanOneDayAgo({ year: 2026, month: 12, day: 21 }, present)).toBe(false);
+    expect(eventFiredMoreThanOneDayAgo({ year: 2026, month: 12, day: 22 }, present)).toBe(false);
   });
 });
 
