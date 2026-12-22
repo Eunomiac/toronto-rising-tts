@@ -546,6 +546,7 @@ See also [NPC Object Overview](NPC%20Object%20Spawning%20%26%20Spotlighting/NPC%
 
 ## Character Sheets
 
+- [x] **Desire field styling after character sheet refresh:** Page 1 writes the saved Desire text, then restyles the box from whether that text is empty. Linear could not open a new issue (workspace issue cap); related to **TOR-97** (Desires). Pending Save & Play.
 - [x] **Condition sheet text keeps a leading minus without a stray character:** Descriptions that start with `-1` no longer pick up a hidden prefix that showed as `â`. Linear could not open a new issue (workspace issue cap); related to **TOR-785** (leading minus on sheet conditions). Pending Save & Play.
 - [x] **Sheet pages stay locked while clickable:** Restore and startup now force `setLock(true)` for ClickableSeatControls / LockedObjects so pages cannot be picked up after page turns or a bad hide snapshot. relatedTo **TOR-774**. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.
 - [x] **Rewrite character sheets on Seat Players:** The stall after the session intro was the willpower step rewriting every page of every sheet. That rewrite now runs as part of onboarding step 4, Seat Players. The willpower refresh, including Daysleep Refresh, only updates a seat whose willpower actually changed. Linear could not open a new issue (workspace issue cap); noted on **TOR-38** (character sheets). Pending Save & Play.

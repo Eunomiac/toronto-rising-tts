@@ -1,5 +1,7 @@
 # Running Tasklist for Storyteller Dashboard Work
 
+- ✔️ Pin 1. Player Desire boxes on the character sheets restyle from whether the saved Desire has text after a sheet refresh. Pending Save & Play.
+
 - ✔️ Project Broadcast smoothing: the `projects` push now carries the Projects snapshot, so Page 5 and the Rolls project list do not executeLua a refetch. Completion and Rush overlays keep the fade hold after the TTS Broadcast map arrives. Dismiss sends the card kind and skips a Companion lookup when the list is already cached. Launch collect flush waits until Dismiss. Restart the Dashboard after this change. Pending Save & Play for the Lua push payload.
 
 - ✔️ NPC event cards: each Rolls-column NPC event now shows the owner's Initials, the project goal, the project end date, and the project key. The named-character export contract includes the new Initials column. Restart the Dashboard after this change so it fetches the updated `EXPORT_CHARACTERS_NAMED` range.

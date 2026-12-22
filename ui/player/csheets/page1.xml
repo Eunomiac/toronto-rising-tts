@@ -74,6 +74,7 @@ UISet("f10182", "resonance_tag", {
   Desire (TOR-97): live text only via onValueChanged / onEndEdit → GlobalSetPlayerDesire.
   Unset (whitespace-only) → state "" + class "player_desire player_desire_unset".
   Runtime class changes must use UI.setClass (not setAttributes class).
+  Sheet refresh writes the saved text, then restyles from whether that text is empty.
   -->
   <InputField id="player_desire" class="player_desire player_desire_unset"
     onValueChanged="onDesireChanged" onEndEdit="onDesireEndEdit" />

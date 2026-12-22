@@ -61,7 +61,7 @@ The steam ID numbers (used as keys in the `playerData` table) are stored in the 
 - **Type:** string. Missing/nil normalizes to `""`.
 - **Unset:** whitespace-only input is stored as `""`. Sheet InputField class becomes `player_desire player_desire_unset`.
 - **Mutation:** page1 CSHEET `onValueChanged` / `onEndEdit` → `GlobalSetPlayerDesire` (seat owner or Storyteller steam); Storyteller Dashboard PCs tab `desire` op → `CharacterSheets.setDesireForColor`.
-- **UI sync:** page1 `player_desire` text/class (no `Sync.full`).
+- **UI sync:** page1 `player_desire` text/class (no `Sync.full`). Sheet refresh writes the saved text, then restyles from whether that text is empty. The page XML starts in the empty class, so a refresh must not skip that restyle.
 
 ### `playerData.ambition`
 

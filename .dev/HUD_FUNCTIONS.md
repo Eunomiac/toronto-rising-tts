@@ -187,7 +187,7 @@ Phase Advance, Play subphase and session number / title live on the Storyteller 
 
 | Handler | XML Element(s) | Params | Behavior |
 | ------- | ---------------- | ------ | -------- |
-| `onDesireChanged` / `onDesireEndEdit` | page1 `player_desire` | `(player, value, id)` | Object script → `GlobalSetPlayerDesire`. Seat owner or ST steam only. Whitespace → `""` + unset class. Prefill on sheet refresh from state. |
+| `onDesireChanged` / `onDesireEndEdit` | page1 `player_desire` | `(player, value, id)` | Object script → `GlobalSetPlayerDesire`. Seat owner or ST steam only. Whitespace → `""` + unset class. Prefill on sheet refresh from state: write the saved text, then restyle from whether that text is empty. |
 
 ## Character sheet display panel (object UI on `CSHEET_BASE_BACK_*`)
 

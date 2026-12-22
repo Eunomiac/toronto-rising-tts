@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Desire field styling after character sheet refresh
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Desire field styling after character sheet refresh.” Related to TOR-97 (Desires on page 1). From Storyteller Dashboard pin 1.
+
+> **Agent-assessment note:** The sheet script now writes the saved Desire text, then restyles from whether that text is empty. After Save & Play you still need to look at the Desire box on a player sheet.
+
+**How to verify:** Save & Play. Open a player sheet whose Desire already has words. The Desire box should show cream bold text on black. Clear that Desire and click out of the box: the empty italic grey look on dark red should return. Change something else on that sheet so the page refreshes, such as a Health box, and confirm the Desire box still matches whether it has text.
+
 #### 🟡 Project Broadcast smoothing: snapshot push, fade hold, Dismiss
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Project Broadcast lag: push Projects snapshot and keep fade hold.”

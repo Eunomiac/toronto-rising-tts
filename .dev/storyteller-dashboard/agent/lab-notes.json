@@ -1,3 +1,134 @@
 {
-  "notes": []
+  "notes": [
+    {
+      "id": 2,
+      "sketch": "scenes",
+      "x": 1584,
+      "y": 436,
+      "text": "Project Broadcast messages are still taking an absurdly long time to appear after triggering them on the Dashboard -- sometimes as long as a full minute passes before the broadcast is displayed in-game.  Please perform a full, thorough audit of everything going on from the moment a Project Broadcast is triggered on the Dashboard, through when it is dismissed from the Dashboard, and what happens immediately thereafter.  Add debug tooling where needed to measure the time it takes various actions to run, and to timestamp when those actions occur relative to the appearance and disappearance of the broadcast messages. Diagnose obvious sources of lag, then propose fixes for those, as well as ways we could redesign the Dashboard/TTS data exchange pipeline to cut out as much laggy back-and-forth communication as possible.",
+      "status": "open",
+      "createdAt": "2026-12-21T06:08:10.381Z",
+      "updatedAt": "2026-12-21T06:08:10.381Z"
+    },
+    {
+      "id": 3,
+      "sketch": "scenes",
+      "x": 1719,
+      "y": 468,
+      "text": "When an NPC Event is clicked and its popup opens, the event that should be toggled open should be the one that the user clicked on the Dashboard.",
+      "status": "open",
+      "createdAt": "2026-12-21T06:08:51.667Z",
+      "updatedAt": "2026-12-21T06:08:51.667Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 1818,
+      "y": 447,
+      "text": "NPC Events that fired more than one day in the past should collapse to half height (i.e. a single row, rather than two), with any overflow hidden, and given a brightness filter that darkens them slightly.",
+      "status": "open",
+      "createdAt": "2026-12-21T06:10:00.071Z",
+      "updatedAt": "2026-12-21T06:10:00.071Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 1306,
+      "y": 930,
+      "text": "Fomorach has the \"Starving Decay\" Flaw that causes him to suffer physical withering when his Hunger reaches 3 or more.  In addition to the standard hunger frenzy lines we have for all characters, Fomorach should gain the hungry indicator at 3 (instead of 4), and a note referring to his Starving Decay flaw in the popups for hunger levels 3 - 5.",
+      "status": "open",
+      "createdAt": "2026-12-21T06:21:43.871Z",
+      "updatedAt": "2026-12-21T06:22:16.885Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 1729,
+      "y": 425,
+      "text": "NPC Projects should not appear as broadcastable projects (only their events should appear)",
+      "status": "open",
+      "createdAt": "2026-12-22T22:45:57.885Z",
+      "updatedAt": "2026-12-22T22:45:57.885Z"
+    },
+    {
+      "id": 7,
+      "sketch": "scenes",
+      "x": 650,
+      "y": 760,
+      "text": "Change to how Signal Lights work.\n\n1. Set the visibility of the signal light flame (not the candle) in-game to Black and the color of the player who owns it.\n2. On an initial player click, the signal light flame should be raised to its current level and indicate itself on the Storyteller Dashboard, exactly as it currently does.\n3. On the Dashboard, when the Storyteller clicks the flame icon for the first time, instead of disabling the signal light, the flame should be lowered to y = -1.85 in-world. The icon in the Dashboard should turn green. (This is a private way for the ST to indicate to the player that their signal light has been seen)\n4. When the Storyteller clicks the (now green) icon a second time, or if the player clicks their signal light again, the signal light should be fully disabled (i.e. as it currently works when toggled off)",
+      "status": "open",
+      "createdAt": "2026-12-22T22:50:18.540Z",
+      "updatedAt": "2026-12-22T23:03:36.466Z"
+    },
+    {
+      "id": 8,
+      "sketch": "scenes",
+      "x": 1580,
+      "y": 1039,
+      "text": "Dashboard and Companion notes should only be dismissable if the \"Cancel\" button is pressed. Clicking off of the note input box should never close the note.",
+      "status": "open",
+      "createdAt": "2026-12-22T22:57:25.445Z",
+      "updatedAt": "2026-12-22T22:57:25.445Z"
+    },
+    {
+      "id": 9,
+      "sketch": "scenes",
+      "x": 1403,
+      "y": 496,
+      "text": "Implement a means for players to send private messages to the Storyteller (via the Dashboard) from within TTS as follows:\n\n1. Add a click listener to the global time & location overlay. When clicked, it reveals a small window with a text input field, a \"Clear\" button, a \"Confirm\" button, and a \"Cancel\" button.\n  - The window should be roughly the same size as the player's roll control window, except centered horizontally and positioned towards the top of the screen vertically.\n  - This window box will need to be added to each player's personal HUD, by creating a template so that it can be duplicated for each color (as with, e.g., the reference overlays\n  - The \"Confirm\" and \"Clear\" buttons should be greyed out/disabled until text is entered into the input field.\n  - The \"Cancel\" button should immediately close the window, without clearing any content the player has entered into the text box. (Content does not need to be saved in state, though: Local persistence is enough for a simple messaging tool.)\n  - The \"Clear\" button should immediately clear the input box, without closing the window.\n2. When the player clicks the \"Confirm\" button, the input box should be cleared, a short \"The Storyteller has received your message\" phrase in green text should appear above the button row at the bottom and, after a pause of 2-3 seconds, the window should be hidden.\n3. Meanwhile, the Storyteller Dashboard should display the player's sent message in a pulsing box similar to our reminder boxes (e.g. \"Ensure session recorder connected\"), except colored to match the player's color, slightly smaller font size, and centered over that player's portrait in the seated players row. Unlike the other notifications, the Storyteller must click-and-hold to dismiss the message (with a fill-from-the-left animation showing the progress of the hold, like the click-and-hold buttons in the Player Companion).\n4. Replace the \"Open Sheet\" button in each player's pop-up control box in the Dashboard with \"Open Log\". Clicking this should display a scrollable window to the left of the Broadcast panel, containing all messages sent by that player, with the most recent message sorted to the top.",
+      "status": "open",
+      "createdAt": "2026-12-22T22:58:09.388Z",
+      "updatedAt": "2026-12-22T23:15:37.715Z"
+    },
+    {
+      "id": 10,
+      "sketch": "scenes",
+      "x": 828,
+      "y": 532,
+      "text": "The Willpower Refresh dialog at the start of each session should be properly pluralized: \"heals 1 point\" (not \"heals 1 points\"), if the value is '1'.",
+      "status": "open",
+      "createdAt": "2026-12-22T23:00:20.435Z",
+      "updatedAt": "2026-12-22T23:00:20.435Z"
+    },
+    {
+      "id": 11,
+      "sketch": "scenes",
+      "x": 1693,
+      "y": 336,
+      "text": "The Areas of Focus dropdown filter should be populated with the Areas of Focus listed in the `EXPORT_AREAS_OF_FOCUS` data from the Toronto Rising Google Sheet (which should be in the Spreadsheet Export Contract.json, and processed during the FULL build, at which point it can be sent to the Dashboard to properly configure this dropdown filter).  Moreover, only those NPC Events with active Areas of Focus (i.e. ones listed in the export data) should populate the list of NPC Events at all -- events that are not covered by an Area of Focus should not be displayed in the list.",
+      "status": "open",
+      "createdAt": "2026-12-22T23:22:54.054Z",
+      "updatedAt": "2026-12-22T23:25:33.599Z"
+    },
+    {
+      "id": 12,
+      "sketch": "scenes",
+      "x": 1739,
+      "y": 530,
+      "text": "Remove the \"No rolls. Right-click a seat or a stage token to start one.\" message on the Dashboard.",
+      "status": "open",
+      "createdAt": "2026-12-22T23:27:49.383Z",
+      "updatedAt": "2026-12-22T23:27:49.383Z"
+    },
+    {
+      "id": 13,
+      "sketch": "scenes",
+      "x": 814,
+      "y": 732,
+      "text": "When a player has been assigned an NPC, all stat-based overlays should remain functional -- the only difference is that they should depend on the stats of the NPC they are playing, and not the PC's own stats.  For example, hunger smoke should appear when the NPC reaches Hunger 4, and the standard Hunger overlays should be used, except keyed to the NPC's stats. The same is true of Impairment, Frenzy, and Stained overlays. Whenever an NPC is assigned AND whenever a PC is restored to playing themselves, all such overlays (and hunger smoke) should be resynced to the proper character's current stats. \n\nThis goes for Dashboard notifications, too -- an NPC with Hunger 4 should display the same frenzy notification on the Dashboard that a PC at Hunger 4 would display.",
+      "status": "open",
+      "createdAt": "2026-12-22T23:33:36.929Z",
+      "updatedAt": "2026-12-22T23:33:36.929Z"
+    },
+    {
+      "id": 14,
+      "sketch": "scenes",
+      "x": 972,
+      "y": 754,
+      "text": "The \"Duration\" line on the discipline rules display box on NPC sheets should ignore layout and align itself to the very bottom of the display box.  Currently, it often displays somwhere in the middle, occasionally overlapping the system text of the Discipline.",
+      "status": "open",
+      "createdAt": "2026-12-22T23:34:36.536Z",
+      "updatedAt": "2026-12-22T23:34:36.536Z"
+    }
+  ]
 }
