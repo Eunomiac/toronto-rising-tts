@@ -13,6 +13,7 @@ type Props = {
   readonly project: NpcProject;
   readonly presentDay: ChronicleDay;
   readonly ownerNames: ReadonlyMap<string, string>;
+  readonly openEventNum?: number;
   readonly onClose: () => void;
 };
 
@@ -21,13 +22,14 @@ const nextEventNum = (
   timing: ReadonlyMap<number, "past" | "next" | "later">
 ): number | undefined => events.find((event) => timing.get(event.eventNum) === "next")?.eventNum;
 
-export const NpcProjectModal = ({ project, presentDay, ownerNames, onClose }: Props): ReactElement => {
+export const NpcProjectModal = ({ project, presentDay, ownerNames, openEventNum, onClose }: Props): ReactElement => {
   const timing = eventTiming(project.events, presentDay);
   const die = projectDie(project.startDate, project.endDate, presentDay);
   const owner = ownerDisplayName(project.ownerKey, ownerNames);
   const upcoming = nextEventNum(project.events, timing);
+  const initiallyOpen = openEventNum ?? upcoming;
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(
-    () => new Set(upcoming === undefined ? [] : [upcoming])
+    () => new Set(initiallyOpen === undefined ? [] : [initiallyOpen])
   );
   const root = typeof document !== "undefined" ? document.getElementById("modal-root") : null;
   const toggle = (eventNum: number): void => {

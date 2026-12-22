@@ -1318,6 +1318,7 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   const [exportOwnerNames, setExportOwnerNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [exportOwnerInitials, setExportOwnerInitials] = useState<ReadonlyMap<string, string>>(new Map());
   const [openNpcProjectKey, setOpenNpcProjectKey] = useState<string | null>(null);
+  const [openNpcEventNum, setOpenNpcEventNum] = useState<number | null>(null);
   const { catalogs } = useSceneCatalogs();
   const clock = useWorldState().clock;
   useEffect(() => {
@@ -1604,7 +1605,10 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
                 <button
                   type="button"
                   className={`event-${row.event.eventNum}`}
-                  onClick={() => setOpenNpcProjectKey(row.event.projectKey)}
+                  onClick={() => {
+                    setOpenNpcProjectKey(row.event.projectKey);
+                    setOpenNpcEventNum(row.event.eventNum);
+                  }}
                 >
                   <span className="owner" title={ownerName}>{initials}</span>
                   <span className="top">
@@ -1625,7 +1629,11 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
           project={openNpcProject}
           presentDay={presentDay}
           ownerNames={ownerNames}
-          onClose={() => setOpenNpcProjectKey(null)}
+          openEventNum={openNpcEventNum ?? undefined}
+          onClose={() => {
+            setOpenNpcProjectKey(null);
+            setOpenNpcEventNum(null);
+          }}
         />
       )}
       {popup && <RollOptions popup={popup} access={options} send={send} onClose={() => setPopup(null)} />}
