@@ -104,12 +104,26 @@ test("standard pools use yellow dots and Pow hide", () => {
   assert.equal(elements.npc_phy_1.image, "dot_yellow");
   assert.equal(elements.npc_phy_3.image, "dot_yellow");
   assert.equal(elements.npc_phy_4.active, false);
+  assert.equal(elements["db_npc_phy_dots_a"].active, true);
+  assert.equal(elements["db_npc_phy_dots_b"].active, false);
+  assert.equal(elements["db_npc_phy_dots_c"].active, false);
   assert.equal(elements.npc_soc.text, "SOCIAL ~");
   assert.equal(elements.npc_soc_1.active, false);
+  assert.equal(elements["db_npc_soc_dots_a"].active, false);
   assert.equal(elements.npc_men.text, "MENTAL");
   assert.equal(elements.npc_men_2.image, "dot_yellow");
   assert.equal(elements.npc_pow.active, false);
   assert.equal(elements.npc_pow_1.active, false);
+  const eight = fillNpcSheet({ Phy: "8", Soc: "6", Men: "10", Pow: "12" });
+  assert.equal(eight.elements.npc_phy_8.image, "dot_yellow");
+  assert.equal(eight.elements.npc_phy_9.active, false);
+  assert.equal(eight.elements["db_npc_phy_dots_a"].active, true);
+  assert.equal(eight.elements["db_npc_phy_dots_b"].active, true);
+  assert.equal(eight.elements["db_npc_phy_dots_c"].active, false);
+  assert.equal(eight.elements["db_npc_soc_dots_b"].active, true);
+  assert.equal(eight.elements["db_npc_men_dots_b"].active, true);
+  assert.equal(eight.elements["db_npc_men_dots_c"].active, false);
+  assert.equal(eight.elements["db_npc_pow_dots_c"].active, true);
   const vamp = fillNpcSheet(ren);
   assert.equal(vamp.elements.npc_pow.text, "DISCIPLINES");
   const mortal = fillNpcSheet({ ...ren, Kind: "Mortal" });
@@ -127,14 +141,27 @@ test("status ratings use yellow dots", () => {
   assert.equal(elements.npc_clan_status_5.image, "dot_yellow");
 });
 
-test("exceptional pools use left Difficulty dots in two yellow groups", () => {
+test("exceptional pools fill twice left Difficulty as one line grouped in fives", () => {
   const { elements } = fillNpcSheet(ren);
   assert.equal(elements.npc_exceptional_pool_1.text, "Animal Ken");
-  assert.equal(elements.npc_exceptional_pool_1_a_4.image, "dot_yellow");
-  assert.equal(elements.npc_exceptional_pool_1_a_5.active, false);
-  assert.equal(elements.npc_exceptional_pool_1_b_4.image, "dot_yellow");
+  assert.equal(elements.npc_exceptional_pool_1_a_8.image, "dot_yellow");
+  assert.equal(elements.npc_exceptional_pool_1_a_9.active, false);
+  assert.equal(elements.npc_exceptional_pool_1_b_1.active, false);
+  assert.equal(elements["db_npc_exceptional_pool_1_a_lo"].active, true);
+  assert.equal(elements["db_npc_exceptional_pool_1_a_hi"].active, true);
+  assert.equal(elements["db_npc_exceptional_pool_1_b_lo"].active, false);
+  assert.equal(elements["db_npc_exceptional_pool_1_b_hi"].active, false);
   assert.equal(elements.npc_exceptional_pool_2.text, "Melee");
   assert.equal(elements.npc_exceptional_pool_4.active, false);
+  const ten = fillNpcSheet({ ...ren, Difficulty: "5/3" });
+  assert.equal(ten.elements.npc_exceptional_pool_1_a_10.image, "dot_yellow");
+  assert.equal(ten.elements.npc_exceptional_pool_1_b_1.active, false);
+  const twelve = fillNpcSheet({ ...ren, Difficulty: "6/3" });
+  assert.equal(twelve.elements.npc_exceptional_pool_1_a_10.image, "dot_yellow");
+  assert.equal(twelve.elements.npc_exceptional_pool_1_b_2.image, "dot_yellow");
+  assert.equal(twelve.elements.npc_exceptional_pool_1_b_3.active, false);
+  assert.equal(twelve.elements["db_npc_exceptional_pool_1_b_lo"].active, true);
+  assert.equal(twelve.elements["db_npc_exceptional_pool_1_b_hi"].active, false);
 });
 
 test("attacks show bonus then pool name, including +0", () => {
@@ -282,13 +309,13 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="npc_phy_10"/);
   assert.match(xml, /id="db_npc_phy_dots_c"/);
   assert.match(xml, /id="npc_phy_11"/);
-  assert.match(xml, /id="db_npc_health_slots_a"/);
+  assert.match(xml, /id="db_npc_health_slots" class="npc_tracker_slots npc_boxline"/);
   assert.match(xml, /id="npc_health_5"/);
-  assert.match(xml, /id="db_npc_health_slots_b"/);
   assert.match(xml, /id="npc_health_6"/);
-  assert.match(xml, /id="db_npc_willpower_slots_a"/);
-  assert.match(xml, /id="db_npc_willpower_slots_b"/);
+  assert.match(xml, /id="db_npc_willpower_slots" class="npc_tracker_slots npc_boxline"/);
   assert.match(xml, /id="npc_willpower_6"/);
+  assert.doesNotMatch(xml, /id="db_npc_health_slots_a"/);
+  assert.doesNotMatch(xml, /id="db_npc_willpower_slots_a"/);
   assert.match(xml, /id="db_npc_exceptional_pool_1_a_lo"/);
   assert.match(xml, /id="npc_exceptional_pool_1_a_5"/);
   assert.match(xml, /id="db_npc_exceptional_pool_1_a_hi"/);

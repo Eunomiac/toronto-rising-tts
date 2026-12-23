@@ -16,7 +16,7 @@
 - ✔️ Pin 2. With Verbose Logging on, Project Broadcast prints timestamped `[ProjectBroadcast]` blocks for show, FadeIn follow-up, Dismiss, and FadeOut. Pending Save & Play.
 - ✔️ Pin 3. Seat presence sync no longer raises every signal flame. Pending Save & Play.
 - ✔️ Pin 4. NPC sheet Roleplay Notes and the Discipline rules box shrink to fit. The rules box uses a single line break between sections. Ancilla power names no longer show a hover tooltip. Pending Save & Play.
-- ✔️ Pin 5. NPC sheet Health and Willpower boxes gap after every fifth box. Pending Save & Play.
+- ✔️ Pin 5. NPC sheet Standard and Exceptional pools group in fives. Health and Willpower stay one run of boxes. Pending Save & Play.
 - ✔️ Pin 6. The private note window sits below the time overlay, so the text box can take keyboard focus. Pending Save & Play.
 - ✔️ Pin 7. Assigning a different NPC no longer restores the PC or deals Discipline cards back. Pending Save & Play.
 

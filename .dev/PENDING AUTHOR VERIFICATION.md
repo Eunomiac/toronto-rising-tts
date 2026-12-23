@@ -47,13 +47,13 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 **How to verify:** Save & Play. Sit as a player and click the time and location overlay at the top of the screen. The note window should open fully on screen, below that overlay. Click the text box, type a few letters, and paste a short line. The letters should appear in the box, and WASD should not pan the camera while the box is focused. Confirm should then send the note as before.
 
-#### 🟡 TOR-95 — NPC sheet Health and Willpower gap after every fifth box
+#### 🟡 TOR-95 — NPC sheet Standard and Exceptional pools group in fives
 
-Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Health and Willpower boxes group in fives.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 5.
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Standard and Exceptional pools group in fives.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 5.
 
-> **Agent-assessment note:** The live Orange NPC sheet still had Health and Willpower as one run of ten boxes. Pool dots were already split into fives. After Save & Play you still need to look at the tracker lines on the table.
+> **Agent-assessment note:** Fill tests now paint an Exceptional pool of eight as eight sequential dots, and they hide unused five-dot groups on Standard and Exceptional lines. After Save & Play you still need to look at those pool lines on the table. Health and Willpower stay one run of boxes.
 
-**How to verify:** Save & Play. Play as an NPC whose Health or Willpower is 6 or more. The Health and Willpower boxes at the bottom of the left page should show a gap after the fifth box, the same way the pool dots already gap after every fifth dot. Hunger can stay as one group of five.
+**How to verify:** Save & Play. Play as an NPC with Difficulty 4, so each Exceptional pool is eight dice, and with a Standard pool of eight. Each of those lines should show five dots, a gap, then three dots. A Standard or Exceptional pool of six should show five, a gap, then one. Health and Willpower at the bottom of the left page should stay one run of boxes, with no gap after the fifth box.
 
 #### 🟡 TOR-95 — NPC sheet notes and rules box fit, with no Ancilla hover
 

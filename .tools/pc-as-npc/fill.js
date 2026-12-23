@@ -15,6 +15,7 @@ const BOX_SLOTS = 10;
 const STATUS_DOT_SLOTS = 5;
 const STANDARD_DOT_SLOTS = 15;
 const EXCEPTIONAL_GROUP_SLOTS = 10;
+const EXCEPTIONAL_DOT_SLOTS = 20;
 const POWER_DOT_SLOTS = 5;
 const POWER_NAME_SLOTS = 10;
 const RATING_DOT = "dot_yellow";
@@ -242,6 +243,49 @@ function hideRatingDots(elements, prefix, slotCount) {
   hideImageSlots(elements, prefix, slotCount);
 }
 
+function setDotGroupActive(elements, id, active) {
+  setEl(elements, id, { active: active === true });
+}
+
+/** Keep only the five-dot groups that still have a filled dot. */
+function showStandardDotGroups(elements, poolId, count) {
+  const filled = Math.min(STANDARD_DOT_SLOTS, Math.max(0, Number(count) || 0));
+  setDotGroupActive(elements, `db_${poolId}_dots_a`, filled > 0);
+  setDotGroupActive(elements, `db_${poolId}_dots_b`, filled > 5);
+  setDotGroupActive(elements, `db_${poolId}_dots_c`, filled > 10);
+}
+
+function hideStandardDotGroups(elements, poolId) {
+  setDotGroupActive(elements, `db_${poolId}_dots_a`, false);
+  setDotGroupActive(elements, `db_${poolId}_dots_b`, false);
+  setDotGroupActive(elements, `db_${poolId}_dots_c`, false);
+}
+
+/**
+ * Exceptional dice are one line of 2 × left Difficulty, filled across _a then _b.
+ * XML already splits each ten-dot half into fives, so 8 dice show as 5 then 3.
+ */
+function showExceptionalDotGroups(elements, poolIndex, dice) {
+  const filled = Math.min(EXCEPTIONAL_DOT_SLOTS, Math.max(0, Number(dice) || 0));
+  const prefix = `npc_exceptional_pool_${poolIndex}`;
+  showRatingDots(elements, `${prefix}_a`, Math.min(EXCEPTIONAL_GROUP_SLOTS, filled), EXCEPTIONAL_GROUP_SLOTS);
+  showRatingDots(elements, `${prefix}_b`, Math.max(0, filled - EXCEPTIONAL_GROUP_SLOTS), EXCEPTIONAL_GROUP_SLOTS);
+  setDotGroupActive(elements, `db_${prefix}_a_lo`, filled > 0);
+  setDotGroupActive(elements, `db_${prefix}_a_hi`, filled > 5);
+  setDotGroupActive(elements, `db_${prefix}_b_lo`, filled > 10);
+  setDotGroupActive(elements, `db_${prefix}_b_hi`, filled > 15);
+}
+
+function hideExceptionalDotGroups(elements, poolIndex) {
+  const prefix = `npc_exceptional_pool_${poolIndex}`;
+  hideRatingDots(elements, `${prefix}_a`, EXCEPTIONAL_GROUP_SLOTS);
+  hideRatingDots(elements, `${prefix}_b`, EXCEPTIONAL_GROUP_SLOTS);
+  setDotGroupActive(elements, `db_${prefix}_a_lo`, false);
+  setDotGroupActive(elements, `db_${prefix}_a_hi`, false);
+  setDotGroupActive(elements, `db_${prefix}_b_lo`, false);
+  setDotGroupActive(elements, `db_${prefix}_b_hi`, false);
+}
+
 /**
  * @param {object} row export-shaped row
  * @param {object} [opts]
@@ -389,11 +433,13 @@ function fillNpcSheet(row, opts = {}) {
   for (const [id, key, label, ifEmpty] of stdMap) {
     if (blank(data[key])) {
       hideRatingDots(elements, id, STANDARD_DOT_SLOTS);
+      hideStandardDotGroups(elements, id);
       if (ifEmpty === "HIDE") hide(elements, id);
       else showText(elements, id, ifEmpty.replace(/^TEXT:/, ""));
     } else {
       showText(elements, id, label);
       showRatingDots(elements, id, data[key], STANDARD_DOT_SLOTS);
+      showStandardDotGroups(elements, id, data[key]);
     }
   }
 
@@ -402,24 +448,21 @@ function fillNpcSheet(row, opts = {}) {
     hide(elements, "npc_exceptionalPools_label");
     for (let i = 1; i <= 9; i++) {
       hide(elements, `npc_exceptional_pool_${i}`);
-      hideRatingDots(elements, `npc_exceptional_pool_${i}_a`, EXCEPTIONAL_GROUP_SLOTS);
-      hideRatingDots(elements, `npc_exceptional_pool_${i}_b`, EXCEPTIONAL_GROUP_SLOTS);
+      hideExceptionalDotGroups(elements, i);
     }
   } else {
     showText(elements, "npc_exceptionalPools_label", "Exceptional Pools");
     const diff = /^(\d+)\s*\/\s*\d+/.exec(String(data.Difficulty || ""));
-    const exceptional = diff ? Number(diff[1]) : 0;
+    const exceptionalDice = diff ? Number(diff[1]) * 2 : 0;
     const names = splitPipe(data["Exceptional Pools"]).map((e) => e.split(":")[0].trim()).filter(Boolean);
     for (let i = 1; i <= 9; i++) {
       const name = names[i - 1];
       if (!name) {
         hide(elements, `npc_exceptional_pool_${i}`);
-        hideRatingDots(elements, `npc_exceptional_pool_${i}_a`, EXCEPTIONAL_GROUP_SLOTS);
-        hideRatingDots(elements, `npc_exceptional_pool_${i}_b`, EXCEPTIONAL_GROUP_SLOTS);
+        hideExceptionalDotGroups(elements, i);
       } else {
         showText(elements, `npc_exceptional_pool_${i}`, name);
-        showRatingDots(elements, `npc_exceptional_pool_${i}_a`, exceptional, EXCEPTIONAL_GROUP_SLOTS);
-        showRatingDots(elements, `npc_exceptional_pool_${i}_b`, exceptional, EXCEPTIONAL_GROUP_SLOTS);
+        showExceptionalDotGroups(elements, i, exceptionalDice);
       }
     }
   }
@@ -600,6 +643,7 @@ module.exports = {
   STATUS_DOT_SLOTS,
   STANDARD_DOT_SLOTS,
   EXCEPTIONAL_GROUP_SLOTS,
+  EXCEPTIONAL_DOT_SLOTS,
   POWER_DOT_SLOTS,
   POWER_NAME_SLOTS,
 };

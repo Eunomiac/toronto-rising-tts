@@ -28,7 +28,7 @@
   <HorizontalLayout class="npc_trackers_row" spacing="40" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
   <VerticalLayout class="npc_tracker_block" spacing="0" childForceExpandWidth="true" childForceExpandHeight="false" childAlignment="UpperCenter" />
   <Text class="npc_tracker_label" preferredHeight="42" alignment="MiddleCenter" />
-  <HorizontalLayout class="npc_tracker_slots" preferredHeight="80" spacing="12" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter" />
+  <HorizontalLayout class="npc_tracker_slots" preferredHeight="80" childForceExpandWidth="false" childForceExpandHeight="false" childAlignment="MiddleCenter" />
   <HorizontalLayout class="npc_dotline" spacing="-28" />
   <HorizontalLayout class="npc_boxline" spacing="-38" />
   <Image class="npc_tracker_dot" preferredHeight="63" preferredWidth="63" preserveAspect="true" raycastTarget="false" active="false" />
@@ -809,40 +809,32 @@
         <!-- Health / Willpower: box_white / box_grey_slash / box_red_x (cloud job csheetSharedBoxes). -->
         <VerticalLayout id="npc_health" class="npc_tracker_block">
           <Text id="npc_health_label" class="npc_tracker_label">Health</Text>
-          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots">
-            <HorizontalLayout id="db_npc_health_slots_a" class="npc_boxline">
-              <Image id="npc_health_1" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_2" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_3" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_4" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_5" class="npc_tracker_box" image="box_white" />
-            </HorizontalLayout>
-            <HorizontalLayout id="db_npc_health_slots_b" class="npc_boxline">
-              <Image id="npc_health_6" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_7" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_8" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_9" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_health_10" class="npc_tracker_box" image="box_white" />
-            </HorizontalLayout>
+          <HorizontalLayout id="db_npc_health_slots" class="npc_tracker_slots npc_boxline">
+            <Image id="npc_health_1" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_2" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_3" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_4" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_5" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_6" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_7" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_8" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_9" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_health_10" class="npc_tracker_box" image="box_white" />
           </HorizontalLayout>
         </VerticalLayout>
         <VerticalLayout id="npc_willpower" class="npc_tracker_block">
           <Text id="npc_willpower_label" class="npc_tracker_label">Willpower</Text>
-          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots">
-            <HorizontalLayout id="db_npc_willpower_slots_a" class="npc_boxline">
-              <Image id="npc_willpower_1" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_2" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_3" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_4" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_5" class="npc_tracker_box" image="box_white" />
-            </HorizontalLayout>
-            <HorizontalLayout id="db_npc_willpower_slots_b" class="npc_boxline">
-              <Image id="npc_willpower_6" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_7" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_8" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_9" class="npc_tracker_box" image="box_white" />
-              <Image id="npc_willpower_10" class="npc_tracker_box" image="box_white" />
-            </HorizontalLayout>
+          <HorizontalLayout id="db_npc_willpower_slots" class="npc_tracker_slots npc_boxline">
+            <Image id="npc_willpower_1" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_2" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_3" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_4" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_5" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_6" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_7" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_8" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_9" class="npc_tracker_box" image="box_white" />
+            <Image id="npc_willpower_10" class="npc_tracker_box" image="box_white" />
           </HorizontalLayout>
         </VerticalLayout>
       </HorizontalLayout>
