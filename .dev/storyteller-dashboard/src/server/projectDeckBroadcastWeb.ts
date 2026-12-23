@@ -136,6 +136,11 @@ function asOutcome(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
 
+/** NPC projects surface as dated events on the Rolls due list, not as Broadcast cards. */
+export function isNpcProjectBroadcast(row: Pick<ProjectLaunchBroadcastPending, "charKey">): boolean {
+  return row.charKey === "npc";
+}
+
 function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
   if (!row || typeof row !== "object") return null;
   const value = row as Record<string, unknown>;
@@ -498,11 +503,11 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   }
   const launchRows = (body.sessions ?? []).flatMap((row) => {
     const pending = normalizePending(row);
-    return pending ? [pending] : [];
+    return pending && !isNpcProjectBroadcast(pending) ? [pending] : [];
   });
   const eventRows = (body.events ?? []).flatMap((row) => {
     const pending = normalizePending(row);
-    return pending ? [pending] : [];
+    return pending && !isNpcProjectBroadcast(pending) ? [pending] : [];
   });
   const all = [...launchRows, ...eventRows];
   rememberPendingBroadcasts(all);
@@ -622,7 +627,7 @@ export async function pendingBroadcastForApply(
   sessionId: string,
 ): Promise<ProjectLaunchBroadcastPending | undefined> {
   const cached = cachedPendingBroadcast(sessionId);
-  if (cached) return cached;
+  if (cached && !isNpcProjectBroadcast(cached)) return cached;
   const fetched = await fetchPendingProjectDeckBroadcasts();
   return fetched.all.find((row) => (row.cardId || row.sessionId) === sessionId);
 }

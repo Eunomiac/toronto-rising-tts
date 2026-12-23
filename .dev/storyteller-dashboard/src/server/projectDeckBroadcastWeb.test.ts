@@ -116,6 +116,65 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     ]);
   });
 
+  it("leaves NPC project launches off the Broadcast list", async () => {
+    const { ttsEventHub } = await import("./ttsEvents.js") as {
+      ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
+    };
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    mod.bindProjectLaunchBroadcastPassive();
+    ttsEventHub._emit({ topic: "projectLaunchBroadcasts", data: { broadcasts: {} } });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          sessions: [
+            {
+              sessionId: "pc-launch",
+              roomId: "room-pc",
+              color: "Orange",
+              rollId: "rpc",
+              settlement: "launched",
+              queue: [],
+              charKey: "rashid",
+              label: "PC Project",
+            },
+            {
+              sessionId: "npc-launch",
+              roomId: "room-npc",
+              color: "Black",
+              rollId: "rnpc",
+              settlement: "launched",
+              queue: [],
+              charKey: "npc",
+              label: "Sabbat PR Coup",
+            },
+          ],
+          events: [
+            {
+              sessionId: "npc-done",
+              cardId: "npc-done:completed",
+              kind: "completed",
+              roomId: "npc-done:completed",
+              color: "Black",
+              rollId: "npc-done:completed",
+              charKey: "npc",
+              label: "The Letter",
+            },
+          ],
+        }),
+      })),
+    );
+    process.env.COMPLICATIONS_API_URL = "http://companion.test";
+    process.env.COMPLICATIONS_HOST_SECRET = "secret";
+
+    const pending = await mod.fetchPendingProjectDeckBroadcasts();
+    expect(pending.sessions.map((row) => row.sessionId)).toEqual(["pc-launch"]);
+    expect(pending.cards.map((row) => row.sessionId)).toEqual(["pc-launch"]);
+    expect(await mod.pendingBroadcastForApply("npc-launch")).toBeUndefined();
+  });
+
   it("still lists Companion-acked rows when TTS save has no Broadcast record (older File→Load)", async () => {
     const { ttsEventHub } = await import("./ttsEvents.js") as {
       ttsEventHub: { _emit: (event: { topic: string; data?: unknown }) => void };
