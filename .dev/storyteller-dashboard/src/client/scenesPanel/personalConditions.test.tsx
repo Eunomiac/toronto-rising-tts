@@ -203,6 +203,34 @@ describe("conditions ready to remove", () => {
   });
 });
 
+describe("Fomorach Starving Decay on the seat", () => {
+  it("shows the hungry droplet, decay note, and tracker popup note at Hunger 3", async () => {
+    const user = userEvent.setup();
+    const seat = {
+      ...pink(),
+      color: "Brown" as const,
+      charKey: "fomorach",
+      charName: "Fomórach",
+      playerName: "Fomórach",
+      hunger: 3
+    };
+    render(
+      <ScenesCommandContext.Provider value={vi.fn()}>
+        <Seats
+          seats={[{ slot: 1, kind: "pc", color: "Brown", name: "Fomórach", seatKey: "Brown" }]}
+          liveSheet={sheetFor(seat)}
+        />
+      </ScenesCommandContext.Provider>
+    );
+    expect(screen.getByLabelText("Hunger 3 frenzy cues")).toBeTruthy();
+    expect(screen.getByText(/Starving Decay/)).toBeTruthy();
+    expect(screen.queryByText(/Sight of Open Wound/)).toBeNull();
+    await user.click(screen.getByText("Fomórach"));
+    expect(screen.getByRole("dialog", { name: "Fomórach trackers" })).toBeTruthy();
+    expect(screen.getAllByText(/Starving Decay/).length).toBeGreaterThan(1);
+  });
+});
+
 describe("durationForTrigger", () => {
   it("fills the short lines from the overview", () => {
     expect(durationForTrigger("EndOfScene", 4, 2026, 9, 4)).toBe("The end of the current scene.");

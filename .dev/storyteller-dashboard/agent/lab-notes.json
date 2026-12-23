@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 1306,
-      "y": 930,
-      "text": "Fomorach has the \"Starving Decay\" Flaw that causes him to suffer physical withering when his Hunger reaches 3 or more.  In addition to the standard hunger frenzy lines we have for all characters, Fomorach should gain the hungry indicator at 3 (instead of 4), and a note referring to his Starving Decay flaw in the popups for hunger levels 3 - 5.",
-      "status": "open",
-      "createdAt": "2026-12-21T06:21:43.871Z",
-      "updatedAt": "2026-12-21T06:22:16.885Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 1729,

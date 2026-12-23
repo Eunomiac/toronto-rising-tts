@@ -13,7 +13,7 @@ import type { NpcTier } from "../../shared/npcStats";
 import { GenericTiersContext, useScenesCommand, type StageChanges } from "./commands";
 import { CompulsionBadge } from "./compulsionBadge";
 import { HungerFrenzyDroplet, HungerFrenzyLines } from "./hungerFrenzyDroplet";
-import { effectiveHunger, hungerFrenzyCue } from "./hungerFrenzyCue";
+import { effectiveHunger, hasStarvingDecay, hungerFrenzyCue, starvingDecayNote } from "./hungerFrenzyCue";
 import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
@@ -171,6 +171,7 @@ const TrackerPopup = ({ seat, sessionNum, manualConditions, onRing, onHunger, on
   onApply: (command: ApplyCommand) => void;
 }): ReactElement => {
   const [conditionPane, setConditionPane] = useState<"resonance" | "other" | null>(null);
+  const decayNote = starvingDecayNote(seat.hunger, hasStarvingDecay(seat.charKey));
   return (
   <div className="lab-seat-pop" role="dialog" aria-label={`${seat.charName} trackers`} {...swallowClicks}>
     <span className="lab-seat-pop-head">
@@ -216,6 +217,7 @@ const TrackerPopup = ({ seat, sessionNum, manualConditions, onRing, onHunger, on
         Resonance
       </button>
     </div>
+    {decayNote && <p className="lab-seat-pop-decay">{decayNote}</p>}
     {conditionPane && (
       <ConditionPanel
         seat={seat}
@@ -351,6 +353,8 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         const hungerCue = pcSheet
           ? hungerFrenzyCue(pcSheet.hunger, pcSheet.hungerSensitivity === true)
           : null;
+        const starvingDecay = hasStarvingDecay(pcSheet?.charKey);
+        const decayNote = pcSheet ? starvingDecayNote(pcSheet.hunger, starvingDecay) : null;
         const seatStyle = {
           ...(style ?? {}),
           ...(hungerPulse > 0 ? { "--hunger-pulse": String(hungerPulse) } as CSSProperties : {}),
@@ -505,12 +509,13 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 {outOfScene ? "Out" : "In"}
               </button>
             )}
-            {(hungerCue || desire !== "") && (
+            {(hungerCue || decayNote || desire !== "") && (
               <div className="lab-seat-above">
                 {pcSheet && (
                   <HungerFrenzyLines
                     hunger={pcSheet.hunger}
                     hungerSensitivity={pcSheet.hungerSensitivity}
+                    starvingDecay={starvingDecay}
                   />
                 )}
                 {desire !== "" && seat.color && (
@@ -545,6 +550,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               <HungerFrenzyDroplet
                 hunger={pcSheet.hunger}
                 hungerSensitivity={pcSheet.hungerSensitivity}
+                starvingDecay={starvingDecay}
               />
             )}
             {pcSheet?.compulsion && <CompulsionBadge active={pcSheet.compulsion} clan={pcSheet.clan} />}

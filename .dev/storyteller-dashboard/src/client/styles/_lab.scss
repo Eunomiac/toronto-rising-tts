@@ -373,6 +373,10 @@ $signal-fire: #ff9a1f;
   &__line {
     display: block;
     white-space: nowrap;
+
+    &--wrap {
+      white-space: normal;
+    }
   }
 }
 
@@ -711,6 +715,15 @@ $signal-fire: #ff9a1f;
   &-sheet {
     padding: 1px 6px;
     font-size: 11px;
+  }
+
+  &-decay {
+    max-width: 220px;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #e8a0a0;
+    white-space: normal;
   }
 
   .lab-seat-stack > & {
