@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 6,
-      "sketch": "scenes",
-      "x": 1254,
-      "y": 642,
-      "text": "The input text field for sending notes to the Storyteller is not working properly. It is too close to the top of the screen, possibly out of bounds, but clicking on it doesn't appear to focus it --- text cannot be typed into the field, and even pasting a block of text into it has no effect. Moreover, after clicking the input box, typing letters continues to have in-game effects (e.g. WASD pans the camera), suggesting that the input is not being properly focused. \n\nIf the multiline text box isn't functioning properly, a standard text box will have to suffice -- but check to see what might be causing the current design to fail, first.",
-      "status": "open",
-      "createdAt": "2026-12-23T01:49:33.798Z",
-      "updatedAt": "2026-12-23T01:49:33.798Z"
-    },
-    {
       "id": 7,
       "sketch": "scenes",
       "x": 1020,

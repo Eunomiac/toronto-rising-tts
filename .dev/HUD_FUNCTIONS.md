@@ -100,7 +100,7 @@ The in-game Scenes tab and its Scene Library column are gone. Saved scenes live 
 
 ## Private note to the Storyteller (`ui/.templates/panel_st_message.xml` → `ui/player/panel_st_message.xml`)
 
-Per-seat copy under `HUD_PANEL_PLAYER` (`visibility` = that color). Opened by clicking the shared time/location overlay. Draft text is runtime-only; Confirm stores the note on `gameState.stMessages`.
+Per-seat copy under `HUD_PANEL_PLAYER` (`visibility` = that color). Opened by clicking the shared time/location overlay. The window sits below that overlay (`offsetXY` Y is negative, because TTS positive Y moves up). Draft text is runtime-only; Confirm stores the note on `gameState.stMessages`.
 
 | Handler | XML Element(s) | Params | Behavior |
 | ------- | ---------------- | ------ | -------- |

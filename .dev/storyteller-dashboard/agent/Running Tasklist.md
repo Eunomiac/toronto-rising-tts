@@ -17,6 +17,7 @@
 - ✔️ Pin 3. Seat presence sync no longer raises every signal flame. Pending Save & Play.
 - ✔️ Pin 4. NPC sheet Roleplay Notes and the Discipline rules box shrink to fit. The rules box uses a single line break between sections. Ancilla power names no longer show a hover tooltip. Pending Save & Play.
 - ✔️ Pin 5. NPC sheet Health and Willpower boxes gap after every fifth box. Pending Save & Play.
+- ✔️ Pin 6. The private note window sits below the time overlay, so the text box can take keyboard focus. Pending Save & Play.
 
 - ✔️ Project Broadcast smoothing: the `projects` push now carries the Projects snapshot, so Page 5 and the Rolls project list do not executeLua a refetch. Completion and Rush overlays keep the fade hold after the TTS Broadcast map arrives. Dismiss sends the card kind and skips a Companion lookup when the list is already cached. Launch collect flush waits until Dismiss. Restart the Dashboard after this change. Pending Save & Play for the Lua push payload.
 

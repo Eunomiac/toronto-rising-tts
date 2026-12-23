@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-37 — Private note window sits below the time overlay
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Private note window sits off the top of the screen.” Related to TOR-37 (UI and HUD panels). From Storyteller Dashboard pin 6.
+
+> **Agent-assessment note:** The live Orange note window was open with offset 0 190, which Tabletop Simulator treats as 190 pixels up. After Save & Play you still need to click the box and type, because keyboard focus is a human check.
+
+**How to verify:** Save & Play. Sit as a player and click the time and location overlay at the top of the screen. The note window should open fully on screen, below that overlay. Click the text box, type a few letters, and paste a short line. The letters should appear in the box, and WASD should not pan the camera while the box is focused. Confirm should then send the note as before.
+
 #### 🟡 TOR-95 — NPC sheet Health and Willpower gap after every fifth box
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Health and Willpower boxes group in fives.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 5.
