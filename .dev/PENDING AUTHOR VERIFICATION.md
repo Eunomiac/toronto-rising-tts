@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Willpower Refresh says “1 point”
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Willpower Refresh overlay says 1 points.” From Storyteller Dashboard pin 10.
+
+> **Agent-assessment note:** The overlay now chooses “point” or “points” from the heal amount. After Save & Play you still need to watch a session-start refresh where someone heals exactly 1.
+
+**How to verify:** Save & Play. Advance into a new session so the Willpower Refresh overlay appears. If a character heals exactly 1, that line should read “heals 1 point of superficial Willpower damage.” A heal of 2 or more should still say “points.”
+
 #### 🟡 Private notes to the Storyteller
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Private player notes to the Storyteller.” From Storyteller Dashboard pin 9.

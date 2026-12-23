@@ -8,6 +8,7 @@
 - ✔️ Pin 7. Signal flames are visible only to the Storyteller and the owning player. The first Dashboard click lowers the flame and turns the icon green; a second click, or the player clicking again, puts it out. Pending Save & Play.
 - ✔️ Pin 8. A note being written on the Dashboard or the Player Companion stays open if you click elsewhere. Cancel is what closes the draft.
 - ✔️ Pin 9. A player can click the time overlay, send a private note, and the Dashboard shows it over that seat until you hold to dismiss. Open Log lists that player's notes. Pending Save & Play.
+- ✔️ Pin 10. The session-start Willpower Refresh overlay says “heals 1 point” when the amount is 1. Pending Save & Play.
 
 - ✔️ Project Broadcast smoothing: the `projects` push now carries the Projects snapshot, so Page 5 and the Rolls project list do not executeLua a refetch. Completion and Rush overlays keep the fade hold after the TTS Broadcast map arrives. Dismiss sends the card kind and skips a Companion lookup when the list is already cached. Launch collect flush waits until Dismiss. Restart the Dashboard after this change. Pending Save & Play for the Lua push payload.
 

@@ -5829,10 +5829,14 @@ function DEBUG.showBroadcast(kind, opts)
                 UI.setValue("db_sessionStartHeal_playerName_" .. color, tostring(row.name or ""))
                 UI.setValue("db_sessionStartHeal_phrase_" .. color, tostring(row.phrase or "heals"))
                 UI.setValue("sessionStartHeal_amount_" .. color, tostring(row.amount or ""))
-                UI.setValue(
-                    "db_sessionStartHeal_phraseEnd_" .. color,
-                    tostring(row.phraseEnd or "points of superficial Willpower damage.")
-                )
+                local amountNum = tonumber(row.amount)
+                local phraseEnd = row.phraseEnd
+                if phraseEnd == nil then
+                    phraseEnd = amountNum == 1
+                        and "point of superficial Willpower damage."
+                        or "points of superficial Willpower damage."
+                end
+                UI.setValue("db_sessionStartHeal_phraseEnd_" .. color, tostring(phraseEnd))
                 local containerId = "sessionStartHeal_playerContainer_" .. color
                 UI.setAttribute(containerId, "active", "true")
                 UI.show(containerId)

@@ -857,6 +857,15 @@ local function healAmountForPlayer(playerID)
     return math.floor(amt)
 end
 
+--- @param amount number
+--- @return string
+local function sessionStartHealPhraseEnd(amount)
+    if amount == 1 then
+        return "point of superficial Willpower damage."
+    end
+    return "points of superficial Willpower damage."
+end
+
 function Phases.runSessionStartWillpowerHeal(_ctx)
     local P = require("lib.pc_stats")
     local anyHealed = false
@@ -888,6 +897,7 @@ function Phases.runSessionStartWillpowerHeal(_ctx)
                 end
                 if type(UI.setValue) == "function" then
                     UI.setValue(amountId, tostring(heal))
+                    UI.setValue("db_sessionStartHeal_phraseEnd_" .. color, sessionStartHealPhraseEnd(heal))
                 end
                 local Sync = require("core.sync")
                 if type(Sync.player) == "function" then
