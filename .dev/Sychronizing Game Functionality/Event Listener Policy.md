@@ -83,7 +83,7 @@ Columns: **Delivery** = host-executed event vs clicker-only. **Tier** = A UI / B
 | `GlobalStageLerpOrchestrator` | C | 5 | `startLuaCoroutine` entry for animated stage moves (`core/npc_stage_lerp`); started by `Sync.npcs` with `animateStageMoves` (Dashboard stage edits) |
 | `GlobalHideObject` | C | — | Unified off-table park (`O.hideObject`); object scripts pass `guid` + optional park opts |
 | `GlobalRestoreObject` | C | — | Unified reveal (`O.restoreObject`); object scripts pass `guid` + optional restore opts |
-| `GlobalNpcSheetShowAbility` | C | — | NPC sheet object click on a Power / Ritual / Ceremony name; paints the rules box from `EXPORT_DISCIPLINES` (Ancilla uses the NPC rules tooltip) |
+| `GlobalNpcSheetShowAbility` | C | — | NPC sheet object click on a Power / Ritual / Ceremony name; paints the rules box from `EXPORT_DISCIPLINES` (Ancilla uses hidden `npc_ancilla_overlay`) |
 | `GlobalToggleSignalFireState` | C | 5 | signal lights; player click raises an off flame or puts out a raised/acknowledged flame via hide/restore — seat layout preserves per-seat Y (TOR-380), no gameState reconciler; dashboard `signalOff` acknowledges first (`O.AcknowledgeSignalFire`, Y −1.85) then puts out; marks the dashboard `seats` slice dirty (O(1)) |
 | `GlobalApplyTarotState` | C | — | Pink tarot drawer/deck/button poses; `consultDraw` right-click ritual (TOR-144 W2) |
 | `GlobalApplyCompanionToggleClick` | C | — | Red/Brown famulus companion left/right click (TOR-288) |

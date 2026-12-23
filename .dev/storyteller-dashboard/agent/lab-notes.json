@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 4,
-      "sketch": "scenes",
-      "x": 874,
-      "y": 607,
-      "text": "The second half of the NPC sheet (Roleplay Notes and the Discipline box) needs some work to ensure everything fits.\n\nFirst, check the API documentation on Text elements, and make use of the feature that varies font size to ensure everything fits. \n\nSecond, remove forced blank lines in the discipline rules display window; a single line break is enough to separate sections.\n\nThird, remove whatever tooltip is popping up when hovering over an Ancilla Power in the Discipline list: It shouldn't be there, as it has been replaced by the display box.",
-      "status": "open",
-      "createdAt": "2026-12-23T01:31:19.273Z",
-      "updatedAt": "2026-12-23T01:31:19.273Z"
-    },
-    {
       "id": 5,
       "sketch": "scenes",
       "x": 1077,

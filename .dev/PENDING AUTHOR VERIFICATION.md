@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet notes and rules box fit, with no Ancilla hover
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Roleplay Notes and Discipline rules box fit, drop blank lines, and drop the Ancilla hover.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 4.
+
+> **Agent-assessment note:** Fill tests confirm power names no longer carry hover text, and Ancilla rules now sit on a hidden sheet field. After Save & Play you still need to look at the right pane, click a long power, and hover an Ancilla name.
+
+**How to verify:** Save & Play. Play as an NPC with a long Roleplay Notes block, a long Discipline power, and an Ancilla power. The notes on the right should shrink to fit the remaining page instead of spilling or cutting off at a large font. Click a power whose rules used to show blank lines between paragraphs. The rules box should keep a single line break between sections, and the text should shrink so Description, System, and Duration all stay inside the box. Hover the Ancilla power name: no rules tooltip should appear. Click that same name: the box should still show that NPC’s own Ancilla rules in System.
+
 #### 🟡 TOR-835 — Seat sync no longer raises every signal fire
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Table Objects: “Seat presence sync raises every signal fire.” Related to TOR-835 (Signal flame jumps the second time it is lit). From Storyteller Dashboard pin 3.

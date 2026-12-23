@@ -125,7 +125,7 @@ While assigned, that seat’s PC trait HUD overlays stay off: Hunger, impaired H
 
 - NPC figurine at that chair (or Scatter group center as a PC)
 - That seat's `G.CSHEET_NPC_<COLOR>` **double-wide** sheet (centered between that seat's PAGE_1 and PAGE_2), filled from the template — left pane combat/powers, right pane Advantages + Roleplay Notes
-- Clicking a Discipline Power, Ritual, or Ceremony name opens that ability's rules in a box at the bottom right of the sheet. Powers show Description, System, and Duration. Duration stays on the bottom edge of that box. Rituals and Ceremonies also show Ingredients and Process. Ancilla powers put the NPC's own rules text in System.
+- Clicking a Discipline Power, Ritual, or Ceremony name opens that ability's rules in a box at the bottom right of the sheet. Powers show Description, System, and Duration. Duration stays on the bottom edge of that box. Rituals and Ceremonies also show Ingredients and Process. Ancilla powers put the NPC's own rules text in System. Power names have no hover tooltip. Roleplay Notes and the rules box shrink the font so the text fits. The rules box uses a single line break between sections.
 
 ## Scatter
 

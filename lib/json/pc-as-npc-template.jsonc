@@ -10,8 +10,8 @@
  * - REPT:field:char repeats char N times where N is the numeric field value.
  * - id "foo_{{1-N}}" expands to foo_1..foo_N; /g captures serialize across those slots.
  * - parseAs "powersDisciplineRows" builds one cell per Discipline (label + yellow dots + name Texts).
- * - Ancilla Power(s) is not a sheet section; it overlays tooltips onto matching power names.
- * - tooltipLookup / ancillaTooltipOverlay fill the XmlUI tooltip="" attribute.
+ * - Ancilla Power(s) is not a sheet section; matching power names keep those rules on hidden npc_ancilla_overlay.
+ * - Power names do not use hover tooltips; the click rules box is the display.
  * - Shape: { trackerImages, elements }. Legacy bare arrays still load via load-template.js.
  * - Tracker slots are XmlUI Images; names must match Object Custom UI assets on CSHEET_NPC_*
  *   (cloud jobs csheetSharedDotsBlankRed + csheetSharedBoxes → assets/CSheets/Shared).
@@ -250,18 +250,15 @@
                                      A Discipline block can show at least seven names. Ritual
                                      and Ceremony blocks can show up to ten.
 
-    Tooltips on each name Text, in priority order:
-      1. ancillaTooltipOverlay — if Ancilla Power(s) has an entry whose leading name
-         exactly matches this display name, use its rules text (see below).
-      2. EXPORT_DISCIPLINES — match Discipline + Name; join Description / System / Duration.
-      3. "" (empty) for unmatched custom powers.
-
-    Ancilla Power(s) is NOT rendered as its own section. Expected form when present:
+    Power names have no hover tooltip. Clicking a name opens the rules box.
+    Catalog Description / System / Duration come from EXPORT_DISCIPLINES at click time.
+    Ancilla Power(s) is NOT rendered as its own section. Matching names store that NPC's
+    rules on hidden npc_ancilla_overlay (JSON map of display name → rules). Expected form:
       "Lay Down the Chain (Presence 3. <rules…>)"
     Parse:
       name  = text before the first "("
       rules = text inside the outer parentheses, after stripping a leading "Discipline N. " prefix
-              (stripRulesPrefix pattern once — see ancillaTooltipOverlay)
+              (stripRulesPrefix pattern once — see ancillaOverlay)
     Contract: when Ancilla Power(s) is non-empty it should be a single entry whose name
     exactly matches one power display name in Powers. Warn (do not invent a section) if not.
     */
@@ -276,23 +273,13 @@
     },
     "labelTemplate": "{{discipline}}",
     "nameTemplate": "{{name}}",
-    "tooltipLookup": {
-      "catalog": "EXPORT_DISCIPLINES",
-      "match": {
-        "Discipline": "{{discipline}}",
-        "Name": "{{name}}"
-      },
-      "fields": ["Description", "System", "Duration"],
-      "join": "\n\n",
-      "ifMissing": ""
-    },
-    "ancillaTooltipOverlay": {
+    "ancillaOverlay": {
       "dataKey": "Ancilla Power(s)",
       "namePattern": "/^([^(]+?)\\s*(?:\\(|$)/",
       "rulesPattern": "/\\(([\\s\\S]*)\\)\\s*$/",
       "stripRulesPrefix": "/^\\s*[^.]+\\.\\s*/",
       "matchField": "name",
-      "priority": "aboveCatalog"
+      "store": "npc_ancilla_overlay"
     },
     "ifEmpty": "HIDE"
     /**
@@ -308,10 +295,10 @@
         Lay Down the Chain (Presence 3. After a willing target confesses…)
 
       Row 1 label: "Obfuscate" plus 3 yellow dots
-        p1..p3: Silence of Death, Unseen Passage, Mask of Isolation  (+ EXPORT_DISCIPLINES tooltips)
+        p1..p3: Silence of Death, Unseen Passage, Mask of Isolation
       Row 2 label: "Presence" plus 3 yellow dots
-        p1..p3: Eyes of the Serpent, Predator's Lure, True Love's Face  (+ catalogue tooltips)
-        p4: Lay Down the Chain  (+ Ancilla rules tooltip, "Presence 3. " stripped)
+        p1..p3: Eyes of the Serpent, Predator's Lure, True Love's Face
+        p4: Lay Down the Chain  (Ancilla rules on npc_ancilla_overlay, "Presence 3. " stripped)
       Row 3: "Protean" plus 2 yellow dots; Weight of the Feather, Serpent's Kiss
       Row 4: "Dominate" plus 2 yellow dots; Compel, The Stolen Voice
       Rows 5–8: HIDE

@@ -20,6 +20,37 @@ local function prefixed(label, value)
     return label .. tostring(value)
 end
 
+--- Catalog copy uses blank lines between paragraphs. The rules box only needs one break.
+--- @param value any
+--- @return string
+local function singleBreaks(value)
+    local text = tostring(value or ""):gsub("\r\n", "\n")
+    return (text:gsub("\n\n+", "\n"))
+end
+
+--- Hidden fill field: JSON map of Ancilla power name → that NPC's rules text.
+--- @param sheet Object
+--- @param name string
+--- @return string
+local function ancillaRulesFor(sheet, name)
+    if sheet == nil or sheet.UI == nil or blank(name) then
+        return ""
+    end
+    local raw = sheet.UI.getAttribute("npc_ancilla_overlay", "text") or ""
+    if blank(raw) or JSON == nil or type(JSON.decode) ~= "function" then
+        return ""
+    end
+    local decoded = JSON.decode(raw)
+    if type(decoded) ~= "table" then
+        return ""
+    end
+    local rules = decoded[name]
+    if type(rules) ~= "string" then
+        return ""
+    end
+    return rules
+end
+
 local function rowIdFromPowerElement(elementId)
     if type(elementId) ~= "string" then
         return nil
@@ -48,11 +79,16 @@ function Ability.paint(sheet, payload)
     setActiveText(sheet, "npc_ability_name", payload.name or "", true)
     local rouse = tostring(payload.rouse or "")
     setActiveText(sheet, "npc_ability_rouse", rouse, not blank(rouse))
-    setActiveText(sheet, "npc_ability_description", payload.description or "", not blank(payload.description))
-    setActiveText(sheet, "npc_ability_ingredients", prefixed("Ingredients: ", payload.ingredients), ritualLike and not blank(payload.ingredients))
-    setActiveText(sheet, "npc_ability_process", prefixed("Process: ", payload.process), ritualLike and not blank(payload.process))
-    setActiveText(sheet, "npc_ability_system", prefixed("System: ", payload.system), not blank(payload.system))
-    setActiveText(sheet, "npc_ability_duration", prefixed("Duration: ", payload.duration), not blank(payload.duration))
+    local description = singleBreaks(payload.description)
+    local ingredients = singleBreaks(payload.ingredients)
+    local process = singleBreaks(payload.process)
+    local system = singleBreaks(payload.system)
+    local duration = singleBreaks(payload.duration)
+    setActiveText(sheet, "npc_ability_description", description, not blank(description))
+    setActiveText(sheet, "npc_ability_ingredients", prefixed("Ingredients: ", ingredients), ritualLike and not blank(ingredients))
+    setActiveText(sheet, "npc_ability_process", prefixed("Process: ", process), ritualLike and not blank(process))
+    setActiveText(sheet, "npc_ability_system", prefixed("System: ", system), not blank(system))
+    setActiveText(sheet, "npc_ability_duration", prefixed("Duration: ", duration), not blank(duration))
 end
 
 --- Resolve a click on a power / ritual / ceremony name and paint the box.
@@ -72,7 +108,6 @@ function Ability.showFromClick(params)
     end
     local rowId = rowIdFromPowerElement(params.elementId)
     local discipline = rowId ~= nil and sheet.UI.getAttribute(rowId .. "_label", "text") or ""
-    local tooltip = sheet.UI.getAttribute(params.elementId, "tooltip") or ""
     local row = Rules.lookup(name, discipline)
     local payload = {
         name = name,
@@ -93,30 +128,13 @@ function Ability.showFromClick(params)
         payload.system = row.system or ""
         payload.duration = row.duration or ""
     end
-    -- Ancilla powers keep their NPC rules text on the name tooltip.
-    -- Ordinary hover text is Description / System / Duration from the catalog, so it
-    -- must not replace System when it matches that catalog copy.
-    if not blank(tooltip) then
-        local catalogTip = ""
-        if row ~= nil then
-            local parts = {}
-            if not blank(row.description) then
-                parts[#parts + 1] = row.description
-            end
-            if not blank(row.system) then
-                parts[#parts + 1] = row.system
-            end
-            if not blank(row.duration) then
-                parts[#parts + 1] = row.duration
-            end
-            catalogTip = table.concat(parts, "\n\n")
-        end
-        if row == nil or (tooltip ~= catalogTip and tooltip ~= (row.description or "")) then
-            payload.system = tooltip
-            if row == nil then
-                payload.kind = "power"
-                payload.description = ""
-            end
+    -- Ancilla rules live on the hidden overlay field, not on a hover tooltip.
+    local ancilla = ancillaRulesFor(sheet, name)
+    if not blank(ancilla) then
+        payload.system = ancilla
+        if row == nil then
+            payload.kind = "power"
+            payload.description = ""
         end
     end
     Ability.paint(sheet, payload)

@@ -202,21 +202,14 @@ test("Discipline cells show seven names; Ritual and Ceremony cells show ten in t
   assert.equal(short.elements["db_npc_power_row_1_names_right"].active, false);
 });
 
-test("Ancilla overlays tooltip and strips Discipline N. prefix", () => {
-  const { elements, warnings } = fillNpcSheet(ren, {
-    disciplines: [
-      {
-        Discipline: "Obfuscate",
-        Name: "Silence of Death",
-        Description: "Cat tip",
-        System: "Sys",
-        Duration: "",
-      },
-    ],
-  });
-  assert.match(elements.npc_power_row_2_p4.tooltip, /willing target confesses/);
-  assert.doesNotMatch(elements.npc_power_row_2_p4.tooltip, /^Presence 3\./);
-  assert.match(elements.npc_power_row_1_p1.tooltip, /Cat tip/);
+test("Ancilla rules stay off hover and strip Discipline N. prefix", () => {
+  const { elements, warnings } = fillNpcSheet(ren);
+  assert.equal(elements.npc_power_row_2_p4.tooltip, "");
+  assert.equal(elements.npc_power_row_1_p1.tooltip, "");
+  assert.equal(elements.npc_ancilla_overlay.active, false);
+  const overlay = JSON.parse(elements.npc_ancilla_overlay.text);
+  assert.match(overlay["Lay Down the Chain"], /willing target confesses/);
+  assert.doesNotMatch(overlay["Lay Down the Chain"], /^Presence 3\./);
   assert.equal(warnings.length, 0);
 });
 
@@ -314,6 +307,12 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /class="npc_ability_box"[^>]*position="772 -670 0"/);
   assert.match(xml, /class="npc_ability_box"[^>]*raycastTarget="false"/);
   assert.match(xml, /class="npc_ability_name"[^>]*preferredHeight="36"/);
+  assert.match(xml, /class="npc_ability_copy"[^>]*resizeTextForBestFit="true"/);
+  assert.match(xml, /class="npc_ability_desc"[^>]*resizeTextForBestFit="true"/);
+  assert.match(xml, /class="npc_ability_duration"[^>]*resizeTextForBestFit="true"/);
+  assert.match(xml, /class="npc_roleplay_notes"[^>]*resizeTextForBestFit="true"/);
+  assert.match(xml, /id="npc_ancilla_overlay"/);
+  assert.doesNotMatch(xml, /class="npc_ability_copy"[^>]*resizeTextForBestFit="false"/);
   assert.match(xml, /<Text color="#FFFFFF"[^>]*raycastTarget="false"/);
   assert.match(xml, /id="npc_power_row_7_p8"/);
   const xmlIds = listXmlIds(xml);

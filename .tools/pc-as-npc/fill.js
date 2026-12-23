@@ -3,6 +3,7 @@
 /**
  * Pure PC-as-NPC sheet fill engine (no TTS).
  * Returns { elements: { [id]: { text?, active?, image?, tooltip?, onClick?, warn? } }, warnings: string[] }
+ * Power names do not carry hover tooltips; Ancilla rules live on hidden npc_ancilla_overlay.
  */
 
 const { loadTemplate, defaultTrackerImages } = require("./load-template.js");
@@ -246,7 +247,6 @@ function hideRatingDots(elements, prefix, slotCount) {
  * @param {object} [opts]
  * @param {object} [opts.template]
  * @param {object} [opts.tracker] { healthMax?, willpowerMax?, healthSuperficial?, healthAggravated?, willpowerSuperficial?, willpowerAggravated?, hunger?, kind? }
- * @param {Array<{Discipline:string,Name:string,Description?:string,System?:string,Duration?:string}>} [opts.disciplines]
  */
 function fillNpcSheet(row, opts = {}) {
   const template = opts.template || loadTemplate();
@@ -255,17 +255,6 @@ function fillNpcSheet(row, opts = {}) {
   const warnings = [];
   /** @type {Record<string, { text?: string, active?: boolean, image?: string, tooltip?: string }>} */
   const elements = {};
-
-  const disciplines = opts.disciplines || [];
-  const discTip = (discipline, name) => {
-    const hit = disciplines.find(
-      (d) =>
-        String(d.Discipline).toLowerCase() === String(discipline).toLowerCase() &&
-        String(d.Name).toLowerCase() === String(name).toLowerCase()
-    );
-    if (!hit) return "";
-    return [hit.Description, hit.System, hit.Duration].filter((x) => x && String(x).trim()).join("\n\n");
-  };
 
   // --- Trackers (Custom UI Images + tracker/export) ---
   const kind = String((opts.tracker && opts.tracker.kind) || data.Kind || "").toLowerCase();
@@ -481,7 +470,7 @@ function fillNpcSheet(row, opts = {}) {
       hide(elements, `db_npc_power_row_${r}_names_right`);
       for (let p = 1; p <= POWER_NAME_SLOTS; p++) {
         hide(elements, `npc_power_row_${r}_p${p}`);
-        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "" });
+        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "", tooltip: "" });
       }
       continue;
     }
@@ -495,12 +484,11 @@ function fillNpcSheet(row, opts = {}) {
       const name = g.names[p - 1];
       if (!name) {
         hide(elements, `npc_power_row_${r}_p${p}`);
-        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "" });
+        setEl(elements, `npc_power_row_${r}_p${p}`, { onClick: "", tooltip: "" });
         continue;
       }
-      const tip = ancilla.has(name) ? ancilla.get(name) : discTip(g.discipline, name);
       showText(elements, `npc_power_row_${r}_p${p}`, name, {
-        tooltip: tip || "",
+        tooltip: "",
         onClick: "onNpcAbilityClick",
       });
     }
@@ -562,7 +550,15 @@ function fillNpcSheet(row, opts = {}) {
     }
   }
 
-  // Ancilla never has its own sheet section — overlay only (no npc_ancilla_* ids).
+  // Ancilla never has its own sheet section. Rules stay on a hidden field so the
+  // click box can read them without a hover tooltip.
+  const overlay = {};
+  for (const [name, rules] of ancilla.entries()) overlay[name] = rules;
+  setEl(elements, "npc_ancilla_overlay", {
+    active: false,
+    text: Object.keys(overlay).length > 0 ? JSON.stringify(overlay) : "",
+    tooltip: "",
+  });
 
   // Rules box stays empty until a power / ritual / ceremony name is clicked.
   hide(elements, "npc_ability_box");
