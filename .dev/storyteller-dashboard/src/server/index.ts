@@ -852,6 +852,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       // Do not start Companion sheet-sync here — that catch-up waits for the FadeIn push.
       noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
       const payload = buildProjectLaunchBroadcastLuaPayload(pending);
+      const applyStarted = Date.now();
       const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
@@ -884,6 +885,18 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
             );
           });
         }, 2500);
+      }
+      if (applied && (applied as { verbose?: boolean }).verbose) {
+        console.log(
+          "[dashboard] Project Broadcast apply returned from TTS.",
+          {
+            sessionId,
+            startedAt: new Date(applyStarted).toISOString(),
+            tookMs: Date.now() - applyStarted,
+            timedOut: result.timedOut === true,
+            error: result.error ?? applied.error ?? null,
+          },
+        );
       }
       sendJson(response, 200, {
         ...result,
@@ -938,6 +951,7 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
+      const dismissStarted = Date.now();
       // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
       const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
       if (!(result.error || result.timedOut)) {
@@ -956,6 +970,18 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(cardId, prior);
+      }
+      if (applied && (applied as { verbose?: boolean }).verbose) {
+        console.log(
+          "[dashboard] Project Broadcast dismiss returned from TTS.",
+          {
+            cardId,
+            startedAt: new Date(dismissStarted).toISOString(),
+            tookMs: Date.now() - dismissStarted,
+            timedOut: result.timedOut === true,
+            error: result.error ?? applied.error ?? null,
+          },
+        );
       }
       sendJson(response, 200, {
         ...result,

@@ -1210,7 +1210,7 @@ function DEBUG.logVerboseInteraction(component, event, details)
     return true
 end
 
---- Set the master verbose switch. Sync Trace, automatic `[SceneLoad]` prints, and `[DashPushSlow]` follow it.
+--- Set the master verbose switch. Sync Trace, automatic `[SceneLoad]` prints, `[DashPushSlow]`, and `[ProjectBroadcast]` timing blocks follow it.
 --- @param enabled boolean
 --- @return boolean
 function DEBUG.setVerboseLogging(enabled)

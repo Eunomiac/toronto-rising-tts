@@ -1,14 +1,54 @@
 {
   "notes": [
     {
-      "id": 2,
+      "id": 3,
       "sketch": "scenes",
-      "x": 1584,
-      "y": 436,
-      "text": "Project Broadcast messages are still taking an absurdly long time to appear after triggering them on the Dashboard -- sometimes as long as a full minute passes before the broadcast is displayed in-game.  Please perform a full, thorough audit of everything going on from the moment a Project Broadcast is triggered on the Dashboard, through when it is dismissed from the Dashboard, and what happens immediately thereafter.  Add debug tooling where needed to measure the time it takes various actions to run, and to timestamp when those actions occur relative to the appearance and disappearance of the broadcast messages. Diagnose obvious sources of lag, then propose fixes for those, as well as ways we could redesign the Dashboard/TTS data exchange pipeline to cut out as much laggy back-and-forth communication as possible.",
+      "x": 679,
+      "y": 610,
+      "text": "One of the sync processes causes everyone's signal lights to activate. Signal lights should remain inactive until triggered by a player click.",
       "status": "open",
-      "createdAt": "2026-12-21T06:08:10.381Z",
-      "updatedAt": "2026-12-21T06:08:10.381Z"
+      "createdAt": "2026-12-23T01:28:41.193Z",
+      "updatedAt": "2026-12-23T01:28:41.193Z"
+    },
+    {
+      "id": 4,
+      "sketch": "scenes",
+      "x": 874,
+      "y": 607,
+      "text": "The second half of the NPC sheet (Roleplay Notes and the Discipline box) needs some work to ensure everything fits.\n\nFirst, check the API documentation on Text elements, and make use of the feature that varies font size to ensure everything fits. \n\nSecond, remove forced blank lines in the discipline rules display window; a single line break is enough to separate sections.\n\nThird, remove whatever tooltip is popping up when hovering over an Ancilla Power in the Discipline list: It shouldn't be there, as it has been replaced by the display box.",
+      "status": "open",
+      "createdAt": "2026-12-23T01:31:19.273Z",
+      "updatedAt": "2026-12-23T01:31:19.273Z"
+    },
+    {
+      "id": 5,
+      "sketch": "scenes",
+      "x": 1077,
+      "y": 750,
+      "text": "The dotline spacing in the NPC sheet is inconsistent; it appears to be adding a space at the halfway point in a dotline, rather than after every fifth dot. All dotlines should display in groups of five dots, with spaces before the sixth, eleventh, and sixteenth dots (for dotlines that get that high)",
+      "status": "open",
+      "createdAt": "2026-12-23T01:32:32.826Z",
+      "updatedAt": "2026-12-23T01:32:32.826Z"
+    },
+    {
+      "id": 6,
+      "sketch": "scenes",
+      "x": 1254,
+      "y": 642,
+      "text": "The input text field for sending notes to the Storyteller is not working properly. It is too close to the top of the screen, possibly out of bounds, but clicking on it doesn't appear to focus it --- text cannot be typed into the field, and even pasting a block of text into it has no effect. Moreover, after clicking the input box, typing letters continues to have in-game effects (e.g. WASD pans the camera), suggesting that the input is not being properly focused. \n\nIf the multiline text box isn't functioning properly, a standard text box will have to suffice -- but check to see what might be causing the current design to fail, first.",
+      "status": "open",
+      "createdAt": "2026-12-23T01:49:33.798Z",
+      "updatedAt": "2026-12-23T01:49:33.798Z"
+    },
+    {
+      "id": 7,
+      "sketch": "scenes",
+      "x": 1020,
+      "y": 825,
+      "text": "When a player who has been assigned an NPC is assigned a different NPC without being restored to their own characters first, make sure that none of the PC elements are restored during the transition (currently, for example, the player's discipline cards are dealt back to them even when they have been assigned a different NPC to play, rather than assigned to play themselves.)",
+      "status": "open",
+      "createdAt": "2026-12-23T01:50:47.729Z",
+      "updatedAt": "2026-12-23T01:50:47.729Z"
     }
   ]
 }

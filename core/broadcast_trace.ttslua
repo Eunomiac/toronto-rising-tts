@@ -1,0 +1,175 @@
+--[[
+    Timestamped Project Broadcast flow log.
+
+    Ordinary play stays quiet. Console blocks print only while Storyteller Debug →
+    Verbose Logging is on (`gameState.debug.verboseLoggingEnabled`). Each phase
+    (show, FadeIn follow-up, dismiss, FadeOut push) prints as one block so TTS
+    console line order stays readable.
+
+    Times: `Time.time` for wall stamps when TTS provides it; `os.clock` for
+    durations of host Lua work. Engine FadeIn / FadeOut waits are logged as
+    scheduled holds, not as Lua cost.
+]]
+
+local Trace = {}
+
+local TAG = "[ProjectBroadcast]"
+local clockFn = os.clock
+local gameClockFn = function()
+    if type(Time) == "table" and type(Time.time) == "number" then
+        return Time.time
+    end
+    return nil
+end
+local consolePrintEnabledOverride = nil
+local stack = {}
+local nextId = 0
+
+local function current()
+    return stack[#stack]
+end
+
+--- @param fn function|nil
+function Trace._setClock(fn)
+    clockFn = fn or os.clock
+end
+
+--- @param fn function|nil
+function Trace._setGameClock(fn)
+    gameClockFn = fn or function()
+        if type(Time) == "table" and type(Time.time) == "number" then
+            return Time.time
+        end
+        return nil
+    end
+end
+
+--- @param enabled boolean|nil
+function Trace._setConsolePrintEnabled(enabled)
+    if enabled == nil then
+        consolePrintEnabledOverride = nil
+    else
+        consolePrintEnabledOverride = enabled == true
+    end
+end
+
+function Trace._reset()
+    stack = {}
+    nextId = 0
+    consolePrintEnabledOverride = nil
+end
+
+--- @return boolean
+function Trace.enabled()
+    if consolePrintEnabledOverride ~= nil then
+        return consolePrintEnabledOverride == true
+    end
+    return require("core.state").getStateVal("debug", "verboseLoggingEnabled") == true
+end
+
+local function stamp()
+    local game = gameClockFn()
+    if type(game) == "number" then
+        return string.format("%.3f", game)
+    end
+    return string.format("%.3f", clockFn())
+end
+
+local function elapsedMs(started)
+    return math.floor(((clockFn() - started) * 1000) + 0.5)
+end
+
+--- Start one Broadcast phase. Nested phases stack so a FadeIn follow-up cannot erase the show block.
+--- @param phase string
+--- @param details table|nil
+--- @return number|nil block id
+function Trace.begin(phase, details)
+    if not Trace.enabled() then
+        return nil
+    end
+    nextId = nextId + 1
+    local open = {
+        id = nextId,
+        phase = tostring(phase or "phase"),
+        started = clockFn(),
+        lines = {},
+    }
+    stack[#stack + 1] = open
+    Trace.mark("begin", details)
+    return open.id
+end
+
+--- Record one step on the open block. No-op when Verbose Logging is off.
+--- @param step string
+--- @param details table|nil
+function Trace.mark(step, details)
+    local open = current()
+    if open == nil then
+        return
+    end
+    local extra = ""
+    if type(details) == "table" then
+        local parts = {}
+        for key, value in pairs(details) do
+            parts[#parts + 1] = tostring(key) .. "=" .. tostring(value)
+        end
+        table.sort(parts)
+        if #parts > 0 then
+            extra = " | " .. table.concat(parts, " ")
+        end
+    elseif details ~= nil then
+        extra = " | " .. tostring(details)
+    end
+    open.lines[#open.lines + 1] = string.format(
+        "%s #%d t=%s +%d ms | %s%s",
+        TAG,
+        open.id,
+        stamp(),
+        elapsedMs(open.started),
+        tostring(step or "step"),
+        extra
+    )
+end
+
+--- Time a function and mark its duration. Always runs `fn`.
+--- @param step string
+--- @param details table|nil
+--- @param fn function
+--- @return any
+function Trace.span(step, details, fn)
+    if type(fn) ~= "function" then
+        error("Broadcast trace span needs a function.")
+    end
+    if current() == nil then
+        return fn()
+    end
+    local started = clockFn()
+    local packed = { fn() }
+    local payload = {}
+    if type(details) == "table" then
+        for key, value in pairs(details) do
+            payload[key] = value
+        end
+    end
+    payload.tookMs = elapsedMs(started)
+    Trace.mark(step, payload)
+    local unpackFn = table.unpack or unpack
+    return unpackFn(packed)
+end
+
+--- Print the open block once, then clear it.
+--- @param id number|nil
+function Trace.finish(id)
+    local open = current()
+    if open == nil then
+        return
+    end
+    if id ~= nil and open.id ~= id then
+        return
+    end
+    Trace.mark("end", { totalMs = elapsedMs(open.started) })
+    print(table.concat(open.lines, "\n"))
+    stack[#stack] = nil
+end
+
+return Trace

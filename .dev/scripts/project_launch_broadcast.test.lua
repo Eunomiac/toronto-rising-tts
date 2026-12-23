@@ -15,12 +15,16 @@ UI = {
     show = function(id) node(id).shown = true end,
     hide = function(id) node(id).shown = false end,
 }
+local verboseLoggingEnabled = false
 package.loaded["core.state"] = {
     setStateVal = function(value, map, key)
         state[map] = state[map] or {}
         state[map][key] = value
     end,
     getStateVal = function(map, key)
+        if map == "debug" and key == "verboseLoggingEnabled" then
+            return verboseLoggingEnabled
+        end
         if key then return state[map] and state[map][key] end
         return state[map]
     end,
@@ -92,4 +96,34 @@ assert(node("player_overlay_post_launch_intro_text").active == "true")
 assert(status.active == "true" and margin.active == "true" and body.active == "false")
 assert(intro.active == "false")
 assert(broadcast.statusMap().launch.effectsApplied)
+
+local printed = {}
+local realPrint = print
+local function capturePrint(line) printed[#printed + 1] = tostring(line) end
+print = capturePrint
+local quietOk = broadcast.applyFromParams({
+    sessionId = "quiet", charKey = "aishe", color = "Pink",
+    playerLabel = "Aishe", initialOutcome = "WIN",
+}).ok
+print = realPrint
+assert(quietOk)
+assert(#printed == 0, "Verbose Logging off keeps Project Broadcast quiet")
+verboseLoggingEnabled = true
+printed = {}
+print = capturePrint
+local loudOk = broadcast.applyFromParams({
+    sessionId = "loud", charKey = "aishe", color = "Pink",
+    playerLabel = "Aishe", initialOutcome = "WIN",
+}).ok
+print = realPrint
+assert(loudOk)
+assert(#printed >= 1, "Verbose Logging on prints a Project Broadcast block")
+assert(printed[1]:find("%[ProjectBroadcast%]"), "show block uses the ProjectBroadcast tag")
+assert(table.concat(printed, "\n"):find("UI.show"), "show block records the overlay show")
+printed = {}
+print = capturePrint
+local dismissOk = broadcast.applyFromParams({ dismiss = true, sessionId = "loud" }).ok
+print = realPrint
+assert(dismissOk)
+assert(#printed >= 1 and table.concat(printed, "\n"):find("UI.hide"), "dismiss block records the overlay hide")
 print("PASS Project Broadcast overlay and save records")

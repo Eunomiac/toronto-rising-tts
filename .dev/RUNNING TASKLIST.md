@@ -625,6 +625,7 @@ _Blocked: author must define data binding approach before substantial implementa
 Standalone second-monitor web app (`.dev/storyteller-dashboard/`). Not the in-table Storyteller HUD.
 
 - [x] **Project Broadcast smoothing:** The `projects` push now carries the Projects snapshot, so Page 5 and the Rolls list do not executeLua a refetch. Completion and Rush overlays keep the fade hold. Dismiss sends the card kind. Launch collect flush waits until Dismiss. Restart the Dashboard. Pending Save & Play. _(Linear blocked by issue cap)_
+- [x] **Project Broadcast Verbose Logging timestamps:** With Verbose Logging on, Broadcast prints `[ProjectBroadcast]` blocks for show, FadeIn follow-up (`Sync.player`, sheet mirror, Dashboard push), Dismiss, and FadeOut. Linear could not open a new issue (workspace issue cap); noted on **TOR-782** (Verbose Logging). **Pending Save & Play.**
 
 - [x] **Tab shell:** Top flush tabs — Stage NPCs (default), Scenes, PCs, Lua, Generate NPC. Existing generator lives under Generate NPC. _(TOR-552)_
 - [x] **PCs tab live sheet:** Dashboard two-page spread + player rail; Lua snapshot/apply Globals. Apply queue batches rapid clicks in one execute-lua. Author confirmed 2026-10-01. _(TOR-595)_

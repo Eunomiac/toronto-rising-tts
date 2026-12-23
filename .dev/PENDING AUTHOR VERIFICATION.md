@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-782 — Project Broadcast timing logs follow Verbose Logging
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Project Broadcast Verbose Logging timestamps.” Related to TOR-782 (Verbose Logging). From Storyteller Dashboard pin 2.
+
+> **Agent-assessment note:** Unit tests confirm the Broadcast flow stays quiet with Verbose Logging off and prints `[ProjectBroadcast]` blocks when it is on. After Save & Play you still need to Broadcast and Dismiss a Project result and read the TTS console.
+
+**How to verify:** Save & Play. Leave **Verbose Logging** off, Broadcast a Project result from the Dashboard Rolls strip, then Dismiss it. The TTS console should stay free of `[ProjectBroadcast]` lines. Turn **Verbose Logging** on in the Storyteller Debug panel, Broadcast again, wait for the overlay to finish fading in, then Dismiss. The console should show timestamped blocks for the show, the FadeIn follow-up (including any `Sync.player` or sheet mirror), the Dismiss, and the FadeOut Dashboard push. Each line should say how long that step took.
+
 #### 🟡 TOR-95 — NPC sheet Duration sits at the bottom of the rules box
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Duration line stays on the bottom of the rules box.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 14.
