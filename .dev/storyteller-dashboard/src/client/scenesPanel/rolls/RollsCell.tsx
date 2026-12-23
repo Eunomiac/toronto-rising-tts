@@ -1469,7 +1469,6 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
     return <p className="lab-note">Waiting for TTS…</p>;
   }
   const { pcs, storyteller } = rolls;
-  const empty = pcs.length === 0 && storyteller.slots.length === 0 && !storyteller.live;
   const ringTarget = poolRing?.target;
   const ringPc = ringTarget?.kind === "pc" ? pcs.find((roll) => roll.color === ringTarget.color && roll.canModifyPool) : undefined;
   const live = storyteller.live;
@@ -1508,7 +1507,6 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
         areaOfFocusKey={areaOfFocusKey}
         onAreaOfFocusKey={setAreaOfFocusKey}
       />
-      {empty && <p className="lab-note">No rolls. Right-click a seat or a stage token to start one.</p>}
       {pcs.map((roll) => (
         <PcRollRow
           key={roll.color}
