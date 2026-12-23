@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 13,
-      "sketch": "scenes",
-      "x": 814,
-      "y": 732,
-      "text": "When a player has been assigned an NPC, all stat-based overlays should remain functional -- the only difference is that they should depend on the stats of the NPC they are playing, and not the PC's own stats.  For example, hunger smoke should appear when the NPC reaches Hunger 4, and the standard Hunger overlays should be used, except keyed to the NPC's stats. The same is true of Impairment, Frenzy, and Stained overlays. Whenever an NPC is assigned AND whenever a PC is restored to playing themselves, all such overlays (and hunger smoke) should be resynced to the proper character's current stats. \n\nThis goes for Dashboard notifications, too -- an NPC with Hunger 4 should display the same frenzy notification on the Dashboard that a PC at Hunger 4 would display.",
-      "status": "open",
-      "createdAt": "2026-12-22T23:33:36.929Z",
-      "updatedAt": "2026-12-22T23:33:36.929Z"
-    },
-    {
       "id": 14,
       "sketch": "scenes",
       "x": 972,

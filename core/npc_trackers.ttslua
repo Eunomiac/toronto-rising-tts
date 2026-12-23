@@ -52,6 +52,16 @@ local function markDirty()
     -- Health / Willpower / Hunger after every tracker write so Dashboard clicks
     -- and roll damage show on the sheet without a second fill.
     require("core.pc_as_npc").refreshPlayingTrackers()
+    -- Play as NPC overlays follow this NPC's Hunger, Health, stains, and frenzy.
+    local HO = require("core.hud_overlays")
+    local PC = require("core.player_connection")
+    local C = require("lib.constants")
+    for _, color in ipairs(C.PlayerColors or {}) do
+        if PC.isSeatPlayingNpc(color) then
+            HO.invalidateSeatCache(color)
+            HO.reconcileForSeat(color, { force = true })
+        end
+    end
 end
 
 --- @return table

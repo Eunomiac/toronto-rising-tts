@@ -235,6 +235,8 @@ If `playerData.characterStats.resonance` is set (one of: `choleric`, `melancholi
 
 The conditions for displaying each overlay are given below. Overlays should be revealed when the condition is met, and hidden when the condition is no longer met. Multiple overlays can be displayed simultaneously.
 
+When a seated player is portraying an NPC (`seatSlots.isPlayingNPC`), Hunger, hunger smoke, impaired Health, impaired Humanity, Stained, and Frenzy follow that NPC's trackers and conditions (`gameState.npcTrackers` / NPC condition resolve), not the player's own sheet. Assigning or clearing Play as NPC, and later NPC tracker writes, reconcile that seat again. The Storyteller Dashboard hunger-frenzy droplet and stained Remorse reminder use the same NPC values.
+
 ### Status Overlay 1: Hunger
 
 When `playerData.characterStats.hunger` is 3, 4, or 5, reveal `overlay_hunger_3`, `overlay_hunger_4`, or `overlay_hunger_5` respectively.

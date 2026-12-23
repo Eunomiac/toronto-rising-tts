@@ -11,6 +11,7 @@
 - ✔️ Pin 10. The session-start Willpower Refresh overlay says “heals 1 point” when the amount is 1. Pending Save & Play.
 - ✔️ Pin 11. The Area of Focus dropdown is filled from EXPORT_AREAS_OF_FOCUS. ALL hides NPC events whose Areas of Focus keys are not in that catalog.
 - ✔️ Pin 12. The Rolls strip no longer shows “No rolls. Right-click a seat or a stage token to start one.” when nothing is being rolled.
+- ✔️ Pin 13. Play as NPC keeps Hunger, impairment, frenzy, and stain overlays, keyed to the NPC. The Dashboard hunger-frenzy droplet follows that NPC too. Pending Save & Play.
 
 - ✔️ Project Broadcast smoothing: the `projects` push now carries the Projects snapshot, so Page 5 and the Rolls project list do not executeLua a refetch. Completion and Rush overlays keep the fade hold after the TTS Broadcast map arrives. Dismiss sends the card kind and skips a Companion lookup when the list is already cached. Launch collect flush waits until Dismiss. Restart the Dashboard after this change. Pending Save & Play for the Lua push payload.
 
@@ -25,7 +26,7 @@
 - ✔️ NPC project popup fields: Rewards for Looting, Means of Hijacking, and After Completion sit in a three-column footer. Each event shows Potential Encounter between The Lead and Areas of Focus. Restart the Dashboard after this change so it fetches the wider `EXPORT_NPC_PROJECT_EVENTS` range.
 
 - ✔️ Play as NPC: clicking that PC's seat opens the NPC tracker pop-up; damage goes to `npcTracker`, not the PC sheet. See TOR-95 for the table check.
-- ✔️ Pin 1. Play as NPC parks that player's Discipline cards in storage and hides their Hunger, impaired, stain, and frenzy overlays until they are themselves again. Pending Save & Play.
+- ✔️ Pin 1. Play as NPC parks that player's Discipline cards in storage until they are themselves again. Pending Save & Play.
 - ✔️ Pin 2. The Storyteller Debug panel has five seat buttons that force-repaint that player's on-table character sheets, or the NPC sheet while they are playing an NPC. Pending Save & Play.
 - ✔️ Pin 3. Clicking a Power, Ritual, or Ceremony name on an NPC sheet opens that ability's rules in a scrollable box at the bottom right of the sheet. Pending Save & Play.
 - ✔️ Pin 4. The host onboarding bar has a **Load remaining** button that finishes every leftover onboarding step at once. Pending Save & Play.

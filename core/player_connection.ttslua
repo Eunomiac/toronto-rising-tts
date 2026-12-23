@@ -148,16 +148,27 @@ function PC.isSeatUnoccupied(color)
   return U.Type(row) == "table" and row.absentFromSession == true
 end
 
+--- NPC `characterKey` this PC chair is portraying, or nil when they are themselves.
+--- @param color string
+--- @return string|nil
+function PC.playingNpcKey(color)
+  if type(color) ~= "string" or color == "" then
+    return nil
+  end
+  local ss = S.getStateVal("sessionScene", "seatSlots")
+  local row = U.Type(ss) == "table" and ss[color] or nil
+  if U.Type(row) == "table" and row.isPlayingNPC == true
+      and type(row.npcCharacterKey) == "string" and row.npcCharacterKey ~= "" then
+    return row.npcCharacterKey
+  end
+  return nil
+end
+
 --- True when this PC chair is portraying an NPC (`seatSlots.isPlayingNPC`).
 --- @param color string
 --- @return boolean
 function PC.isSeatPlayingNpc(color)
-  if type(color) ~= "string" or color == "" then
-    return false
-  end
-  local ss = S.getStateVal("sessionScene", "seatSlots")
-  local row = U.Type(ss) == "table" and ss[color] or nil
-  return U.Type(row) == "table" and row.isPlayingNPC == true
+  return PC.playingNpcKey(color) ~= nil
 end
 
 --- Narrative presence only (`seatSlots.isPresent` / `seatPresent`).

@@ -14,6 +14,7 @@ import { GenericTiersContext, useScenesCommand, type StageChanges } from "./comm
 import { CompulsionBadge } from "./compulsionBadge";
 import { HungerFrenzyDroplet, HungerFrenzyLines } from "./hungerFrenzyDroplet";
 import { effectiveHunger, hasStarvingDecay, hungerFrenzyCue, starvingDecayNote } from "./hungerFrenzyCue";
+import { hungerCueSourceForSeat, stainedSeatsForReminders } from "./playAsSeatCues";
 import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
@@ -362,14 +363,15 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
         ].filter(Boolean);
         const pcSheet = seat.kind === "pc" ? sheet.seats.find((entry) => entry.color === seat.color) : undefined;
         const desire = pcSheet?.desire ?? "";
-        const hungerPulse = pcSheet
-          ? effectiveHunger(pcSheet.hunger, pcSheet.hungerSensitivity === true)
+        const hungerSource = hungerCueSourceForSeat(seat, pcSheet, npcLive?.trackers, npcLive?.conditions);
+        const hungerPulse = hungerSource
+          ? effectiveHunger(hungerSource.hunger, hungerSource.hungerSensitivity)
           : 0;
-        const hungerCue = pcSheet
-          ? hungerFrenzyCue(pcSheet.hunger, pcSheet.hungerSensitivity === true)
+        const hungerCue = hungerSource
+          ? hungerFrenzyCue(hungerSource.hunger, hungerSource.hungerSensitivity)
           : null;
-        const starvingDecay = hasStarvingDecay(pcSheet?.charKey);
-        const decayNote = pcSheet ? starvingDecayNote(pcSheet.hunger, starvingDecay) : null;
+        const starvingDecay = hasStarvingDecay(hungerSource?.charKey);
+        const decayNote = hungerSource ? starvingDecayNote(hungerSource.hunger, starvingDecay) : null;
         const seatStyle = {
           ...(style ?? {}),
           ...(hungerPulse > 0 ? { "--hunger-pulse": String(hungerPulse) } as CSSProperties : {}),
@@ -526,10 +528,10 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
             )}
             {(hungerCue || decayNote || desire !== "") && (
               <div className="lab-seat-above">
-                {pcSheet && (
+                {hungerSource && (
                   <HungerFrenzyLines
-                    hunger={pcSheet.hunger}
-                    hungerSensitivity={pcSheet.hungerSensitivity}
+                    hunger={hungerSource.hunger}
+                    hungerSensitivity={hungerSource.hungerSensitivity}
                     starvingDecay={starvingDecay}
                   />
                 )}
@@ -561,10 +563,10 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 )}
               </div>
             )}
-            {pcSheet && (
+            {hungerSource && (
               <HungerFrenzyDroplet
-                hunger={pcSheet.hunger}
-                hungerSensitivity={pcSheet.hungerSensitivity}
+                hunger={hungerSource.hunger}
+                hungerSensitivity={hungerSource.hungerSensitivity}
                 starvingDecay={starvingDecay}
               />
             )}
@@ -815,9 +817,9 @@ export const IdleBoard = ({
   dawn?: Date;
 }): ReactElement => {
   const seatOrder = new Map<string, number>(SEAT_COLORS.map((color, index) => [color, index]));
-  const stained = (liveSheet?.sheet?.seats ?? [])
-    .filter((seat) => seat.humanity.stains > 0)
-    .map((seat) => ({ color: seat.color, name: seat.charName.trim() !== "" ? seat.charName : seat.color }))
+  const npcLive = useContext(NpcLiveContext);
+  const stained = stainedSeatsForReminders(seats, liveSheet?.sheet?.seats ?? [], npcLive?.trackers)
+    .slice()
     .sort((a, b) => (seatOrder.get(a.color) ?? 99) - (seatOrder.get(b.color) ?? 99));
   const reminderCtx: StageReminderContext = {
     ...(phase !== undefined ? { phase } : {}),

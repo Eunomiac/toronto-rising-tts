@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Play as NPC overlays follow the NPC’s Hunger and Conditions
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC keeps Hunger, impairment, frenzy, and stain overlays, keyed to the NPC.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 13.
+
+> **Agent-assessment note:** Overlay reconcile now reads the portrayed NPC’s trackers and conditions, and the Dashboard hunger droplet uses that NPC’s Hunger. After Save & Play you still need to watch the player’s screen overlays and hunger smoke.
+
+**How to verify:** Save & Play, then restart the Storyteller Dashboard. Seat a player and Play as NPC with a vampire whose Hunger is 4. That player’s Hunger overlay and hunger smoke should match the NPC, not the player’s own Hunger. On the Dashboard, that seat should show the same Hunger 4 frenzy droplet a PC at Hunger 4 would show. Raise the NPC’s Health damage until Health is full, or add a stain, or turn Frenzy on for that NPC: the matching impaired, stain, or frenzy overlay should appear for that player. Then put the player back to Themselves. The overlays and smoke should return to the player’s own Hunger and Conditions.
+
 #### 🟡 Willpower Refresh says “1 point”
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Willpower Refresh overlay says 1 points.” From Storyteller Dashboard pin 10.
@@ -123,7 +131,7 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 > **Agent-assessment note:** Assign already stashed cards once, but a later seat-layout hand move dealt them back into the hand, and overlay reconcile never looked at Play as NPC. After Save & Play you still need to watch the cards and the player’s screen overlays.
 
-**How to verify:** Save & Play. Seat a player whose Hunger is above zero, or who has impaired Health, stains, or frenzy, so their Hunger overlay (and hunger smoke if Hunger is 4 or 5) is showing and their Discipline cards are in hand. On the Storyteller Dashboard, Play as NPC for that seat. That player’s Discipline cards should go into their storage container and stay there, including after you change the table or otherwise refresh the seats. Their Hunger overlay, hunger smoke, and any impaired / stain / frenzy overlay should turn off. Then Unassign or choose Themselves. The cards should return to the hand, and the PC overlays should come back from that character’s own Hunger and Conditions.
+**How to verify:** Save & Play. Seat a player whose Discipline cards are in hand. On the Storyteller Dashboard, Play as NPC for that seat. That player’s Discipline cards should go into their storage container and stay there, including after you change the table or otherwise refresh the seats. Then Unassign or choose Themselves. The cards should return to the hand. Overlay behavior while portraying an NPC is covered by the newer Play as NPC overlay check above.
 
 #### 🟡 TOR-95 — Play as NPC takes the sheet out of storage, then paints it
 
