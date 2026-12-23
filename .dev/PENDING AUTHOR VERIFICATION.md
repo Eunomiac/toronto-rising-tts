@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — Play as NPC can switch NPCs without restoring the PC
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC switch keeps the PC hidden and Discipline cards in storage.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 7.
+
+> **Agent-assessment note:** Assigning a second NPC used to run the full Unassign restore, which put the PC figurine, sheets, and Discipline cards back before hiding them again. After Save & Play you still need to watch the table during that switch.
+
+**How to verify:** Save & Play. Assign a seated player to an NPC, then assign that same player a different NPC without clicking Themselves or Unassign. The PC figurine and PC sheets should stay off the table, and that player's Discipline cards should stay in storage. The NPC sheet and figurine should change to the new NPC. Only Unassign or Themselves should bring the PC and cards back.
+
 #### 🟡 TOR-37 — Private note window sits below the time overlay
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Private note window sits off the top of the screen.” Related to TOR-37 (UI and HUD panels). From Storyteller Dashboard pin 6.

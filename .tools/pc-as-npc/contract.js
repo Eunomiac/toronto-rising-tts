@@ -43,6 +43,22 @@ function selectiveHideRoleList() {
  * @param {{ stageKeys?: string[], homelandSeatKeys?: string[], assignKey: string }} input
  * @returns {{ removeFromStage: string[], clearHomelandSeats: string[] }}
  */
+/**
+ * NPC-to-NPC on the same seat must not restore the PC.
+ * @param {string|null|undefined} previousKey
+ * @param {string|null|undefined} nextKey
+ * @returns {"assign"|"swapNpc"|"restorePc"|"keep"}
+ */
+function playAsAssignmentChange(previousKey, nextKey) {
+  const prev = typeof previousKey === "string" && previousKey !== "" ? previousKey : null;
+  const next = typeof nextKey === "string" && nextKey !== "" ? nextKey : null;
+  if (prev == null && next == null) return "keep";
+  if (prev == null) return "assign";
+  if (next == null) return "restorePc";
+  if (prev !== next) return "swapNpc";
+  return "keep";
+}
+
 function doubleBookRemovals({ stageKeys = [], homelandSeatKeys = [], assignKey }) {
   if (typeof assignKey !== "string" || assignKey === "") {
     throw new Error("doubleBookRemovals requires assignKey");
@@ -59,5 +75,6 @@ module.exports = {
   selectiveKeepRoleList,
   selectiveHideRoleList,
   doubleBookRemovals,
+  playAsAssignmentChange,
   selectiveHide,
 };

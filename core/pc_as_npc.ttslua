@@ -606,6 +606,30 @@ local function restoreColor(color, npcKey, index)
     applied[color] = nil
 end
 
+--- Hide the NPC figurine that was standing in for this seat.
+--- @param npcKey string|nil
+local function hidePlayAsFigurine(npcKey)
+    if type(npcKey) ~= "string" or npcKey == "" then
+        return
+    end
+    local rec = require("core.npcs").getInstanceRecord(npcKey)
+    local fig = type(rec) == "table" and G.getObject(rec.figurineGuid or "") or nil
+    if fig ~= nil then
+        O.hideObject(fig)
+    end
+end
+
+--- Change which NPC this seat portrays without putting the PC back on the table.
+--- @param color string
+--- @param oldKey string
+--- @param newKey string
+--- @param elements table|nil
+--- @param index table
+local function swapAssignedNpc(color, oldKey, newKey, elements, index)
+    hidePlayAsFigurine(oldKey)
+    assignColor(color, newKey, elements, index)
+end
+
 --- @return table<string, string>
 local function wantedAssignments()
     local want = {}
@@ -690,8 +714,12 @@ function PcAsNpc.reconcileFromState()
     end
     local index = SRI.buildRoleIdentityIndex()
     for color, oldKey in pairs(remembered) do
-        if want[color] ~= oldKey then
+        local nextKey = want[color]
+        if nextKey == nil then
             restoreColor(color, oldKey, index)
+        elseif nextKey ~= oldKey then
+            local elements = (staged and staged[color]) or retainedSheets[color]
+            swapAssignedNpc(color, oldKey, nextKey, elements, index)
         end
     end
     remembered = {}
@@ -700,8 +728,12 @@ function PcAsNpc.reconcileFromState()
         appliedCopy[color] = key
     end
     for color, key in pairs(appliedCopy) do
-        if want[color] ~= key then
+        local nextKey = want[color]
+        if nextKey == nil then
             restoreColor(color, key, index)
+        elseif nextKey ~= key then
+            local elements = (staged and staged[color]) or retainedSheets[color]
+            swapAssignedNpc(color, key, nextKey, elements, index)
         end
     end
     for color, key in pairs(want) do

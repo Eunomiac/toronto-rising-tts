@@ -1,14 +1,3 @@
 {
-  "notes": [
-    {
-      "id": 7,
-      "sketch": "scenes",
-      "x": 1020,
-      "y": 825,
-      "text": "When a player who has been assigned an NPC is assigned a different NPC without being restored to their own characters first, make sure that none of the PC elements are restored during the transition (currently, for example, the player's discipline cards are dealt back to them even when they have been assigned a different NPC to play, rather than assigned to play themselves.)",
-      "status": "open",
-      "createdAt": "2026-12-23T01:50:47.729Z",
-      "updatedAt": "2026-12-23T01:50:47.729Z"
-    }
-  ]
+  "notes": []
 }

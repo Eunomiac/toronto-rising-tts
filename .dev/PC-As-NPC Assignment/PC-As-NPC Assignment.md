@@ -66,6 +66,8 @@ The Memoriam popup must allow dragging tokens onto PC names without auto-closing
 
 Assignments are **per-scene** (and Memoriam payload). They do not survive a normal scene switch or Memoriam exit. **Forks** (e.g. mid-scene location change) copy seating and **keep** the assignment.
 
+Assigning a different NPC on the same seat keeps the PC hidden and the Discipline cards in storage. Only a true Unassign puts those PC pieces back.
+
 **Unassign** clears `isPlayingNPC` / `npcCharacterKey`, reverses hide/show, redeals `HeldCard`s. Triggers:
 
 - Scene switch (non-fork)
