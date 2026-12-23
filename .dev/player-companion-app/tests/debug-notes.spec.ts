@@ -170,6 +170,24 @@ test('pins Project Dashboard board and modal surfaces, then hides modal pins whe
   await expect(page.getByRole('button', { name: 'Note 2', exact: true })).toHaveCount(0);
 });
 
+test('keeps a draft open when clicking away, and Cancel closes it', async ({ page }) => {
+  await page.goto('/projects?user=aishe');
+  await expect(page.locator('[data-note-surface="project-dashboard"]')).toBeVisible({ timeout: 30_000 });
+  await openNotes(page);
+  await page.getByRole('button', { name: 'Add note' }).click();
+  const board = page.locator('[data-note-surface="project-dashboard"]');
+  const boardBox = await board.boundingBox();
+  expect(boardBox).not.toBeNull();
+  await page.mouse.click(boardBox!.x + boardBox!.width * 0.4, boardBox!.y + boardBox!.height * 0.4);
+  const draft = page.getByPlaceholder(/What should change here/);
+  await draft.fill('Stay open until Cancel.');
+  await page.mouse.click(boardBox!.x + 12, boardBox!.y + 12);
+  await expect(draft).toBeVisible();
+  await expect(draft).toHaveValue('Stay open until Cancel.');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(draft).toHaveCount(0);
+});
+
 test('keeps an edge note and its controls on screen, and numbers only active notes', async ({ page, request }) => {
   const url = '/projects?user=aishe';
   for (const [x, text] of [[0.94, 'Long note. '.repeat(100)], [0.55, 'Second note']] as const) {

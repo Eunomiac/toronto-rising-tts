@@ -24,7 +24,7 @@ Status:
 1. Start the local companion with Run Task → **PLAYER MAP**, or `npm run dev` from `.dev/player-companion-app`. Deck games also need `npm run dev:worker`. The public Cloudflare build does not include Debug notes.
 2. Open **Debug notes** in the lower-left corner on the map, Project Dashboard, or Deck of Complications.
 3. Choose **Add note**, then click the map, board, modal, or interface element you want to discuss.
-4. Write the instruction and press Enter to save. Use Shift+Enter for another line.
+4. Write the instruction and press Enter to save. Use Shift+Enter for another line. Clicking off the note box does not close it; use **Cancel** to discard the draft.
 5. Leave **Show notes** on to review pins, edit their text, mark them done, or delete them. Click **Close** to dismiss an open note. Deletion requires two clicks so a stray click cannot remove a note.
 6. On the map only, the gold **Zoom** readout shows the current map zoom to two decimal places. A higher number is closer: 1 is the widest view and 18 is the closest. Quote that number in a note when a label or other detail should appear or disappear. Hover the readout for the same reminder.
 

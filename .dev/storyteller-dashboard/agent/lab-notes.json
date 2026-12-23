@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 8,
-      "sketch": "scenes",
-      "x": 1580,
-      "y": 1039,
-      "text": "Dashboard and Companion notes should only be dismissable if the \"Cancel\" button is pressed. Clicking off of the note input box should never close the note.",
-      "status": "open",
-      "createdAt": "2026-12-22T22:57:25.445Z",
-      "updatedAt": "2026-12-22T22:57:25.445Z"
-    },
-    {
       "id": 9,
       "sketch": "scenes",
       "x": 1403,

@@ -91,6 +91,8 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
   const [openId, setOpenId] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   const run = (task: Promise<readonly LabNote[]>): void => {
     task.then((next) => {
@@ -121,6 +123,9 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
       event.preventDefault();
       event.stopPropagation();
       if (event.type === "click" && event instanceof MouseEvent) {
+        if (draftRef.current) {
+          return;
+        }
         const rect = panel.getBoundingClientRect();
         setOpenId(null);
         setDraft({ x: event.clientX - rect.left + panel.scrollLeft, y: event.clientY - rect.top + panel.scrollTop, text: "" });
@@ -147,20 +152,15 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
     setDraft(null);
   };
 
-  // A click outside the notes saves the note being written (if it has text) and folds every card back to its pin.
+  // A click outside an open saved-note card folds it back to its pin. A note being written stays open until Cancel or Save.
   useEffect(() => {
-    if (!draft && openId === null) {
+    if (draft || openId === null) {
       return undefined;
     }
     const away = (event: PointerEvent): void => {
       const target = event.target;
       if (target instanceof Element && target.closest(".lab-pin-card, .lab-pin")) {
         return;
-      }
-      if (draft && draft.text.trim() !== "") {
-        saveDraft();
-      } else {
-        setDraft(null);
       }
       setOpenId(null);
     };
@@ -185,7 +185,9 @@ export const LabPins = ({ page, panel, addMode, visible }: { page: string; panel
           style={{ left: note.x, top: note.y }}
           title={note.text}
           onClick={() => {
-            setDraft(null);
+            if (draft) {
+              return;
+            }
             setOpenId(note.id === openId ? null : note.id);
           }}
         >

@@ -299,7 +299,10 @@ export function DebugNotesSlot({
           style={{ left: point.x, top: point.y }}
           title={note.text}
           aria-label={note.status === 'open' ? `Note ${activeNumbers.get(note.id)}` : 'Completed note'}
-          onClick={() => { setDraft(null); setOpened({ id: note.id, point }); }}
+          onClick={() => {
+            if (draft) return;
+            setOpened({ id: note.id, point });
+          }}
         >{activeNumbers.get(note.id) ?? '✓'}</button>
       ))}
 
