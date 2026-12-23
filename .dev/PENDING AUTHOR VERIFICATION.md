@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-835 — Seat sync no longer raises every signal fire
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Table Objects: “Seat presence sync raises every signal fire.” Related to TOR-835 (Signal flame jumps the second time it is lit). From Storyteller Dashboard pin 3.
+
+> **Agent-assessment note:** Live TTS reproduced the fault: `O.reconcilePcSeatHiddenObjectsFromState` restored every parked flame to y 7.85 from the hide snapshot. After Save & Play you still need to watch the flames on the table.
+
+**How to verify:** Save & Play. Make sure every signal flame is down. Then do something that resyncs the seats, such as changing a player's present/absent toggle or applying a scene. Every flame should stay down. Click one player's candle: only that flame should rise.
+
 #### 🟡 TOR-782 — Project Broadcast timing logs follow Verbose Logging
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Project Broadcast Verbose Logging timestamps.” Related to TOR-782 (Verbose Logging). From Storyteller Dashboard pin 2.

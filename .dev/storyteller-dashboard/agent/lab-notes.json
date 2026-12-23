@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 3,
-      "sketch": "scenes",
-      "x": 679,
-      "y": 610,
-      "text": "One of the sync processes causes everyone's signal lights to activate. Signal lights should remain inactive until triggered by a player click.",
-      "status": "open",
-      "createdAt": "2026-12-23T01:28:41.193Z",
-      "updatedAt": "2026-12-23T01:28:41.193Z"
-    },
-    {
       "id": 4,
       "sketch": "scenes",
       "x": 874,

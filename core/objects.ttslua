@@ -422,9 +422,34 @@ local function resolveSeatPresenceForSeat(seatKey)
     return true
 end
 
+--- Signal fires keep on/off in world Y. Hide snapshots store the raised pose so the next
+--- player click can put the flame back. Seat-presence restore must not replay that snapshot.
+--- @param obj Object|nil
+--- @return boolean
+local function isSignalFireObject(obj)
+    if not U.isGameObject(obj) then
+        return false
+    end
+    local disp = SRI.readRoleColorIdentity(obj)
+    if type(disp) == "string" and SRI.parseRoleAndSuffix(disp) == "SIGNAL_FIRE" then
+        return true
+    end
+    local guid = type(obj.getGUID) == "function" and obj.getGUID() or nil
+    if type(guid) ~= "string" or guid == "" then
+        return false
+    end
+    for _, color in ipairs(C.PlayerColors or {}) do
+        if G.GetSignalFireGUID(color) == guid then
+            return true
+        end
+    end
+    return false
+end
+
 --- Applies `C.HiddenObjects` catalog entries for one PC seat (Step Four — NPC Reconciler Procedure).
 --- When absent: `O.hideObject` (y = −200, lock, full invisibility — no on-table invisible collision).
 --- When present: `O.restoreObject` when tagged hidden; else active catalog visibility only.
+--- Signal fires are the exception: presence must not raise a flame the player has not clicked.
 --- An unoccupied PC seat (`absentFromSession`) is never shown — its pile stays parked until seat
 --- layout brings it back on connect.
 --- @param seatColor string Brown | Orange | …
@@ -445,6 +470,16 @@ function O.applyPcSeatHiddenObjectPresence(seatColor, present)
 
     local function applyCatalogSeatObject(obj)
         if not U.isGameObject(obj) then
+            return
+        end
+        if isSignalFireObject(obj) then
+            if present == true then
+                if not O.isHiddenObject(obj) then
+                    O.applyActiveVisibility(obj)
+                end
+            else
+                O.hideObject(obj)
+            end
             return
         end
         if present == true then
