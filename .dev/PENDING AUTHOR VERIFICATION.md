@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet Duration sits at the bottom of the rules box
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Duration line stays on the bottom of the rules box.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 14.
+
+> **Agent-assessment note:** Duration was a child of the rules-box vertical list, with the same reserved height as System, so it landed mid-box. After Save & Play you still need to click a power on the table and look at where Duration sits.
+
+**How to verify:** Save & Play. Play as an NPC who has Discipline powers. Click a power whose rules include a Duration line, especially one with a longer System paragraph. The Duration line should sit on the bottom edge of the black rules box. It should not sit in the middle of the box, and it should not overlap the System text.
+
 #### 🟡 TOR-95 — Play as NPC overlays follow the NPC’s Hunger and Conditions
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC keeps Hunger, impairment, frenzy, and stain overlays, keyed to the NPC.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 13.
@@ -115,7 +123,7 @@ Linear could not open a new issue (workspace issue cap). After Fully Complete is
 
 > **Agent-assessment note:** Live sheet attributes already held the rules text while the box looked empty, so this pass is a layout check. After Save & Play you still need to click a name on the table and read the box.
 
-**How to verify:** Save & Play. Play as an NPC who has Discipline powers, and if you can, one who also has Rituals or Ceremonies, plus an Ancilla power. Click a power name. A black box with a gold border should appear at the bottom right of the NPC sheet, under Roleplay Notes, sitting a little higher than the sheet’s bottom edge. It should show the power name in gold, the rouse number in red, the italic description, then System and Duration. Rituals and Ceremonies should also show Ingredients and Process. An Ancilla power should put that NPC's own rules text in System. The box itself should not act like a button. Hovering Exceptional Pools, Advantages, or other sheet labels should not show a power name or open the rules box. Only the power, ritual, and ceremony names should do that.
+**How to verify:** Save & Play. Play as an NPC who has Discipline powers, and if you can, one who also has Rituals or Ceremonies, plus an Ancilla power. Click a power name. A black box with a gold border should appear at the bottom right of the NPC sheet, under Roleplay Notes, sitting a little higher than the sheet’s bottom edge. It should show the power name in gold, the rouse number in red, the italic description, then System and Duration. Rituals and Ceremonies should also show Ingredients and Process. An Ancilla power should put that NPC's own rules text in System. The box itself should not act like a button. Hovering Exceptional Pools, Advantages, or other sheet labels should not show a power name or open the rules box. Only the power, ritual, and ceremony names should do that. Duration’s place on the bottom of the box is covered by the newer Duration check above.
 
 #### 🟡 TOR-95 — Debug panel can force-repaint a seat's character sheet
 

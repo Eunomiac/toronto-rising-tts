@@ -304,6 +304,11 @@ test("template fill ids are subset of npc_sheet.xml ids", () => {
   assert.match(xml, /id="npc_power_row_1_p10"/);
   assert.match(xml, /id="npc_ability_box"/);
   assert.match(xml, /VerticalLayout id="npc_ability_body"/);
+  assert.match(xml, /class="npc_ability_body"[^>]*padding="16 16 12 80"/);
+  assert.match(xml, /id="npc_ability_duration" class="npc_ability_duration"/);
+  assert.match(xml, /class="npc_ability_duration"[^>]*ignoreLayout="true"/);
+  assert.match(xml, /class="npc_ability_duration"[^>]*rectAlignment="LowerLeft"/);
+  assert.doesNotMatch(xml, /id="npc_ability_duration" class="npc_ability_copy"/);
   assert.doesNotMatch(xml, /npc_ability_scroll/);
   assert.match(xml, /onClick="onNpcAbilityClick"/);
   assert.match(xml, /class="npc_ability_box"[^>]*position="772 -670 0"/);
