@@ -1,0 +1,240 @@
+--[[
+  Private player → Storyteller notes.
+
+  A PC clicks the time/location overlay, types a note, and Confirms. The note is stored on
+  `gameState.stMessages[color]` (save-backed). The Dashboard shows the latest undismissed note
+  over that seat until the Storyteller holds to dismiss it. Dismissed notes stay in the log.
+  Draft text lives only in this module's runtime table, not in gameState.
+]]
+
+local StMessages = {}
+
+local C = require("lib.constants")
+local S = require("core.state")
+local U = require("lib.util")
+
+--- Runtime draft text per seat. Not saved.
+local drafts = {}
+--- Hide-after-confirm token per seat, so a later open is not closed by an old timer.
+local hideEpoch = {}
+local nextId = 0
+
+local ACK_SECONDS = 2.5
+
+--- @param color string
+--- @return string
+local function rootId(color)
+    return "stMessage_root_" .. color
+end
+
+--- @param color string
+--- @return string
+local function inputId(color)
+    return "stMessage_input_" .. color
+end
+
+--- @param color string
+--- @return string
+local function ackId(color)
+    return "stMessage_ack_" .. color
+end
+
+--- @param id string|nil
+--- @return string|nil
+function StMessages.colorFromId(id)
+    if type(id) ~= "string" then
+        return nil
+    end
+    local color = string.match(id, "_(%a+)$")
+    if color ~= nil and U.isIn(color, C.PlayerColors) then
+        return color
+    end
+    return nil
+end
+
+--- @param player table|nil
+--- @return string|nil
+function StMessages.colorFromPlayer(player)
+    local color = player ~= nil and player.color or nil
+    if type(color) == "string" and U.isIn(color, C.PlayerColors) then
+        return color
+    end
+    return nil
+end
+
+--- @return table
+local function allMessages()
+    local stored = S.getStateVal("stMessages")
+    if type(stored) ~= "table" then
+        stored = {}
+        S.setStateVal("stMessages", stored)
+    end
+    return stored
+end
+
+--- @param color string
+--- @return table
+function StMessages.list(color)
+    local rows = allMessages()[color]
+    if type(rows) ~= "table" then
+        return {}
+    end
+    return rows
+end
+
+--- Latest note the Storyteller has not held away, or nil.
+--- @param color string
+--- @return table|nil
+function StMessages.pending(color)
+    local rows = StMessages.list(color)
+    for i = #rows, 1, -1 do
+        local row = rows[i]
+        if type(row) == "table" and row.dismissed ~= true and type(row.text) == "string" and row.text ~= "" then
+            return row
+        end
+    end
+    return nil
+end
+
+--- Dashboard snapshot fields for one PC seat.
+--- @param color string
+--- @return table|nil pending, table logNewestFirst
+function StMessages.snapshot(color)
+    local rows = StMessages.list(color)
+    local log = {}
+    for i = #rows, 1, -1 do
+        local row = rows[i]
+        if type(row) == "table" and type(row.text) == "string" then
+            log[#log + 1] = {
+                id = row.id,
+                text = row.text,
+                at = row.at,
+                dismissed = row.dismissed == true,
+            }
+        end
+    end
+    local pending = StMessages.pending(color)
+    if pending == nil then
+        return nil, log
+    end
+    return { id = pending.id, text = pending.text, at = pending.at }, log
+end
+
+--- @param color string
+--- @param enabled boolean
+local function setActionButtons(color, enabled)
+    local flag = enabled and "true" or "false"
+    UI.setAttribute("stMessage_clear_" .. color, "interactable", flag)
+    UI.setAttribute("stMessage_confirm_" .. color, "interactable", flag)
+end
+
+--- @param color string
+local function showAck(color, visible)
+    UI.setAttribute(ackId(color), "active", visible and "true" or "false")
+end
+
+--- @param color string
+function StMessages.open(color)
+    hideEpoch[color] = (hideEpoch[color] or 0) + 1
+    showAck(color, false)
+    local draft = drafts[color] or ""
+    UI.setAttribute(inputId(color), "text", draft)
+    setActionButtons(color, draft:match("%S") ~= nil)
+    UI.show(rootId(color))
+end
+
+--- @param color string
+--- @param value string|nil
+function StMessages.setDraft(color, value)
+    local text = type(value) == "string" and value or ""
+    drafts[color] = text
+    setActionButtons(color, text:match("%S") ~= nil)
+end
+
+--- @param color string
+function StMessages.clear(color)
+    drafts[color] = ""
+    UI.setAttribute(inputId(color), "text", "")
+    setActionButtons(color, false)
+end
+
+--- Close the window and keep whatever the player typed.
+--- @param color string
+function StMessages.cancel(color)
+    hideEpoch[color] = (hideEpoch[color] or 0) + 1
+    showAck(color, false)
+    UI.hide(rootId(color))
+end
+
+--- @param color string
+--- @return boolean
+function StMessages.confirm(color)
+    local text = drafts[color]
+    if type(text) ~= "string" or text:match("%S") == nil then
+        return false
+    end
+    text = text:gsub("^%s+", ""):gsub("%s+$", "")
+    nextId = nextId + 1
+    local stored = allMessages()
+    local rows = stored[color]
+    if type(rows) ~= "table" then
+        rows = {}
+        stored[color] = rows
+    end
+    rows[#rows + 1] = {
+        id = tostring(os.time()) .. "-" .. tostring(nextId),
+        text = text,
+        at = os.time(),
+        dismissed = false,
+    }
+    S.setStateVal("stMessages", stored)
+    drafts[color] = ""
+    UI.setAttribute(inputId(color), "text", "")
+    setActionButtons(color, false)
+    showAck(color, true)
+    require("dashboard.push").markWorldDirty({ seats = true })
+    hideEpoch[color] = (hideEpoch[color] or 0) + 1
+    local epoch = hideEpoch[color]
+    U.await(function()
+        if hideEpoch[color] ~= epoch then
+            return
+        end
+        showAck(color, false)
+        UI.hide(rootId(color))
+    end, ACK_SECONDS)
+    return true
+end
+
+--- Hold-to-dismiss on the Dashboard. The note stays in the log.
+--- @param color string
+--- @param id string|nil
+--- @return boolean
+function StMessages.dismiss(color, id)
+    if not U.isIn(color, C.PlayerColors) then
+        return false
+    end
+    local stored = allMessages()
+    local rows = stored[color]
+    if type(rows) ~= "table" then
+        return false
+    end
+    local changed = false
+    for i = 1, #rows do
+        local row = rows[i]
+        if type(row) == "table" and row.dismissed ~= true and (id == nil or row.id == id) then
+            row.dismissed = true
+            changed = true
+            if id ~= nil then
+                break
+            end
+        end
+    end
+    if not changed then
+        return false
+    end
+    S.setStateVal("stMessages", stored)
+    require("dashboard.push").markWorldDirty({ seats = true })
+    return true
+end
+
+return StMessages

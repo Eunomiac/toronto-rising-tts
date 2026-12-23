@@ -8215,3 +8215,50 @@ function HUD_resetDisciplineHands(player)
     if not requireStorytellerForMutation(player, "HUD_resetDisciplineHands") then return end
     DEBUG.ResetDisciplineHands()
 end
+
+--- PC click on the time/location overlay: open that seat's private note window.
+function HUD_stMessageOpen(player, button, id)
+    local StMessages = require("core.st_messages")
+    local color = StMessages.colorFromPlayer(player)
+    if color == nil then
+        return
+    end
+    StMessages.open(color)
+end
+
+--- Live typed text for the private-note InputField. TTS only delivers it here.
+function HUD_stMessageChanged(player, value, id)
+    local StMessages = require("core.st_messages")
+    local color = StMessages.colorFromId(id) or StMessages.colorFromPlayer(player)
+    if color == nil then
+        return
+    end
+    StMessages.setDraft(color, value)
+end
+
+function HUD_stMessageClear(player, button, id)
+    local StMessages = require("core.st_messages")
+    local color = StMessages.colorFromId(id) or StMessages.colorFromPlayer(player)
+    if color == nil then
+        return
+    end
+    StMessages.clear(color)
+end
+
+function HUD_stMessageCancel(player, button, id)
+    local StMessages = require("core.st_messages")
+    local color = StMessages.colorFromId(id) or StMessages.colorFromPlayer(player)
+    if color == nil then
+        return
+    end
+    StMessages.cancel(color)
+end
+
+function HUD_stMessageConfirm(player, button, id)
+    local StMessages = require("core.st_messages")
+    local color = StMessages.colorFromId(id) or StMessages.colorFromPlayer(player)
+    if color == nil then
+        return
+    end
+    StMessages.confirm(color)
+end

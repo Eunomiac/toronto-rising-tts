@@ -87,6 +87,24 @@ describe("liveSeats signal fire", () => {
   });
 });
 
+describe("liveSeats private notes", () => {
+  it("copies a pending note and the newest-first log onto the PC seat", () => {
+    const noted = {
+      ...seats,
+      seats: seats.seats.map((row) => (row.seat === "Orange"
+        ? {
+          ...row,
+          stPending: { id: "n2", text: "Need a minute" },
+          stMessages: [{ id: "n2", text: "Need a minute" }, { id: "n1", text: "Earlier", dismissed: true }]
+        }
+        : row))
+    };
+    const seat = liveSeats(noted, "Table B", catalogs).find((entry) => entry.slot === 2);
+    expect(seat?.stPending?.text).toBe("Need a minute");
+    expect(seat?.stMessages?.map((row) => row.id)).toEqual(["n2", "n1"]);
+  });
+});
+
 describe("liveTokens", () => {
   it("keeps placed NPCs with first names and lit state", () => {
     expect(liveTokens(seats.stage, catalogs)).toEqual([

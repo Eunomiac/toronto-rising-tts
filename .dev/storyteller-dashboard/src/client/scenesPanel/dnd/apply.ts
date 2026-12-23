@@ -25,6 +25,9 @@ export type DndUiHooks = {
   /** Open Play-as-NPC confirm (NPC token dropped on a seated PC). */
   readonly openPlayAsNpc?: (color: string, npcKey: string) => void;
   readonly openPcSheet?: (color: string) => void;
+  readonly openPcLog?: (color: string) => void;
+  readonly pcLogColor?: string | null;
+  readonly closePcLog?: () => void;
   readonly openMemoriam?: () => void;
   readonly editPreviewScene?: (sceneKey: string) => void;
   readonly removeFromDeck?: (sceneKey: string) => void;
@@ -441,6 +444,16 @@ export const applyDndAction = (
       }
       if (!ctx.ui?.openPcSheet) return { ok: false, reason: "This control is unavailable here." };
       ctx.ui.openPcSheet(color);
+      return { ok: true, did: action };
+    }
+
+    case "openLog": {
+      const color = colorOf(payload);
+      if (!color) {
+        return { ok: false, reason: "Missing PC." };
+      }
+      if (!ctx.ui?.openPcLog) return { ok: false, reason: "This control is unavailable here." };
+      ctx.ui.openPcLog(color);
       return { ok: true, did: action };
     }
 

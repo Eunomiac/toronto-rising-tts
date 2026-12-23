@@ -1,0 +1,182 @@
+<!-- Generated file. Edit ui/.templates/panel_st_message.xml only. -->
+<!-- Agent guidance: .dev/TTS_BUNDLING_SETUP.md; .dev/HUDs & Overlays/Player HUD Overview.md. -->
+
+<Panel id="stMessage_root_Brown"
+  visibility="Brown"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_Brown"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_Brown"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_Brown" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_Brown" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_Brown" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>
+
+<Panel id="stMessage_root_Orange"
+  visibility="Orange"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_Orange"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_Orange"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_Orange" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_Orange" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_Orange" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>
+
+<Panel id="stMessage_root_Red"
+  visibility="Red"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_Red"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_Red"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_Red" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_Red" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_Red" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>
+
+<Panel id="stMessage_root_Pink"
+  visibility="Pink"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_Pink"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_Pink"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_Pink" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_Pink" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_Pink" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>
+
+<Panel id="stMessage_root_Purple"
+  visibility="Purple"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_Purple"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_Purple"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_Purple" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_Purple" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_Purple" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>

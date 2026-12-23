@@ -23,6 +23,7 @@ const appearance = (bin: DropBin): { color: string; icon: IconName } => {
     initiateProject: { color: "#eec57d", icon: "clock" },
     changeStats: { color: "#85c5ff", icon: "options" },
     openSheet: { color: "#b9b9ff", icon: "humanity" },
+    openLog: { color: "#b9b9ff", icon: "humanity" },
   };
   const characterBin = characterBins[bin.action];
   if (characterBin) return characterBin;

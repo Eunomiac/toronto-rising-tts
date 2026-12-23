@@ -130,6 +130,7 @@ const ACTION_GLOSS: Readonly<Partial<Record<ActionId, string>>> = {
   initiateProject: "Initiate project",
   changeStats: "Change stats",
   openSheet: "Open character sheet",
+  openLog: "Open this player's message log",
   pinToDrawer: "Pin to drawer",
   openRollerSheet: "Open roller’s tracker / sheet",
   copyResultSummary: "Copy result summary",

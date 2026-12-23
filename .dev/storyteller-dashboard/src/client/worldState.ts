@@ -150,6 +150,10 @@ export type SeatRow = {
   readonly signal?: boolean;
   /** PC only: the Storyteller has acknowledged the raised flame; the next click puts it out. */
   readonly signalSeen?: boolean;
+  /** PC only: latest private note the Storyteller has not held away. */
+  readonly stPending?: { readonly id: string; readonly text: string; readonly at?: number };
+  /** PC only: every private note from this player, newest first. */
+  readonly stMessages?: readonly { readonly id: string; readonly text: string; readonly at?: number; readonly dismissed?: boolean }[];
   readonly characterKey?: string;
   readonly slotEmpty?: boolean;
 };

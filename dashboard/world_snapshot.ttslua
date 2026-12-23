@@ -303,6 +303,11 @@ local function seatRow(seatKey, row, isPc)
     local fireState = require("core.objects").GetSignalFireState(seatKey)
     out.signal = fireState == "on" or fireState == "seen"
     out.signalSeen = fireState == "seen"
+    local pending, log = require("core.st_messages").snapshot(seatKey)
+    out.stMessages = log
+    if pending ~= nil then
+      out.stPending = pending
+    end
   else
     out.characterKey = row.slotEmpty ~= true and row.characterKey or nil
     out.slotEmpty = row.slotEmpty == true or row.characterKey == nil
@@ -365,6 +370,11 @@ local function buildSeats(opts)
     local fireState = require("core.objects").GetSignalFireState(color)
     seats[i].signal = fireState == "on" or fireState == "seen"
     seats[i].signalSeen = fireState == "seen"
+    local pending, log = require("core.st_messages").snapshot(color)
+    seats[i].stMessages = log
+    if pending ~= nil then
+      seats[i].stPending = pending
+    end
   end
   mark("signal_fires", t)
 

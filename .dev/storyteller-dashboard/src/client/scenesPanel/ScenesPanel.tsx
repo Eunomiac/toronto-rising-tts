@@ -395,6 +395,7 @@ const DismissibleStatus = ({ text, onDismiss }: { text: string; onDismiss: () =>
 export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
   const world = useWorldState();
   const openPcSheet = useOpenPcSheet();
+  const [pcLogColor, setPcLogColor] = useState<string | null>(null);
   const npcStats = useNpcStats();
   const memoriamCatalog = useMemoriamCatalog();
   const npcOverrides = useNpcOverrides();
@@ -582,6 +583,9 @@ export const ScenesPanel = ({ active }: { active: boolean }): ReactElement => {
       return values.length ? (higher ? Math.max(...values) : Math.min(...values)) : undefined;
     },
     openPcSheet: (color) => { if (isSeatColor(color)) openPcSheet?.(color); },
+    openPcLog: (color) => { if (isSeatColor(color)) setPcLogColor(color); },
+    pcLogColor,
+    closePcLog: () => setPcLogColor(null),
     openNpcEdit: (key) => {
       const at = dropPoint();
       const mem = memoriamCatalog.find((row) => row.key === key);

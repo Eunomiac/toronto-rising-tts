@@ -86,6 +86,7 @@ The six world topics share one mechanism in `dashboard/push.ttslua`:
 | `Sync.npcs` | seats |
 | Spotlight shuffle and rotation (`core/spotlight.ttslua`) | seats |
 | Signal fire lit, acknowledged, or put out (`afterSignalFireChange` in `core/global_script.ttslua`: candle click, debug seat row, dashboard `signalOff`) | seats |
+| Private note confirmed or hold-dismissed (`core/st_messages.ttslua`) | seats |
 | Real-time ticker `GameStateOverlay.tickRealTimeClock` | clock + scene, **only** on an hour/day rollover or when present-day catch-up ends — never per minute |
 | `Phases.freezeClock` | clock |
 | `Scenes.applyActiveSceneSoundscapeFromSession` | soundscape + scene |

@@ -46,6 +46,9 @@
   <!-- Roll control panels (generated per player color) -->
   <Include src="player/panel_roll_controls.xml" />
 
+  <!-- Private note to the Storyteller (generated per player color) -->
+  <Include src="player/panel_st_message.xml" />
+
 </Panel>
 
 <!-- Session-start overlay (active by default; explode once on Intermission→Play). TOR-565. -->

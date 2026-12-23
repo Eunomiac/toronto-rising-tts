@@ -32,6 +32,7 @@ const SCENES_ACTION = new Set([
   "playAsNpc",
   "clearPlayAsNpc",
   "signalOff",
+  "stMessageDismiss",
   "playScene",
   "preloadScene",
   "endScene",

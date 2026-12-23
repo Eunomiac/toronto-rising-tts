@@ -98,6 +98,18 @@ The in-game Scenes tab and its Scene Library column are gone. Saved scenes live 
 | `HUD_scenesLibApply` | `scenes_lib_btn_apply_clock`, `scenes_lib_btn_apply_x5`, `scenes_lib_btn_apply_set_present`, `scenes_lib_btn_apply_present`, `scenes_lib_btn_apply_present_15` / `_30` / `_60` / `_120` | `(player, button, id)` | ST: id → clock mode (`scene` / `x5` / `setPresent` / `present` / `presentPlusN`). Same staged blindfold Apply for all; they differ only in clock handling (TOR-142 / TOR-401). Scene Time / ×5 / SET Now require authored library datetime; NOW and NOW+N always allowed. NOW+N advances `presentDayClock` by N minutes then fills session clock (no TOR-222 lerp). Work phase uses `Sync.full({ skipSoundscape = true })`; fade-in owns soundscape. |
 | `HUD_scenesLibEnd` | `scenes_lib_btn_end` | `(player, button, id)` | Host: `U.Alert` to table; clears `sessionScene.districtKey` / `siteKey`; stops real-time clock (`useRealTime = false`, overlay ticker); `Soundscape.setLocationAudio("none")`, `reapplyWeatherNaturalVolumes`, `invalidateReconcileCache`, `Sync.full`. Closes the Scenes panel. |
 
+## Private note to the Storyteller (`ui/.templates/panel_st_message.xml` → `ui/player/panel_st_message.xml`)
+
+Per-seat copy under `HUD_PANEL_PLAYER` (`visibility` = that color). Opened by clicking the shared time/location overlay. Draft text is runtime-only; Confirm stores the note on `gameState.stMessages`.
+
+| Handler | XML Element(s) | Params | Behavior |
+| ------- | ---------------- | ------ | -------- |
+| `HUD_stMessageOpen` | `gameStateOverlay_stMessageHit` | `(player, value, id)` | Opens `stMessage_root_<Color>` for the clicker's PC seat. Non-PC click is ignored. Restores any unsent draft. |
+| `HUD_stMessageChanged` | `stMessage_input_<Color>` | `(player, value, id)` | Stashes typed text. Enables Clear and Confirm only when the draft has non-space text. |
+| `HUD_stMessageClear` | `stMessage_clear_<Color>` | `(player, value, id)` | Clears the input and draft; window stays open. |
+| `HUD_stMessageCancel` | `stMessage_cancel_<Color>` | `(player, value, id)` | Hides the window and keeps the draft. |
+| `HUD_stMessageConfirm` | `stMessage_confirm_<Color>` | `(player, value, id)` | Saves the note, clears the input, shows the green received line, then hides after 2.5 seconds. |
+
 ## Game state overlay (`ui/shared/game_state_overlay.xml`)
 
 | Source | Behavior |

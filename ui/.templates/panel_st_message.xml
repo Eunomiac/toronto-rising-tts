@@ -1,0 +1,38 @@
+<!-- TARGET: ui/player/panel_st_message.xml -->
+<!-- Agent guidance: .dev/TTS_BUNDLING_SETUP.md; .dev/HUDs & Overlays/Player HUD Overview.md. -->
+<!-- Per-seat private note to the Storyteller. Opened by clicking the time/location overlay. -->
+<Panel id="stMessage_root_@@color@@"
+  visibility="@@color@@"
+  active="false"
+  width="550"
+  height="250"
+  rectAlignment="UpperCenter"
+  offsetXY="0 190"
+  color="#090909"
+  outline="#000000"
+  outlineSize="8 4"
+  padding="16 16 16 16">
+  <VerticalLayout childAlignment="UpperCenter" spacing="8" childForceExpandWidth="true" childForceExpandHeight="false">
+    <InputField id="stMessage_input_@@color@@"
+      height="120"
+      fontSize="22"
+      textColor="#FFFFFF"
+      color="#1a1a1a"
+      placeholder="Message the Storyteller"
+      lineType="MultiLineNewLine"
+      onValueChanged="HUD_stMessageChanged" />
+    <Text id="stMessage_ack_@@color@@"
+      active="false"
+      height="28"
+      fontSize="18"
+      fontStyle="Bold"
+      color="#3dcc6a"
+      alignment="MiddleCenter"
+      text="The Storyteller has received your message" />
+    <HorizontalLayout height="44" spacing="10" childForceExpandWidth="true">
+      <Button id="stMessage_clear_@@color@@" onClick="HUD_stMessageClear" interactable="false" fontSize="20" textColor="#FFFFFF" color="#333333">Clear</Button>
+      <Button id="stMessage_confirm_@@color@@" onClick="HUD_stMessageConfirm" interactable="false" fontSize="20" textColor="#FFFFFF" color="#245c32">Confirm</Button>
+      <Button id="stMessage_cancel_@@color@@" onClick="HUD_stMessageCancel" fontSize="20" textColor="#FFFFFF" color="#333333">Cancel</Button>
+    </HorizontalLayout>
+  </VerticalLayout>
+</Panel>

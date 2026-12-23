@@ -155,6 +155,7 @@ export type ActionId =
   | "initiateProject"
   | "changeStats"
   | "openSheet"
+  | "openLog"
   | "pinToDrawer"
   | "openRollerSheet"
   | "copyResultSummary"

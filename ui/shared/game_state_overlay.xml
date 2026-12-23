@@ -37,19 +37,25 @@
 
 <Panel id="gameStateOverlay_root" class="gameStateOverlay">
 
-  <VerticalLayout id="gameStateOverlay_timeAndLocation" class="gameStateOverlay_topCenter">
+  <VerticalLayout id="gameStateOverlay_timeAndLocation" class="gameStateOverlay_topCenter" raycastTarget="true">
     <Image id="gameStateOverlay_timeAndLocation_background" class="gameStateOverlay_background" image="bg_playerOverlay_timeLocation" />
-    <Text id="gameStateOverlay_sessionNumber" class="small_red_text" text="− Ⅰ −" />
-    <HorizontalLayout id="db_gameStateOverlay_location" class="gameStateOverlay_location">
-      <Text id="gameStateOverlay_district" class="small_white_text" text="" />
-      <Text id="gameStateOverlay_districtSeparator" class="small_red_text" text="◆" />
-      <Text id="gameStateOverlay_parentSite" class="small_white_text" text="" active="false" />
-      <Text id="gameStateOverlay_parentSiteSeparator" class="small_red_text" text="◆" active="false" />
-      <Text id="gameStateOverlay_site" class="small_white_text" text="" />
+    <Text id="gameStateOverlay_sessionNumber" class="small_red_text" text="− Ⅰ −" raycastTarget="false" />
+    <HorizontalLayout id="db_gameStateOverlay_location" class="gameStateOverlay_location" raycastTarget="false">
+      <Text id="gameStateOverlay_district" class="small_white_text" text="" raycastTarget="false" />
+      <Text id="gameStateOverlay_districtSeparator" class="small_red_text" text="◆" raycastTarget="false" />
+      <Text id="gameStateOverlay_parentSite" class="small_white_text" text="" active="false" raycastTarget="false" />
+      <Text id="gameStateOverlay_parentSiteSeparator" class="small_red_text" text="◆" active="false" raycastTarget="false" />
+      <Text id="gameStateOverlay_site" class="small_white_text" text="" raycastTarget="false" />
     </HorizontalLayout>
-    <Text id="gameStateOverlay_datetime" class="med_red_text" text="" />
-    <Panel id="gameStateOverlay_timeSpacer" class="gameStateOverlay_timeSpacer" />
-    <Text id="gameStateOverlay_time" class="large_red_text" text="" />
+    <Text id="gameStateOverlay_datetime" class="med_red_text" text="" raycastTarget="false" />
+    <Panel id="gameStateOverlay_timeSpacer" class="gameStateOverlay_timeSpacer" raycastTarget="false" />
+    <Text id="gameStateOverlay_time" class="large_red_text" text="" raycastTarget="false" />
+    <Button id="gameStateOverlay_stMessageHit"
+      ignoreLayout="true"
+      width="100%"
+      height="100%"
+      color="#00000000"
+      onClick="HUD_stMessageOpen" />
   </VerticalLayout>
 
   <VerticalLayout id="gameStateOverlay_weather" class="gameStateOverlay_topRight">

@@ -101,6 +101,7 @@ export type ScenesCommand =
     }
   | { readonly op: "clearPlayAsNpc"; readonly color: string }
   | { readonly op: "signalOff"; readonly color: string }
+  | { readonly op: "stMessageDismiss"; readonly color: string; readonly id?: string }
   | ({
     readonly op: "playScene";
     readonly key: string;

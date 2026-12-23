@@ -304,6 +304,8 @@ function S.GetDefaultGameState()
         projectCompletionBroadcasts = {},
         --- Rush Broadcast records keyed by Companion event id (save-backed).
         projectRushBroadcasts = {},
+        --- Private player notes to the Storyteller. `[color] = { { id, text, at, dismissed }, ... }` oldest first.
+        stMessages = {},
         --- Finished web-deck queue apply progress (`core.complications_queue_apply`), keyed by room id.
         webComplicationResults = {},
         --- Objects packed into HIDDEN_STORAGE for the session-start save. `[guid] = { position, rotation, locked, interactable, wasHidden, releaseHidden }`.

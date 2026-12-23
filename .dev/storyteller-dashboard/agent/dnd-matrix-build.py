@@ -68,7 +68,7 @@ NPC_C = bins(
 PC_C = bins(
     "● Initiate Project",
     "● Change Stats",
-    "● Open Sheet",
+    "● Open Log",
 )
 
 PC_PRE_A = bins("● Execute Roll", "● Cancel")
@@ -778,13 +778,13 @@ def fill_nondnd() -> list[list[str]]:
             "Occupied seat (PC)",
             "Click",
             "Open PC tracker (Health / WP / Humanity / Hunger)",
-            "Panel C ● Open Sheet is related but fuller",
+            "Panel C ● Open Log shows that player's private notes",
         ],
         [
             "Occupied seat (PC)",
             "Double-click",
             "Open character sheet (PCs tab)",
-            "Matrix: Panel C ● Open Sheet",
+            "Double-click still opens the sheet; Panel C is Open Log",
         ],
         [
             "Occupied seat (NPC)",

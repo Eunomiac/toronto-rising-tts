@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Private notes to the Storyteller
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under UI & HUD: “Private player notes to the Storyteller.” From Storyteller Dashboard pin 9.
+
+> **Agent-assessment note:** The per-seat HUD window, save-backed note list, Dashboard pulse, hold-to-dismiss, and Open Log panel are in place. After Save & Play you still need to send a note from a player seat and watch it on the Dashboard.
+
+**How to verify:** Save & Play, then restart the Storyteller Dashboard. Sit as a player and click the time and location overlay at the top of the screen. A note window should open near the top. Clear and Confirm should stay grey until you type. Cancel should close the window and keep the typed text if you open it again. Confirm should clear the box, show a green “The Storyteller has received your message” line, then hide the window after a couple of seconds. On the Dashboard Scenes tab, that player's portrait should show a pulsing box in their color with the note. Hold the dismiss button until it fills; the box should go away. Right-click that seat, choose Open Log: a list of that player's notes should appear to the left of the Broadcast panel, newest first.
+
 #### 🟡 Signal fire acknowledge
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Table Objects: “Signal fire two-step Storyteller acknowledge.” From Storyteller Dashboard pin 7.

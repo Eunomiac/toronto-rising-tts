@@ -44,7 +44,7 @@ const NPC_C = panel(
 const PC_C = panel(
   bin("project", "Initiate Project", "initiateProject"),
   bin("stats", "Change Stats", "changeStats"),
-  bin("sheet", "Open Sheet", "openSheet")
+  bin("log", "Open Log", "openLog")
 );
 
 const PC_PRE_A = panel(bin("exec", "Execute Roll", "executeRoll"), bin("cancel", "Cancel", "cancelRoll"));

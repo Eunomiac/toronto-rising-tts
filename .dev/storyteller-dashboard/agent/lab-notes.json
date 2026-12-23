@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 9,
-      "sketch": "scenes",
-      "x": 1403,
-      "y": 496,
-      "text": "Implement a means for players to send private messages to the Storyteller (via the Dashboard) from within TTS as follows:\n\n1. Add a click listener to the global time & location overlay. When clicked, it reveals a small window with a text input field, a \"Clear\" button, a \"Confirm\" button, and a \"Cancel\" button.\n  - The window should be roughly the same size as the player's roll control window, except centered horizontally and positioned towards the top of the screen vertically.\n  - This window box will need to be added to each player's personal HUD, by creating a template so that it can be duplicated for each color (as with, e.g., the reference overlays\n  - The \"Confirm\" and \"Clear\" buttons should be greyed out/disabled until text is entered into the input field.\n  - The \"Cancel\" button should immediately close the window, without clearing any content the player has entered into the text box. (Content does not need to be saved in state, though: Local persistence is enough for a simple messaging tool.)\n  - The \"Clear\" button should immediately clear the input box, without closing the window.\n2. When the player clicks the \"Confirm\" button, the input box should be cleared, a short \"The Storyteller has received your message\" phrase in green text should appear above the button row at the bottom and, after a pause of 2-3 seconds, the window should be hidden.\n3. Meanwhile, the Storyteller Dashboard should display the player's sent message in a pulsing box similar to our reminder boxes (e.g. \"Ensure session recorder connected\"), except colored to match the player's color, slightly smaller font size, and centered over that player's portrait in the seated players row. Unlike the other notifications, the Storyteller must click-and-hold to dismiss the message (with a fill-from-the-left animation showing the progress of the hold, like the click-and-hold buttons in the Player Companion).\n4. Replace the \"Open Sheet\" button in each player's pop-up control box in the Dashboard with \"Open Log\". Clicking this should display a scrollable window to the left of the Broadcast panel, containing all messages sent by that player, with the most recent message sorted to the top.",
-      "status": "open",
-      "createdAt": "2026-12-22T22:58:09.388Z",
-      "updatedAt": "2026-12-22T23:15:37.715Z"
-    },
-    {
       "id": 10,
       "sketch": "scenes",
       "x": 828,

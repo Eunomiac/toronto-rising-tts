@@ -8,7 +8,7 @@ import { actionsForRing } from "../pcSheet/ringActions";
 import { TraitRing } from "../pcSheet/TraitRing";
 import type { ApplyCommand, ManualCondition, RingTarget, SeatColor, SeatSnapshot, SheetSnapshot } from "../pcSheet/types";
 import type { LiveSheetAccess } from "../pcSheet/useLiveSheet";
-import { LIGHTING_PRESETS, SEAT_COLORS, lightingLabel, type LightingPreset } from "../catalogVocab";
+import { LIGHTING_PRESETS, SEAT_COLORS, isSeatColor, lightingLabel, type LightingPreset } from "../catalogVocab";
 import type { NpcTier } from "../../shared/npcStats";
 import { GenericTiersContext, useScenesCommand, type StageChanges } from "./commands";
 import { CompulsionBadge } from "./compulsionBadge";
@@ -18,7 +18,8 @@ import { TokenBadges } from "./tierBadge";
 import { BoxRow, HUNGER_DOT, NpcLevelBadge, NpcLiveContext, NpcTrackerPopup } from "./npcTrackers";
 import { ConditionPanel } from "./personalConditions";
 import { SeatBroadcastComposer } from "./SeatBroadcastComposer";
-import { GENERIC_SKY, presentConnectedPcSeats, stageName, tableUsesRandomSeating } from "./liveScene";
+import { GENERIC_SKY, presentConnectedPcSeats, stageName, tableUsesRandomSeating, type LiveSeat } from "./liveScene";
+import { HoldDismiss } from "./HoldDismiss";
 import { clearPlayAsNpcCommand } from "./playAsNpc";
 import { seatTrackerOpen } from "./seatTrackers";
 import { SignalFlame } from "./signal";
@@ -143,6 +144,8 @@ export type SeatSketch = {
   readonly signal?: boolean;
   /** The Storyteller has acknowledged the raised flame. */
   readonly signalSeen?: boolean;
+  readonly stPending?: LiveSeat["stPending"];
+  readonly stMessages?: LiveSeat["stMessages"];
 };
 
 const NO_SEATS: SheetSnapshot = { ok: true, seats: [] };
@@ -293,6 +296,8 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
   };
   const [openColor, setOpenColor] = useState<SeatColor | null>(null);
   const [ring, setRing] = useState<TrackRing | null>(null);
+  const dndUi = useContext(DndUiContext);
+  const logColor = isSeatColor(dndUi?.pcLogColor) ? dndUi.pcLogColor : null;
   const sheetMissing = liveSheet !== undefined && liveSheet.sheet === null && liveSheet.error === null;
   useEffect(() => {
     if (sheetMissing) {
@@ -300,18 +305,26 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
     }
   }, [sheetMissing, liveSheet]);
   useEffect(() => {
-    if (!openColor) {
+    if (!logColor) {
+      return;
+    }
+    setOpenColor(logColor);
+    liveSheet?.load();
+  }, [logColor, liveSheet]);
+  useEffect(() => {
+    if (!openColor && !logColor) {
       return undefined;
     }
     const onPointerDown = (event: PointerEvent): void => {
-      if (!(event.target as HTMLElement).closest(".lab-seat-slot.open, .lab-seat-stack, .pc-ring-layer")) {
+      if (!(event.target as HTMLElement).closest(".lab-seat-slot.open, .lab-seat-panels, .lab-seat-stack, .lab-seat-log, .lab-seat-message, .pc-ring-layer")) {
         setOpenColor(null);
         setRing(null);
+        dndUi?.closePcLog?.();
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [openColor]);
+  }, [openColor, logColor, dndUi]);
   const openSeat = sheet.seats.find((seat) => seat.color === openColor);
   const canvas = activeCanvas();
   return (
@@ -446,7 +459,7 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 onPresence(seat.seatKey, outOfScene);
                 return;
               }
-              if ((event.target as HTMLElement).closest(".lab-seat-stack, .lab-seat-pop")) {
+              if ((event.target as HTMLElement).closest(".lab-seat-panels, .lab-seat-stack, .lab-seat-pop, .lab-seat-log, .lab-seat-message")) {
                 return;
               }
               // PC portraying an NPC: open Broadcast above that NPC's trackers in the seat stack.
@@ -556,6 +569,19 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
               />
             )}
             {pcSheet?.compulsion && <CompulsionBadge active={pcSheet.compulsion} clan={pcSheet.clan} />}
+            {seat.stPending && seat.color && (
+              <div
+                className="lab-seat-message"
+                style={{ "--seat-color": SEAT_ACCENT[seat.color] } as CSSProperties}
+                {...swallowClicks}
+              >
+                <p>{seat.stPending.text}</p>
+                <HoldDismiss
+                  label="Hold to dismiss"
+                  onComplete={() => send({ op: "stMessageDismiss", color: seat.color!, id: seat.stPending!.id })}
+                />
+              </div>
+            )}
             {seat.signal && seat.color && (
               <button
                 type="button"
@@ -582,46 +608,64 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
                 <SeatContent seat={seat} tier={undefined} />
               </div>
             )}
-            {open && openSeat && (
-              <div className="lab-seat-stack">
-                <SeatBroadcastComposer
-                  seat={openSeat}
-                  apply={apply}
-                  onCancel={() => {
-                    setOpenColor(null);
-                    setRing(null);
-                  }}
-                />
-                {!seat.playedBy && (
-                  <TrackerPopup
-                    seat={openSeat}
-                    sessionNum={sheet.sessionNum ?? 1}
-                    manualConditions={sheet.manualConditions ?? []}
-                    onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
-                    onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
-                    onApply={apply}
-                    onOpenSheet={openPcSheet ? () => {
-                      setOpenColor(null);
-                      openPcSheet(openSeat.color);
-                    } : undefined}
-                  />
+            {(logColor === seat.color || open) && (
+              <div className="lab-seat-panels" {...swallowClicks}>
+                {logColor === seat.color && seat.color && (
+                  <div className="lab-seat-log">
+                    <div className="lab-seat-log-head">
+                      <strong>Messages</strong>
+                      <button type="button" className="lab-btn" onClick={() => dndUi?.closePcLog?.()}>Close</button>
+                    </div>
+                    <ol>
+                      {(seat.stMessages ?? []).map((row) => (
+                        <li key={row.id}>{row.text}</li>
+                      ))}
+                    </ol>
+                    {(seat.stMessages ?? []).length === 0 && <p>No messages yet.</p>}
+                  </div>
                 )}
-                {npcLive && seat.playedBy && trackerTarget?.kind === "npc" && seat.color && (
-                  <NpcTrackerPopup
-                    characterKey={trackerTarget.characterKey}
-                    name={trackerTarget.name}
-                    send={send}
-                    playingColor={seat.color}
-                    stacked
-                  />
+                {open && openSeat && (
+                  <div className="lab-seat-stack">
+                    <SeatBroadcastComposer
+                      seat={openSeat}
+                      apply={apply}
+                      onCancel={() => {
+                        setOpenColor(null);
+                        setRing(null);
+                      }}
+                    />
+                    {!seat.playedBy && (
+                      <TrackerPopup
+                        seat={openSeat}
+                        sessionNum={sheet.sessionNum ?? 1}
+                        manualConditions={sheet.manualConditions ?? []}
+                        onRing={(event, target) => setRing({ ...canvasPoint(event), target })}
+                        onHunger={(delta) => apply({ op: "hunger", color: openSeat.color, delta })}
+                        onApply={apply}
+                        onOpenSheet={openPcSheet ? () => {
+                          setOpenColor(null);
+                          openPcSheet(openSeat.color);
+                        } : undefined}
+                      />
+                    )}
+                    {npcLive && seat.playedBy && trackerTarget?.kind === "npc" && seat.color && (
+                      <NpcTrackerPopup
+                        characterKey={trackerTarget.characterKey}
+                        name={trackerTarget.name}
+                        send={send}
+                        playingColor={seat.color}
+                        stacked
+                      />
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-            {open && !openSeat && liveSheet && (
-              <div className="lab-seat-stack">
-                <div className="lab-seat-pop" {...swallowClicks}>
-                  <span className="lab-note">{liveSheet.error ?? "Reading the sheet…"}</span>
-                </div>
+                {open && !openSeat && liveSheet && (
+                  <div className="lab-seat-stack">
+                    <div className="lab-seat-pop">
+                      <span className="lab-note">{liveSheet.error ?? "Reading the sheet…"}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -800,6 +844,23 @@ export const IdleBoard = ({
   };
   const downtime = phase === "Play" && (subPhase ?? "Main") === "Downtime";
   const send = useScenesCommand();
+  const openSeatRing = (event: MouseEvent<HTMLElement>, seat: SeatSketch): void => {
+    if (seat.kind === "pc" && seat.color && seat.seatKey) {
+      beginDrag(
+        { dragKind: "pcSeated", color: seat.color, seatKey: seat.seatKey, chair: seat.slot },
+        { x: event.clientX, y: event.clientY },
+        undefined,
+        send
+      );
+    } else if (seat.kind === "npc" && seat.seatKey && seat.characterKey) {
+      beginDrag(
+        { dragKind: "npcSeated", characterKey: seat.characterKey, seatKey: seat.seatKey, chair: seat.slot },
+        { x: event.clientX, y: event.clientY },
+        undefined,
+        send
+      );
+    }
+  };
   const broughtIn = useRef(new Set<string>());
   useEffect(() => {
     for (const seat of seats) {
@@ -842,7 +903,7 @@ export const IdleBoard = ({
         <XpAwardPanel phase={xpPhase} seats={seats} sheetSeats={liveSheet.sheet?.seats} apply={liveSheet.apply} />
       ) : null}
       <div className="lab-board-seats floating bottom" style={{ top: h - h * WIDE_SEAT_BAND - 8, height: h * WIDE_SEAT_BAND }}>
-        <Seats seats={seatsShown} {...(liveSheet ? { liveSheet } : {})} />
+        <Seats seats={seatsShown} {...(liveSheet ? { liveSheet } : {})} onMenu={openSeatRing} />
       </div>
     </div>
   );
