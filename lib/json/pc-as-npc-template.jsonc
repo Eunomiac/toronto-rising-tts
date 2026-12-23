@@ -67,7 +67,7 @@
     "maxSlots": 10,
     "emptyVals": [["", "~", "0"]],
     "ifEmpty": "HIDE",
-    "notes": "Group + npc_health_1..10 Images (box_white / box_grey_slash / box_red_x)."
+    "notes": "Group + npc_health_1..10 Images in two fives (box_white / box_grey_slash / box_red_x)."
   },
   {
     "id": "npc_willpower_label",
@@ -85,7 +85,7 @@
     "maxSlots": 10,
     "emptyVals": [["", "~", "0"]],
     "ifEmpty": "HIDE",
-    "notes": "Group + npc_willpower_1..10 Images."
+    "notes": "Group + npc_willpower_1..10 Images in two fives."
   },
   {
     "id": "npc_name_title",

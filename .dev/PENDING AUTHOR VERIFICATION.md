@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 TOR-95 — NPC sheet Health and Willpower gap after every fifth box
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Health and Willpower boxes group in fives.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 5.
+
+> **Agent-assessment note:** The live Orange NPC sheet still had Health and Willpower as one run of ten boxes. Pool dots were already split into fives. After Save & Play you still need to look at the tracker lines on the table.
+
+**How to verify:** Save & Play. Play as an NPC whose Health or Willpower is 6 or more. The Health and Willpower boxes at the bottom of the left page should show a gap after the fifth box, the same way the pool dots already gap after every fifth dot. Hunger can stay as one group of five.
+
 #### 🟡 TOR-95 — NPC sheet notes and rules box fit, with no Ancilla hover
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “NPC sheet Roleplay Notes and Discipline rules box fit, drop blank lines, and drop the Ancilla hover.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 4.

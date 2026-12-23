@@ -1,16 +1,6 @@
 {
   "notes": [
     {
-      "id": 5,
-      "sketch": "scenes",
-      "x": 1077,
-      "y": 750,
-      "text": "The dotline spacing in the NPC sheet is inconsistent; it appears to be adding a space at the halfway point in a dotline, rather than after every fifth dot. All dotlines should display in groups of five dots, with spaces before the sixth, eleventh, and sixteenth dots (for dotlines that get that high)",
-      "status": "open",
-      "createdAt": "2026-12-23T01:32:32.826Z",
-      "updatedAt": "2026-12-23T01:32:32.826Z"
-    },
-    {
       "id": 6,
       "sketch": "scenes",
       "x": 1254,
