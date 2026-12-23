@@ -8,6 +8,7 @@ import {
   parseChronicleDate,
   ownerDisplayName,
   eventFiredMoreThanOneDayAgo,
+  eventCoveredByActiveAreas,
   eventHasAreaOfFocus,
   ownerInitials,
   parseNpcProjectEvents,
@@ -160,6 +161,15 @@ describe("eventHasAreaOfFocus", () => {
     expect(eventHasAreaOfFocus(event, "elysium")).toBe(true);
     expect(eventHasAreaOfFocus(event, "anarchs")).toBe(true);
     expect(eventHasAreaOfFocus(event, "moonClub")).toBe(false);
+  });
+});
+
+describe("eventCoveredByActiveAreas", () => {
+  it("keeps an event only when one of its keys is in the active catalog", () => {
+    const event = events()[0]!;
+    expect(eventCoveredByActiveAreas(event, [{ label: "Elysium", key: "elysium" }])).toBe(true);
+    expect(eventCoveredByActiveAreas(event, [{ label: "The Moon Club", key: "moonClub" }])).toBe(false);
+    expect(eventCoveredByActiveAreas(event, [])).toBe(false);
   });
 });
 

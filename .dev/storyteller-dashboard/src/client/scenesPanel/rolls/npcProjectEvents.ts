@@ -295,6 +295,15 @@ export type NpcProjectEventsPayload = {
 export const eventHasAreaOfFocus = (event: NpcProjectEvent, key: string): boolean =>
   event.areasOfFocus.split(",").map((part) => part.trim()).includes(key);
 
+/** True when the event lists at least one Area of Focus key from the active export catalog. */
+export const eventCoveredByActiveAreas = (
+  event: NpcProjectEvent,
+  areas: readonly AreaOfFocus[]
+): boolean => {
+  const keys = new Set(areas.map((area) => area.key));
+  return event.areasOfFocus.split(",").map((part) => part.trim()).some((key) => keys.has(key));
+};
+
 export const fetchNpcProjectEvents = (): Promise<NpcProjectEventsPayload> => {
   npcEventsRequest ??= fetch("/api/chronicle-exports").then(async (response) => {
     if (!response.ok) {

@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 11,
-      "sketch": "scenes",
-      "x": 1693,
-      "y": 336,
-      "text": "The Areas of Focus dropdown filter should be populated with the Areas of Focus listed in the `EXPORT_AREAS_OF_FOCUS` data from the Toronto Rising Google Sheet (which should be in the Spreadsheet Export Contract.json, and processed during the FULL build, at which point it can be sent to the Dashboard to properly configure this dropdown filter).  Moreover, only those NPC Events with active Areas of Focus (i.e. ones listed in the export data) should populate the list of NPC Events at all -- events that are not covered by an Area of Focus should not be displayed in the list.",
-      "status": "open",
-      "createdAt": "2026-12-22T23:22:54.054Z",
-      "updatedAt": "2026-12-22T23:25:33.599Z"
-    },
-    {
       "id": 12,
       "sketch": "scenes",
       "x": 1739,

@@ -16,6 +16,7 @@ import { DueOverflowLine } from "./DueOverflowLine";
 import { NpcProjectModal } from "./NpcProjectModal";
 import {
   eventsInPresentWindow,
+  eventCoveredByActiveAreas,
   eventFiredMoreThanOneDayAgo,
   eventHasAreaOfFocus,
   fetchNpcProjectEvents,
@@ -1384,7 +1385,8 @@ export const RollsCell = ({ rolls: pushed, pending = 0, send, options, transitio
   }, []);
   const due = projects?.ok ? projectsDueNearPresent(projects) : [];
   const presentDay = presentDayFromClock(clock?.presentDay, projects?.presentDay);
-  const nearbyNpcEvents = eventsInPresentWindow(npcEvents, presentDay);
+  const nearbyNpcEvents = eventsInPresentWindow(npcEvents, presentDay)
+    .filter((event) => eventCoveredByActiveAreas(event, areasOfFocus));
   const focusedNpcEvents = areaOfFocusKey === "ALL"
     ? nearbyNpcEvents
     : nearbyNpcEvents.filter((event) => eventHasAreaOfFocus(event, areaOfFocusKey));
