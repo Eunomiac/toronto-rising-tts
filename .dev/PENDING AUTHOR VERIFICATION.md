@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Signal fire acknowledge
+
+Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Table Objects: “Signal fire two-step Storyteller acknowledge.” From Storyteller Dashboard pin 7.
+
+> **Agent-assessment note:** The flame hide/restore path, owner-only visibility catalog, and Dashboard green icon are in place. After Save & Play you still need to watch the flame on the table and the Dashboard icon.
+
+**How to verify:** Save & Play. Sit as a player and click that seat’s signal candle. The flame should rise, and only the Storyteller and that player should see it. On the Dashboard Scenes tab, click the flame over that seat once: the flame should drop to just under the table surface, and the Dashboard icon should turn green. Click the green icon again, or have the player click the candle again: the flame should disappear as it used to when a signal was put out.
+
 #### 🟡 Desire field styling after character sheet refresh
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Character Sheets: “Desire field styling after character sheet refresh.” Related to TOR-97 (Desires on page 1). From Storyteller Dashboard pin 1.

@@ -84,7 +84,7 @@ Columns: **Delivery** = host-executed event vs clicker-only. **Tier** = A UI / B
 | `GlobalHideObject` | C | — | Unified off-table park (`O.hideObject`); object scripts pass `guid` + optional park opts |
 | `GlobalRestoreObject` | C | — | Unified reveal (`O.restoreObject`); object scripts pass `guid` + optional restore opts |
 | `GlobalNpcSheetShowAbility` | C | — | NPC sheet object click on a Power / Ritual / Ceremony name; paints the rules box from `EXPORT_DISCIPLINES` (Ancilla uses the NPC rules tooltip) |
-| `GlobalToggleSignalFireState` | C | 5 | signal lights; on/off via hide/restore — seat layout preserves per-seat Y (TOR-380), no gameState reconciler; also called by the dashboard `signalOff` op; marks the dashboard `seats` slice dirty (O(1)) |
+| `GlobalToggleSignalFireState` | C | 5 | signal lights; player click raises an off flame or puts out a raised/acknowledged flame via hide/restore — seat layout preserves per-seat Y (TOR-380), no gameState reconciler; dashboard `signalOff` acknowledges first (`O.AcknowledgeSignalFire`, Y −1.85) then puts out; marks the dashboard `seats` slice dirty (O(1)) |
 | `GlobalApplyTarotState` | C | — | Pink tarot drawer/deck/button poses; `consultDraw` right-click ritual (TOR-144 W2) |
 | `GlobalApplyCompanionToggleClick` | C | — | Red/Brown famulus companion left/right click (TOR-288) |
 | `GlobalDiceBagClick/RightClick` | B+C | 5 | rolls; idle Rouse / Oblivion-Rouse right-click = 1-die check + Open + auto-toss (TOR-490 / TOR-491); concurrent idle-bag auto-Rouse exception (TOR-493) |

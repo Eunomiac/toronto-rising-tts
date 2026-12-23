@@ -77,6 +77,14 @@ describe("liveSeats signal fire", () => {
     expect(liveSeats(lit, "Table B", catalogs).find((seat) => seat.slot === 2)?.signal).toBe(true);
     expect(liveSeats(seats, "Table B", catalogs).some((seat) => seat.signal === true)).toBe(false);
   });
+
+  it("marks an acknowledged signal fire as seen", () => {
+    const seen = {
+      ...seats,
+      seats: seats.seats.map((row) => (row.seat === "Orange" ? { ...row, signal: true, signalSeen: true } : row))
+    };
+    expect(liveSeats(seen, "Table B", catalogs).find((seat) => seat.slot === 2)?.signalSeen).toBe(true);
+  });
 });
 
 describe("liveTokens", () => {

@@ -148,6 +148,8 @@ export type SeatRow = {
   readonly playingNpcKey?: string;
   /** PC only: the player's signal fire is lit (they want the Storyteller's attention). */
   readonly signal?: boolean;
+  /** PC only: the Storyteller has acknowledged the raised flame; the next click puts it out. */
+  readonly signalSeen?: boolean;
   readonly characterKey?: string;
   readonly slotEmpty?: boolean;
 };

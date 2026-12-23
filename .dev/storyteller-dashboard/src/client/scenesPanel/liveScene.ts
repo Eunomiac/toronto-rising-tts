@@ -113,6 +113,7 @@ export type LiveSeat = {
   readonly playedBy?: string;
   readonly color?: SeatColor;
   readonly signal?: boolean;
+  readonly signalSeen?: boolean;
 };
 
 /** Control board seat row, left to right: chairs numbered from the centre outward. */
@@ -163,7 +164,8 @@ export const liveSeats = (seats: SeatsSlice, tableKey: string | undefined, catal
       ...(playing && pcName ? { playedBy: pcName } : {}),
       ...(color ? { color } : {}),
       ...(state ? { state } : {}),
-      ...(row.signal === true ? { signal: true } : {})
+      ...(row.signal === true ? { signal: true } : {}),
+      ...(row.signalSeen === true ? { signalSeen: true } : {})
     };
   });
 };

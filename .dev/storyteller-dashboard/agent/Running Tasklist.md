@@ -3,6 +3,9 @@
 - ✔️ Pin 1. Player Desire boxes on the character sheets restyle from whether the saved Desire has text after a sheet refresh. Pending Save & Play.
 - ✔️ Pin 3. Clicking an NPC event on the Rolls strip opens that same event in the project popup.
 - ✔️ Pin 4. NPC events more than one day in the past collapse to one darkened row on the Rolls strip.
+- ✔️ Pin 5. Fomórach shows the hungry droplet at Hunger 3, with a Starving Decay note on Hunger 3–5. The usual frenzy lines still wait for Hunger 4.
+- ✔️ Pin 6. NPC project launches no longer appear as Broadcast cards on the Rolls strip. Their dated events still appear on the due list.
+- ✔️ Pin 7. Signal flames are visible only to the Storyteller and the owning player. The first Dashboard click lowers the flame and turns the icon green; a second click, or the player clicking again, puts it out. Pending Save & Play.
 
 - ✔️ Project Broadcast smoothing: the `projects` push now carries the Projects snapshot, so Page 5 and the Rolls project list do not executeLua a refetch. Completion and Rush overlays keep the fade hold after the TTS Broadcast map arrives. Dismiss sends the card kind and skips a Companion lookup when the list is already cached. Launch collect flush waits until Dismiss. Restart the Dashboard after this change. Pending Save & Play for the Lua push payload.
 

@@ -432,14 +432,18 @@ local function reconcileSignalFireVisibilityFromY(obj)
   local offY = type(entry) == "table" and type(entry.off) == "table" and type(entry.off.position) == "table"
     and tonumber(entry.off.position.y) or -200
   local midpointY = (onY + offY) / 2
-  if y >= midpointY then
+  local seenY = tonumber(C.SIGNAL_FIRE_SEEN_Y) or -1.85
+  local seen = math.abs(y - seenY) <= 0.35
+  if y >= midpointY or seen then
     if O.isHiddenObject(obj) then
-      local pos = obj.getPosition()
+      local live = obj.getPosition()
       local restorePos = nil
-      if type(pos) == "userdata" or type(pos) == "table" then
-        restorePos = { x = pos.x, y = pos.y, z = pos.z }
+      if type(live) == "userdata" or type(live) == "table" then
+        restorePos = { x = live.x, y = live.y, z = live.z }
       end
       O.restoreObject(obj, { position = restorePos })
+    else
+      O.applyActiveVisibility(obj)
     end
   else
     O.hideObject(obj)

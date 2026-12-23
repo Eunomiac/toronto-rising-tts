@@ -300,7 +300,9 @@ local function seatRow(seatKey, row, isPc)
     out.charKey = pid ~= nil and C.PlayerData[pid] ~= nil and C.PlayerData[pid].charKey or nil
     out.absentFromSession = row.absentFromSession == true
     out.playingNpcKey = row.isPlayingNPC == true and row.npcCharacterKey or nil
-    out.signal = require("core.objects").GetSignalFireState(seatKey) == "on"
+    local fireState = require("core.objects").GetSignalFireState(seatKey)
+    out.signal = fireState == "on" or fireState == "seen"
+    out.signalSeen = fireState == "seen"
   else
     out.characterKey = row.slotEmpty ~= true and row.characterKey or nil
     out.slotEmpty = row.slotEmpty == true or row.characterKey == nil
@@ -360,7 +362,9 @@ local function buildSeats(opts)
 
   t = os.clock()
   for i, color in ipairs(C.PlayerColors) do
-    seats[i].signal = require("core.objects").GetSignalFireState(color) == "on"
+    local fireState = require("core.objects").GetSignalFireState(color)
+    seats[i].signal = fireState == "on" or fireState == "seen"
+    seats[i].signalSeen = fireState == "seen"
   end
   mark("signal_fires", t)
 

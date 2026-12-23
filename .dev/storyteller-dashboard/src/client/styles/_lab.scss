@@ -237,6 +237,24 @@ $signal-fire: #ff9a1f;
   &:hover {
     background: rgb(80 36 4 / 95%);
   }
+
+  &.seen {
+    background: rgb(8 32 16 / 90%);
+    border-color: #3dcc6a;
+
+    .signal-flame {
+      fill: #3dcc6a;
+      filter: drop-shadow(0 0 6px rgb(61 204 106 / 90%));
+
+      .signal-flame-core {
+        fill: #d8ffe6;
+      }
+    }
+
+    &:hover {
+      background: rgb(16 64 32 / 95%);
+    }
+  }
 }
 
 .scenes-live-status {

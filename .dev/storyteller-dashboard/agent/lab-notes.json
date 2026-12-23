@@ -11,16 +11,6 @@
       "updatedAt": "2026-12-21T06:08:10.381Z"
     },
     {
-      "id": 7,
-      "sketch": "scenes",
-      "x": 650,
-      "y": 760,
-      "text": "Change to how Signal Lights work.\n\n1. Set the visibility of the signal light flame (not the candle) in-game to Black and the color of the player who owns it.\n2. On an initial player click, the signal light flame should be raised to its current level and indicate itself on the Storyteller Dashboard, exactly as it currently does.\n3. On the Dashboard, when the Storyteller clicks the flame icon for the first time, instead of disabling the signal light, the flame should be lowered to y = -1.85 in-world. The icon in the Dashboard should turn green. (This is a private way for the ST to indicate to the player that their signal light has been seen)\n4. When the Storyteller clicks the (now green) icon a second time, or if the player clicks their signal light again, the signal light should be fully disabled (i.e. as it currently works when toggled off)",
-      "status": "open",
-      "createdAt": "2026-12-22T22:50:18.540Z",
-      "updatedAt": "2026-12-22T23:03:36.466Z"
-    },
-    {
       "id": 8,
       "sketch": "scenes",
       "x": 1580,

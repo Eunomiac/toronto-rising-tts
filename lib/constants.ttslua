@@ -85,6 +85,10 @@ C.HideFromPcSeatsAndSpectators = {
 --- World Y for objects parked off-table via `O.hideObject` / `O.restoreObject`.
 C.HIDDEN_OBJECT_WORLD_Y = -200
 
+--- After the Storyteller acknowledges a raised signal flame, it sits at this world Y
+--- until the player or the Storyteller puts it out.
+C.SIGNAL_FIRE_SEEN_Y = -1.85
+
 --- Resolve playerRef to a storage / Steam ID string (Storyteller normalized to C.StorytellerID).
 -- Accepts a TTS Player, steam id key, nickname key in C.PlayerIDs, seat color, playerName, charKey, or "Host"/"Storyteller".
 -- @param playerRef Player|string
@@ -798,6 +802,12 @@ C.HiddenObjects = G.mapGuidKeys({
   SOUNDSCAPE_WEATHER_RAIN = { "Brown", "Orange", "Pink", "Purple", "Red", "White", "Grey" },
   SOUNDSCAPE_WEATHER_WIND = { "Brown", "Orange", "Pink", "Purple", "Red", "White", "Grey" },
   SOUNDSCAPE_WEATHER_THUNDER = { "Brown", "Orange", "Pink", "Purple", "Red", "White", "Grey" },
+  -- Raised or acknowledged signal flames: visible to the Storyteller and the owning seat only.
+  SIGNAL_FIRE_BROWN = { "Orange", "Pink", "Purple", "Red", "White", "Grey" },
+  SIGNAL_FIRE_ORANGE = { "Brown", "Pink", "Purple", "Red", "White", "Grey" },
+  SIGNAL_FIRE_PINK = { "Brown", "Orange", "Purple", "Red", "White", "Grey" },
+  SIGNAL_FIRE_PURPLE = { "Brown", "Orange", "Pink", "Red", "White", "Grey" },
+  SIGNAL_FIRE_RED = { "Brown", "Orange", "Pink", "Purple", "White", "Grey" },
 }, "C.HiddenObjects")
 -- #endregion
 

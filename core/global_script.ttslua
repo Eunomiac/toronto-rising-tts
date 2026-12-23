@@ -4493,7 +4493,8 @@ syncDebugSeatColorButtons = function()
             and O ~= nil
             and type(O.GetSignalFireState) == "function"
         then
-            signalOn = O.GetSignalFireState(seatColor) == "on"
+            local fireState = O.GetSignalFireState(seatColor)
+            signalOn = fireState == "on" or fireState == "seen"
         end
         local isActive = active == seatColor
         local attrs
@@ -7705,17 +7706,22 @@ function HUD_debugSeatColor(player, button, id)
         return
     end
 
-    -- Signal lit: left-click clears the player's signal (TOR-409). PC seats only.
+    -- Signal lit: first Storyteller click acknowledges; a second click puts it out (TOR-409).
     if U.isIn(targetColor, C.PlayerColors or {})
         and O ~= nil
         and type(O.GetSignalFireState) == "function"
-        and O.GetSignalFireState(targetColor) == "on"
     then
-        if type(O.SetSignalFireState) == "function" then
-            O.SetSignalFireState(targetColor, "off", 0.2)
+        local fireState = O.GetSignalFireState(targetColor)
+        if fireState == "on" and type(O.AcknowledgeSignalFire) == "function" then
+            O.AcknowledgeSignalFire(targetColor, 0.2)
+            afterSignalFireChange()
+            return
         end
-        afterSignalFireChange()
-        return
+        if fireState == "seen" and type(O.SetSignalFireState) == "function" then
+            O.SetSignalFireState(targetColor, "off", 0.2)
+            afterSignalFireChange()
+            return
+        end
     end
 
     -- Occupied by a connected client: sheet camera, do not steal the seat (TOR-408).

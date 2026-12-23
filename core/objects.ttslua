@@ -950,6 +950,21 @@ local function signalFireThresholdY()
     return onY, offY
 end
 
+--- @return number
+local function signalFireSeenY()
+    local y = tonumber(C.SIGNAL_FIRE_SEEN_Y)
+    if y == nil then
+        return -1.85
+    end
+    return y
+end
+
+--- @param y number|nil
+--- @return boolean
+local function signalFireYIsSeen(y)
+    return type(y) == "number" and math.abs(y - signalFireSeenY()) <= 0.35
+end
+
 --- @param color string
 --- @return Object|nil
 local function getPcFigurineObject(color)
@@ -1163,7 +1178,7 @@ end
 
 --- Gets the inferred state of a player's signal fire from its current height.
 -- @param color string Player color (e.g., "Brown", "Orange", "Red", "Pink", "Purple")
--- @return string|nil "on", "off", or nil if the signal fire cannot be resolved
+-- @return string|nil "on", "seen", "off", or nil if the signal fire cannot be resolved
 -- @usage local state = O.GetSignalFireState("Brown")
 function O.GetSignalFireState(color)
     local fire = getSignalFireObject(color)
@@ -1181,10 +1196,15 @@ function O.GetSignalFireState(color)
         return nil
     end
 
+    if yLooksParked(currentY) then
+        return "off"
+    end
+
+    if signalFireYIsSeen(currentY) then
+        return "seen"
+    end
+
     if isScatterSeatLayoutActive() then
-        if yLooksParked(currentY) then
-            return "off"
-        end
         return "on"
     end
 
@@ -1232,11 +1252,13 @@ function O.SetSignalFireState(color, state, duration)
             return O.hideObject(fire)
         end
         local onY = signalFireThresholdY()
-        local snapY = isScatterSeatLayoutActive() and live.y or onY
-        return O.hideObject(fire, {
+        -- Acknowledged flames sit at SIGNAL_FIRE_SEEN_Y; the next raise must return to the on pose.
+        local snapY = (isScatterSeatLayoutActive() and not signalFireYIsSeen(live.y)) and live.y or onY
+        local hidden = O.hideObject(fire, {
             snapshotPosition = { x = live.x, y = snapY, z = live.z },
             refreshSnapshotPosition = true,
         })
+        return hidden
     end
     if state ~= "on" then
         U.AlertGM(string.format("O.SetSignalFireState: Invalid state: %s", tostring(state)))
@@ -1268,10 +1290,38 @@ function O.SetSignalFireState(color, state, duration)
         O.restoreObject(fire, restoreOpts)
     end
 
+    O.applyActiveVisibility(fire)
     return true
 end
 
---- Toggles a player's signal fire between on and off.
+--- Storyteller acknowledge: lower a raised flame to SIGNAL_FIRE_SEEN_Y without putting it out.
+-- @param color string Player color
+-- @param duration number Optional animation duration in seconds (default: 0.2)
+-- @return boolean True if the flame is now acknowledged
+function O.AcknowledgeSignalFire(color, duration)
+    duration = duration or objectPositions().DEFAULT_TRANSITION_DURATION
+    if O.GetSignalFireState(color) ~= "on" then
+        return false
+    end
+    local fire = getSignalFireObject(color)
+    if fire == nil then
+        return false
+    end
+    local live = copyPosition(fire.getPosition and fire.getPosition() or nil)
+    if live == nil then
+        return false
+    end
+    local target = { x = live.x, y = signalFireSeenY(), z = live.z }
+    if duration > 0 then
+        U.setPositionSlow(fire, Vector(target), duration, nil, false)
+    else
+        fire.setPosition(target)
+    end
+    O.applyActiveVisibility(fire)
+    return true
+end
+
+--- Player click: raise an off flame, or put out a raised or acknowledged flame.
 -- @param color string Player color (e.g., "Brown", "Orange", "Red", "Pink", "Purple")
 -- @param duration number Optional animation duration in seconds (default: 0.2)
 -- @return string|nil New state ("on" or "off"), or nil if toggling failed
@@ -1282,7 +1332,7 @@ function O.ToggleSignalFireState(color, duration)
         return nil
     end
 
-    local nextState = currentState == "on" and "off" or "on"
+    local nextState = currentState == "off" and "on" or "off"
     local success = O.SetSignalFireState(color, nextState, duration)
     if not success then
         return nil

@@ -36,7 +36,7 @@
                                           sheetElements is the dashboard fill-engine payload for CSHEET_NPC.
                                           After the seat sync, core.pc_as_npc parks the PC pile and shows the NPC.
     clearPlayAsNpc    color               clear Play-as-NPC on that PC seat and put the PC figurine and sheets back
-    signalOff         color               put out a PC's signal fire (no-op when it is already out)
+    signalOff         color               first click acknowledges a raised signal flame; second click puts it out
     location          districtKey?, siteKey   change the live location behind a blindfold
     skybox            key                 sky override (`none` = the site's own sky)
     topFog            on                  top fog on / off
@@ -305,7 +305,16 @@ local function applyCommand(cmd)
     if not U.isIn(cmd.color, C.PlayerColors) then
       return "Unknown PC seat: " .. tostring(cmd.color)
     end
-    if require("core.objects").GetSignalFireState(cmd.color) ~= "on" then
+    local Objects = require("core.objects")
+    local fireState = Objects.GetSignalFireState(cmd.color)
+    if fireState == "on" then
+      if Objects.AcknowledgeSignalFire(cmd.color, 0.2) ~= true then
+        return "Could not acknowledge " .. cmd.color .. "'s signal fire."
+      end
+      require("dashboard.push").markWorldDirty({ seats = true })
+      return nil
+    end
+    if fireState ~= "seen" then
       return nil
     end
     if GlobalToggleSignalFireState({ color = cmd.color, duration = 0.2 }) == nil then

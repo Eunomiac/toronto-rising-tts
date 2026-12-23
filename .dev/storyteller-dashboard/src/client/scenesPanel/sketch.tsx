@@ -141,6 +141,8 @@ export type SeatSketch = {
   readonly color?: SeatColor;
   /** The player's signal fire is lit. */
   readonly signal?: boolean;
+  /** The Storyteller has acknowledged the raised flame. */
+  readonly signalSeen?: boolean;
 };
 
 const NO_SEATS: SheetSnapshot = { ok: true, seats: [] };
@@ -557,9 +559,9 @@ export const Seats = ({ seats, liveSheet, onMenu, onPresence, onTogglePresence, 
             {seat.signal && seat.color && (
               <button
                 type="button"
-                className="lab-seat-signal"
-                title="Signal fire lit: click to put it out"
-                aria-label="Put out the signal fire"
+                className={`lab-seat-signal${seat.signalSeen ? " seen" : ""}`}
+                title={seat.signalSeen ? "Signal fire seen: click to put it out" : "Signal fire lit: click to mark it seen"}
+                aria-label={seat.signalSeen ? "Put out the signal fire" : "Mark the signal fire as seen"}
                 {...swallowClicks}
                 onClick={(event) => {
                   event.stopPropagation();
