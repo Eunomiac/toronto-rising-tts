@@ -601,4 +601,41 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     });
     expect(broadcastHoldBlocksOtherLua()).toBe(false);
   });
+
+  it("separates played and applied Minor cards, and builds a display-only montage in strip order", async () => {
+    const mod = await import("./projectDeckBroadcastWeb.js");
+    const { broadcastHoldBlocksOtherLua } = await import("./broadcastFadeGate.js");
+    mod.replaceBroadcastSaveCache({
+      a: { presented: true, dismissed: true, effectsApplied: false },
+      b: { presented: false, dismissed: false, effectsApplied: true },
+    });
+    const sessions = ["a", "b", "other"].map((sessionId) => ({
+      sessionId, roomId: sessionId, rollId: sessionId, color: "Pink", charKey: "aishe",
+      broadcastType: sessionId === "other" ? "Cornerstone" : "Minor",
+      sheetSync: { fields: { title: sessionId } },
+      queue: [{ listDisplay: "One effect", effectData: { amount: 1 } }],
+    }));
+    vi.stubEnv("COMPLICATIONS_API_URL", "http://localhost");
+    vi.stubEnv("COMPLICATIONS_HOST_SECRET", "test");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ sessions })));
+    const data = await mod.fetchPendingProjectDeckBroadcasts();
+    expect(data.cards[0]).toMatchObject({ phase: "dismissed", needsWork: true });
+    expect(data.cards[1]).toMatchObject({ phase: "ready", needsWork: false });
+    expect(mod.listEffectsAppliedSessionIds()).toEqual(["b"]);
+    expect(broadcastHoldBlocksOtherLua()).toBe(false);
+    expect(mod.minorCommand("play", ["b", "a"])).toMatchObject({ cards: [{sessionId: "b"}, {sessionId: "a"}] });
+    for (const action of ["play", "single"] as const) {
+      const text = JSON.stringify(mod.minorCommand(action, ["a"]));
+      expect(text).toContain("One effect");
+      expect(text).not.toMatch(/effectData|sheetSync/);
+    }
+    expect(JSON.stringify(mod.minorCommand("apply", ["a"]))).toContain("effectData");
+    expect(() => mod.minorCommand("play", ["other"])).toThrow();
+    expect(() => mod.minorCommand("play", ["a", "a"])).toThrow();
+    mod.setMontageRunning(true);
+    expect(broadcastHoldBlocksOtherLua()).toBe(true);
+    mod.clearBroadcastSaveCache();
+    expect(broadcastHoldBlocksOtherLua()).toBe(false);
+    vi.unstubAllEnvs();
+  });
 });

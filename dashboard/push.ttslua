@@ -100,6 +100,7 @@ function DashPush.projectLaunchBroadcasts(phase)
     topic = "projectLaunchBroadcasts",
     json = JSON.encode({
       phase = phase,
+      montage = PLB.montageRunning(),
       broadcasts = PLB.statusMap(),
       completionBroadcasts = PLB.completionStatusMap(),
       rushBroadcasts = PLB.rushStatusMap(),

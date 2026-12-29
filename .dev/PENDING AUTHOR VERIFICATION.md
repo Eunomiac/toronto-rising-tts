@@ -31,6 +31,17 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Minor Project montage and manual effects
+
+Linear is at its issue limit. Related to TOR-37.
+
+> **Agent assessment** - Browser and Lua tests cover classification, card order, timing and duplicate effects. Check the reading pace and fades with players on a live table.
+
+1. Use the updated Companion and Dashboard with a test save after Save & Play. Mark two PC Projects Minor and leave a third as Spotlight. Refresh Scenes and expand Minor Projects. Only the first two should be inside.
+2. Broadcast the package. Check that longer cards stay up longer, that the last card fades away, and that the sheets stay unchanged. Try an individual Minor replay as well.
+3. Click Apply effects. Check the Complications and Page 5 entries. Save and reload, then replay a card if available. No effect should be awarded twice.
+4. With fresh Projects, apply effects first. Both cards should still be queued and play normally. Spotlight and Cornerstone should still work individually.
+
 #### 🟡 Project Broadcast timing and early Dismiss
 
 Linear could not open a new issue because the workspace is at its issue limit. Related to TOR-37.

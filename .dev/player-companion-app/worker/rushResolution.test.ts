@@ -231,11 +231,20 @@ describe("Rush resolution", () => {
     expect(stored[0]).toMatchObject({ status: "abandoned", stage: "abandoned", draft: { stakeRows: [] } });
     expect((await rush("confirm", {})).ok).toBe(true);
     expect(stored[0]?.storytellerNotices).toHaveLength(1);
+    const classify = (token: string, broadcastType: string) => companion.fetch(new Request(
+      "https://companion/api/projects/proj-1",
+      { method: "PATCH", headers: { "x-project-token": token }, body: JSON.stringify({ broadcastType }) },
+    ), env);
+    expect((await classify("p", "Minor")).status).toBe(403);
+    expect((await classify("s", "unknown")).status).toBe(400);
+    const classified = await classify("s", "Minor");
+    expect(await classified.json()).toMatchObject({ session: { broadcastType: "Minor", stage: "abandoned" } });
+    expect(stored[0]?.broadcastType).toBe("Minor");
     const pending = await companion.fetch(new Request("https://companion/api/projects/pending-broadcast", {
       headers: { "x-host-secret": "test" },
     }), env);
     expect(await pending.json()).toMatchObject({ events: [{
-      kind: "rushFailure", charKey: "aishe", rusherLabel: "Rashid", delta: -4,
+      kind: "rushFailure", broadcastType: "Minor", charKey: "aishe", rusherLabel: "Rashid", delta: -4,
       stakeLines: expect.arrayContaining(["  - Resources ○", "Project Collapsed!"]),
     }] });
   });

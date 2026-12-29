@@ -1,3 +1,4 @@
+import { ProjectBroadcastType } from "./ProjectBroadcastType";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   characterLabel,
@@ -672,6 +673,7 @@ export function StorytellerAdminModal({
               </>
             )}
           </div>
+          <ProjectBroadcastType />
           <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={() => void close()}>
             ×
           </button>

@@ -222,7 +222,14 @@ export type SessionStage =
   | "goal"
   | "open";
 
+export type BroadcastType = "Minor" | "Spotlight" | "Cornerstone";
+
+export function broadcastType(value: unknown): BroadcastType {
+  return value === "Minor" || value === "Cornerstone" ? value : "Spotlight";
+}
+
 export type SessionRecord = {
+  broadcastType?: BroadcastType;
   id: string;
   /** PC owner, or `npc` sentinel for Storyteller NPC-owned projects. */
   charKey: SessionCharKey;
@@ -307,6 +314,7 @@ export type StorytellerNotice = {
 export type LibraryViewer = CharacterKey | "storyteller";
 
 export type PublicSession = {
+  broadcastType?: BroadcastType;
   id: string;
   charKey: SessionCharKey;
   kind: SessionRecord["kind"];
@@ -1091,6 +1099,7 @@ export type ProjectLaunchBroadcastOutcomeLabel =
   | "TOTAL FAILURE";
 
 export type ProjectLaunchBroadcastPending = {
+  broadcastType: BroadcastType;
   sessionId: string;
   charKey: SessionCharKey;
   label: string;
@@ -1241,6 +1250,7 @@ export function pendingLaunchBroadcastSessions(
 
     return [{
       sessionId: session.id,
+      broadcastType: broadcastType(session.broadcastType),
       charKey: session.charKey,
       label: title,
       roomId,
@@ -1417,6 +1427,7 @@ export function normalizeSession(session: SessionRecord): SessionRecord {
     : undefined;
   return {
     ...session,
+    broadcastType: broadcastType(session.broadcastType),
     stage,
     status,
     draft,
@@ -1841,6 +1852,8 @@ function toPublic(
   const normalized = normalizeSession(session);
   return {
     id: normalized.id,
+    ...(role === "storyteller" && normalized.kind === "project-launch" && isCharacterKey(normalized.charKey)
+      ? { broadcastType: broadcastType(normalized.broadcastType) } : {}),
     charKey: normalized.charKey,
     kind: normalized.kind,
     stage: normalized.stage,

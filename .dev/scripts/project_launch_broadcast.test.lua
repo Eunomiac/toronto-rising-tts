@@ -223,11 +223,11 @@ tick(11)
 tick(12)
 expect("show")
 tick(12.1)
-expect("show,mirror,hide")
+expect("show,hide")
 tick(13)
 tick(14)
 tick(14.1)
-expect("show,mirror,hide,hidden")
+expect("show,hide,hidden")
 assert(broadcast.statusMap().timed.dismissed)
 events = {}
 fail = true
@@ -243,3 +243,99 @@ work.apply({sessionId = "collapsed", color = "Pink", queue = payload.queue,
     settlement = "collapsed", sheetSync = payload.sheetSync})
 expect("queue,sync")
 print("PASS delayed frames, early Dismiss, replay, failure and isolated settlement")
+
+-- The montage and manual effects command must remain independent across a reload.
+fail = false
+events = {}
+local function minor(id)
+    return {sessionId = id, roomId = id, broadcastType = "Minor", label = id, color = "Pink",
+        charKey = "aishe", queue = payload.queue, deckPlayed = true, sheetSync = payload.sheetSync}
+end
+local function bundle(action, cards)
+    return broadcast.applyFromParams({bundleAction = action, cards = cards})
+end
+local first = minor("first")
+local second = minor("second")
+local report = minor("report")
+report.kind = "completed"
+report.rewards = string.rep("Read ", 45)
+local batch = {first, report, second}
+local function reload()
+    package.loaded["core.project_launch_broadcast"] = nil
+    broadcast = require("core.project_launch_broadcast")
+end
+assert(bundle("play", batch).montage)
+assert(not bundle("apply", batch).ok)
+assert(not bundle("play", batch).ok)
+assert(not broadcast.applyFromParams({dismiss = true}).ok)
+expect("show")
+local title = node(panel .. "_project_title")
+assert(title.text == "first")
+local now = 20
+local function advance(delta)
+    now = now + delta
+    tick(now)
+end
+local function fade()
+    advance(1)
+    advance(1)
+    advance(1)
+end
+fade()
+advance(5)
+expect("show")
+advance(1)
+expect("show,hide")
+fade()
+advance(1)
+assert(title.text == "report")
+fade()
+advance(6)
+expect("show,hide,show")
+advance(20)
+expect("show,hide,show,hide")
+fade()
+advance(1)
+assert(title.text == "second")
+fade()
+advance(6)
+fade()
+advance(1)
+expect("show,hide,show,hide,show,hide,hidden")
+assert(not broadcast.montageRunning())
+reload()
+local displayed = broadcast.statusMap().first
+assert(displayed.presented and displayed.dismissed and not displayed.effectsApplied)
+events = {}
+assert(bundle("apply", batch).ok)
+reload()
+assert(bundle("apply", batch).ok)
+expect("queue,mirror,queue,mirror,settled,settled")
+assert(broadcast.statusMap().first.effectsApplied and broadcast.statusMap().second.effectsApplied)
+
+events = {}
+local third = minor("third")
+assert(bundle("apply", {third}).ok)
+reload()
+local applied = broadcast.statusMap().third
+assert(applied.effectsApplied and not applied.presented and not applied.dismissed)
+assert(bundle("single", {third}).showing)
+fade()
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "third"}).ok)
+fade()
+expect("queue,mirror,settled,show,shown,hide,hidden")
+events = {}
+local fourth = minor("fourth")
+assert(bundle("single", {fourth}).showing)
+fade()
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "fourth"}).ok)
+fade()
+expect("show,shown,hide,hidden")
+assert(not broadcast.statusMap().fourth.effectsApplied)
+fail = true
+assert(not bundle("apply", {fourth}).ok)
+assert(not broadcast.statusMap().fourth.effectsApplied)
+fail = false
+assert(bundle("apply", {fourth}).ok)
+expect("show,shown,hide,hidden,queue,mirror,sync,failed,mirror,settled")
+print("PASS Minor order, reading time, independent work, replay, reload and retry")
