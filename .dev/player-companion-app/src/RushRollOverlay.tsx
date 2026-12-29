@@ -1,3 +1,4 @@
+import { ProjectBroadcastType } from "./ProjectBroadcastType";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
@@ -251,6 +252,7 @@ export function RushRollOverlay({
             <h2 id="rush-roll-title">{title || "Rush"}</h2>
             {ownerSubheader ? <p className="project-modal__owner-subheader">{ownerSubheader}</p> : null}
           </div>
+          <ProjectBroadcastType />
           <button
             type="button"
             className={`project-modal__close${closeVisible ? "" : " launch-roll__close--hidden"}`}

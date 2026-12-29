@@ -11,6 +11,8 @@ import {
 import { applyRushDamage } from "./rushDamage";
 import { createStorytellerNotice } from "./storytellerNotices";
 import {
+  broadcastType,
+  type BroadcastType,
   CHARACTER_LABEL,
   CHARACTER_SEAT_COLOR,
   endDateFrom,
@@ -250,6 +252,7 @@ export function completionBroadcastEvent(session: SessionRecord, presentDay: Pro
 }
 
 export type PendingProjectBroadcastCard = ProjectBroadcastEvent & {
+  broadcastType: BroadcastType;
   cardId: string;
   charKey: string;
   color: string;
@@ -274,6 +277,7 @@ export function pendingProjectBroadcastEvents(
     for (const event of queued) {
       cards.push({
         ...event,
+        broadcastType: broadcastType(session.broadcastType),
         cardId: event.id,
         charKey: session.charKey,
         color,
@@ -292,6 +296,7 @@ export function pendingProjectBroadcastEvents(
       if (completion) {
         cards.push({
           ...completion,
+          broadcastType: broadcastType(session.broadcastType),
           cardId: completion.id,
           charKey: session.charKey,
           color,

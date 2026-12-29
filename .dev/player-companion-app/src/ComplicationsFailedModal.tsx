@@ -1,3 +1,4 @@
+import { ProjectBroadcastType } from "./ProjectBroadcastType";
 import {
   characterLabel,
   isCharacterKey,
@@ -66,6 +67,7 @@ export function ComplicationsFailedModal({
               </p>
             ) : null}
           </div>
+          <ProjectBroadcastType />
           <button
             type="button"
             className="project-modal__close"

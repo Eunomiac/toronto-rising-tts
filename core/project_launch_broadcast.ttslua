@@ -194,17 +194,6 @@ local function showReport(text, damage)
     setActive(REWARDS_BODY_ID, true)
 end
 
-local function writeBroadcastRecord(mapName, key, roomId)
-    if type(key) ~= "string" or key == "" then
-        return
-    end
-    S.setStateVal({
-        roomId = roomId,
-        effectsApplied = true,
-        dismissed = false,
-    }, mapName, key)
-end
-
 local function renderReport(payload)
     local kind = payload.kind
     setActive("player_overlay_post_launch_section", false)
@@ -398,6 +387,45 @@ local function forRecords(payload, visit)
     end
 end
 
+-- Saved presentation and settlement are independent. Older saves recorded
+-- both with effectsApplied, so an explicit false must survive every round trip.
+local function presented(row)
+    if row.presented ~= nil then return row.presented end
+    return row.effectsApplied == true
+end
+
+local function recordDisplay(payload, dismissed)
+    forRecords(payload, function(mapName, key, roomId)
+        if type(key) ~= "string" or key == "" then return end
+        local prior = S.getStateVal(mapName, key) or {}
+        S.setStateVal({
+            roomId = roomId or prior.roomId,
+            effectsApplied = mapName ~= "projectLaunchBroadcasts" or prior.effectsApplied == true,
+            presented = true,
+            dismissed = dismissed,
+        }, mapName, key)
+    end)
+end
+
+local function settle(payload)
+    if payload.kind and payload.kind ~= "launch" then return end
+    local id = payload.sessionId
+    if not id or id == "" then
+        return Work.apply(payload)
+    end
+    local prior = S.getStateVal("projectLaunchBroadcasts", id) or {}
+    if prior.effectsApplied then return end
+    -- Queue.apply also journals individual effects by room for partial retries.
+    local err = Work.apply(payload)
+    if err then return err end
+    S.setStateVal({
+        roomId = payload.roomId,
+        effectsApplied = true,
+        presented = presented(prior),
+        dismissed = prior.dismissed == true,
+    }, "projectLaunchBroadcasts", id)
+end
+
 local function markDismissed(mapName, key)
     if type(key) ~= "string" or key == "" then return end
     local prior = S.getStateVal(mapName, key)
@@ -405,12 +433,22 @@ local function markDismissed(mapName, key)
     S.setStateVal({
         roomId = prior.roomId,
         effectsApplied = prior.effectsApplied == true,
+        presented = presented(prior),
         dismissed = true,
     }, mapName, key)
 end
 
 local transition
+local montage = false
+local individualVisible = false
+
+function PLB.montageRunning()
+    return montage
+end
+
 local function transitionFailed(detail)
+    montage = false
+    individualVisible = false
     BroadcastTrace.mark("failed", { reason = detail })
     BroadcastTrace.finish()
     if transition ~= "hiding" then UI.hide(PANEL_ID) end
@@ -426,6 +464,7 @@ local function hide(payload)
     afterFade(function()
         local trace = BroadcastTrace.begin("fade-out-followup", { sessionId = payload.sessionId })
         forRecords(payload, markDismissed)
+        individualVisible = false
         transition = nil
         pushBroadcastStatus("after FadeOut", "hidden")
         BroadcastTrace.finish(trace)
@@ -433,6 +472,7 @@ local function hide(payload)
 end
 
 function PLB.dismiss(sessionId, kind, cardId)
+    if montage then return "A Minor Project montage is running." end
     if transition == "hiding" then return end
     if transition then
         -- Never cancel an accepted settlement or run it during FadeOut.
@@ -448,7 +488,7 @@ function PLB.dismiss(sessionId, kind, cardId)
     hide({ sessionId = sessionId, kind = kind, cardId = cardId })
 end
 
-function PLB.show(payload)
+local function validateCard(payload)
     if type(payload) ~= "table" then return "Project Broadcast needs a payload table." end
     if type(payload.color) ~= "string" or payload.color == "" then
         return "Project Broadcast needs a seat color."
@@ -458,18 +498,34 @@ function PLB.show(payload)
         and kind ~= "rushFailure" and kind ~= "rushAdvance" then
         return "Unknown Project Broadcast kind."
     end
-    if transition then return "Wait for the current Project Broadcast to finish fading." end
+
     if kind == "launch" and (type(payload.roomId) ~= "string" or payload.roomId == "") then
         payload.roomId = payload.sessionId or "project-launch"
     end
+end
+
+local function display(payload)
+    local kind = payload.kind or "launch"
     applyFigure(payload)
     if kind == "launch" then renderLaunch(payload) else renderReport(payload) end
     BroadcastTrace.span("UI.show", { panel = PANEL_ID, kind = kind }, function() UI.show(PANEL_ID) end)
+end
+
+function PLB.show(payload)
+    if transition or montage then return "Wait for the current Project Broadcast to finish." end
+    local err = validateCard(payload)
+    if err then return err end
+    local kind = payload.kind or "launch"
+    display(payload)
+    individualVisible = true
     transition = { dismiss = false, sessionId = payload.sessionId, cardId = payload.cardId }
     afterFade(function()
         local trace = BroadcastTrace.begin("fade-in-followup", { sessionId = payload.sessionId, kind = kind })
-        if kind == "launch" then Work.apply(payload) end
-        forRecords(payload, writeBroadcastRecord)
+        if payload.broadcastType ~= "Minor" then
+            local workError = settle(payload)
+            if workError then error(workError) end
+        end
+        recordDisplay(payload, false)
         local dismiss = transition.dismiss
         transition = nil
         if dismiss then
@@ -479,6 +535,104 @@ function PLB.show(payload)
         end
         BroadcastTrace.finish(trace)
     end, transitionFailed)
+end
+
+-- Only include text that this layout actually renders. Give short results
+-- six seconds, then add reading time at about three words per second.
+local function readingTime(card)
+    local words = 0
+    local function count(text)
+        if type(text) ~= "string" then return end
+        for _ in text:gmatch("%S+") do words = words + 1 end
+    end
+    count(card.label)
+    count(card.playerLabel)
+    if card.kind == "completed" or card.kind == "rushCompleted" then
+        count(card.rewards)
+    elseif card.kind == "rushFailure" then
+        for _, line in ipairs(card.stakeLines or {}) do count(line) end
+    elseif card.deckPlayed then
+        for index, item in ipairs(card.queue or {}) do
+            if index > MAX_EFFECTS then break end
+            count(item.listDisplay or item.broadcastMsg)
+        end
+    end
+    return math.max(6, 3 + math.ceil(words / 3))
+end
+
+local function playMontage(cards)
+    montage = true
+    local steps = {}
+    local maxWait = 60
+    for _, card in ipairs(cards) do
+        local hold = readingTime(card)
+        maxWait = math.max(maxWait, hold + 10)
+        -- The callback closes over one card. Start each hold only after FadeIn.
+        steps[#steps + 1] = function()
+            display(card)
+            return nextFrame()
+        end
+        steps[#steps + 1] = function() return FADE_SECONDS end
+        steps[#steps + 1] = nextFrame
+        steps[#steps + 1] = function() return hold end
+        steps[#steps + 1] = function()
+            UI.hide(PANEL_ID)
+            return nextFrame()
+        end
+        steps[#steps + 1] = function() return FADE_SECONDS end
+        steps[#steps + 1] = nextFrame
+        steps[#steps + 1] = function()
+            recordDisplay(card, true)
+            return 0
+        end
+    end
+    steps[#steps + 1] = function()
+        montage = false
+        pushBroadcastStatus("Minor montage finished", "hidden")
+    end
+    U.chain(steps, {
+        maxWait = maxWait,
+        onComplete = function(ok, detail)
+            if not ok then transitionFailed(detail) end
+        end,
+    })
+end
+
+local function bundleCommand(payload)
+    if transition or montage or individualVisible then
+        return { ok = false, error = "Wait for the current Broadcast to finish before using the bundle." }
+    end
+    local cards = payload.cards
+    if type(cards) ~= "table" or #cards == 0 then
+        return { ok = false, error = "No Minor Project cards supplied." }
+    end
+    for _, card in ipairs(cards) do
+        local err = validateCard(card)
+        if err then return { ok = false, error = err } end
+        if card.broadcastType ~= "Minor" or type(card.sessionId) ~= "string" or card.sessionId == "" then
+            return { ok = false, error = "Expected a Minor Project with a session id." }
+        end
+    end
+    if payload.bundleAction == "single" and #cards == 1 then
+        local err = PLB.show(cards[1])
+        return { ok = not err, error = err, showing = not err, verbose = BroadcastTrace.enabled() }
+    elseif payload.bundleAction == "play" then
+        playMontage(cards)
+    elseif payload.bundleAction == "apply" then
+        -- Preserve confirmed work on earlier cards and report a retryable
+        -- error to the Dashboard without marking the failed Launch as applied.
+        for _, card in ipairs(cards) do
+            local err = settle(card)
+            if err then
+                pushBroadcastStatus("Minor settlement interrupted", "failed")
+                return { ok = false, error = tostring(card.label) .. ": " .. tostring(err) }
+            end
+        end
+        pushBroadcastStatus("Minor settlement finished", "settled")
+    else
+        return { ok = false, error = "Unknown Project bundle command." }
+    end
+    return { ok = true, montage = montage }
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
@@ -492,6 +646,7 @@ local function statusMapFor(mapName)
         if type(sessionId) == "string" and type(row) == "table" then
             out[sessionId] = {
                 roomId = row.roomId,
+                presented = presented(row),
                 effectsApplied = row.effectsApplied == true,
                 dismissed = row.dismissed == true,
             }
@@ -517,9 +672,11 @@ function PLB.applyFromParams(params)
     if type(payload) ~= "table" then
         return { ok = false, error = "Project Launch Broadcast needs a JSON payload." }
     end
+    if payload.bundleAction then return bundleCommand(payload) end
     if payload.statusOnly == true then
         return {
             ok = true,
+            montage = montage,
             broadcasts = PLB.statusMap(),
             completionBroadcasts = PLB.completionStatusMap(),
             rushBroadcasts = PLB.rushStatusMap(),

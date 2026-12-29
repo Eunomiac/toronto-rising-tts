@@ -3,9 +3,10 @@
 local Work = {}
 local BroadcastTrace = require("core.broadcast_trace")
 
+--- @return string|nil error message, if settlement did not finish
 function Work.apply(payload)
     if type(payload) ~= "table" then
-        error("Project Launch Broadcast follow-up needs a payload table.")
+        return "Project Launch Broadcast follow-up needs a payload table."
     end
     if payload.kind and payload.kind ~= "launch" then
         return
@@ -17,7 +18,7 @@ function Work.apply(payload)
     end
     local mirror = payload.settlement ~= "collapsed" and type(payload.sheetSync) == "table"
     if mirror and type(payload.sheetSync.fields) ~= "table" then
-        error("Broadcast sheet payload is missing project fields.")
+        return "Broadcast sheet payload is missing project fields."
     end
     local changed = false
     if type(payload.queue) == "table" and #payload.queue > 0 then
@@ -40,7 +41,7 @@ function Work.apply(payload)
             if err then
                 -- The queue persists progress one effect at a time.
                 if didChange then require("core.sync").player(color) end
-                error(tostring(err))
+                return tostring(err)
             end
             changed = didChange and true or false
         else
@@ -66,7 +67,7 @@ function Work.apply(payload)
     if mirror then
         local sheetSync = payload.sheetSync
         local sessionId = type(payload.sessionId) == "string" and payload.sessionId or sheetSync.sessionId
-        BroadcastTrace.span("sheet-mirror", {
+        return BroadcastTrace.span("sheet-mirror", {
             sessionId = sessionId,
             op = "upsertFromCompanion",
             who = "Page 5 project row for this Launch",
@@ -83,7 +84,7 @@ function Work.apply(payload)
             if type(result) ~= "table" or result.ok ~= true then
                 if changed then require("core.sync").player(color) end
                 local sheetErr = type(result) == "table" and result.error or "Sheet mirror write failed."
-                error(tostring(sheetErr))
+                return tostring(sheetErr)
             end
         end)
     else

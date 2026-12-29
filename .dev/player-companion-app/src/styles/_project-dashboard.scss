@@ -4167,3 +4167,27 @@ $desktop-viewport: '(min-width: #{$mobile-max-width})';
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
 }
+
+.project-modal__header:has(> .project-broadcast-type),
+.launch-roll__header:has(> .project-broadcast-type) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.project-broadcast-type {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+  color: #d6bc86;
+  font: 600 10px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+
+  select {
+    background: #1c1919;
+    color: #f3e5cc;
+    border: 1px solid #826d49;
+    border-radius: 3px;
+    padding: 3px 5px;
+    font: 14px/1.2 system-ui, sans-serif;
+  }
+}

@@ -44,6 +44,7 @@ import {
 } from "./sessions";
 import { projectBelongsOnCharacterBoard } from "./projectBoardMembership";
 import { partitionStorytellerOverview } from "./storytellerOverview";
+import { BroadcastTypeContext, ProjectBroadcastType } from "./ProjectBroadcastType";
 import { StorytellerAdminModal } from "./StorytellerAdminModal";
 import {
   isNpcLibrarySession,
@@ -1070,6 +1071,9 @@ export function ProjectDashboard({
     }
     setModal(projectModalMode(row, storyteller));
   };
+  const broadcastRow = storyteller && active?.kind === "project-launch" && isCharacterKey(active.charKey)
+    && modal !== "admin-npc-create" ? (rows?.find((row) => row.id === active.id) ?? active) : null;
+
   const reviewRow = modal === "review" ? (rows?.find((row) => row.id === active?.id) ?? active) : null;
 
   const onCreate = async () => {
@@ -1623,6 +1627,23 @@ export function ProjectDashboard({
         );
       })()}
 
+      <BroadcastTypeContext.Provider value={broadcastRow ? {
+        value: broadcastRow.broadcastType ?? "Spotlight",
+        disabled: busy,
+        save: async (broadcastType) => {
+          const { id } = broadcastRow;
+          try {
+            setError(null);
+            await patchProject(id, "storyteller", joinFor(broadcastRow).token, { broadcastType });
+            const update = (row: LibrarySession) => row.id === id ? { ...row, broadcastType } : row;
+            setRows((current) => current?.map(update) ?? null);
+            setActive((current) => current && update(current));
+            onMutated();
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : "Could not save the broadcast type.");
+          }
+        },
+      } : null}>
       {active &&
         modal &&
         modal !== "launch-roll" &&
@@ -1861,6 +1882,7 @@ export function ProjectDashboard({
         />
       )}
 
+      </BroadcastTypeContext.Provider>
       <DebugNotesSlot />
     </main>
   );
@@ -1966,6 +1988,7 @@ function ProjectReviewModal({ row, user, storyteller, showRush, onRush, onClose 
               partialUi={row.partialPlayerUi ?? null}
             />
           </div>
+          <ProjectBroadcastType />
           <button type="button" className="project-modal__close" aria-label="Close" onClick={onClose}>×</button>
         </header>
         <div className="project-modal__body">
@@ -2317,6 +2340,7 @@ function ProjectStakeModal({
             <h2 id="stake-project-title">{projectLabel(row)}</h2>
             <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
           </div>
+          <ProjectBroadcastType />
           <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={onClose}>
             ×
           </button>
@@ -3066,6 +3090,7 @@ function ProjectModal({
             )}
             <ProjectOwnerSubheader ownerKey={row.charKey} viewer={user} />
           </div>
+          <ProjectBroadcastType />
           <button type="button" className="project-modal__close" aria-label="Close" disabled={busy} onClick={requestClose}>
             ×
           </button>

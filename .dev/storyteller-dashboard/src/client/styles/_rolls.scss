@@ -1402,3 +1402,54 @@ $phase-held: #ff8a5c;
     width: 48px;
   }
 }
+
+.minor-bundle {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #a78b54;
+  border-radius: 4px;
+  background: linear-gradient(110deg, #201b14, #151419);
+  box-shadow: 0 2px 0 #100f13, 0 3px 0 #695b40;
+  margin-bottom: 4px;
+
+  &__controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3px;
+
+    .lab-btn {
+      padding: 3px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      &:first-child { color: #f4d59e; border-color: #977548; }
+      &:disabled { opacity: 0.55; cursor: default; }
+    }
+  }
+
+  &__toggle {
+    position: relative;
+    grid-area: 1 / 2 / 3 / 3;
+    background: transparent;
+    color: #d5c5ae;
+    border: 0;
+    padding: 0 16px 0 5px;
+    text-align: left;
+    font: 11px/1.25 system-ui, sans-serif;
+    cursor: pointer;
+    strong { color: #ffe4ac; font-size: 13px; }
+    span { display: block; }
+    &:hover { background: #ffffff0a; }
+    i {
+      position: absolute;
+      top: 42%;
+      right: 6px;
+      width: 6px;
+      height: 6px;
+      border: solid #ddb976;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    &[aria-expanded="true"] i { transform: rotate(225deg); }
+  }
+}

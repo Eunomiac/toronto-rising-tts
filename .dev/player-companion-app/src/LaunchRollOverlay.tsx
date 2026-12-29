@@ -1,3 +1,4 @@
+import { ProjectBroadcastType } from "./ProjectBroadcastType";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
@@ -468,6 +469,7 @@ export function LaunchRollOverlay({
               <p className="project-modal__owner-subheader">{ownerSubheader}</p>
             ) : null}
           </div>
+          <ProjectBroadcastType />
           <button
             ref={closeBtnRef}
             type="button"
