@@ -144,7 +144,9 @@ function Trace.span(step, details, fn)
         return fn()
     end
     local started = clockFn()
-    local packed = { fn() }
+    -- Queue.apply can return nil, true. Preserve the second result in verbose mode.
+    local function pack(...) return { n = select("#", ...), ... } end
+    local packed = pack(fn())
     local payload = {}
     if type(details) == "table" then
         for key, value in pairs(details) do
@@ -154,7 +156,7 @@ function Trace.span(step, details, fn)
     payload.tookMs = elapsedMs(started)
     Trace.mark(step, payload)
     local unpackFn = table.unpack or unpack
-    return unpackFn(packed)
+    return unpackFn(packed, 1, packed.n)
 end
 
 --- Print the open block once, then clear it.

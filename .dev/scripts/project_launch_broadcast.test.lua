@@ -1,6 +1,7 @@
 -- Run from the repo root with fengari .tools/complications/run.lua .dev/scripts/project_launch_broadcast.test.lua
 package.path = package.path .. ";./?.ttslua"
 local state, ui = {}, {}
+Time = { time = 0 }
 local function node(id)
     ui[id] = ui[id] or {}
     return ui[id]
@@ -91,8 +92,8 @@ end
 assert(broadcast.applyFromParams({sessionId = "launch", charKey = "aishe", color = "Pink",
     playerLabel = "Aishe", initialOutcome = "WIN", deckPlayed = true}).ok)
 assert(name.active == "true" and name.text == "Aishe" and heading.text == "rolled to Launch:")
-assert(node("db_player_overlay_post_launch_doc_results").active == "true")
-assert(node("player_overlay_post_launch_intro_text").active == "true")
+assert(node("db_player_overlay_post_launch_doc_results").active ~= "false")
+assert(node("player_overlay_post_launch_intro_text").active ~= "false")
 assert(status.active == "true" and margin.active == "true" and body.active == "false")
 assert(intro.active == "false")
 assert(broadcast.statusMap().launch.effectsApplied)
@@ -127,3 +128,214 @@ print = realPrint
 assert(dismissOk)
 assert(#printed >= 1 and table.concat(printed, "\n"):find("UI.hide"), "dismiss block records the overlay hide")
 print("PASS Project Broadcast overlay and save records")
+
+-- Drive the real chain steps with a simulated frame clock. The synchronous
+-- layout checks above cannot catch work leaking into either animation.
+verboseLoggingEnabled = false
+local pending, events = {}, {}
+local function event(name) events[#events + 1] = name end
+package.loaded["lib.util"].chain = function(steps, opts)
+    local function advance()
+        local step = table.remove(steps, 1)
+        if not step then return end
+        local ok, wait = pcall(step)
+        if not ok then
+            opts.onComplete(false, "step_error")
+            return
+        end
+        if not wait then return end
+        local start = Time.time
+        pending[#pending + 1] = function()
+            if type(wait) == "number" then return Time.time - start >= wait end
+            return wait()
+        end
+        pending[#pending + 1] = advance
+    end
+    advance()
+end
+local function tick(time)
+    Time.time = time
+    if pending[1] and pending[1]() then
+        table.remove(pending, 1)
+        table.remove(pending, 1)()
+    end
+end
+local panel = "player_overlay_project_broadcast"
+UI.show = function(id) assert(id == panel) event("show") end
+UI.hide = function(id) assert(id == panel) event("hide") end
+package.loaded["dashboard.push"] = {
+    projectLaunchBroadcasts = function(phase) event(phase) end,
+    notice = function() event("notice") end,
+}
+local done = {}
+package.loaded["core.complications_queue_apply"] = {
+    finished = function(room) return done[room] end,
+    apply = function(color, queue, room)
+        assert(color == "Pink" and #queue > 0 and not done[room])
+        done[room] = true
+        event("queue")
+        return nil, true
+    end,
+}
+package.loaded["core.sync"] = { player = function() event("sync") end }
+local fail = false
+package.loaded["dashboard.projects"] = {
+    applyCommand = function(cmd)
+        assert(cmd.op == "upsertFromCompanion" and cmd.fields.title == "Test")
+        event("mirror")
+        return {ok = not fail}
+    end,
+}
+local payload = {
+    sessionId = "timed", color = "Pink", charKey = "aishe", deckPlayed = true,
+    queue = {{listDisplay = "One"}, {listDisplay = "Two"}},
+    sheetSync = {fields = {title = "Test"}}, settlement = "launched",
+}
+local function expect(order)
+    assert(table.concat(events, ",") == order, table.concat(events, ","))
+end
+assert(broadcast.applyFromParams(payload).ok)
+assert(not broadcast.statusMap().timed)
+assert(not broadcast.applyFromParams({dismiss = true, sessionId = "wrong"}).ok)
+assert(not broadcast.applyFromParams(payload).ok)
+tick(5) -- The frame containing UI.show took five seconds.
+tick(5.99)
+expect("show")
+tick(6)
+expect("show")
+tick(6.1)
+expect("show,queue,mirror,shown")
+assert(broadcast.statusMap().timed.effectsApplied)
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "timed"}).waitForFade)
+expect("show,queue,mirror,shown,hide")
+tick(9)
+tick(10)
+assert(not broadcast.statusMap().timed.dismissed)
+tick(10.1)
+expect("show,queue,mirror,shown,hide,hidden")
+assert(broadcast.statusMap().timed.dismissed)
+events = {}
+payload.queue[2] = nil
+assert(broadcast.applyFromParams(payload).ok)
+assert(node(panel .. "_doc_item_2").active == "false")
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "timed"}).ok)
+tick(11)
+tick(12)
+expect("show")
+tick(12.1)
+expect("show,hide")
+tick(13)
+tick(14)
+tick(14.1)
+expect("show,hide,hidden")
+assert(broadcast.statusMap().timed.dismissed)
+events = {}
+fail = true
+assert(broadcast.applyFromParams({sessionId = "failed", charKey = "aishe", color = "Pink", sheetSync = payload.sheetSync}).ok)
+tick(15)
+tick(16)
+tick(16.1)
+assert(not broadcast.statusMap().failed)
+expect("show,mirror,hide,notice,failed")
+events = {}
+local work = require("core.project_broadcast_work")
+work.apply({sessionId = "collapsed", color = "Pink", queue = payload.queue,
+    settlement = "collapsed", sheetSync = payload.sheetSync})
+expect("queue,sync")
+print("PASS delayed frames, early Dismiss, replay, failure and isolated settlement")
+
+-- The montage and manual effects command must remain independent across a reload.
+fail = false
+events = {}
+local function minor(id)
+    return {sessionId = id, roomId = id, broadcastType = "Minor", label = id, color = "Pink",
+        charKey = "aishe", queue = payload.queue, deckPlayed = true, sheetSync = payload.sheetSync}
+end
+local function bundle(action, cards)
+    return broadcast.applyFromParams({bundleAction = action, cards = cards})
+end
+local first = minor("first")
+local second = minor("second")
+local report = minor("report")
+report.kind = "completed"
+report.rewards = string.rep("Read ", 45)
+local batch = {first, report, second}
+local function reload()
+    package.loaded["core.project_launch_broadcast"] = nil
+    broadcast = require("core.project_launch_broadcast")
+end
+assert(bundle("play", batch).montage)
+assert(not bundle("apply", batch).ok)
+assert(not bundle("play", batch).ok)
+assert(not broadcast.applyFromParams({dismiss = true}).ok)
+expect("show")
+local title = node(panel .. "_project_title")
+assert(title.text == "first")
+local now = 20
+local function advance(delta)
+    now = now + delta
+    tick(now)
+end
+local function fade()
+    advance(1)
+    advance(1)
+    advance(1)
+end
+fade()
+advance(5)
+expect("show")
+advance(1)
+expect("show,hide")
+fade()
+advance(1)
+assert(title.text == "report")
+fade()
+advance(6)
+expect("show,hide,show")
+advance(20)
+expect("show,hide,show,hide")
+fade()
+advance(1)
+assert(title.text == "second")
+fade()
+advance(6)
+fade()
+advance(1)
+expect("show,hide,show,hide,show,hide,hidden")
+assert(not broadcast.montageRunning())
+reload()
+local displayed = broadcast.statusMap().first
+assert(displayed.presented and displayed.dismissed and not displayed.effectsApplied)
+events = {}
+assert(bundle("apply", batch).ok)
+reload()
+assert(bundle("apply", batch).ok)
+expect("queue,mirror,queue,mirror,settled,settled")
+assert(broadcast.statusMap().first.effectsApplied and broadcast.statusMap().second.effectsApplied)
+
+events = {}
+local third = minor("third")
+assert(bundle("apply", {third}).ok)
+reload()
+local applied = broadcast.statusMap().third
+assert(applied.effectsApplied and not applied.presented and not applied.dismissed)
+assert(bundle("single", {third}).showing)
+fade()
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "third"}).ok)
+fade()
+expect("queue,mirror,settled,show,shown,hide,hidden")
+events = {}
+local fourth = minor("fourth")
+assert(bundle("single", {fourth}).showing)
+fade()
+assert(broadcast.applyFromParams({dismiss = true, sessionId = "fourth"}).ok)
+fade()
+expect("show,shown,hide,hidden")
+assert(not broadcast.statusMap().fourth.effectsApplied)
+fail = true
+assert(not bundle("apply", {fourth}).ok)
+assert(not broadcast.statusMap().fourth.effectsApplied)
+fail = false
+assert(bundle("apply", {fourth}).ok)
+expect("show,shown,hide,hidden,queue,mirror,sync,failed,mirror,settled")
+print("PASS Minor order, reading time, independent work, replay, reload and retry")

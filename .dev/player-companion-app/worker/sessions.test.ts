@@ -842,6 +842,8 @@ describe("pending Launch broadcast", () => {
     expect(pending[0]?.sheetSync?.action).toBe("upsert");
     expect(pending[0]?.sheetSync?.fields.owner).toBe("aishe");
 
+    expect(pending[0]?.broadcastType).toBe("Spotlight");
+    expect(pendingLaunchBroadcastSessions([{ ...launched, broadcastType: "Cornerstone" }])[0]?.broadcastType).toBe("Cornerstone");
     expect(pendingLaunchBroadcastSessions([{ ...launched, deckBroadcastAcked: true }])[0]?.companionAcked).toBe(true);
     expect(pendingLaunchBroadcastSessions([{ ...launched, stage: "stake" }])).toEqual([]);
 

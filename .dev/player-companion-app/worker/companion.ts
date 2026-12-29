@@ -23,6 +23,7 @@ import {
   isCharacterKey,
   mergeProjectDraft,
   normalizeSession,
+  broadcastType,
   NPC_PROJECT_CHAR_KEY,
   publicForRole,
   publicSessions,
@@ -779,6 +780,19 @@ async function patchProjectSession(
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return json({ error: "Invalid JSON" }, 400);
+  }
+
+  // A classification change must never submit the rest of a modal's draft,
+  // move a Project back a stage, or touch a Stake board.
+  if ("broadcastType" in body) {
+    if (auth !== "storyteller" && auth !== "host") return json({ error: "Storyteller only." }, 403);
+    const type = broadcastType(body.broadcastType);
+    if (Object.keys(body).length !== 1 || type !== body.broadcastType || !isCharacterKey(session.charKey)) {
+      return json({ error: "Expected a valid PC Project broadcast type." }, 400);
+    }
+    const updated = await writeRegistryPatch(env, sessionId, { broadcastType: type });
+    if (!updated) return json({ error: "Could not save the broadcast type." }, 500);
+    return json({ session: publicAuthSession(updated, auth) });
   }
 
   const draft = session.draft ?? emptyProjectDraft("", isCharacterKey(session.charKey) ? session.charKey : null);

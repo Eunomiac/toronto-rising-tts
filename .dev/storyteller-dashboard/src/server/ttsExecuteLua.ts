@@ -316,26 +316,21 @@ export class DashboardTtsBridge {
     };
   }
 
-  executeLua(script: string, opts?: { readonly bypassBroadcastHold?: boolean }): Promise<ExecuteResult> {
-    const enqueue = (): Promise<ExecuteResult> => {
-      const next = this.chain.then(() => this.runExecute(script));
-      this.chain = next.then(
-        () => undefined,
-        () => undefined
-      );
-      return next;
-    };
-    if (opts?.bypassBroadcastHold === true) {
-      return enqueue();
+  async executeLua(script: string, opts?: { readonly bypassBroadcastHold?: boolean }): Promise<ExecuteResult> {
+    const control = opts?.bypassBroadcastHold === true;
+    for (;;) {
+      if (!control) await waitUntilBroadcastLuaAllowed();
+      // Recheck when this command actually reaches the front. A Broadcast may
+      // have arrived while an earlier command was running. Yield this slot
+      // instead of waiting inside it, or Show and Dismiss would deadlock.
+      const next = this.chain.then(() => {
+        if (!control && broadcastHoldBlocksOtherLua()) return undefined;
+        return this.runExecute(script);
+      });
+      this.chain = next.then(() => undefined, () => undefined);
+      const result = await next;
+      if (result !== undefined) return result;
     }
-    const waitThenEnqueue = async (): Promise<ExecuteResult> => {
-      await waitUntilBroadcastLuaAllowed();
-      if (broadcastHoldBlocksOtherLua()) {
-        return waitThenEnqueue();
-      }
-      return enqueue();
-    };
-    return waitThenEnqueue();
   }
 
   private async runExecute(script: string): Promise<ExecuteResult> {

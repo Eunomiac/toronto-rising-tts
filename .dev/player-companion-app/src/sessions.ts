@@ -49,6 +49,7 @@ export {
 };
 
 export type LibrarySession = {
+  broadcastType?: import("../worker/sessions").BroadcastType;
   id: string;
   charKey: CharacterKey | "npc";
   kind: "table-roll" | "project-launch";

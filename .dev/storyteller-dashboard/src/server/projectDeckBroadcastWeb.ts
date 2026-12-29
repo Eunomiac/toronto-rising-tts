@@ -16,6 +16,7 @@
  */
 
 import {
+  finishBroadcastFadeOut,
   noteBroadcastFadeOutStarted,
   noteBroadcastOverlayShowing,
 } from "./broadcastFadeGate.js";
@@ -23,6 +24,7 @@ import { mirrorRevisionKey } from "./projectMirrorRevision.js";
 import { ttsEventHub, type TtsPushEvent } from "./ttsEvents.js";
 
 export type ProjectLaunchBroadcastPending = {
+  readonly broadcastType?: "Minor" | "Spotlight" | "Cornerstone";
   readonly sessionId: string;
   readonly charKey: string;
   readonly label: string;
@@ -74,6 +76,8 @@ export type ProjectLaunchBroadcastOverlay = {
 export type ProjectLaunchBroadcastSaveRecord = {
   readonly roomId?: string;
   readonly effectsApplied?: boolean;
+  readonly pending?: boolean;
+  readonly presented?: boolean;
   readonly dismissed?: boolean;
 };
 
@@ -81,6 +85,7 @@ export type ProjectLaunchBroadcastPhase = "ready" | "broadcasting" | "dismissed"
 
 export type ProjectLaunchBroadcastCard = ProjectLaunchBroadcastPending & {
   readonly phase: ProjectLaunchBroadcastPhase;
+  readonly needsWork?: boolean;
 };
 
 export type ProjectLaunchBroadcastFetch = {
@@ -94,14 +99,21 @@ export function launchBroadcastPhase(
   saved: ProjectLaunchBroadcastSaveRecord | undefined,
 ): ProjectLaunchBroadcastPhase {
   if (saved?.dismissed === true) return "dismissed";
-  if (saved?.effectsApplied === true) return "broadcasting";
+  if (saved?.pending || (saved?.presented ?? saved?.effectsApplied) === true) return "broadcasting";
   return "ready";
 }
 
 const showingSessionIds = new Set<string>();
 
+let montageRunning = false;
+export function isMontageRunning(): boolean { return montageRunning; }
+export function setMontageRunning(running: boolean): void {
+  montageRunning = running;
+  syncBroadcastFadeGate();
+}
+
 const syncBroadcastFadeGate = (): void => {
-  noteBroadcastOverlayShowing(showingSessionIds.size > 0);
+  noteBroadcastOverlayShowing(montageRunning || showingSessionIds.size > 0);
 };
 
 /** Passive mirror of TTS gameState.projectLaunchBroadcasts — never filled by polling. */
@@ -159,6 +171,8 @@ function normalizePending(row: unknown): ProjectLaunchBroadcastPending | null {
     : (typeof value.margin === "number" && Number.isFinite(value.margin) ? value.margin : 0);
   return {
     sessionId: value.sessionId,
+    broadcastType: value.broadcastType === "Minor" || value.broadcastType === "Cornerstone"
+      ? value.broadcastType : "Spotlight",
     charKey: typeof value.charKey === "string" ? value.charKey : "",
     label: typeof value.label === "string" ? value.label : "Project",
     roomId,
@@ -234,7 +248,9 @@ export function noteBroadcastApplied(
   const resolvedRoomId = roomId || map[key]?.roomId;
   map[key] = {
     ...(resolvedRoomId ? { roomId: resolvedRoomId } : {}),
-    effectsApplied: true,
+    // A click can change the card immediately. Only TTS confirms settlement.
+    pending: true,
+    effectsApplied: map[key]?.effectsApplied === true,
     dismissed: false,
   };
   showingSessionIds.add(sessionId);
@@ -244,14 +260,14 @@ export function noteBroadcastApplied(
 
 export function noteBroadcastDismissed(
   sessionId: string,
-  opts?: { notify?: boolean },
+  opts?: { notify?: boolean; waitForFade?: boolean },
 ): void {
   if (!sessionId) return;
   const { map, key } = recordLocation(sessionId);
-  map[key] = { ...map[key], effectsApplied: true, dismissed: true };
+  map[key] = { ...map[key], dismissed: true };
   showingSessionIds.delete(sessionId);
-  if (showingSessionIds.size === 0) {
-    noteBroadcastFadeOutStarted();
+  if (opts?.waitForFade || showingSessionIds.size === 0) {
+    noteBroadcastFadeOutStarted(Date.now(), opts?.waitForFade);
   } else {
     syncBroadcastFadeGate();
   }
@@ -276,7 +292,7 @@ export function restoreBroadcastSaveRecord(
     showingSessionIds.delete(sessionId);
   } else {
     map[key] = prior;
-    if (prior.effectsApplied === true && prior.dismissed !== true) {
+    if (launchBroadcastPhase(prior) === "broadcasting") {
       showingSessionIds.add(sessionId);
     } else {
       showingSessionIds.delete(sessionId);
@@ -303,7 +319,7 @@ function addShowingIfActive(
   row: ProjectLaunchBroadcastSaveRecord | undefined,
 ): void {
   if (!id || !row) return;
-  if (row.effectsApplied === true && row.dismissed !== true) {
+  if (launchBroadcastPhase(row) === "broadcasting") {
     showingSessionIds.add(id);
   }
 }
@@ -315,7 +331,7 @@ function rebuildShowingSessionIds(): void {
     addShowingIfActive(sessionId, row);
   }
   for (const [sessionId, row] of Object.entries(completionSaveCache)) {
-    if (row.effectsApplied === true && row.dismissed !== true) {
+    if (launchBroadcastPhase(row) === "broadcasting") {
       showingSessionIds.add(sessionId);
       showingSessionIds.add(`${sessionId}:completed`);
     }
@@ -339,6 +355,8 @@ export function replaceBroadcastSaveCache(
 }
 
 export function clearBroadcastSaveCache(): void {
+  montageRunning = false;
+  finishBroadcastFadeOut();
   saveCache = {};
   completionSaveCache = {};
   rushSaveCache = {};
@@ -356,6 +374,7 @@ function parseSaveMap(raw: unknown): Record<string, ProjectLaunchBroadcastSaveRe
     next[id] = {
       ...(typeof record.roomId === "string" ? { roomId: record.roomId } : {}),
       effectsApplied: record.effectsApplied === true,
+      ...(typeof record.presented === "boolean" ? { presented: record.presented } : {}),
       dismissed: record.dismissed === true,
     };
   }
@@ -382,12 +401,16 @@ function onPassivePush(event: TtsPushEvent): void {
   if (event.topic !== "projectLaunchBroadcasts") return;
   if (!event.data || typeof event.data !== "object") return;
   const data = event.data as {
+    phase?: string;
+    montage?: boolean;
     broadcasts?: unknown;
     completionBroadcasts?: unknown;
     rushBroadcasts?: unknown;
   };
   const broadcasts = data.broadcasts;
   if (!broadcasts || typeof broadcasts !== "object") return;
+  if (typeof data.montage === "boolean") montageRunning = data.montage;
+  if (data.phase === "hidden" || data.phase === "failed") finishBroadcastFadeOut();
   completionSaveCache = parseSaveMap(data.completionBroadcasts);
   rushSaveCache = parseSaveMap(data.rushBroadcasts);
   replaceBroadcastSaveCache(parseSaveMap(broadcasts));
@@ -415,6 +438,7 @@ function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, Pr
   }
   if (!parsed || typeof parsed !== "object") return null;
   const row = parsed as {
+    montage?: boolean;
     ok?: boolean;
     broadcasts?: unknown;
     completionBroadcasts?: unknown;
@@ -422,6 +446,7 @@ function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, Pr
   };
   if (row.ok === false) return null;
   if (!row.broadcasts || typeof row.broadcasts !== "object") return null;
+  montageRunning = row.montage === true;
   completionSaveCache = parseSaveMap(row.completionBroadcasts);
   rushSaveCache = parseSaveMap(row.rushBroadcasts);
   return parseSaveMap(row.broadcasts);
@@ -433,13 +458,14 @@ function broadcastsFromStatusOnlyReturn(returnValue: unknown): Record<string, Pr
  * Publishes through the same hub path as a tagged console print so SSE clients refetch.
  * Not a poll — at most once per load until `reload` clears the sync flag.
  */
-export async function requestProjectLaunchBroadcastResync(): Promise<void> {
+export async function requestProjectLaunchBroadcastResync(manual = false): Promise<void> {
   bindProjectLaunchBroadcastPassive();
   const { dashboardTtsBridge } = await import("./ttsExecuteLua.js");
   // GlobalDashboardProjectLaunchBroadcast — do not require("dashboard.push") from executeLua
   // (require is nil in that sandbox; DashPush may also be missing until Save & Play).
   const result = await dashboardTtsBridge.executeLua(
     'return type(GlobalDashboardProjectLaunchBroadcast)=="function" and GlobalDashboardProjectLaunchBroadcast([==[{"statusOnly":true}]==]) or [[{"ok":false,"error":"GlobalDashboardProjectLaunchBroadcast missing"}]]',
+    { bypassBroadcastHold: manual },
   );
   if (result.error || result.timedOut) {
     throw new Error(result.error || "Project Launch Broadcast statusOnly timed out");
@@ -517,8 +543,11 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   const cards: ProjectLaunchBroadcastCard[] = [];
   for (const row of all) {
     const saved = broadcastSaveRecord(pendingKey(row));
-    const phase = launchBroadcastPhase(saved);
-    cards.push({ ...row, phase });
+    const needsWork = (row.kind ?? "launch") === "launch" && saved?.effectsApplied !== true;
+    // Reclassifying an already displayed Minor must not strand its unpaid effects.
+    const phase = row.broadcastType !== "Minor" && needsWork && saved?.presented && saved.dismissed
+      ? "ready" : launchBroadcastPhase(saved);
+    cards.push({ ...row, phase, needsWork });
     // TTS save only — Companion deckBroadcastAcked must not hide Broadcast after File→Load of an older save.
     if (phase === "ready") sessions.push(row);
   }
@@ -526,7 +555,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   rebuildShowingSessionIds();
   const activeOverlays: ProjectLaunchBroadcastOverlay[] = [];
   for (const [sessionId, saved] of Object.entries(saveCache)) {
-    if (saved.effectsApplied !== true || saved.dismissed === true) continue;
+    if (launchBroadcastPhase(saved) !== "broadcasting") continue;
     const fromCompanion = bySession.get(sessionId);
     activeOverlays.push({
       sessionId,
@@ -538,7 +567,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   for (const row of all) {
     if ((row.kind ?? "launch") === "launch") continue;
     const saved = broadcastSaveRecord(pendingKey(row));
-    if (saved?.effectsApplied !== true || saved.dismissed === true) continue;
+    if (launchBroadcastPhase(saved) !== "broadcasting") continue;
     activeOverlays.push({
       sessionId: pendingKey(row),
       charKey: row.charKey,
@@ -573,6 +602,7 @@ export function buildProjectLaunchBroadcastLuaPayload(
   if (pending.kind && pending.kind !== "launch") {
     return {
       kind: pending.kind,
+      broadcastType: pending.broadcastType,
       cardId: pending.cardId || pending.sessionId,
       sessionId: pending.sessionId,
       color: pending.color,
@@ -593,6 +623,7 @@ export function buildProjectLaunchBroadcastLuaPayload(
   }
   return {
     sessionId: pending.sessionId,
+    broadcastType: pending.broadcastType,
     color: pending.color,
     charKey: pending.charKey,
     rollId: pending.rollId,
@@ -630,4 +661,28 @@ export async function pendingBroadcastForApply(
   if (cached && !isNpcProjectBroadcast(cached)) return cached;
   const fetched = await fetchPendingProjectDeckBroadcasts();
   return fetched.all.find((row) => (row.cardId || row.sessionId) === sessionId);
+}
+
+export type MinorCommand = "play" | "apply" | "single";
+
+/** Preserve the strip order. The browser supplies keys only, never gameplay data. */
+export function minorCommand(action: MinorCommand, keys: unknown): Record<string, unknown> {
+  if (!Array.isArray(keys) || !keys.length || new Set(keys).size !== keys.length) {
+    throw new Error("Select one or more different Minor Project cards.");
+  }
+  const cards = keys.map((key: unknown) => {
+    const row = typeof key === "string" ? cachedPendingBroadcast(key) : undefined;
+    if (!row || row.broadcastType !== "Minor" || isNpcProjectBroadcast(row)) {
+      throw new Error("The Minor Project list changed. Refresh the Dashboard and try again.");
+    }
+    const payload = buildProjectLaunchBroadcastLuaPayload(row);
+    if (action === "apply") return payload;
+    // Even a manual replay carries no sheet data or actionable Deck helpers.
+    delete payload.sheetSync;
+    if (Array.isArray(payload.queue)) {
+      payload.queue = payload.queue.map(({ listDisplay, broadcastMsg, styles }) => ({ listDisplay, broadcastMsg, styles }));
+    }
+    return payload;
+  });
+  return { bundleAction: action, cards };
 }

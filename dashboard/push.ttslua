@@ -94,11 +94,13 @@ function DashPush.projects()
 end
 
 --- Push the save-backed Project Launch Broadcast completion map (passive; no Dashboard executeLua).
-function DashPush.projectLaunchBroadcasts()
+function DashPush.projectLaunchBroadcasts(phase)
   local PLB = require("core.project_launch_broadcast")
   emit({
     topic = "projectLaunchBroadcasts",
     json = JSON.encode({
+      phase = phase,
+      montage = PLB.montageRunning(),
       broadcasts = PLB.statusMap(),
       completionBroadcasts = PLB.completionStatusMap(),
       rushBroadcasts = PLB.rushStatusMap(),

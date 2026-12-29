@@ -969,6 +969,8 @@ const useLocalPools = (rolls: RollsSlice | undefined, pending: number): {
 type LaunchBroadcastPhase = "ready" | "broadcasting" | "dismissed";
 
 type PendingLaunchBroadcast = {
+  readonly broadcastType?: "Minor" | "Spotlight" | "Cornerstone";
+  readonly needsWork?: boolean;
   readonly sessionId: string;
   readonly cardId?: string;
   readonly kind?: "launch" | "completed" | "rushFailure" | "rushAdvance" | "rushCompleted";
@@ -1063,26 +1065,34 @@ function PendingProjectLaunchBroadcasts({
   readonly onAreaOfFocusKey: (key: string) => void;
 }): ReactElement | null {
   const [rows, setRows] = useState<PendingLaunchBroadcast[]>([]);
+  const [expanded, setExpanded] = useState(false);
+  const [montage, setMontage] = useState(false);
+  const [sending, setSending] = useState<"play" | "apply" | null>(null);
+  const latestLoad = useRef(0);
   const [order, setOrder] = useState<string[]>([]);
   const [awaitingClear, setAwaitingClear] = useState<Set<string>>(() => readAwaitingClearLaunchBroadcasts());
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    void fetch("/api/project-launch-broadcast")
+  const load = useCallback((manual = false) => {
+    const request = ++latestLoad.current;
+    void fetch(manual ? "/api/project-launch-broadcast?resync=1" : "/api/project-launch-broadcast")
       .then(async (response) => {
         const body = (await response.json()) as {
           sessions?: PendingLaunchBroadcast[];
           cards?: PendingLaunchBroadcast[];
+          montage?: boolean;
           error?: string;
         };
         if (!response.ok) throw new Error(body.error || "Could not list Launch broadcasts.");
+        if (request !== latestLoad.current) return;
+        setMontage(body.montage === true);
         const next = body.cards ?? body.sessions ?? [];
         setRows(next);
         setOrder((previous) => stableLaunchBroadcastOrder(previous, next.map((row) => row.cardId || row.sessionId)));
         setError(null);
       })
       .catch((reason: unknown) => {
-        setRows([]);
+        if (request !== latestLoad.current) return;
         setError(reason instanceof Error ? reason.message : "Could not list Launch broadcasts.");
       });
   }, []);
@@ -1179,7 +1189,7 @@ function PendingProjectLaunchBroadcasts({
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: row.sessionId, cardId: sessionId, kind }),
+      body: JSON.stringify({ sessionId: row.sessionId, cardId: sessionId, kind: kind ?? "launch" }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);
@@ -1193,7 +1203,7 @@ function PendingProjectLaunchBroadcasts({
           );
         }
         if (body.warning) window.alert(body.warning);
-        if (!kind || kind === "launch") {
+        if (row.broadcastType !== "Minor" && (!kind || kind === "launch")) {
           void fetch("/api/project-collect/flush", { method: "POST" }).catch(() => undefined);
         }
       })
@@ -1214,7 +1224,8 @@ function PendingProjectLaunchBroadcasts({
     const row = rows.find((item) => cardKey(item) === sessionId);
     if (!row) return [];
     const phase = row.phase ?? "ready";
-    if (phase === "dismissed" && !awaitingClear.has(cardKey(row))) return [];
+    if (phase === "dismissed" && !awaitingClear.has(cardKey(row)) &&
+      !(row.broadcastType === "Minor" && row.needsWork)) return [];
     return [row];
   });
 
@@ -1228,6 +1239,88 @@ function PendingProjectLaunchBroadcasts({
   };
 
   const broadcasting = visible.some((row) => (row.phase ?? "ready") === "broadcasting");
+  const minor = visible.filter((row) => row.broadcastType === "Minor");
+  const ready = minor.filter((row) => (row.phase ?? "ready") === "ready");
+  const work = minor.filter((row) => row.needsWork);
+  const blocked = broadcasting || montage || sending !== null;
+
+  const runBundle = async (action: "play" | "apply") => {
+    if (blocked) return;
+    const batch = action === "apply" ? work : (ready.length ? ready : minor);
+    const keys = batch.map(cardKey);
+    if (!keys.length) return;
+    setSending(action);
+    setError(null);
+    try {
+      const response = await fetch("/api/project-launch-broadcast/bundle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, keys }),
+      });
+      const body = await response.json() as { error?: string; montage?: boolean };
+      if (!response.ok || body.error) throw new Error(body.error || "Bundle command failed.");
+      setMontage(body.montage === true);
+      setAwaitingClear((previous) => {
+        const next = new Set([...previous, ...keys]);
+        writeAwaitingClearLaunchBroadcasts(next);
+        return next;
+      });
+      load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Bundle command failed.");
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const renderCard = (row: PendingLaunchBroadcast) => {
+    const phase = row.phase ?? "ready";
+    const outcome = row.kind && row.kind !== "launch"
+      ? lifecycleBroadcastOutcome(row)
+      : launchBroadcastOutcome(row);
+    const resultClass = row.kind === "rushCompleted" ? "critical" : launchBroadcastResultClass(outcome);
+    const projectResult = row.kind && row.kind !== "launch"
+      ? lifecycleBroadcastResult(row)
+      : launchBroadcastProjectResult(row);
+    const effects = launchBroadcastEffectsLabel(row.queue.length);
+    const muted = blocked && phase !== "broadcasting";
+    const waiting = phase === "dismissed" && row.broadcastType === "Minor" && row.needsWork;
+    const title = phase === "ready"
+      ? "Click to broadcast this Project result"
+      : phase === "broadcasting"
+        ? "Click to dismiss the table broadcast"
+        : waiting ? "Use Apply effects before clearing. Right-click to replay."
+          : "Click to remove this card. Right-click to broadcast it again.";
+    return (
+      <button
+        key={cardKey(row)}
+        disabled={muted}
+        type="button"
+        className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}${row.kind && row.kind !== "launch" ? ` ${row.kind}` : ""}`}
+        style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
+        title={`${row.playerLabel || row.charKey}${row.rusherLabel ? ` (Rushed by ${row.rusherLabel})` : ""}: ${title}`}
+        onClick={() => {
+          if (phase === "ready") showBroadcast(row);
+          else if (phase === "broadcasting") dismissBroadcast(row);
+          else if (!waiting) clearDismissed(cardKey(row));
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (phase === "dismissed") showBroadcast(row);
+        }}
+      >
+        <span className="roll-launch-broadcast-card-name">{launchBroadcastSeatLetter(row.charKey, row.playerLabel)}</span>
+        <span className="roll-launch-broadcast-card-title-container">
+          <span className="roll-launch-broadcast-card-title">{row.label}</span>
+          <span className="roll-launch-broadcast-card-content-container">
+            {outcome ? <span className="roll-launch-broadcast-card-launch-result">{outcome}</span> : null}
+            <span className="roll-launch-broadcast-card-project-result">{projectResult}</span>
+            {effects ? <span className="roll-launch-broadcast-card-effects">{effects}</span> : null}
+          </span>
+        </span>
+      </button>
+    );
+  };
   return (
     <div className="roll-project-launch-broadcast">
       <div className="roll-launch-broadcast-header">
@@ -1246,57 +1339,39 @@ function PendingProjectLaunchBroadcasts({
           type="button"
           className="lab-btn"
           title="Check the Companion for Launches, Rushes and completed Projects"
-          onClick={() => load()}
+          onClick={() => load(true)}
         >
           Refresh
         </button>
       </div>
       {error && <p className="lab-note">{error}</p>}
-      {visible.map((row) => {
-        const phase = row.phase ?? "ready";
-        const outcome = row.kind && row.kind !== "launch"
-          ? lifecycleBroadcastOutcome(row)
-          : launchBroadcastOutcome(row);
-        const resultClass = row.kind === "rushCompleted" ? "critical" : launchBroadcastResultClass(outcome);
-        const projectResult = row.kind && row.kind !== "launch"
-          ? lifecycleBroadcastResult(row)
-          : launchBroadcastProjectResult(row);
-        const effects = launchBroadcastEffectsLabel(row.queue.length);
-        const muted = broadcasting && phase !== "broadcasting";
-        const title = phase === "ready"
-          ? "Click to broadcast this Project result"
-          : phase === "broadcasting"
-            ? "Click to dismiss the table broadcast"
-            : "Click to remove this card. Right-click to broadcast it again.";
-        return (
-          <button
-            key={cardKey(row)}
-            type="button"
-            className={`roll-launch-broadcast-card ${phase}${muted ? " muted" : ""} ${resultClass}${row.kind && row.kind !== "launch" ? ` ${row.kind}` : ""}`}
-            style={{ "--seat": SEAT_ACCENT[row.color ?? ""] ?? "#888" } as CSSProperties}
-            title={`${row.playerLabel || row.charKey}${row.rusherLabel ? ` (Rushed by ${row.rusherLabel})` : ""}: ${title}`}
-            onClick={() => {
-              if (phase === "ready") showBroadcast(row);
-              else if (phase === "broadcasting") dismissBroadcast(row);
-              else clearDismissed(cardKey(row));
-            }}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              if (phase === "dismissed") showBroadcast(row);
-            }}
-          >
-            <span className="roll-launch-broadcast-card-name">{launchBroadcastSeatLetter(row.charKey, row.playerLabel)}</span>
-            <span className="roll-launch-broadcast-card-title-container">
-              <span className="roll-launch-broadcast-card-title">{row.label}</span>
-              <span className="roll-launch-broadcast-card-content-container">
-                {outcome ? <span className="roll-launch-broadcast-card-launch-result">{outcome}</span> : null}
-                <span className="roll-launch-broadcast-card-project-result">{projectResult}</span>
-                {effects ? <span className="roll-launch-broadcast-card-effects">{effects}</span> : null}
-              </span>
-            </span>
-          </button>
-        );
-      })}
+      {minor.length > 0 && (
+        <section className="minor-bundle" aria-label="Minor Projects">
+          <div className="minor-bundle__controls">
+            <button type="button" className="lab-btn" disabled={blocked}
+              aria-label={ready.length ? "Broadcast Minor Projects" : "Replay Minor Projects"}
+              title="Show the montage without applying any effects"
+              onClick={() => void runBundle("play")}>
+              {montage ? "Playing..." : ready.length ? "Broadcast" : "Replay"}
+            </button>
+            <button type="button" className="lab-btn" disabled={blocked || !work.length}
+              title="Apply outstanding Launch effects and sheet changes without showing the montage"
+              onClick={() => void runBundle("apply")}>
+              {sending === "apply" ? "Applying..." : work.length ? "Apply effects" : "Up to date"}
+            </button>
+            <button type="button" className="minor-bundle__toggle"
+              aria-expanded={expanded} aria-label={expanded ? "Collapse Minor Projects" : "Expand Minor Projects"}
+              onClick={() => setExpanded((open) => !open)}>
+              <strong>Minor Projects</strong>
+              <span>{ready.length} queued / {minor.length} total</span>
+              <span>{work.length ? work.length + " to apply" : "No pending effects"}</span>
+              <i aria-hidden="true" />
+            </button>
+          </div>
+          {expanded && minor.map(renderCard)}
+        </section>
+      )}
+      {visible.filter((row) => row.broadcastType !== "Minor").map(renderCard)}
     </div>
   );
 }

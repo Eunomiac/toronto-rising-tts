@@ -69,11 +69,14 @@ import {
   broadcastSaveRecord,
   buildProjectLaunchBroadcastLuaPayload,
   fetchPendingProjectDeckBroadcasts,
+  minorCommand,
+  requestProjectLaunchBroadcastResync,
+  isMontageRunning,
+  setMontageRunning,
   noteBroadcastApplied,
   noteBroadcastDismissed,
   pendingBroadcastForApply,
   cachedPendingBroadcast,
-  releaseCompanionSheetMirror,
   restoreBroadcastSaveRecord,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
@@ -471,6 +474,13 @@ const serveJsonFile = async (response: ServerResponse, filePath: string, missing
   }
 };
 
+function projectBroadcastScript(payload: Record<string, unknown>): string {
+  const json = JSON.stringify(payload);
+  let delimiter = "===";
+  while (json.includes("]" + delimiter + "]")) delimiter += "=";
+  return "return GlobalDashboardProjectLaunchBroadcast([" + delimiter + "[" + json + "]" + delimiter + "])";
+}
+
 const handleApi = async (request: IncomingMessage, response: ServerResponse, pathname: string): Promise<void> => {
   if (request.method === "GET" && pathname === "/api/generic-npcs") {
     try {
@@ -818,12 +828,41 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
     && (pathname === "/api/project-deck-broadcast" || pathname === "/api/project-launch-broadcast")
   ) {
     try {
+      // A manual Refresh can recover a missed end-of-montage console message.
+      // Ordinary list loads and passive events never poll the table.
+      if (isMontageRunning() && new URL(request.url ?? "/", "http://localhost").searchParams.has("resync")) {
+        await requestProjectLaunchBroadcastResync(true);
+      }
       const { sessions, activeOverlays, cards } = await fetchPendingProjectDeckBroadcasts();
-      sendJson(response, 200, { sessions, activeOverlays, cards });
+      sendJson(response, 200, { sessions, activeOverlays, cards, montage: isMontageRunning() });
     } catch (error: unknown) {
       sendJson(response, 500, {
         error: error instanceof Error ? error.message : "Could not list pending Launch broadcasts.",
       });
+    }
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/project-launch-broadcast/bundle") {
+    let started = false;
+    try {
+      const body = await readRequestJson(request) as { action?: unknown; keys?: unknown };
+      if (body.action !== "play" && body.action !== "apply") throw new Error("Unknown bundle action.");
+      if (isMontageRunning()) throw new Error("Wait for the Minor Project montage to finish.");
+      const payload = minorCommand(body.action, body.keys);
+      if (body.action === "play") {
+        setMontageRunning(true);
+        started = true;
+      }
+      const result = await dashboardTtsBridge.executeLua(projectBroadcastScript(payload), { bypassBroadcastHold: true });
+      const status = typeof result.returnValue === "string" ? JSON.parse(result.returnValue) : result.returnValue;
+      if (result.error || result.timedOut || !status?.ok) {
+        throw new Error(result.error || status?.error || "No bundle confirmation from TTS. Check the table before retrying.");
+      }
+      sendJson(response, 200, { ok: true, montage: isMontageRunning() });
+    } catch (error) {
+      if (started) setMontageRunning(false);
+      sendJson(response, 400, { error: error instanceof Error ? error.message : "Project bundle failed." });
     }
     return;
   }
@@ -850,14 +889,16 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const prior = broadcastSaveRecord(sessionId);
       // Restyle from this click; TTS confirmation is not required for the Dashboard card.
       // Do not start Companion sheet-sync here — that catch-up waits for the FadeIn push.
-      noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
-      const payload = buildProjectLaunchBroadcastLuaPayload(pending);
+      const payload = pending.broadcastType === "Minor"
+        ? minorCommand("single", [sessionId])
+        : buildProjectLaunchBroadcastLuaPayload(pending);
       const applyStarted = Date.now();
-      const payloadJson = JSON.stringify(payload);
-      let delimiter = "===";
-      while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
-      const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
-      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
+      const script = projectBroadcastScript(payload);
+      noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
+      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true }).catch((error: unknown) => {
+        restoreBroadcastSaveRecord(sessionId, prior);
+        throw error;
+      });
       let applied: { ok?: boolean; error?: string | null; showing?: boolean } | undefined;
       if (typeof result.returnValue === "string") {
         try {
@@ -875,17 +916,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(sessionId, prior);
-      } else if (!pending.kind || pending.kind === "launch") {
-        // Lua writes the first sheet mirror after FadeIn. Release Companion sheet-sync after that.
-        setTimeout(() => {
-          void releaseCompanionSheetMirror(pending.sessionId).catch((error: unknown) => {
-            console.warn(
-              "[dashboard] Companion sheet-sync release after Broadcast failed:",
-              error instanceof Error ? error.message : String(error),
-            );
-          });
-        }, 2500);
       }
+      // The passive save push releases Companion sync after successful settlement.
       if (applied && (applied as { verbose?: boolean }).verbose) {
         console.log(
           "[dashboard] Project Broadcast apply returned from TTS.",
@@ -954,9 +986,6 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const dismissStarted = Date.now();
       // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
       const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
-      if (!(result.error || result.timedOut)) {
-        noteBroadcastDismissed(cardId, { notify: false });
-      }
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
         try {
@@ -970,6 +999,11 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(cardId, prior);
+      } else {
+        noteBroadcastDismissed(cardId, {
+          notify: false,
+          waitForFade: (applied as { waitForFade?: boolean } | undefined)?.waitForFade === true,
+        });
       }
       if (applied && (applied as { verbose?: boolean }).verbose) {
         console.log(
