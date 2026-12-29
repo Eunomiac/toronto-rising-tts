@@ -17,9 +17,15 @@ export function noteBroadcastOverlayShowing(showing: boolean): void {
   overlayShowing = showing;
 }
 
-export function noteBroadcastFadeOutStarted(now = Date.now()): void {
+// Newer saves acknowledge FadeOut from Lua. The timeout only recovers a lost
+// console message. Older saves still use their original timed hold.
+export function noteBroadcastFadeOutStarted(now = Date.now(), waitForFade = false): void {
   overlayShowing = false;
-  fadeOutUntil = now + BROADCAST_FADE_HOLD_MS;
+  fadeOutUntil = now + (waitForFade ? 60_000 : BROADCAST_FADE_HOLD_MS);
+}
+
+export function finishBroadcastFadeOut(): void {
+  fadeOutUntil = 0;
 }
 
 export function broadcastHoldBlocksOtherLua(now = Date.now()): boolean {

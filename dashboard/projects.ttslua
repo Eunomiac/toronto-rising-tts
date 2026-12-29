@@ -459,18 +459,17 @@ function M.mirrorIndex()
   return encode({ ok = true, rows = rows })
 end
 
-function M.apply(jsonText)
-  local cmd = type(jsonText) == "string" and JSON.decode(jsonText) or nil
+function M.applyCommand(cmd)
   if type(cmd) ~= "table" or type(cmd.op) ~= "string" then
-    return encode({ ok = false, error = "Expected a project command" })
+    return { ok = false, error = "Expected a project command" }
   end
   local handler = OPS[cmd.op]
   if handler == nil then
-    return encode({ ok = false, error = "Unknown projects op: " .. cmd.op })
+    return { ok = false, error = "Unknown projects op: " .. cmd.op }
   end
   local err, extra = handler(cmd)
   if err ~= nil then
-    return encode({ ok = false, error = err })
+    return { ok = false, error = err }
   end
   if cmd.op ~= "launchRoll" then
     PJP.refresh()
@@ -485,9 +484,14 @@ function M.apply(jsonText)
         slim[k] = v
       end
     end
-    return encode(slim)
+    return slim
   end
-  return encode(snapshotPayload(extra))
+  return snapshotPayload(extra)
+end
+
+function M.apply(jsonText)
+  local cmd = type(jsonText) == "string" and JSON.decode(jsonText) or nil
+  return encode(M.applyCommand(cmd))
 end
 
 return M

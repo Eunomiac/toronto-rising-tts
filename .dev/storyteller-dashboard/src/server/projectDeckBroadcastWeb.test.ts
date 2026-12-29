@@ -51,6 +51,8 @@ describe("projectDeckBroadcastWeb passive cache", () => {
     const mod = await import("./projectDeckBroadcastWeb.js");
     mod.bindProjectLaunchBroadcastPassive();
     mod.noteBroadcastApplied("sess-1", "room-1");
+    expect(mod.listEffectsAppliedSessionIds()).toEqual([]);
+    expect(mod.launchBroadcastPhase(mod.broadcastSaveRecord("sess-1"))).toBe("broadcasting");
 
     ttsEventHub._emit({
       topic: "projectLaunchBroadcasts",

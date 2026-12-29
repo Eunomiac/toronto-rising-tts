@@ -16,6 +16,7 @@
  */
 
 import {
+  finishBroadcastFadeOut,
   noteBroadcastFadeOutStarted,
   noteBroadcastOverlayShowing,
 } from "./broadcastFadeGate.js";
@@ -74,6 +75,7 @@ export type ProjectLaunchBroadcastOverlay = {
 export type ProjectLaunchBroadcastSaveRecord = {
   readonly roomId?: string;
   readonly effectsApplied?: boolean;
+  readonly pending?: boolean;
   readonly dismissed?: boolean;
 };
 
@@ -94,7 +96,7 @@ export function launchBroadcastPhase(
   saved: ProjectLaunchBroadcastSaveRecord | undefined,
 ): ProjectLaunchBroadcastPhase {
   if (saved?.dismissed === true) return "dismissed";
-  if (saved?.effectsApplied === true) return "broadcasting";
+  if (saved?.pending || saved?.effectsApplied === true) return "broadcasting";
   return "ready";
 }
 
@@ -234,7 +236,9 @@ export function noteBroadcastApplied(
   const resolvedRoomId = roomId || map[key]?.roomId;
   map[key] = {
     ...(resolvedRoomId ? { roomId: resolvedRoomId } : {}),
-    effectsApplied: true,
+    // A click can change the card immediately. Only TTS confirms settlement.
+    pending: true,
+    effectsApplied: map[key]?.effectsApplied === true,
     dismissed: false,
   };
   showingSessionIds.add(sessionId);
@@ -244,14 +248,14 @@ export function noteBroadcastApplied(
 
 export function noteBroadcastDismissed(
   sessionId: string,
-  opts?: { notify?: boolean },
+  opts?: { notify?: boolean; waitForFade?: boolean },
 ): void {
   if (!sessionId) return;
   const { map, key } = recordLocation(sessionId);
-  map[key] = { ...map[key], effectsApplied: true, dismissed: true };
+  map[key] = { ...map[key], dismissed: true };
   showingSessionIds.delete(sessionId);
-  if (showingSessionIds.size === 0) {
-    noteBroadcastFadeOutStarted();
+  if (opts?.waitForFade || showingSessionIds.size === 0) {
+    noteBroadcastFadeOutStarted(Date.now(), opts?.waitForFade);
   } else {
     syncBroadcastFadeGate();
   }
@@ -276,7 +280,7 @@ export function restoreBroadcastSaveRecord(
     showingSessionIds.delete(sessionId);
   } else {
     map[key] = prior;
-    if (prior.effectsApplied === true && prior.dismissed !== true) {
+    if (launchBroadcastPhase(prior) === "broadcasting") {
       showingSessionIds.add(sessionId);
     } else {
       showingSessionIds.delete(sessionId);
@@ -303,7 +307,7 @@ function addShowingIfActive(
   row: ProjectLaunchBroadcastSaveRecord | undefined,
 ): void {
   if (!id || !row) return;
-  if (row.effectsApplied === true && row.dismissed !== true) {
+  if (launchBroadcastPhase(row) === "broadcasting") {
     showingSessionIds.add(id);
   }
 }
@@ -315,7 +319,7 @@ function rebuildShowingSessionIds(): void {
     addShowingIfActive(sessionId, row);
   }
   for (const [sessionId, row] of Object.entries(completionSaveCache)) {
-    if (row.effectsApplied === true && row.dismissed !== true) {
+    if (launchBroadcastPhase(row) === "broadcasting") {
       showingSessionIds.add(sessionId);
       showingSessionIds.add(`${sessionId}:completed`);
     }
@@ -339,6 +343,7 @@ export function replaceBroadcastSaveCache(
 }
 
 export function clearBroadcastSaveCache(): void {
+  finishBroadcastFadeOut();
   saveCache = {};
   completionSaveCache = {};
   rushSaveCache = {};
@@ -382,12 +387,14 @@ function onPassivePush(event: TtsPushEvent): void {
   if (event.topic !== "projectLaunchBroadcasts") return;
   if (!event.data || typeof event.data !== "object") return;
   const data = event.data as {
+    phase?: string;
     broadcasts?: unknown;
     completionBroadcasts?: unknown;
     rushBroadcasts?: unknown;
   };
   const broadcasts = data.broadcasts;
   if (!broadcasts || typeof broadcasts !== "object") return;
+  if (data.phase === "hidden" || data.phase === "failed") finishBroadcastFadeOut();
   completionSaveCache = parseSaveMap(data.completionBroadcasts);
   rushSaveCache = parseSaveMap(data.rushBroadcasts);
   replaceBroadcastSaveCache(parseSaveMap(broadcasts));
@@ -526,7 +533,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   rebuildShowingSessionIds();
   const activeOverlays: ProjectLaunchBroadcastOverlay[] = [];
   for (const [sessionId, saved] of Object.entries(saveCache)) {
-    if (saved.effectsApplied !== true || saved.dismissed === true) continue;
+    if (launchBroadcastPhase(saved) !== "broadcasting") continue;
     const fromCompanion = bySession.get(sessionId);
     activeOverlays.push({
       sessionId,
@@ -538,7 +545,7 @@ export async function fetchPendingProjectDeckBroadcasts(): Promise<ProjectLaunch
   for (const row of all) {
     if ((row.kind ?? "launch") === "launch") continue;
     const saved = broadcastSaveRecord(pendingKey(row));
-    if (saved?.effectsApplied !== true || saved.dismissed === true) continue;
+    if (launchBroadcastPhase(saved) !== "broadcasting") continue;
     activeOverlays.push({
       sessionId: pendingKey(row),
       charKey: row.charKey,

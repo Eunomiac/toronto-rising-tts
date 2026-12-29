@@ -1179,7 +1179,7 @@ function PendingProjectLaunchBroadcasts({
     void fetch("/api/project-launch-broadcast/dismiss", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: row.sessionId, cardId: sessionId, kind }),
+      body: JSON.stringify({ sessionId: row.sessionId, cardId: sessionId, kind: kind ?? "launch" }),
     })
       .then(async (response) => {
         const { body, applied } = await parseApplied(response);

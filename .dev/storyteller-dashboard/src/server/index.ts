@@ -73,7 +73,6 @@ import {
   noteBroadcastDismissed,
   pendingBroadcastForApply,
   cachedPendingBroadcast,
-  releaseCompanionSheetMirror,
   restoreBroadcastSaveRecord,
 } from "./projectDeckBroadcastWeb.js";
 import { fillPlayAsSheets, type PlayAsFillRequest } from "./pcAsNpcFill.js";
@@ -850,14 +849,17 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const prior = broadcastSaveRecord(sessionId);
       // Restyle from this click; TTS confirmation is not required for the Dashboard card.
       // Do not start Companion sheet-sync here — that catch-up waits for the FadeIn push.
-      noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
       const payload = buildProjectLaunchBroadcastLuaPayload(pending);
       const applyStarted = Date.now();
       const payloadJson = JSON.stringify(payload);
       let delimiter = "===";
       while (payloadJson.includes(`]${delimiter}]`)) delimiter += "=";
       const script = `return GlobalDashboardProjectLaunchBroadcast([${delimiter}[${payloadJson}]${delimiter}])`;
-      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
+      noteBroadcastApplied(sessionId, pending.roomId, { notify: false });
+      const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true }).catch((error: unknown) => {
+        restoreBroadcastSaveRecord(sessionId, prior);
+        throw error;
+      });
       let applied: { ok?: boolean; error?: string | null; showing?: boolean } | undefined;
       if (typeof result.returnValue === "string") {
         try {
@@ -875,17 +877,8 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(sessionId, prior);
-      } else if (!pending.kind || pending.kind === "launch") {
-        // Lua writes the first sheet mirror after FadeIn. Release Companion sheet-sync after that.
-        setTimeout(() => {
-          void releaseCompanionSheetMirror(pending.sessionId).catch((error: unknown) => {
-            console.warn(
-              "[dashboard] Companion sheet-sync release after Broadcast failed:",
-              error instanceof Error ? error.message : String(error),
-            );
-          });
-        }, 2500);
       }
+      // The passive save push releases Companion sync after successful settlement.
       if (applied && (applied as { verbose?: boolean }).verbose) {
         console.log(
           "[dashboard] Project Broadcast apply returned from TTS.",
@@ -954,9 +947,6 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const dismissStarted = Date.now();
       // Hide first. Marking dismissed before this queued sheet-mirror executeLua ahead of FadeOut.
       const result = await dashboardTtsBridge.executeLua(script, { bypassBroadcastHold: true });
-      if (!(result.error || result.timedOut)) {
-        noteBroadcastDismissed(cardId, { notify: false });
-      }
       let applied: { ok?: boolean; error?: string | null } | undefined;
       if (typeof result.returnValue === "string") {
         try {
@@ -970,6 +960,11 @@ const handleApi = async (request: IncomingMessage, response: ServerResponse, pat
       const appliedOk = applied?.ok;
       if (result.error || result.timedOut || appliedOk === false) {
         restoreBroadcastSaveRecord(cardId, prior);
+      } else {
+        noteBroadcastDismissed(cardId, {
+          notify: false,
+          waitForFade: (applied as { waitForFade?: boolean } | undefined)?.waitForFade === true,
+        });
       }
       if (applied && (applied as { verbose?: boolean }).verbose) {
         console.log(

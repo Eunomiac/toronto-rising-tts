@@ -13,13 +13,12 @@ local EFFECTS_QUEUE_ID = "player_overlay_project_broadcast_doc_effects_queue"
 local EFFECTS_QUEUE_PADDING = 12
 local EFFECTS_HEADER_HEIGHT = 28
 local EFFECT_ROW_STEP = 26
--- Overlay FadeIn / FadeOut are 1s. Deck helpers, the sheet mirror, and the Dashboard push wait until the fade ends.
-local FADE_IN_SECONDS = 1.05
-local FADE_OUT_SECONDS = 1.05
+-- Keep in sync with panel_overlay_project_result_broadcast_defaults.xml.
+local FADE_SECONDS = 1
 local S = require("core.state")
 local U = require("lib.util")
 local BroadcastTrace = require("core.broadcast_trace")
-local followupGeneration = 0
+local Work = require("core.project_broadcast_work")
 
 local OUTCOME_CLASS = {
     ["WIN"] = "win",
@@ -83,17 +82,7 @@ local function setActive(id, active)
     UI.setAttribute(id, "active", active and "true" or "false")
 end
 
-local function clearEffects()
-    for index = 1, MAX_EFFECTS do
-        local id = "player_overlay_project_broadcast_doc_item_" .. tostring(index)
-        setText(id, "")
-        setClass(id, "player_overlay_project_broadcast_doc_item")
-        setActive(id, false)
-    end
-end
-
 local function fillEffects(queue)
-    clearEffects()
     if type(queue) ~= "table" then
         return 0
     end
@@ -124,6 +113,11 @@ local function fillEffects(queue)
                 )
                 setActive(id, true)
             end
+        end
+    end
+    if filled > 0 then
+        for index = filled + 1, MAX_EFFECTS do
+            setActive("player_overlay_project_broadcast_doc_item_" .. tostring(index), false)
         end
     end
     return filled
@@ -163,172 +157,18 @@ end
 
 local REWARDS_HEADER_ID = "player_overlay_project_broadcast_rewards_header"
 local REWARDS_BODY_ID = "player_overlay_project_broadcast_rewards_body"
-local function clearOverlay()
-    -- A Launch can immediately follow a Rush. Restore the XML layout as well as its text.
-    setActive("player_overlay_project_broadcast_player_name", true)
-    setActive("player_overlay_project_broadcast_initial_result_margin", true)
-    setActive("player_overlay_post_launch_intro_text", true)
-    setActive("db_player_overlay_post_launch_doc_results", true)
-    setActive("db_player_overlay_post_launch_doc_adjusted_outcome", true)
-    setActive("player_overlay_project_broadcast_doc_effects_header", true)
-    setActive("player_overlay_project_broadcast_project_status_header", true)
-    UI.setAttribute("player_overlay_post_launch_section", "preferredHeight", "120")
-    UI.setAttributes(REWARDS_BODY_ID, {
-        preferredHeight = "-1", resizeTextForBestFit = "false",
-        horizontalOverflow = "Overflow", verticalOverflow = "Truncate",
-    })
-    setText(REWARDS_HEADER_ID, "")
-    setText(REWARDS_BODY_ID, "")
-    setActive(REWARDS_HEADER_ID, false)
-    setActive(REWARDS_BODY_ID, false)
-    UI.setAttribute(FIGURE_ID, "image", "")
-    setActive(FIGURE_ID, true)
-    setText("player_overlay_project_broadcast_player_name", "")
-    setText("player_overlay_project_broadcast_roll_to_launch_text", "rolled to Launch:")
-    setText("player_overlay_project_broadcast_project_title", "")
-    setText("player_overlay_project_broadcast_doc_effects_header", "Complications:")
-    setText("player_overlay_project_broadcast_project_status_timeframe_separator", " — ")
-    setText("player_overlay_project_broadcast_initial_result_text", "")
-    setText("player_overlay_project_broadcast_initial_result_margin", "")
-    setClass(
-        "player_overlay_project_broadcast_initial_result_text",
-        "player_overlay_project_broadcast_initial_result_text"
-    )
-    setClass(
-        "player_overlay_project_broadcast_initial_result_margin",
-        "player_overlay_project_broadcast_initial_result_margin"
-    )
-    setText("player_overlay_post_launch_intro_name", "")
-    setText("player_overlay_post_launch_intro_text", "invoked the Deck of Complications:")
-    setText("player_overlay_post_launch_doc_results_label", "Final Score:")
-    setText("player_overlay_post_launch_doc_adjusted_outcome_label", "Adjusted Outcome:")
-    setText("player_overlay_post_launch_doc_results_score", "")
-    setText("player_overlay_post_launch_doc_adjusted_outcome_text", "")
-    setText("player_overlay_post_launch_doc_adjusted_outcome_value", "")
-    setClass(
-        "player_overlay_post_launch_doc_results_score",
-        "player_overlay_post_launch_doc_results_score"
-    )
-    setClass(
-        "player_overlay_post_launch_doc_adjusted_outcome_text",
-        "player_overlay_post_launch_doc_adjusted_outcome_text"
-    )
-    setClass(
-        "player_overlay_post_launch_doc_adjusted_outcome_value",
-        "player_overlay_post_launch_doc_adjusted_outcome_value"
-    )
-    setText("player_overlay_project_broadcast_project_status_header", "")
-    setClass(
-        "player_overlay_project_broadcast_project_status_header",
-        "player_overlay_project_broadcast_project_status_header"
-    )
-    setText("player_overlay_project_broadcast_project_status_timeframe_start_date", "")
-    setText("player_overlay_project_broadcast_project_status_timeframe_end_date", "")
-    setActive("player_overlay_post_launch_section", false)
-    setActive(EFFECTS_QUEUE_ID, false)
-    setActive("db_player_overlay_project_broadcast_project_status_timeframe", false)
-    clearEffects()
-end
-
---- Apply Deck helpers and the first sheet mirror after the overlay FadeIn.
---- Runs while the broadcast stays on screen. A later show cancels an unfinished follow-up.
---- @param payload table
-local function applyBroadcastFollowup(payload)
-    if type(payload) ~= "table" then
-        error("Project Launch Broadcast follow-up needs a payload table.")
-    end
-    local color = payload.color
-    local roomId = payload.roomId
-    local changed = false
-    if type(payload.queue) == "table" and #payload.queue > 0 then
-        BroadcastTrace.mark("deck-queue-check", {
-            color = color,
-            roomId = roomId,
-            queueCount = #payload.queue,
-            who = "seat " .. tostring(color),
-        })
-        local Queue = require("core.complications_queue_apply")
-        if not Queue.finished(roomId) then
-            local err, didChange = BroadcastTrace.span("Queue.apply", {
-                color = color,
-                roomId = roomId,
-                queueCount = #payload.queue,
-                who = "seat " .. tostring(color) .. " sheet helpers",
-            }, function()
-                return Queue.apply(color, payload.queue, roomId)
-            end)
-            if err then
-                error(tostring(err))
-            end
-            changed = didChange and true or false
-        else
-            BroadcastTrace.mark("deck-queue-skip", { reason = "already finished", roomId = roomId })
-        end
-    else
-        BroadcastTrace.mark("deck-queue-skip", { reason = "empty queue" })
-    end
-    if changed then
-        BroadcastTrace.span("Sync.player", {
-            color = color,
-            scope = "one seat",
-            who = "seat " .. tostring(color),
-        }, function()
-            require("core.sync").player(color)
-        end)
-    else
-        BroadcastTrace.mark("Sync.player-skip", { reason = "queue made no sheet change", color = color })
-    end
-
-    if payload.settlement == "launched" and type(payload.sheetSync) == "table" then
-        local sheetSync = payload.sheetSync
-        local fields = sheetSync.fields
-        if type(fields) ~= "table" then
-            error("Broadcast sheet payload is missing project fields.")
-        end
-        local sessionId = type(payload.sessionId) == "string" and payload.sessionId or sheetSync.sessionId
-        BroadcastTrace.span("sheet-mirror", {
-            sessionId = sessionId,
-            op = "upsertFromCompanion",
-            who = "Page 5 project row for this Launch",
-        }, function()
-            local encoded = require("dashboard.projects").apply(JSON.encode({
-                op = "upsertFromCompanion",
-                companionSessionId = sessionId,
-                sessionId = sessionId,
-                fields = fields,
-                stakeRows = sheetSync.stakeRows,
-                displaySources = sheetSync.displaySources,
-                mirrorRevision = sheetSync.mirrorRevision,
-            }))
-            local decoded = JSON.decode(encoded)
-            if type(decoded) ~= "table" or decoded.ok ~= true then
-                local sheetErr = type(decoded) == "table" and decoded.error or "Sheet mirror write failed."
-                error(tostring(sheetErr))
-            end
-        end)
-    else
-        BroadcastTrace.mark("sheet-mirror-skip", {
-            settlement = payload.settlement,
-            reason = "not a launched settlement with sheet fields",
-        })
-    end
-end
-
-local function pushBroadcastStatus(reason)
+local function pushBroadcastStatus(reason, phase)
     BroadcastTrace.span("DashPush.projectLaunchBroadcasts", {
         reason = reason,
         who = "Storyteller Dashboard",
         updates = "Launch, completion, and Rush save maps",
     }, function()
-        require("dashboard.push").projectLaunchBroadcasts()
+        require("dashboard.push").projectLaunchBroadcasts(phase)
     end)
 end
 
 -- Use one multiline Text so blank lines survive and the twelve Deck slots never cap a report.
 local function showReport(text, damage)
-    -- Dedicated report slots sit under the result line. Deck intro/queue stay for Launch.
-    setActive("player_overlay_post_launch_section", false)
-    setActive(EFFECTS_QUEUE_ID, false)
     setText(REWARDS_HEADER_ID,
         damage and (tostring(damage) .. " Damage Done to Project Stake") or "Project Rewards:")
     setActive(REWARDS_HEADER_ID, true)
@@ -354,25 +194,26 @@ local function showReport(text, damage)
     setActive(REWARDS_BODY_ID, true)
 end
 
-local function writeBroadcastRecord(mapName, key)
+local function writeBroadcastRecord(mapName, key, roomId)
     if type(key) ~= "string" or key == "" then
         return
     end
     S.setStateVal({
+        roomId = roomId,
         effectsApplied = true,
         dismissed = false,
     }, mapName, key)
 end
 
-local function showLifecycle(payload)
+local function renderReport(payload)
     local kind = payload.kind
-    local color = payload.color
-    if type(color) ~= "string" or color == "" then
-        return "Project Broadcast needs a seat color."
+    setActive("player_overlay_post_launch_section", false)
+    setActive(EFFECTS_QUEUE_ID, false)
+    setActive("db_player_overlay_project_broadcast_project_status_timeframe", kind == "rushAdvance")
+    if kind == "rushAdvance" then
+        setActive(REWARDS_HEADER_ID, false)
+        setActive(REWARDS_BODY_ID, false)
     end
-    BroadcastTrace.span("clear-overlay", { who = "all-player overlay" }, clearOverlay)
-    applyFigure(payload)
-    UI.setAttribute(PANEL_ID, "class", "player_overlay_project_broadcast " .. tostring(kind))
     local ownerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
     local rusherLabel = type(payload.rusherLabel) == "string" and payload.rusherLabel or ownerLabel
     local title = type(payload.label) == "string" and payload.label or "Project"
@@ -380,7 +221,9 @@ local function showLifecycle(payload)
     -- The portrait is always the owner. The gold name belongs to the rusher.
     setActive("player_overlay_project_broadcast_player_name", kind ~= "completed")
     setText("player_overlay_project_broadcast_player_name", kind ~= "completed" and rusherLabel or "")
-    setText("player_overlay_project_broadcast_roll_to_launch_text", "Attempted to Rush a Project:")
+    if kind == "rushFailure" or kind == "rushAdvance" then
+        setText("player_overlay_project_broadcast_roll_to_launch_text", "Attempted to Rush a Project:")
+    end
     setActive("player_overlay_project_broadcast_initial_result_margin", kind == "rushFailure")
     setActive("player_overlay_project_broadcast_project_status_header", kind == "rushAdvance")
 
@@ -413,87 +256,16 @@ local function showLifecycle(payload)
         setText("player_overlay_project_broadcast_project_status_timeframe_separator", " → ")
         setText("player_overlay_project_broadcast_project_status_timeframe_end_date",
             type(payload.newEndDateLabel) == "string" and payload.newEndDateLabel or "")
-        setActive("db_player_overlay_project_broadcast_project_status_timeframe", true)
-    else
-        return "Unknown Project Broadcast kind."
     end
-
-    local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
-    local cardId = type(payload.cardId) == "string" and payload.cardId or sessionId
-    if kind == "completed" or kind == "rushCompleted" then
-        BroadcastTrace.span("save-write", {
-            map = "projectCompletionBroadcasts",
-            key = sessionId,
-            who = "TTS save",
-        }, function()
-            writeBroadcastRecord("projectCompletionBroadcasts", sessionId)
-        end)
-    end
-    if kind == "rushFailure" or kind == "rushAdvance" or kind == "rushCompleted" then
-        BroadcastTrace.span("save-write", {
-            map = "projectRushBroadcasts",
-            key = cardId,
-            who = "TTS save",
-        }, function()
-            writeBroadcastRecord("projectRushBroadcasts", cardId)
-        end)
-    end
-
-    BroadcastTrace.span("UI.show", {
-        panel = PANEL_ID,
-        who = "every seated player and spectator",
-        kind = kind,
-    }, function()
-        UI.show(PANEL_ID)
-    end)
-    followupGeneration = followupGeneration + 1
-    local generation = followupGeneration
-    BroadcastTrace.mark("fade-in-wait", { seconds = FADE_IN_SECONDS, thenDoes = "Dashboard push only" })
-    U.chain({
-        function()
-            return FADE_IN_SECONDS
-        end,
-        function()
-            if generation ~= followupGeneration then
-                BroadcastTrace.mark("fade-in-followup-cancelled", { kind = kind })
-                return
-            end
-            local followId = BroadcastTrace.begin("fade-in-followup", {
-                kind = kind,
-                sessionId = sessionId,
-                cardId = cardId,
-            })
-            pushBroadcastStatus("after FadeIn; completion/Rush skip Deck helpers and sheet mirror")
-            BroadcastTrace.finish(followId)
-        end,
-    })
-    return nil
 end
 
-function PLB.show(payload)
-    if type(payload) ~= "table" then
-        return "Project Launch Broadcast needs a payload table."
-    end
-    if payload.kind == "completed" or payload.kind == "rushFailure"
-        or payload.kind == "rushAdvance" or payload.kind == "rushCompleted" then
-        return showLifecycle(payload)
-    end
-    local color = payload.color
-    local roomId = payload.roomId
-    if type(color) ~= "string" or color == "" then
-        return "Project Launch Broadcast needs a seat color."
-    end
-    if type(roomId) ~= "string" or roomId == "" then
-        roomId = payload.sessionId or "project-launch"
-    end
-
-    -- Arm inner visibility/copy while the panel is still hidden, then UI.show (FadeIn).
-    -- Do not toggle inner `active` on dismiss — that snaps children off mid hideAnimation.
-    -- Save write finishes before UI.show. Dashboard push, Deck helpers, and the sheet mirror wait until FadeIn ends.
-    BroadcastTrace.span("clear-overlay", { who = "all-player overlay" }, clearOverlay)
-    applyFigure(payload)
-    UI.setAttribute(PANEL_ID, "class", "player_overlay_project_broadcast launch")
-
+local function renderLaunch(payload)
+    setActive(REWARDS_HEADER_ID, false)
+    setActive(REWARDS_BODY_ID, false)
+    setActive("player_overlay_project_broadcast_player_name", true)
+    setActive("player_overlay_project_broadcast_initial_result_margin", true)
+    setActive("player_overlay_project_broadcast_project_status_header", true)
+    setText("player_overlay_project_broadcast_roll_to_launch_text", "rolled to Launch:")
     local playerLabel = type(payload.playerLabel) == "string" and payload.playerLabel or "Player"
     local title = type(payload.label) == "string" and payload.label or "Project"
     local initialOutcome = type(payload.initialOutcome) == "string" and payload.initialOutcome or "FAILURE"
@@ -573,12 +345,13 @@ function PLB.show(payload)
             "player_overlay_project_broadcast_project_status_header",
             "launched"
         )
+        setText("player_overlay_project_broadcast_project_status_timeframe_separator", " - ")
         setText("player_overlay_project_broadcast_project_status_timeframe_start_date", startLabel)
         setText("player_overlay_project_broadcast_project_status_timeframe_end_date", endLabel)
         setActive("db_player_overlay_project_broadcast_project_status_timeframe", true)
     end
 
-    local effectCount = fillEffects(payload.queue)
+    local effectCount = deckPlayed and fillEffects(payload.queue) or 0
     local showEffects = deckPlayed and effectCount > 0
     if showEffects then
         UI.setAttribute(
@@ -588,128 +361,124 @@ function PLB.show(payload)
         )
     end
     setActive(EFFECTS_QUEUE_ID, showEffects)
-
-    local sessionId = type(payload.sessionId) == "string" and payload.sessionId or nil
-    if sessionId and sessionId ~= "" then
-        -- Persist in the TTS JSON save so File→Load keeps Broadcast completion with that save.
-        -- Deck helpers and the sheet mirror run after FadeIn, while the overlay stays up.
-        BroadcastTrace.span("save-write", {
-            map = "projectLaunchBroadcasts",
-            key = sessionId,
-            who = "TTS save",
-        }, function()
-            S.setStateVal({
-                roomId = roomId,
-                effectsApplied = true,
-                dismissed = false,
-            }, "projectLaunchBroadcasts", sessionId)
-        end)
-    end
-
-    BroadcastTrace.span("UI.show", {
-        panel = PANEL_ID,
-        who = "every seated player and spectator",
-        kind = "launch",
-    }, function()
-        UI.show(PANEL_ID)
-    end)
-
-    followupGeneration = followupGeneration + 1
-    local generation = followupGeneration
-    local followup = {
-        color = color,
-        roomId = roomId,
-        sessionId = sessionId,
-        queue = payload.queue,
-        sheetSync = payload.sheetSync,
-        settlement = settlement,
-    }
-    BroadcastTrace.mark("fade-in-wait", {
-        seconds = FADE_IN_SECONDS,
-        thenDoes = "Deck helpers, Sync.player if needed, sheet mirror, Dashboard push",
-    })
-    U.chain({
-        function()
-            return FADE_IN_SECONDS
-        end,
-        function()
-            if generation ~= followupGeneration then
-                BroadcastTrace.mark("fade-in-followup-cancelled", { kind = "launch" })
-                return
-            end
-            local followId = BroadcastTrace.begin("fade-in-followup", {
-                kind = "launch",
-                sessionId = sessionId,
-                color = color,
-            })
-            applyBroadcastFollowup(followup)
-            -- Push after FadeIn so the Dashboard sheet-mirror catch-up cannot land during the fade.
-            pushBroadcastStatus("after FadeIn")
-            BroadcastTrace.finish(followId)
-        end,
-    })
-    return nil
 end
 
---- Hide the overlay with hideAnimation. Inner elements stay as they were until the next show.
---- Does not re-apply queue effects.
---- @param sessionId string|nil Companion session id to mark dismissed in gameState
-function PLB.dismiss(sessionId, kind, cardId)
-    -- Cancel a follow-up that has not started yet, so Deck / sheet work cannot land during FadeOut.
-    followupGeneration = followupGeneration + 1
-    local function markDismissed(mapName, key)
-        if type(key) ~= "string" or key == "" then
-            return
-        end
-        local prior = S.getStateVal(mapName, key)
-        if type(prior) ~= "table" then
-            prior = {}
-        end
-        BroadcastTrace.span("save-write", {
-            map = mapName,
-            key = key,
-            dismissed = true,
-            who = "TTS save",
-        }, function()
-            S.setStateVal({
-                roomId = prior.roomId,
-                effectsApplied = prior.effectsApplied == true,
-                dismissed = true,
-            }, mapName, key)
-        end)
-    end
-    if kind == "completed" then
-        markDismissed("projectCompletionBroadcasts", sessionId)
-    elseif kind == "rushFailure" or kind == "rushAdvance" or kind == "rushCompleted" then
-        markDismissed("projectRushBroadcasts", cardId or sessionId)
-        if kind == "rushCompleted" then
-            markDismissed("projectCompletionBroadcasts", sessionId)
-        end
-    elseif type(sessionId) == "string" and sessionId ~= "" then
-        markDismissed("projectLaunchBroadcasts", sessionId)
-    end
-    BroadcastTrace.span("UI.hide", {
-        panel = PANEL_ID,
-        who = "every seated player and spectator",
-    }, function()
-        UI.hide(PANEL_ID)
-    end)
-    BroadcastTrace.mark("fade-out-wait", { seconds = FADE_OUT_SECONDS, thenDoes = "Dashboard push" })
+-- TTS has no XmlUI fade-complete callback. Start measuring on a new game
+-- frame, never in the frame that submitted the UI changes. Yield again after
+-- the duration so the fully visible (or hidden) frame can be presented.
+local function nextFrame()
+    local frame = Time.time
+    return function() return Time.time > frame end
+end
+
+local function afterFade(callback, onFailure)
     U.chain({
-        function()
-            return FADE_OUT_SECONDS
-        end,
-        function()
-            local fadeId = BroadcastTrace.begin("fade-out-followup", {
-                sessionId = sessionId,
-                kind = kind,
-                cardId = cardId,
-            })
-            -- Push after FadeOut so the Dashboard sheet-mirror catch-up cannot land during the fade.
-            pushBroadcastStatus("after FadeOut")
-            BroadcastTrace.finish(fadeId)
+        nextFrame,
+        function() return FADE_SECONDS end,
+        nextFrame,
+        callback,
+    }, {
+        onComplete = function(ok, detail)
+            if not ok then onFailure(detail) end
         end,
     })
+end
+
+local function forRecords(payload, visit)
+    local kind = payload.kind or "launch"
+    if kind == "launch" then
+        visit("projectLaunchBroadcasts", payload.sessionId, payload.roomId)
+    elseif kind == "completed" then
+        visit("projectCompletionBroadcasts", payload.sessionId)
+    else
+        visit("projectRushBroadcasts", payload.cardId or payload.sessionId)
+        if kind == "rushCompleted" then
+            visit("projectCompletionBroadcasts", payload.sessionId)
+        end
+    end
+end
+
+local function markDismissed(mapName, key)
+    if type(key) ~= "string" or key == "" then return end
+    local prior = S.getStateVal(mapName, key)
+    if not prior then return end
+    S.setStateVal({
+        roomId = prior.roomId,
+        effectsApplied = prior.effectsApplied == true,
+        dismissed = true,
+    }, mapName, key)
+end
+
+local transition
+local function transitionFailed(detail)
+    BroadcastTrace.mark("failed", { reason = detail })
+    BroadcastTrace.finish()
+    if transition ~= "hiding" then UI.hide(PANEL_ID) end
+    transition = nil
+    local message = "Project Broadcast failed (" .. tostring(detail) .. "). Check the TTS log before retrying."
+    require("dashboard.push").notice(message)
+    pushBroadcastStatus(message, "failed")
+end
+
+local function hide(payload)
+    transition = "hiding"
+    BroadcastTrace.span("UI.hide", { panel = PANEL_ID }, function() UI.hide(PANEL_ID) end)
+    afterFade(function()
+        local trace = BroadcastTrace.begin("fade-out-followup", { sessionId = payload.sessionId })
+        forRecords(payload, markDismissed)
+        transition = nil
+        pushBroadcastStatus("after FadeOut", "hidden")
+        BroadcastTrace.finish(trace)
+    end, transitionFailed)
+end
+
+function PLB.dismiss(sessionId, kind, cardId)
+    if transition == "hiding" then return end
+    if transition then
+        -- Never cancel an accepted settlement or run it during FadeOut.
+        if sessionId and transition.sessionId and sessionId ~= transition.sessionId then
+            return "Dismiss refers to a different Project Broadcast."
+        end
+        if cardId and transition.cardId and cardId ~= transition.cardId then
+            return "Dismiss refers to a different Project card."
+        end
+        transition.dismiss = true
+        return
+    end
+    hide({ sessionId = sessionId, kind = kind, cardId = cardId })
+end
+
+function PLB.show(payload)
+    if type(payload) ~= "table" then return "Project Broadcast needs a payload table." end
+    if type(payload.color) ~= "string" or payload.color == "" then
+        return "Project Broadcast needs a seat color."
+    end
+    local kind = payload.kind or "launch"
+    if kind ~= "launch" and kind ~= "completed" and kind ~= "rushCompleted"
+        and kind ~= "rushFailure" and kind ~= "rushAdvance" then
+        return "Unknown Project Broadcast kind."
+    end
+    if transition then return "Wait for the current Project Broadcast to finish fading." end
+    if kind == "launch" and (type(payload.roomId) ~= "string" or payload.roomId == "") then
+        payload.roomId = payload.sessionId or "project-launch"
+    end
+    applyFigure(payload)
+    if kind == "launch" then renderLaunch(payload) else renderReport(payload) end
+    BroadcastTrace.span("UI.show", { panel = PANEL_ID, kind = kind }, function() UI.show(PANEL_ID) end)
+    transition = { dismiss = false, sessionId = payload.sessionId, cardId = payload.cardId }
+    afterFade(function()
+        local trace = BroadcastTrace.begin("fade-in-followup", { sessionId = payload.sessionId, kind = kind })
+        if kind == "launch" then Work.apply(payload) end
+        forRecords(payload, writeBroadcastRecord)
+        local dismiss = transition.dismiss
+        transition = nil
+        if dismiss then
+            hide(payload)
+        else
+            pushBroadcastStatus("after FadeIn", "shown")
+        end
+        BroadcastTrace.finish(trace)
+    end, transitionFailed)
 end
 
 --- Snapshot of Broadcast completion records for the Dashboard (save-backed).
@@ -765,9 +534,10 @@ function PLB.applyFromParams(params)
             kind = payload.kind,
             who = "every seated player and spectator",
         })
-        PLB.dismiss(sessionId, payload.kind, cardId)
+        local err = PLB.dismiss(sessionId, payload.kind, cardId)
         BroadcastTrace.finish(traceId)
-        return { ok = true, dismissed = true, verbose = BroadcastTrace.enabled() }
+        if err then return { ok = false, error = err } end
+        return { ok = true, dismissed = true, waitForFade = true, verbose = BroadcastTrace.enabled() }
     end
     local traceId = BroadcastTrace.begin("show", {
         kind = payload.kind or "launch",
@@ -778,7 +548,7 @@ function PLB.applyFromParams(params)
     })
     local showErr = BroadcastTrace.span("fill-overlay", {
         kind = payload.kind or "launch",
-        updates = "overlay copy, figure, Deck rows, save record",
+        updates = "overlay copy, figure, Deck rows",
     }, function()
         return PLB.show(payload)
     end)

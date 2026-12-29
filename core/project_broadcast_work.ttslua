@@ -1,0 +1,97 @@
+-- Settlement is independent of the panel, its timing and the Dashboard card state.
+-- Only Launch carries gameplay effects. Completion and Rush are reports.
+local Work = {}
+local BroadcastTrace = require("core.broadcast_trace")
+
+function Work.apply(payload)
+    if type(payload) ~= "table" then
+        error("Project Launch Broadcast follow-up needs a payload table.")
+    end
+    if payload.kind and payload.kind ~= "launch" then
+        return
+    end
+    local color = payload.color
+    local roomId = payload.roomId
+    if type(roomId) ~= "string" or roomId == "" then
+        roomId = payload.sessionId or "project-launch"
+    end
+    local mirror = payload.settlement ~= "collapsed" and type(payload.sheetSync) == "table"
+    if mirror and type(payload.sheetSync.fields) ~= "table" then
+        error("Broadcast sheet payload is missing project fields.")
+    end
+    local changed = false
+    if type(payload.queue) == "table" and #payload.queue > 0 then
+        BroadcastTrace.mark("deck-queue-check", {
+            color = color,
+            roomId = roomId,
+            queueCount = #payload.queue,
+            who = "seat " .. tostring(color),
+        })
+        local Queue = require("core.complications_queue_apply")
+        if not Queue.finished(roomId) then
+            local err, didChange = BroadcastTrace.span("Queue.apply", {
+                color = color,
+                roomId = roomId,
+                queueCount = #payload.queue,
+                who = "seat " .. tostring(color) .. " sheet helpers",
+            }, function()
+                return Queue.apply(color, payload.queue, roomId)
+            end)
+            if err then
+                -- The queue persists progress one effect at a time.
+                if didChange then require("core.sync").player(color) end
+                error(tostring(err))
+            end
+            changed = didChange and true or false
+        else
+            BroadcastTrace.mark("deck-queue-skip", { reason = "already finished", roomId = roomId })
+        end
+    else
+        BroadcastTrace.mark("deck-queue-skip", { reason = "empty queue" })
+    end
+    -- A successful companion upsert already calls Projects.refreshAfterMutation,
+    -- which includes Sync.player for every seat.
+    if changed and not mirror then
+        BroadcastTrace.span("Sync.player", {
+            color = color,
+            scope = "one seat",
+            who = "seat " .. tostring(color),
+        }, function()
+            require("core.sync").player(color)
+        end)
+    else
+        BroadcastTrace.mark("Sync.player-skip", { reason = mirror and "included in sheet refresh" or "queue made no sheet change", color = color })
+    end
+
+    if mirror then
+        local sheetSync = payload.sheetSync
+        local sessionId = type(payload.sessionId) == "string" and payload.sessionId or sheetSync.sessionId
+        BroadcastTrace.span("sheet-mirror", {
+            sessionId = sessionId,
+            op = "upsertFromCompanion",
+            who = "Page 5 project row for this Launch",
+        }, function()
+            local result = require("dashboard.projects").applyCommand({
+                op = "upsertFromCompanion",
+                companionSessionId = sessionId,
+                sessionId = sessionId,
+                fields = sheetSync.fields,
+                stakeRows = sheetSync.stakeRows,
+                displaySources = sheetSync.displaySources,
+                mirrorRevision = sheetSync.mirrorRevision,
+            })
+            if type(result) ~= "table" or result.ok ~= true then
+                if changed then require("core.sync").player(color) end
+                local sheetErr = type(result) == "table" and result.error or "Sheet mirror write failed."
+                error(tostring(sheetErr))
+            end
+        end)
+    else
+        BroadcastTrace.mark("sheet-mirror-skip", {
+            settlement = payload.settlement,
+            reason = "not a launched settlement with sheet fields",
+        })
+    end
+end
+
+return Work

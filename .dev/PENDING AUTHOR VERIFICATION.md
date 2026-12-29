@@ -31,6 +31,14 @@ Some rows cover two or three issues that are tested together (the header lists e
 
 ## Outstanding
 
+#### 🟡 Project Broadcast timing and early Dismiss
+
+Linear could not open a new issue because the workspace is at its issue limit. Related to TOR-37.
+
+> **Agent assessment** - Automated checks cover a slow first frame, pending commands, early Dismiss and failed writes. Only a live table can confirm whether players see a smooth fade.
+
+Restart the Dashboard and use Save & Play on a test save. On Scenes, Broadcast a Launch with a Deck effect and a Page 5 entry. Check that the whole fade finishes before the sheet changes. Dismiss once the sheet settles and watch the fade out. Repeat with an early Dismiss and verify the effect applies once. Try a Rush or completion followed by a Launch and check for leftover text.
+
 #### 🟡 TOR-95 — Play as NPC can switch NPCs without restoring the PC
 
 Linear could not open a new issue (workspace issue cap). After Fully Complete issues are cleared, create under Players & Connection: “Play as NPC switch keeps the PC hidden and Discipline cards in storage.” Related to TOR-95 (Play as NPC). From Storyteller Dashboard pin 7.
